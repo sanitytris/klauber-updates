@@ -1,0 +1,188 @@
+// Der Schneider: Maschine an der Deckenschiene der Schneiderei. Visite an den Pritschen, dann der Eingriff als Schattenspiel auf der Folie,
+// danach kommt das Glas ueber die Rollenbahn und faehrt in den Laden. Ein Durchgang: 88 s. Eigener Entwurf.
+import * as THREE from 'three';
+import {OP,LIEGEN,MONIT,MASKEN,FREI,KETTE,LACHEN} from './op.js';
+import {LACHEN2} from './schlacht.js';
+import {NETZ} from './netz.js';
+import {SP,ladeSchatten,tischSchritt,glasOrt,schattenBild} from './schatten.js';
+const GY=-4.6,V=THREE.Vector3,M4=THREE.Matrix4,cl=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)},lp=(a,b,t)=>a+(b-a)*t,wrap=a=>a-Math.round(a/6.2831853)*6.2831853;
+export const TAKT=88,OP0=46;
+// Was die Bewohner wissen muessen (leute.js liest mit)
+export const OPZ={frei:[0,0,0],kopf:[0,-9,0],bei:-1,nah:0,glas:0,glasort:[0,-9,0],leute:null,schau:0,wach:1,mass:0};
+const PL=[[3.5,14,2],[16.5,27,1],[29.5,40,0]],X0=34.05;
+export const SATZ={s1:'Ganz ruhig. Ich bin gleich wieder da.',s2:'Sehr schön. Wirklich, sehr schön gewachsen.',s3:'Nicht weinen. Das verzieht den Stoff.',s4:'Die Hände nehmen wir morgen.',s5:'Halt still. Dann bleibt mehr übrig.',s6:'Und? Wie haben wir geschlafen?',s7:'Leise. Sie schlafen.',s8:'Oh. Besuch. Zieh schon mal die Jacke aus.',s9:'Dich kenne ich. Du hast Größe achtundvierzig.',s10:'Und jetzt tief einatmen.',s11:'Hier hat doch jemand gelegen.',s12:'Und jetzt der Nächste.',g1:'Der nächste Patient, bitte.',g2:'Bitte ziehen Sie die Schuhe aus.',g3:'Ich bin schon fertig.'};
+// [Sekunde, Klang, Ort 0 hinter der Folie 1 Maschine 2 Klappe 3 Schacht]
+const EV=[[.2,'fahrt',1],[3.3,'halt',1],[14.1,'fahrt',1],[16.4,'halt',1],[27.1,'fahrt',1],[29.4,'halt',1],[40.2,'fahrt',1],[49.3,'saegean',0],[51.0,'saege',0],[51.25,'schrei1',0],[51.9,'v_w5',0],[53.5,'schrei2',0],[54.7,'v_w6',0],[56.8,'nulllinie',0],[58.6,'nass',0],[60.4,'nass',0],[62.3,'deckel',0],[63.6,'schalter',0],[63.9,'rollen',2],[67.4,'halt',2],[74.4,'winde',3],[79.6,'wagen',0],[83.2,'rassel',0],[86.6,'schalter',0]];
+const E1_=new THREE.Euler();
+export function bauSchneider({mk,un,LICHT,scene,teile,teil,netz,masken,hand,pmat,knick,achse,setzGlas}){
+  const G={t:86,X:X0,e:0,schau:0,cool:8,ent:0,puls:0},U={uOp:{value:0},uLa:{value:1},uSp:{value:0},uPh:{value:new THREE.Vector2(3.1,7.7)},uBp:{value:new THREE.Vector2(1.62,2.25)},uDa:{value:new THREE.Vector2(1,1)}};let laut=null,zuf=5,zufF=9,uhr=0;G.ton=f=>{laut=f};
+  // ================================================================ Folie, beschlagenes Fenster, Monitore, Rinne, Abfluss
+  {const P=[],Q=[],I=[],flae=(e,k,s)=>{const n=P.length/3;for(const[p,u,v]of e){P.push(...p);Q.push(u,v,k,s)}I.push(n,n+1,n+2,n,n+2,n+3)};const F=OP.folie,a=OP.z0+.12,b=OP.z1-.14,H=OP.y1-GY-.04;
+   MONIT.forEach(([x,y,z,ry],i)=>{const c=Math.cos(ry),q=Math.sin(ry),w=i==2?.18:.155,h=i==2?.14:.105,d=i==2?.004:.118,y0=i==2?y:GY+1.30,z0=i==2?z:z-.10;flae([[-w,-h],[w,-h],[w,h],[-w,h]].map(([u,v])=>[[x+u*c+d*q,y0+v,z0-u*q+d*c],u/w*.5+.5,v/h*.5+.5]),2,i)});
+   {const z=OP.rinne,e=37.60;flae([[[F+.02,GY+.0185,z+.058],0,0],[[e,GY+.0185,z+.058],e-F,0],[[e,GY+.0185,z-.058],e-F,1],[[F+.02,GY+.0185,z-.058],0,1]],3,0);const x=OP.x1+.50,zz=-64.92,y0=GY+.36,y1=GY-.56;for(const w of[0,1.571]){const c=Math.cos(w)*.05,s=Math.sin(w)*.05;flae([[[x-c,y0,zz-s],0,0],[[x+c,y0,zz+s],1,0],[[x+c+.03,y1,zz+s],1,1],[[x-c+.03,y1,zz-s],0,1]],4,w)}}
+   [...LACHEN,...LACHEN2].forEach(([x,z,a,b,s],i)=>{const y=GY+(i<LACHEN.length?.0192:.0212)+i*.0004,x0=Math.max(x-a*1.25,F+.012);flae([[[x0,y,z+b*1.25],(x0-x)/a,1.25],[[x+a*1.25,y,z+b*1.25],1.25,1.25],[[x+a*1.25,y,z-b*1.25],1.25,-1.25],[[x0,y,z-b*1.25],(x0-x)/a,-1.25]],5,s)});
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('q',new THREE.Float32BufferAttribute(Q,4));g.setIndex(I);
+   const m=new THREE.Mesh(g,mk(`in vec3 position;in vec4 q;uniform mat4 viewMatrix,projectionMatrix;out vec3 vP;out vec4 vQ;void main(){vP=position;vQ=q;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,LICHT+`in vec3 vP;in vec4 vQ;out vec4 o;uniform float uOp,uLa,uSp;uniform vec2 uPh,uBp,uDa;
+ float ha(float n){return fract(sin(n*127.1+3.7)*43758.55);}
+ float zf(float a,float b,float x){return smoothstep(a,b,x);}
+ float O,Tz,an;
+ float ekg(float t,float art){float s=0.;float f=fract(t);s+=.10*exp(-pow((f-.16)/.030,2.))-.13*exp(-pow((f-.255)/.010,2.))+1.0*exp(-pow((f-.285)/.013,2.))-.28*exp(-pow((f-.318)/.012,2.))+.19*exp(-pow((f-.52)/.050,2.));return s*(art>.5&&art<1.5?.62+.5*ha(floor(t)):1.);}
+ void main(){O=uOp;Tz=uTime;float g=reg(vP).g*uEx;an=zf(5.0,5.4,O)*(1.-zf(9.6,10.0,O));an*=.62+.38*step(.35,fract(O*.62));
+  if(vQ.z>4.5){ // Lache: zaeh, am Rand angetrocknet, spiegelt die Folie
+   vec2 q=vP.xz;float s=vQ.w,n1=texture(tNoise,q*.34+s*.13).r,n2=texture(tNoise,q*1.3+s*.29).g,n3=texture(tNoise,q*4.1+s).b;float r=length(vQ.xy)+(n1-.5)*1.05+(n2-.5)*.42+(n3-.5)*.07;if(r>.92)discard;float ra=smoothstep(.70,.90,r),w=.0;for(int i=0;i<2;i++){vec2 c=vec2(37.72,-62.35)+(i==0?vec2(-1.62,-.45):vec2(-.35,-1.45));float d=length(q-c),t=fract(Tz*(.31+.07*float(i))+s);w+=sin((d-t*.55)*70.)*exp(-abs(d-t*.55)*17.)*(1.-t)*.10;}vec3 N=normalize(vec3((texture(tNoise,q*.9+Tz*.004).r-.5)*.12+w*.6,1.,(texture(tNoise,q*.9-Tz*.004+.4).g-.5)*.12+w*.6)),L;vec4 D;vol(vP+vec3(0.,.3,0.),L,D);vec3 Vv=normalize(uCam-vP),R=reflect(-Vv,N),S;vec4 D2;vol(vP+R*1.3+vec3(0.,.12,0.),S,D2);float F=.045+.955*pow(1.-max(dot(N,Vv),0.),5.);vec3 fo=vec3(0.);if(R.x<-.02&&vP.x<40.7){float t=(vP.x-35.42)/-R.x;vec3 h=vP+R*t;vec2 lq=vec2(h.z+62.7,h.y+4.6);if(lq.y<3.06)fo=vec3(1.,.90,.67)*(1.7*exp(-dot(lq-vec2(-.1,1.95),lq-vec2(-.1,1.95))*.9)+.05)*uLa*max(g,.3);}
+   vec3 al=mix(vec3(.130,.0046,.0036),vec3(.085,.010,.0065),ra);o=vec4(al*L*(vP.x>40.7?1.05:1.9)+(S*vec3(.42,.20,.18)*max(1.+1.2*dot(D2.xyz,R),.1)+fo)*F*mix(1.,.22,ra),1.);return;}
+  if(vQ.z>3.5){ // Strahl aus dem Rohr in die Grube
+   float x=vQ.x*2.-1.,v=vQ.y,n=texture(tNoise,vec2(vQ.w*.3+x*.05,v*.22-Tz*.62)).r,w=.30+.20*n-.10*v;float a=smoothstep(w,w-.16,abs(x+.25*(n-.5)));if(a<.30)discard;vec3 L;vec4 D;vol(vP+vec3(.2,.2,0.),L,D);o=vec4(vec3(.16,.008,.006)*L*2.2+L*.10*pow(1.-abs(x)/max(w,.01),6.),1.);return;}
+  if(vQ.z>2.5){ // Rinne im Boden
+   float v=vQ.y*2.-1.;vec2 q=vP.xz;float n=texture(tNoise,vec2(q.x*.35-Tz*.030,q.y*1.4)).r,k=texture(tNoise,vec2(q.x*1.1-Tz*.050,q.y*3.1)).g;float voll=.55+.40*zf(5.,9.,O)*(1.-zf(30.,42.,O));if(abs(v)>voll+.25*(n-.5))discard;vec3 N=normalize(vec3((n-.5)*.35,1.,(k-.5)*.4)),L;vec4 D;vol(vP+vec3(0.,.3,0.),L,D);vec3 Vv=normalize(uCam-vP),R=reflect(-Vv,N),S;vec4 D2;vol(vP+R*1.2+vec3(0.,.1,0.),S,D2);float F=.05+.95*pow(1.-max(dot(N,Vv),0.),5.);o=vec4(vec3(.105,.006,.005)*L*1.3+S*F*max(1.+1.2*dot(D2.xyz,R),.1),1.);return;}
+  if(vQ.z>1.5){vec2 u=vQ.xy;float s=vQ.w,v=.34,bpm=s<.5?uBp.x:s<1.5?uBp.y:(O<10.8?1.9+1.1*zf(4.9,6.,O):2.1),Z=s<1.5?Tz:O,kopf=fract(Z*v),x=u.x,alt=mod(kopf-x+1.,1.),tt=Z-alt/v,ph=s<.5?uPh.x-alt/v*bpm:s<1.5?uPh.y-alt/v*bpm:tt*bpm;bool tot=s>1.5?tt>10.8&&tt<33.5:(s<.5?uDa.x:uDa.y)<.5;float y=tot?0.:ekg(ph+s*.37,s),f=.40+y*.40,d=abs(u.y-f),e=.004,y2=tot?0.:ekg(ph+e/v*bpm+s*.37,s),gr=abs(y2-y)*.40/e;d/=sqrt(1.+gr*gr*.28);float li=smoothstep(.020,.004,d)*exp(-alt*1.7)*smoothstep(.0,.03,alt)+smoothstep(.10,.0,d)*.16*exp(-alt*2.2);vec2 r=abs(fract(u*vec2(8.,6.))-.5);float ra=smoothstep(.47,.5,max(r.x,r.y))*.055;vec3 gn=tot?vec3(1.,.22,.12):vec3(.22,1.,.40);vec2 q=u*2.-1.;float vg=1.-.42*dot(q*q,q*q)*.5;float zl=0.;{vec2 p2=(u-vec2(.80,.80))*vec2(18.,9.);zl=step(abs(p2.x),2.)*step(abs(p2.y),1.)*step(.42,ha(floor(p2.x*2.)+floor(p2.y*3.)*7.+floor(Z*bpm*.5)));}vec3 c=gn*(li*1.55+ra+zl*.30+.018)*vg*(.94+.06*sin(u.y*340.));o=vec4(c*max(g,.35)*1.5+vec3(.004),1.);return;}
+  o=vec4(0.,0.,0.,1.);}`,{...un,...U},{},{side:THREE.DoubleSide}));m.frustumCulled=false;m.matrixAutoUpdate=false;scene.add(m);teile.push(m)}
+  // ================================================================ Die Folie: haengt in Falten an Haken, durchleuchtet von der Lampe dahinter. Schatten kommen aus schatten.js
+  {const P=[],Q=[],N=[],I=[],F=OP.folie,a=OP.z0+.12,b=OP.z1-.14,H=OP.y1-GY-.04,nu=220,nv=44;
+   // Faltenwurf: oben gerafft an den Haken, unten weiter; x-Versatz in Metern
+   const fa=(z,y)=>{const v=y/H,g=.35+.65*(1-v),h=Math.cos((z+62.7)/.62*6.2832);return g*(.020*Math.sin(z*7.3+.9*Math.sin(y*.8+z))+.013*Math.sin(z*15.1+1.3*Math.sin(y*1.1)+2)+.006*Math.sin(z*33+Math.sin(y*2.3)))+.010*h*v*v+.006*Math.sin(y*3.1+z*2.2)};G.falte=fa;
+   for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const z=lp(b,a,i/nu),y=lp(.02,H,j/nv),e=.004;P.push(F+fa(z,y)-.010,GY+y,z);Q.push(z+62.7,y,0,H);const dz=(fa(z+e,y)-fa(z-e,y))/(2*e),dy=(fa(z,y+e)-fa(z,y-e))/(2*e),l=Math.hypot(1,dy,dz);N.push(1/l,-dy/l,-dz/l)}
+   for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const n=i*(nv+1)+j;I.push(n,n+nv+1,n+nv+2,n,n+nv+2,n+1)}
+   {const z=OP.z1-.10,x0=OP.x0+.12,x1=F-.08,n=P.length/3;for(const[x,y]of[[x0,.86],[x1,.86],[x1,2.05],[x0,2.05]]){P.push(x,GY+y,z);Q.push(x,y,1,0);N.push(0,0,1)}I.push(n,n+1,n+2,n,n+2,n+3)}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('q',new THREE.Float32BufferAttribute(Q,4));g.setAttribute('nrm',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);
+   const m=new THREE.Mesh(g,mk(`in vec3 position,nrm;in vec4 q;uniform mat4 viewMatrix,projectionMatrix;uniform float uSp,uTime;out vec3 vP,vN;out vec4 vQ;void main(){vec3 p=position;float w=q.z<.5?uSp*exp(-abs(q.x+.85)*2.2)*(q.y/3.):0.;p.x+=w*.10*sin(q.x*8.+uTime*6.);vP=p;vN=nrm;vQ=q;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,LICHT+`in vec3 vP,vN;in vec4 vQ;out vec4 o;uniform float uOp,uLa,uSp,uSe,uAn;uniform sampler2D tSh,tBl;uniform vec3 uLp;
+ float ha(float n){return fract(sin(n*127.1+3.7)*43758.55);}
+ // weiche Entnahme: kubische Glaettung in zwei Stufen
+ vec4 bk(vec2 u,float l){vec2 s=vec2(textureSize(tSh,0))/exp2(l);vec2 c=u*s-.5,f=fract(c),i=c-f;vec2 w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f*f+3.*f*f*f)/6.,w3=f*f*f/6.,w2=1.-w0-w1-w3,g0=w0+w1,g1=w2+w3,h0=(i-.5+w1/g0)/s,h1=(i+1.5+w3/g1)/s;return (textureLod(tSh,vec2(h0.x,h0.y),l)*g0.x+textureLod(tSh,vec2(h1.x,h0.y),l)*g1.x)*g0.y+(textureLod(tSh,vec2(h0.x,h1.y),l)*g0.x+textureLod(tSh,vec2(h1.x,h1.y),l)*g1.x)*g1.y;}
+ vec4 weich(vec2 u,float l){float a=floor(l);return mix(bk(u,a),bk(u,a+1.),l-a);}
+ void main(){bool fe=vQ.z>.5;vec2 p=fe?vec2(vQ.x-33.95,vQ.y):vQ.xy;float g=max(reg(vP).g*uEx,.0);vec3 N=normalize(vN),V=normalize(uCam-vP);
+  vec2 u=fe?vec2((vP.x-32.3)/3.3,(vP.y+4.62)/3.12):vec2((vP.z+65.8)/6.2,(vP.y+4.62)/3.12);if(fe!=(uSe>.5))u=vec2(-9.);
+  // Brechung in den Falten verschiebt das Bild ein wenig
+  float n1=texture(tNoise,p*vec2(.42,.31)+.17).r,n2=texture(tNoise,p*vec2(1.9,1.3)).g,n3=texture(tNoise,p*vec2(5.1,4.3)+.4).b,n4=texture(tNoise,p*vec2(13.7,11.3)+.7).r;
+  if(!fe)u+=vec2(N.z,N.y)*vec2(.0055,.010);else u+=(vec2(n3,n2)-.5)*.018;
+  float br=fe?3.3:6.2;vec4 z0=textureLod(tSh,u,5.),z1=textureLod(tSh,u,3.);float w=z1.x>.05?z1.y/z1.x:z0.x>.004?z0.y/z0.x:.16;w=w*.25+(fe?.055:.0035);float px=w*2./br*float(textureSize(tSh,0).x);vec4 S=u.x<-1.?vec4(0.):weich(u,clamp(log2(max(px*.55,1.)),0.,6.5));float sh=smoothstep(.03,.97,S.x);
+  // Durchlicht: heller Fleck, wo Auge, Folie und Lampe auf einer Linie liegen
+  vec3 D=normalize(uLp-vP);float mu=max(dot(-V,D),0.),gl=1.15*pow(mu,90.)+.85*pow(mu,18.)+.62*pow(mu,4.)+.30;vec2 lq=fe?p-vec2(0.,1.75):p-vec2(-.05,1.62);gl*=.42+.85*exp(-dot(lq,lq)*.30);
+  float fl=uLa*(1.-.13*uAn*step(.55,ha(floor(uTime*23.))));vec3 L=vec3(1.,.865,.60)*gl*fl*1.55;
+  // Falten: schraege Stellen schlucken mehr, Bauch der Falte buendelt
+  float st=abs(N.x),ru=1.;if(!fe){ru=pow(st,2.4);float k=dFdx(N.z)/max(abs(dFdx(vP.z)),1e-5);ru*=clamp(1.-.030*k,.62,1.55);ru*=mix(1.,.80,smoothstep(.45,.62,texture(tNoise,vec2(p.x*2.3,p.y*.11)).r)*.7);}
+  // Folie selbst: trueb, Knicke, Kratzer, geklebte Bahnen
+  float mi=.80+.34*n1-.16*n2;if(!fe){float na=abs(fract(p.x*.62+.13)-.5);mi*=1.-.40*smoothstep(.013,.006,na)*smoothstep(.0,.003,na);mi*=1.+.10*smoothstep(.62,.70,n4)*smoothstep(.5,.6,n3);mi*=mix(.55,1.,smoothstep(.0,.42,p.y+.16*(n2-.5)));}
+  vec3 c=L*ru*mi*(1.-sh*.972);
+  // Streulicht der Folie: heller Saum um die Schatten
+  c+=L*.060*(1.-z0.x)*ru;
+  // Glas: rotes Durchlicht
+  c*=mix(vec3(1.),vec3(.78,.16,.07),S.z*.9);
+  // ---- Blut auf der Innenseite
+  float bt=0.;if(!fe){vec2 ub=vec2((p.x+2.2)/4.4,1.-p.y/2.2);if(ub.x>0.&&ub.x<1.&&ub.y>0.){vec4 b=texture(tBl,ub+(vec2(n4,n3)-.5)*.0011);float k=(uOp-5.05)/5.2/1.75;k=uOp>33.?-1.:uOp<0.?-1.:k;float fr=b.r*smoothstep(k+.012,k-.004,b.g);fr=smoothstep(.10,.50,fr+(n4-.5)*.12)*(.45+.95*b.r);float al=clamp(b.b*(.72+.5*n3),0.,1.);c*=exp(-vec3(1.15,6.4,7.4)*fr*1.15)*exp(-vec3(1.05,2.5,2.9)*al*.95);bt=max(fr,al*.7);}}
+  else{float be=smoothstep(.25,.8,n1+.25*n2);c=mix(c,L*.34*vec3(.9,1.,.92),.30+.3*be);c*=.9-.35*smoothstep(.55,.62,n2)*.4;float t=smoothstep(.70,.86,n1*.5+n3*.32+.35*smoothstep(1.3,.86,p.y));c*=mix(vec3(1.),vec3(.40,.05,.035),t*.8);}
+  c*=max(g,.30)*(fe?1.0:1.25);
+  // ---- Vorderseite: Raumlicht auf Schmutz, matter Glanz der Roehre
+  vec3 Nn=normalize(N*(dot(N,V)<0.?-1.:1.)+vec3(0.,(n2-.5)*.10,(n3-.5)*.14)),E;vec4 Dl;vol(vP+Nn*.30,E,Dl);vec3 al_=mix(vec3(.21,.20,.165)*(.7+.5*n1),vec3(.10,.012,.009),clamp(bt*.6,0.,1.));c+=al_*E*max(1.+1.2*dot(Dl.xyz,Nn),.12)*.30;vec3 R=reflect(-V,Nn),Lr;vec4 D2;vol(vP+R*1.3+Nn*.2,Lr,D2);float fr_=.035+.7*pow(1.-max(dot(Nn,V),0.),5.);c+=Lr*max(1.+1.2*dot(D2.xyz,R),.1)*fr_*.75;
+  {vec3 A=vec3(37.94,-1.595,-62.6)-vP,e=vec3(1.,0.,0.);float b=dot(e,R),d1=dot(A,e),d2=dot(A,R),s=clamp((b*d2-d1)/max(1.-b*b,1e-3),0.,1.12);vec3 q=A+e*s;float tl=max(dot(q,R),.01),x=length(q-R*tl)/tl,a=.045+.05*n1;c+=vec3(.76,.94,1.)*2.2*g*exp(-x*x/(a*a))*fr_;}
+  // Spalt, durch den die Maschine faehrt
+  if(!fe&&uSp>.01){float w2=uSp*.16*(.35+.65*smoothstep(.2,2.9,p.y)),d=abs(p.x+.85+.03*sin(p.y*3.+uTime*4.)*uSp);c=mix(vec3(.012,.011,.009)+vec3(.55,.48,.34)*uLa*.10*g*smoothstep(3.,1.,p.y),c*mix(.35,1.,smoothstep(w2,w2+.12,d)),smoothstep(w2-.012,w2+.004,d));}
+  o=vec4(min(c,vec3(30.)),1.);}`,{...un,...U,uAn:G.uAn={value:0},tSh:SP.uSh,tBl:SP.uBl,uLp:SP.uLp,uSe:SP.uSe},{},{side:THREE.DoubleSide}));m.frustumCulled=false;m.matrixAutoUpdate=false;scene.add(m);teile.push(m);G.folie=m}
+  // ================================================================ Fliegen um Lampe, Eimer und Pritschen
+  {const n=30,g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);const r=new Float32Array(n*4),M=[[35.8,-3.9,-62.75],[36.98,-3.9,-63.22],[37.72,-3.5,-64.4],[37.72,-4.3,-62.35],[38.5,-1.9,-62.6]];for(let i=0;i<n;i++){const m=M[i%5];r.set([m[0],m[1],m[2],Math.random()*99],i*4)}g.setAttribute('r',new THREE.InstancedBufferAttribute(r,4));g.instanceCount=n;
+   const m=new THREE.Mesh(g,mk(`in vec3 position;in vec4 r;uniform mat4 viewMatrix,projectionMatrix;uniform float uTime;out vec2 vU;void main(){float t=uTime*(1.3+fract(r.w)*.9)+r.w;vec3 p=r.xyz+vec3(sin(t*2.3+r.w)+.6*sin(t*5.1),.7*sin(t*3.1+r.w*2.)+.4*sin(t*7.3),cos(t*2.7+r.w*3.)+.6*cos(t*4.3))*(.16+.14*fract(r.w*.37));float s=step(.35,fract(t*.07+r.w));p.y=mix(r.y-.05,p.y,s);vU=position.xy;vec4 v=viewMatrix*vec4(p,1.);v.xy+=position.xy*vec2(.0062,.0038+.002*sin(t*190.));gl_Position=projectionMatrix*v;}`,`precision highp float;in vec2 vU;out vec4 o;void main(){if(dot(vU,vU)>1.)discard;o=vec4(vec3(.004),1.);}`,un));m.frustumCulled=false;m.matrixAutoUpdate=false;scene.add(m);teile.push(m)}
+  // ================================================================ Teile und Porzellan
+  const kat=teil('ra'),mast=teil('rp'),rumpf=teil('rb'),kopf=teil('rd'),wirb=Array.from({length:12},(_,i)=>teil('rc',i)),ob=[0,1,2,3].map(i=>teil('re',i)),ut=[0,1,2,3].map(i=>teil('rf',i)),saege=teil('rg'),sch=[teil('rh',0),teil('rh',1)],schl=teil('ri'),platte=teil('rj'),fass=teil('rm'),klappe=teil('rn');
+  const pm=pmat.clone();pm.uniforms={...pmat.uniforms,uGl:{value:0},uBl:{value:.17}};const pn=(o,mt=pm)=>{const q=netz(o);q.L[0].material=mt;return q};
+  const vorn=pn(masken([[4,0]],1.24,0)),hint=pn(masken([[3,Math.PI]],1.24,0)),HL=pn(hand([.10,.12,.15,.20],.07,[.30,.20])),HR=pn(hand([.05,1.18,1.26,1.34],.02,[.95,.70])),HRo=pn(hand([.22,.24,.28,.34],.08,[.40,.25]));
+  const pw=pmat.clone();pw.uniforms={...pmat.uniforms,uGl:{value:0},uBl:{value:0}};
+  // abgenommene Gesichter an der Wand: drehen sich, solange niemand hinsieht
+  const WG={};const wand=MASKEN.filter(q=>q[4]!=FREI).map(([y,z,k,rz])=>{const g=WG[k]||(WG[k]=netz(masken([[k,0]],.84,0)));let q=g;if(g.benutzt){const m=new THREE.Mesh(g.L[0].geometry,pw);m.frustumCulled=false;m.matrixAutoUpdate=false;scene.add(m);teile.push(m);q={L:[m],set(M){m.matrix.copy(M);m.matrixWorldNeedsUpdate=true}}}else{g.L[0].material=pw;g.benutzt=1}return{y,z,rz,q,a:0,b:0,za:0,zb:0}});
+  const sack=Array.from({length:KETTE.n},(_,i)=>teil('rs',i));
+  // das zwoelfte Gesicht
+  const gesicht=netz(masken([[4,0]],.84,0));gesicht.L[0].material=pw;{const q=MASKEN[FREI];E1_.set(0,-Math.PI/2,q[3],'YXZ');gesicht.set(new M4().makeRotationFromEuler(E1_).setPosition(OP.x1-.122,q[0],q[1]))}
+  // Masken und Haende der Fertigen
+  const fertig={gehilfin:{m:netz(masken([[0,0]],.86,0)),v:[-.017,1.598,.166],l:netz(hand([.30,.34,.38,.44],.06,[.40,.30])),r:netz(hand([.30,.34,.38,.44],.06,[.40,.30]))},alt:{m:netz(masken([[3,0]],.90,0)),v:[-.017,1.612,.034],hinten:1,l:netz(hand([.46,.44,.48,.52],.05,[.50,.40])),r:netz(hand([.46,.44,.48,.52],.05,[.50,.40]))}};for(const k in fertig){fertig[k].m.L[0].material=pw;fertig[k].l.L[0].material=fertig[k].r.L[0].material=pm}
+  // ================================================================ Bewegung
+  const A=new M4,Bm=new M4,Hm=new M4,Sx=new M4,T=new M4,E1=new THREE.Euler,Q1=new THREE.Quaternion,eins=new V(1,1,1),a=new V,b=new V,c=new V,x=new V,y=new V,z=new V,up=new V,rechts=new V,front=new V,B=new V,Au=new V,di=new V,kp=new V(X0,-2.6,OP.schiene),kf=new V(0,0,1),ku=new V(0,1,0),zp=new V,zf_=new V,zu_=new V,n0=new V,c1=new V,c2=new V,n3=new V,q0=new V,q1=new V,el=new V,wr=new V;
+  let psi=0,th=.35,phi=0,phv=0,lean=0,vX=0,sx=0,sxv=0,klapp=0,ruck=0,rz=0,rv=0,zeigt=0,schere=0,vtX=X0;
+  const hz=[0,1,2,3].map(()=>({p:new V(X0,-2.9,OP.schiene),f:new V(0,-1,0),n:new V(0,0,1),zp:new V,zf:new V,zn:new V}));
+  const rahmen=(o,f,u,p)=>{z.copy(f).normalize();x.crossVectors(u,z);if(x.lengthSq()<1e-6)x.set(1,0,0);x.normalize();y.crossVectors(z,x);return o.makeBasis(x,y,z).setPosition(p)};
+  const fahrt=t=>{const P=PL.map(q=>LIEGEN[q[2]][0]+.04);if(t<3.5)return lp(X0,P[0],ss(0,3.5,t));if(t<14)return P[0];if(t<16.5)return lp(P[0],P[1],ss(14,16.5,t));if(t<27)return P[1];if(t<29.5)return lp(P[1],P[2],ss(27,29.5,t));if(t<40)return P[2];if(t<46)return lp(P[2],X0,ss(40,46,t));return X0};
+  const spr=(k,ort,r=16)=>{laut?.('v_'+k,ort,r);G.sagt?.(k,ort)};
+  G.wach=()=>G.t<46||G.t>86.4;
+  const GLIED=[kat,mast,rumpf,kopf,...wirb,...ob,...ut,saege,...sch,schl,vorn,hint,HL,HR,HRo],sicht=(a,b)=>{const k=(a?1:0)+(b?2:0);if(G.sicht_===k)return;G.sicht_=k;for(const q of GLIED)for(const m of q.L){m.visible=a;m.userData.sch=b}};
+  OPZ.laden=(r,half)=>ladeSchatten(r,half,GLIED.flatMap(q=>q.L),sack[0].L);OPZ.male=gfx=>schattenBild(gfx.r,uhr,G.seite||0);
+  G.schritt=(dt,tz,s,cam)=>{const dO=Math.hypot(cam.x-37,cam.y+3,cam.z+62.5),fern=dO>26;const drin=s.x>OP.folie-.1&&s.x<OP.x1+.05&&s.z<OP.z1&&s.z>OP.z0&&Math.abs(s.y-GY)<1.6;uhr+=dt;G.cool=Math.max(0,G.cool-dt);
+    // ---- Uhr; steht still, solange er jemanden ansieht
+    const alt=G.t;if(G.schau>0){G.schau-=dt;if(G.schau<=0){G.cool=24;laut?.('op_knack',[kp.x,kp.y,kp.z])}}else{G.t+=dt;if(G.t>=TAKT)G.t-=TAKT}const t=G.t,O=t-OP0;U.uOp.value=O;OPZ.schau=G.schau>0?1:0;
+    const hinten=[OP.folie-.5,GY+1.3,-62.6];if(dO<36&&G.schau<=0)for(const[w,k,o]of EV)if(alt<=t?w>alt&&w<=t:w>alt||w<=t){const p=o==0?hinten:o==1?[G.X,OP.y1-.2,OP.schiene]:o==2?[OP.folie+.4,OP.bandy,OP.band]:[OP.lift,GY+.6,OP.band];laut?.(k.startsWith('v_')?k:'op_'+k,p,k.startsWith('v_')?30:0)}
+    // ---- wer liegt vor ihm
+    let bei=-1,bw=0,pl=null;for(const q of PL)if(t>q[0]-.4&&t<q[1]){bei=q[2];pl=q;bw=ss(q[0]+.1,q[0]+2.0,t)*(1-ss(q[1]-1.6,q[1],t))}const leer=bei>=0&&OPZ.frei[bei];
+    if(pl&&G.schau<=0){const w=pl[0]+3.1;if(alt<w&&t>=w){const L=['s1','s2','s3','s4','s5','s6'];zeigt=(zeigt+1+(Math.random()*4|0))%6;spr(leer?'s11':L[zeigt],[kp.x,kp.y,kp.z])}if(!leer)for(const w of[pl[0]+6.2,pl[0]+6.9,pl[0]+8.3])if(alt<w&&t>=w){schere=1;laut?.('op_schere',[kp.x,kp.y,kp.z])}}
+    if(G.schau<=0&&alt<47.4&&t>=47.4)spr(Math.random()<.5?'s10':'s5',hinten,20);if(G.schau<=0&&(alt<85.2&&t>=85.2))spr(Math.random()<.6?'g1':'s12',hinten,20);
+    const Xz=fahrt(t);if(dt>0){const v=(Xz-G.X)/dt;sxv+=(-34*sx-3.2*sxv-(v-vX)*1.1)*Math.min(dt,.05);sx+=sxv*Math.min(dt,.05);vX=v}G.X=Xz;const X=G.X,da=X>OP.folie-1.1;
+    // ---- entdeckt er den Besucher?
+    a.set(s.x,s.y+1.60,s.z);const dk=a.distanceTo(kp),kann=drin&&X>OP.folie+.25&&t<41&&G.cool<=0;G.ent=cl(G.ent+(kann&&dk<3.3?dt*(dk<1.8?2.2:1):-dt),0,2);if(kann&&G.ent>.75&&G.schau<=0){G.schau=6.6;G.ent=0;G.fl=1.1;laut?.('op_knack',[kp.x,kp.y,kp.z]);const k=['s7','s8','s9'][G.nr=((G.nr??-1)+1)%3];setTimeout(()=>{if(G.schau>0)spr(k,[kp.x,kp.y,kp.z])},900)}
+    G.e+=((G.schau>0?1:0)-G.e)*Math.min(1,dt*(G.schau>0?3.4:1.9));const e=G.e,ez=ss(0,1,e);
+    // ---- Licht im Raum: haengt an der Lampe hinter der Folie, zuckt, wenn er sich umdreht
+    G.fl=Math.max(0,(G.fl||0)-dt);let la=O<17.6||O>41.2?1:.07;if(O>40.4&&O<41.4)la=Math.sin(uhr*61)*Math.sin(uhr*23)>.1?1:.1;if(G.fl>0)la*=Math.sin(uhr*71)*Math.sin(uhr*31)>-.05?1:.10;U.uLa.value+=(la*(1-.45*ez)-U.uLa.value)*Math.min(1,dt*26);NETZ.fak.op=(.30+.62*U.uLa.value)*(O>5&&O<10&&Math.sin(uhr*47)*Math.sin(uhr*19)>.35?.72:1);
+    U.uSp.value=Math.exp(-(((X-OP.folie)/.62)**2))*(t<46||t>86?1:0);
+    // ---- Glas, Klappe, Hebebuehne
+    {let gx=34.9,gy=OP.bandy;if(t>63.5&&t<78.4){gx=lp(34.95,OP.lift,cl((t-63.5)/3.9,0,1));gy=OP.bandy-1.42*ss(74.6,78.2,t)}const py=OP.bandy-1.42*(t<74.6&&t>50?1-ss(50,53,t):ss(74.6,78.2,t)*(t<78.4?1:0)+(t>=78.4||t<=50?1:0));A.makeTranslation(OP.lift,py,OP.band);platte.set(A);const zi=.004*Math.sin(t*41)*(gx<OP.lift-.02&&gx>35?1:0);A.makeTranslation(gx,gy+.003,OP.band+zi);fass.set(A);setzGlas(gx,gx>34.96&&t<78.4?gy+.078:-99,OP.band+zi);OPZ.glasort=[gx,gy+.30,OP.band];OPZ.glas=t>68&&t<73.4?1:0;const kz=gx>35.0&&gx<35.85?1.15:0;klapp+=(kz-klapp)*Math.min(1,dt*(kz?9:5));E1.set(0,0,klapp+.05*Math.sin(uhr*3)*(klapp>.05?1:.2));A.makeRotationFromEuler(E1).setPosition(OP.folie+.055,OP.bandy+.555,OP.band);klappe.set(A);
+      if(gx>35.3&&t<78&&dO<14){const q=Math.floor((uhr*1.05+.37*6.28)*.5+.25);if(q!=G.hz){G.hz=q;laut?.('herz',[gx,gy+.3,OP.band])}}}
+    // ---- Wandgesichter und die Fertigen auch dann, wenn der Schneider hinten ist
+    {const cw=cam.wd;wand.forEach((m,i)=>{const px=OP.x1-.122,dx=cam.x-px,dz=cam.z-m.z,l=Math.hypot(dx,dz)||1,sicht=cw?-(cw.x*dx+cw.z*dz)/l:1;if(drin&&sicht<.35){m.za=cl(wrap(Math.atan2(dx,dz)+Math.PI/2),-.95,.95);m.zb=cl(Math.atan2(cam.y-m.y,l),-.5,.5)}const k=drin&&sicht>.35?0:Math.min(1,dt*3);m.a+=(m.za-m.a)*k;m.b+=(m.zb-m.b)*k;E1.set(-m.b,-Math.PI/2+m.a,m.rz,'YXZ');A.makeRotationFromEuler(E1).setPosition(px-.035*Math.abs(m.a),m.y,m.z);m.q.set(A)})}
+    {const L=OPZ.leute?.alle;if(L)for(const k in fertig){const w=fertig[k],n=L.find(q=>q.id==k),f=n?.f,zu=!!(f&&n.da&&f.m.visible);for(const q of[w.m,w.l,w.r])q.L[0].visible=zu&&teile[0].visible;if(!zu)continue;const W=f.m.matrixWorld,Q=f.Q,P=f.P,H=n.bn;if(!H)continue;Q1.set(Q[H.kopf*4],Q[H.kopf*4+1],Q[H.kopf*4+2],Q[H.kopf*4+3]);a.set(w.v[0]-H.J[H.kopf*3],w.v[1]-H.J[H.kopf*3+1],w.v[2]-H.J[H.kopf*3+2]).applyQuaternion(Q1).add(b.set(P[H.kopf*3],P[H.kopf*3+1],P[H.kopf*3+2]));A.compose(a,Q1,eins);if(w.hinten)A.multiply(Sx.makeRotationY(Math.PI));A.premultiply(W);w.m.set(A);
+      for(const[q,h,u,sd]of[[w.l,H.hl,H.ul,1],[w.r,H.hr,H.ur,-1]]){a.set(P[h*3],P[h*3+1],P[h*3+2]);b.set(P[u*3],P[u*3+1],P[u*3+2]);y.subVectors(a,b).normalize();c.set(-sd*.9,.25,k=='alt'?-.2:.35);z.copy(c).addScaledVector(y,-c.dot(y)).normalize();x.crossVectors(y,z);A.makeBasis(x,y,z).setPosition(a.addScaledVector(y,-.012));A.scale(b.set(sd*.92,.92,.92));A.premultiply(W);q.set(A)}}}
+    // ---- Herzkurven
+    {const p=U.uPh.value,b=U.uBp.value,d=U.uDa.value,z=[1.62+(OPZ.bei==0?1.5*OPZ.nah:0),2.25+(OPZ.bei==1?1.2*OPZ.nah:0)],L=['x','y'];for(let i=0;i<2;i++){const k=L[i],a0=Math.floor(p[k]+i*.37-.285);b[k]+=(z[i]-b[k])*Math.min(1,dt*.9);p[k]+=b[k]*dt;d[k]=OPZ.frei[i]?0:1;if(d[k]&&dO<9&&Math.floor(p[k]+i*.37-.285)!=a0)laut?.('op_piep',[MONIT[i][0],MONIT[i][1],MONIT[i][2]])}if(dO<12&&(O<10.8||O>33.5)){const b2=O<10.8&&O>-46?1.9+1.1*ss(4.9,6,O):2.1,q=Math.floor(O*b2+.74-.285);if(q!=G.pz){G.pz=q;laut?.('op_piep',[MONIT[2][0],MONIT[2][1],MONIT[2][2]])}}}
+    // ---- wer zu lange vor ihm stehen bleibt, dem nimmt er Mass
+    if(G.schau>0&&G.schau<5&&dk<1.55&&drin){G.mz=(G.mz||0)+dt;if(G.mz>2.1&&!OPZ.mass){OPZ.mass=1;G.schau=.01;G.mz=0;G.cool=45;G.mass?.()}}else G.mz=0;
+    gesicht.L[0].visible=!!OPZ.mass&&teile[0].visible;
+    // ---- Foerderkette: ruckt an, haelt, ruckt an; die Buendel pendeln nach
+    {const TK=3.4,W=KETTE.a,LG=OP.x0-KETTE.a+.9,n=Math.floor(uhr/TK),f=uhr-n*TK,weg=(n+ss(0,1.9,f))*.44;if(n!=G.kz){G.kz=n;if(Math.hypot(cam.x-30,cam.z-KETTE.z)<17)laut?.('op_zug',[cl(cam.x,KETTE.a,OP.x0),KETTE.y+.2,KETTE.z])}const nah=Math.hypot(s.x-31,s.z+62)<4.5;sack.forEach((q,i)=>{const x=W+(weg+i*LG/KETTE.n)%LG,pe=.085*Math.exp(-f*.55)*Math.sin(f*2.45)-.05*ss(0,.5,f)*(1-ss(1.4,1.9,f)),kr=i%3==1?1:0,zk=kr*(nah?1:.35)*Math.max(0,Math.sin(uhr*.7+i))*(.030*Math.sin(uhr*17)+.022*Math.sin(uhr*29));E1.set(.03*Math.sin(uhr*.9+i*2)+zk,i*1.9+.30*Math.sin(uhr*.31+i),-pe+zk*.6,'YXZ');A.makeRotationFromEuler(E1);A.setPosition(x,KETTE.y,KETTE.z);q.set(A);if(kr&&nah&&!(G.sf>uhr)&&Math.abs(x-31)<.9){G.sf=uhr+16;laut?.('v_'+['w1','w2','w8'][i%3],[x,KETTE.y-.5,KETTE.z],7)}})}
+    // ---- Zufaelliges: Wimmern, Fluestern, der eigene Puls
+    zuf-=dt;if(zuf<0){zuf=5+Math.random()*7;if(dO<17){const r=Math.random(),i=Math.random()*3|0,l=LIEGEN[i];if(!OPZ.frei[i])laut?.('op_'+(r<.5?'wimmer':r<.78?'stoehn':'keuch'),[l[0],GY+1.1,l[1]-.6]);else laut?.('op_rassel',[38.5,GY+2.6,-62.4])}}
+    zufF-=dt;if(zufF<0){zufF=8+Math.random()*9;const i=LIEGEN.findIndex((l,k)=>!OPZ.frei[k]&&Math.hypot(l[0]-s.x,l[1]-s.z)<3.4);if(i>=0&&drin&&G.schau<=0){const w=da&&t<46?['w4']:['w1','w2','w3','w7','w8'];laut?.('v_'+w[Math.random()*w.length|0],[LIEGEN[i][0],GY+1.15,LIEGEN[i][1]-.6],7)}}
+    if(drin){const angst=Math.max(ez,da?ss(6,2,dk)*.6:0,O>4&&O<11?.4:0);G.puls-=dt;if(G.puls<0){G.puls=.96-.46*angst;laut?.('op_puls',null,.25+.75*angst)}}OPZ.drin=drin;OPZ.angst=drin?Math.max(ez,.25):0;
+    // hinter der Folie arbeitet dieselbe Maschine weiter; zu sehen ist dann nur ihr Schatten
+    OPZ.la=U.uLa.value;const kop=ss(-1.6,1.2,O)*(1-ss(40.4,42,O)),SX=X+.40*kop,SZ=OP.schiene+.95*kop,hell=U.uLa.value>.03;{const aussen=s.z>OP.z1-.05&&s.x<OP.x1;G.seite=aussen?1:0;SP.noetig=SP.an&&!fern&&dO<15&&hell&&(aussen||s.x>OP.folie-.2);if(dt>0&&O>5&&O<9.6)SP.stoss=Math.min(1,(SP.stoss||0)+dt*.5);
+      const an=ss(5,5.4,O)*(1-ss(9.6,10,O))*(.62+.38*(((O*.62)%1+1)%1>.35?1:0)),le=1-ss(10.6,11.4,O)*(1-ss(33,34,O));G.uAn.value=an;if(SP.noetig){tischSchritt(uhr,O,an+.05*le*Math.max(0,Math.sin(uhr*.9)),le);let gl=null;if(O>12.3&&O<17.7){const h=hz[1].p;gl=[h.x,h.y-.365,h.z]}glasOrt(gl)}}
+    if(!da&&!SP.noetig||fern){OPZ.bei=-1;OPZ.nah=0;sicht(da,false);kp.set(X,-2.7,OP.schiene);for(const h of hz)h.p.set(X,-2.9,OP.schiene);return}
+    sicht(da,SP.noetig&&X<OP.folie+.6);
+    // ================================================================ Haltung
+    const LX=bei>=0?LIEGEN[bei][0]:X,vor=t>=40&&t<46||t>14&&t<16.5&&0?-1:1,pw_=bw*(1-ez),ru=Math.floor(uhr*2.6),fr=ss(0,.22,(uhr*2.6)%1);if(ru!=ruck){ruck=ru;rv=rz;G.rz=(Math.sin(ru*12.9)*43758.5%1)*.30}rz=lp(rv,G.rz||0,fr);
+    // Blickziele
+    const Ex=a.set(s.x,s.y+1.60,s.z);di.subVectors(Ex,B.lengthSq()?B:kp);const dy=di.y;di.y=0;const dh=di.length()||1;di.divideScalar(dh);const psiS=Math.atan2(di.x,di.z),psiZ=e>.25?psiS:bw>.15||kop>.15?Math.PI:vor>0?Math.PI/2:-Math.PI/2;psi+=wrap(psiZ-psi)*Math.min(1,dt*(e>.25?5:2.2));th+=((e>.25?.30:.42+.62*bw+.42*kop)-th)*Math.min(1,dt*2.6);lean+=((bw>.1?.36:e>.25?.30:kop>.2?.10:.08)-lean)*Math.min(1,dt*2);
+    front.set(Math.sin(psi),0,Math.cos(psi));rechts.set(front.z,0,-front.x);
+    kat.set(A.makeTranslation(SX,OP.y1-.40,SZ));
+    B.set(SX,OP.y1-1.02-.10*bw-.06*kop+.012*Math.sin(uhr*1.1),SZ+.22*ss(13,15,O)*(1-ss(16.6,18,O))).addScaledVector(front,lean);B.x+=sx*.30;
+    Q1.setFromEuler(E1.set(th+.03*Math.sin(uhr*.7),psi,sx*.5+.03*Math.sin(uhr*.9),'YXZ'));Bm.compose(B,Q1,eins);rumpf.set(Bm);
+    // Mast vom Drehlager zum Ruecken
+    a.set(SX,OP.y1-.42,SZ);b.set(0,.165,-.165).applyMatrix4(Bm);const ml=a.distanceTo(b);achse(A,a,b,z.set(0,0,1));A.scale(c.set(1,ml,1));mast.set(A);
+    // Schleppe haengt senkrecht und schwingt nach
+    a.set(0,-.36,0).applyMatrix4(Bm);E1.set(.06*Math.sin(uhr*.8),psi,cl(sx*1.6,-.6,.6)+.05*Math.sin(uhr*1.1),'YXZ');A.makeRotationFromEuler(E1).setPosition(a);schl.set(A);
+    // ---- Kopf
+    Au.set(0,1,0).applyQuaternion(Q1);n0.set(0,.345,0).applyMatrix4(Bm);
+    const fy=GY+1.105,fz=LIEGEN[0][1]-.625,na=.36-.12*ss(.3,1,Math.sin(uhr*.55)); // ueber dem Gesicht, manchmal ganz dicht
+    zp.copy(B).addScaledVector(front,.60).addScaledVector(rechts,.16*Math.sin(uhr*.9)).y+=.02+.05*Math.sin(uhr*1.3);zf_.copy(front).addScaledVector(rechts,.55*Math.sin(uhr*.9)).y-=.35;zu_.set(0,1,0).addScaledVector(rechts,rz*.8);
+    if(bw>.01){const k=pw_;if(!leer){zp.lerp(b.set(LX+.03*Math.sin(uhr*.8),fy+na,fz+.03*Math.sin(uhr*.6)),k);zf_.normalize().lerp(b.set(.10*Math.sin(uhr*.7),-1,-.10),k);zu_.normalize().lerp(b.set(rz*1.1+.12*Math.sin(uhr*.5),0,-1),k)}else{zp.lerp(b.set(LX+.34*Math.sin(uhr*2.1),fy+.42,fz+.45+.4*Math.sin(uhr*1.3)),k);zf_.normalize().lerp(b.set(.7*Math.sin(uhr*2.1+.6),-.8,-.2+.6*Math.sin(uhr*1.7)),k);zu_.normalize().lerp(b.set(rz*2,.3,-1),k)}}
+    if(kop>.01){const nh=.34-.13*ss(5.2,6.4,O)*(1-ss(9.6,10.4,O))+.05*Math.sin(uhr*.55);zp.lerp(b.set(SP.x-.03+.03*Math.sin(uhr*.8),fy+nh+.02,SP.z-.60+.05*Math.sin(uhr*.6)),kop);zf_.normalize().lerp(b.set(.35*Math.sin(uhr*.7)*.4,-1,-.34),kop);zu_.normalize().lerp(b.set(rz*.6,.35,-1),kop)}
+    if(e>.01){const E=a.set(s.x,s.y+1.60,s.z);c.set(E.x-B.x,0,E.z-B.z).normalize();b.copy(E).addScaledVector(c,-.74);b.y+=.06+.03*Math.sin(uhr*2.3);c.subVectors(b,n0);const l=c.length();if(l>1.16)b.copy(n0).addScaledVector(c,1.16/l);b.y=Math.max(b.y,GY+1.15);zp.lerp(b,ez);b.subVectors(E,b);zf_.normalize().lerp(b.normalize(),ez).normalize();zu_.normalize().lerp(b.set(rechts.x*(.25+rz),1,rechts.z*(.25+rz)),ez)}
+    {const k=Math.min(1,dt*(e>.2?4.6:2.6));kp.lerp(zp,k);kf.lerp(zf_.normalize(),k).normalize();ku.lerp(zu_.normalize(),k).normalize()}
+    // die Drehung um die eigene Achse: ein Gesicht fuer die, die liegen, eines fuer dich
+    {const zi=G.schau>0&&G.schau<5.9?Math.PI:0;phv+=((zi-phi)*120-phv*13)*Math.min(dt,.033);phi+=phv*Math.min(dt,.033)}
+    rahmen(Hm,kf,ku,kp);Hm.multiply(Sx.makeRotationY(phi));kopf.set(Hm);A.copy(Hm).multiply(Sx.makeTranslation(0,0,.014));vorn.set(A);A.copy(Hm).multiply(Sx.makeTranslation(0,0,-.014));hint.set(A);pm.uniforms.uGl.value=.5*ez;
+    // ---- Hals: zwoelf Wirbel auf einer Kurve
+    up.set(0,1,0).transformDirection(Hm);n3.copy(kp).addScaledVector(up,-.235);c1.copy(n0).addScaledVector(Au,.34);c2.copy(n3).addScaledVector(up,-.22);if(bw>.3&&e<.4){c2.copy(n3).addScaledVector(up,-.12);c2.y+=.34}const bez=(u,o)=>{const w=1-u;return o.set(0,0,0).addScaledVector(n0,w*w*w).addScaledVector(c1,3*w*w*u).addScaledVector(c2,3*w*u*u).addScaledVector(n3,u*u*u)};for(let i=0;i<12;i++){const u=(i+.5)/12;bez(u-.035,q0);bez(u+.035,q1);const l=q0.distanceTo(q1);achse(A,q0,q1,b.copy(front));bez(u,b);A.setPosition(b);A.scale(c.set(1,Math.max(.8,l*12/7/.155*1.0),1));wirb[i].set(A)}
+    // ---- Haende: 0 streicht, 1 zeigt, 2 Schere, 3 Saege
+    const S=[[-.205,.165,0],[.205,.165,0],[-.150,-.10,.03],[.150,-.10,.03]],Z=hz;
+    const loc=(o,X_,Y_,Z_)=>o.copy(B).addScaledVector(rechts,X_).addScaledVector(front,Z_).add(b.set(0,Y_,0));
+    loc(Z[0].zp,-.24+.03*Math.sin(uhr*1.1),-.16+.04*Math.sin(uhr*1.7),.46);Z[0].zf.copy(front).multiplyScalar(.5).y=-.8+.2*Math.sin(uhr*1.9);Z[0].zn.copy(rechts).multiplyScalar(.8);
+    loc(Z[1].zp,.24-.03*Math.sin(uhr*1.2),-.14+.04*Math.sin(uhr*1.5+1),.46);Z[1].zf.copy(front).multiplyScalar(.5).y=-.8+.2*Math.sin(uhr*1.6);Z[1].zn.copy(rechts).multiplyScalar(-.8);
+    loc(Z[2].zp,-.44,-.34+.03*Math.sin(uhr*1.3),.14);Z[2].zf.set(-rechts.x*.2,-1,-rechts.z*.2);Z[2].zn.copy(front);loc(Z[3].zp,.46,-.30+.03*Math.sin(uhr),.10);Z[3].zf.set(rechts.x*.25,-1,rechts.z*.25);Z[3].zn.copy(front);
+    if(bw>.01&&!leer){const k=pw_,st=(uhr*.36)%1,h=st<.72?st/.72:1-(st-.72)/.28;a.set(LX-.075+.15*h,fy+.055+(st<.72?.0:.07*Math.sin((st-.72)/.28*3.14)),fz+.115-.05*h);Z[0].zp.lerp(a,k);Z[0].zf.lerp(a.set(.35,-.30,-.90),k);Z[0].zn.lerp(a.set(-.05,-1,.12),k);a.set(LX+.150,fy-.045,fz+.150);Z[1].zp.lerp(a,k);Z[1].zf.lerp(a.set(-.45,-.30,-.84),k);Z[1].zn.lerp(a.set(-.86,-.48,.10),k);const sk=ss(5,6,t-pl[0])*(1-ss(8.6,9.6,t-pl[0]))*(1-ez);a.set(LX-.24,fy+.13,fz-.02);Z[2].zp.lerp(a,sk);Z[2].zf.lerp(a.set(.80,-.52,.05),sk);Z[2].zn.lerp(a.set(0,.25,-1),sk)}
+    if(kop>.01){ // am Tisch: 0 streicht ueber die Stirn, 1 hebt das Glas, 2 klemmt, 3 saegt
+      const k=kop,hi=ss(3.4,4.9,O)*(1-ss(9.9,11.2,O)),TX=SP.x,TZ=SP.z,za=ss(2.2,3.6,O)*(1-ss(11.4,12.3,O));
+      a.set(TX+.03,fy+.075+.025*Math.sin(uhr*1.4),TZ-.80+.09*Math.sin(uhr*.9));Z[0].zp.lerp(a,k);Z[0].zf.lerp(a.set(.25,-.42,-.87),k);Z[0].zn.lerp(a.set(-.1,-.86,.42),k);
+      const g1=ss(11.4,12.4,O),g2=ss(12.5,13.4,O),g3=ss(13.0,15.0,O),g4=ss(15.2,16.3,O),g5=ss(16.7,18.0,O);a.set(TX-.12,GY+1.78+.05*Math.sin(uhr*1.1),TZ+.80).lerp(b.set(TX+.02,GY+1.36,TZ-.03),g1).lerp(b.set(TX+.06,GY+1.80,TZ+.42),g2).lerp(b.set(34.95,GY+1.74,OP.band),g3);a.y=lp(a.y,GY+1.185,g4);a.lerp(b.set(TX-.12,GY+1.80,TZ+.95),g5);Z[1].zp.lerp(a,k);Z[1].zf.lerp(a.set(.10,-1,.12),k);Z[1].zn.lerp(a.set(-1,-.1,.0),k);
+      a.set(TX-.05,GY+1.70+.05*Math.sin(uhr*1.3),TZ+1.02).lerp(b.set(TX-.02,GY+1.20+.012*Math.sin(uhr*7)*hi,TZ+.60),za);Z[2].zp.lerp(a,k);Z[2].zf.lerp(a.set(.05,-.86,-.50),k);Z[2].zn.lerp(a.set(1,.1,0),k);
+      a.set(TX-.10+.04*Math.sin(uhr*.6),GY+1.74+.05*Math.sin(uhr*.9),TZ+.55).lerp(b.set(TX-.03,GY+1.372-.085*ss(5.1,9.6,O)+.004*Math.sin(uhr*93)*hi,TZ+.27+.050*Math.sin(uhr*4.6)),hi);Z[3].zp.lerp(a,k);Z[3].zf.lerp(a.set(.04,-1,.16-.5*(1-hi)),k);Z[3].zn.lerp(a.set(.62,0,.78),k)}
+    if(e>.01){up.copy(ku);a.copy(kp).addScaledVector(kf,.185).addScaledVector(up,-.285);Z[1].zp.lerp(a,ez);Z[1].zf.lerp(up,ez);c.crossVectors(up,kf).normalize();Z[1].zn.lerp(c,ez);a.set(s.x,s.y+1.42,s.z);b.subVectors(a,kp).normalize();a.addScaledVector(b,-.42).addScaledVector(rechts,-.20);a.y-=.10;const nn=ss(4.6,1.6,G.schau);Z[0].zp.lerp(a.lerp(loc(q0,-.50,-.05,.62),1-nn),ez);Z[0].zf.lerp(b,ez);Z[0].zn.lerp(c.set(0,-1,0),ez);Z[2].zp.lerp(loc(q0,-.72,.30,.16),ez);Z[2].zf.lerp(c.copy(front).setY(.55),ez);Z[3].zp.lerp(loc(q0,.74,.34,.10),ez);Z[3].zf.lerp(c.copy(front).setY(.55),ez)}
+    schere=Math.max(0,schere-dt*3.2);
+    for(let i=0;i<4;i++){const h=Z[i],k=Math.min(1,dt*(e>.2?5:i==0&&bw>.5?7:3));h.p.lerp(h.zp,k);h.f.lerp(h.zf.normalize(),k).normalize();h.n.lerp(h.zn.normalize(),k).normalize();a.set(...S[i]).applyMatrix4(Bm);wr.copy(h.p);const sd=i%2?1:-1;c.copy(rechts).multiplyScalar(sd*(i<2?.9:1)).addScaledVector(front,i<2?-.25:-.5);c.y+=i<2?.75:-.35;const pol=c.normalize().clone();knick(a,wr,.70,.70,pol,el);achse(A,a,el,pol);ob[i].set(A);achse(A,el,wr,pol);ut[i].set(A);
+      const fy_=y.copy(h.f).clone(),nz=h.n.clone();nz.addScaledVector(fy_,-nz.dot(fy_));if(nz.lengthSq()<1e-6)nz.set(0,0,1);nz.normalize();const nx=new V().crossVectors(fy_,nz);A.makeBasis(nx,fy_,nz).setPosition(wr);
+      if(i==0){A.scale(c.set(-1,1,1));HL.set(A)}else if(i==1){const zg=ez>.35;HR.L[0].visible=zg&&da;HRo.L[0].visible=!zg&&da;HR.L[0].userData.sch=zg&&G.sicht_>1;HRo.L[0].userData.sch=!zg&&G.sicht_>1;(zg?HR:HRo).set(A)}else if(i==2){const o=.34*Math.max(0,Math.sin(schere*3.1416))+.05;for(const q of[0,1]){T.makeTranslation(0,.10,q?.003:-.003);Sx.makeRotationZ(q?-o:o);T.multiply(Sx);if(q)T.scale(c.set(-1,1,1));Sx.multiplyMatrices(A,T);sch[q].set(Sx)}}else saege.set(A)}
+    OPZ.kopf=[kp.x,kp.y,kp.z];OPZ.bei=leer?-1:bei;OPZ.nah=pw_};
+  return G}

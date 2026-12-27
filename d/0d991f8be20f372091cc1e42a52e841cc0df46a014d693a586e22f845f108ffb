@@ -1,0 +1,95 @@
+// Ruinen aus gebackenen Bauteilen: Mauerwerk, Decken, Stützen, Schuttberge
+import * as THREE from 'three';
+import {U,TRI,sunPatch} from './gfx.js';
+import {stapel,roh} from './aussen.js';
+import {clamp,mat4} from './geo.js';
+import {atem,hol} from './lad.js';
+// Satz: 0 Wand, 1 Beton, 2 Decke, 3 lose; Halbmaße für Ausblenden; Reichweiten der Stufen
+const ART={w:[0,2.75,24,74,1e4],f:[0,2.75,24,74,1e4],t:[0,2.75,24,74,1e4],r:[0,2.75,24,74,1e4],d:[2,3.1,20,66,1e4],s:[1,1.9,22,60,900],b:[1,2.2,16,46,700],T:[1,3.1,20,60,300],h:[3,4.6,26,86,1e4],c:[3,.95,15,40,230]};
+const art=n=>n=='tr'?ART.T:n=='st'?ART.s:n=='bk'?[1,1.8,20,60,600]:ART[n[0]];
+export const RU={an:false,plan:{},T:{},fein:1,fehler:null};
+const NF=28; // 16 Matrix, 4 Sicht+Farbe..., je Stück
+// o: v Sicht zur Vorderseite/oben, h Sicht zur Rückseite/unten, c Farbton, ru Ruß, pz Putzsorte, fi Innenfarbe
+export function bauteil(n,M,o={}){const e=M.elements,a=new Float32Array(NF);a.set(e);const c=o.c||[1,1,1];a[16]=art(n)[0];a[17]=o.v??1;a[18]=o.h??1;a[19]=o.pz||0;a[20]=c[0];a[21]=c[1];a[22]=c[2];a[23]=o.ru||0;a[24]=o.fi||0;a[25]=Math.abs(e[12]*7.31+e[14]*3.77+e[13]*1.9)%1;a[26]=o.y0??-1e3;a[27]=o.dk||0;(RU.plan[n]||(RU.plan[n]=[])).push(a)}
+// Wandbemalung: verblasste Schilder, Parolen, Werbung (4 x 2 Felder zu 3,6 x 2,7 m)
+function wandBilder(){const W=640,H=480,c=document.createElement('canvas');c.width=W*4;c.height=H*2;const x=c.getContext('2d');let s=7;const r=()=>(s=Math.imul(s^s>>>15,1597334677)+0x6D2B79F5|0,((s^s>>>13)>>>0)/4294967296),F='"Saira Condensed","Impact","Arial Narrow",sans-serif';
+  const feld=(i,f)=>{x.save();x.beginPath();x.rect(i%4*W+6,(i/4|0)*H+6,W-12,H-12);x.clip();x.translate(i%4*W,(i/4|0)*H);x.textAlign='center';x.textBaseline='middle';x.lineCap='round';x.lineJoin='round';f();x.restore()},t=(z,X,Y,g,co,b=700)=>{x.font=`${b} ${g}px ${F}`;x.fillStyle=co;x.fillText(z,X,Y,W-60)};
+  // Schablone: Stege aus den Buchstaben nehmen
+  const steg=(y0,y1,n)=>{x.globalCompositeOperation='destination-out';x.fillStyle='#000';for(let i=0;i<n;i++)x.fillRect(40+i*(W-80)/n+((W-80)/n)*.47,y0,5,y1-y0);x.globalCompositeOperation='source-over'};
+  // von Hand gemalt: verwackelte, laufende Buchstaben
+  const hand=(z,X,Y,g,co)=>{x.save();x.translate(X,Y);x.rotate((r()-.5)*.10);x.font=`600 ${g}px ${F}`;let p=-x.measureText(z).width/2;for(const l of z){const w=x.measureText(l).width;x.save();x.translate(p+w/2,(r()-.5)*g*.14);x.rotate((r()-.5)*.13);x.strokeStyle=x.fillStyle=co;x.lineWidth=g*.045;x.fillText(l,0,0);x.strokeText(l,0,0);if(r()<.35){x.lineWidth=g*.035;x.beginPath();const a=(r()-.5)*w*.6;x.moveTo(a,g*.3);x.lineTo(a+(r()-.5)*4,g*(.6+r()*.9));x.stroke()}x.restore();p+=w}x.restore()};
+  feld(0,()=>{t('SEKTOR',W/2,130,170,'#1b1a18');t('04',W/2,330,270,'#1b1a18',800);steg(30,460,7)});
+  feld(1,()=>{x.fillStyle='#8a2a1c';x.fillRect(30,40,W-60,H-80);t('MELDEPFLICHT',W/2,150,118,'#d9cdb4',800);t('täglich 06 bis 22 Uhr',W/2,265,64,'#d9cdb4',600);t('Ausgabe nur gegen Karte',W/2,355,56,'#d9cdb4',500)});
+  feld(2,()=>{x.strokeStyle='#23384a';x.lineWidth=26;x.beginPath();x.arc(W/2,H/2,168,0,6.3);x.stroke();x.lineWidth=20;x.beginPath();x.moveTo(W/2,H/2-120);x.lineTo(W/2,H/2+120);x.stroke();x.fillStyle='#23384a';for(const a of[-1,1])for(const b of[-1,0,1]){x.beginPath();x.arc(W/2+a*(b?58:82),H/2+b*58,b?15:21,0,6.3);x.fill()}});
+  feld(3,()=>{hand('HIER WOHNT',W/2,150,118,'#2a2320');hand('KEINER MEHR',W/2,300,112,'#2a2320')});
+  feld(4,()=>{x.fillStyle='#b88a3c';x.fillRect(26,34,W-52,H-68);x.strokeStyle='#5b2a1a';x.lineWidth=10;x.strokeRect(48,56,W-96,H-112);t('KOHLE & EIS',W/2,170,138,'#5b2a1a',800);t('frei Haus, jeden Tag',W/2,290,62,'#3a2417',500);t('GRUBENSTRASSE 9',W/2,372,58,'#5b2a1a',700)});
+  feld(5,()=>{t('WASSER',W/2-20,170,168,'#2d5a70',800);x.strokeStyle='#2d5a70';x.lineWidth=34;x.beginPath();x.moveTo(110,350);x.lineTo(500,350);x.moveTo(400,268);x.lineTo(505,350);x.lineTo(400,432);x.stroke()});
+  feld(6,()=>{hand('SIE HÖREN ZU',W/2,190,122,'#8d2418');x.strokeStyle='#8d2418';x.lineWidth=12;for(let i=0;i<17;i++){const X=130+(i/5|0)*98+(i%5)*17,k=i%5==4;x.beginPath();if(k){x.moveTo(X-80,392);x.lineTo(X-2,322)}else{x.moveTo(X,315+r()*8);x.lineTo(X+(r()-.5)*8,398)}x.stroke()}});
+  feld(7,()=>{x.strokeStyle='#1d1b19';x.lineWidth=12;x.strokeRect(70,60,W-140,H-120);t('SCHUTZRAUM',W/2,180,116,'#1d1b19',800);t('250 PERS.',W/2,300,104,'#1d1b19',700);steg(70,410,9)});
+  const T=new THREE.CanvasTexture(c);T.colorSpace=THREE.SRGBColorSpace;T.flipY=false;T.premultiplyAlpha=true;T.anisotropy=8;return T}
+const DT={dB:{value:null},dM:{value:null},dA:{value:null},dN:{value:null},uFf:{value:1}};
+function mat_(){const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0});m.onBeforeCompile=s=>{Object.assign(s.uniforms,{...U,...DT});
+    s.vertexShader='attribute vec4 iA,iB,iC;attribute float aL;varying vec3 vTP,vTN,vWP,vWN,vO,vNo;varying vec2 vU2;flat varying vec4 vA_,vB_,vC_;flat varying mat3 vR_;flat varying float vL_;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+ vec4 wq=vec4(transformed,1.);mat3 mI=mat3(1.);vA_=vec4(0.,1.,1.,0.);vB_=vec4(1.,1.,1.,0.);vC_=vec4(0.);
+ #ifdef USE_INSTANCING
+ wq=instanceMatrix*wq;mI=mat3(instanceMatrix);vA_=iA;vB_=iB;vC_=iC;
+ #endif
+ vR_=mI;vO=position;vNo=objectNormal;vWP=wq.xyz;vWN=normalize(mI*objectNormal);vTP=vWP;vTN=vWN;vU2=uv;vL_=aL;`);
+    s.fragmentShader=sunPatch(s.fragmentShader).replace('#include <common>','#include <common>\n'+TRI+`precision highp sampler2DArray;uniform sampler2DArray dM,dA,dN;uniform sampler2D dB;uniform float uFf;varying vec3 vO,vNo;varying vec2 vU2;flat varying vec4 vA_,vB_,vC_;flat varying mat3 vR_;flat varying float vL_;float amb_;
+ vec3 pO(vec3 N,vec3 m,vec2 uv){vec3 a=dFdx(vO),b=dFdy(vO);vec2 c=dFdx(uv),d=dFdy(uv);vec3 p=cross(b,N),q=cross(N,a);vec3 T=p*c.x+q*d.x,B=p*c.y+q*d.y;float s=gl_FrontFacing?1.:-1.;float k=s*inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));return normalize(T*(m.x*k)+B*(m.y*k)+N*m.z);}
+ const vec2 KA[8]=vec2[8](vec2(.4167),vec2(.4167),vec2(.5,.5144),vec2(.6667),vec2(.4167),vec2(.4545),vec2(1.25),vec2(.3846));
+ void lage(int l,vec2 q,vec2 dx,vec2 dy,vec2 vs,bool lose,out vec4 a,out vec4 n){vec2 k=KA[l],u=q*k+(l==2?vec2(0.):vs);
+  if(lose&&l==2){vec2 v=q*KA[3]+vs;vec4 e=textureGrad(dA,vec3(v,3.),dx*KA[3],dy*KA[3]);vec3 z=mix(vec3(.150,.070,.046),vec3(.105,.047,.036),fract(vs.x*7.));a=vec4(z*(.45+3.0*dot(e.rgb,vec3(.3,.59,.11))),e.a);n=textureGrad(dN,vec3(v,3.),dx*KA[3],dy*KA[3]);return;}
+  a=textureGrad(dA,vec3(u,float(l)),dx*k,dy*k);n=textureGrad(dN,vec3(u,float(l)),dx*k,dy*k);}`)
+    .replace('#include <map_fragment>',`vec4 M_=texture(dM,vec3(vU2,vL_));vec3 No=normalize(vNo);vec3 mn=vec3(M_.xy*2.-1.,0.);mn.z=sqrt(max(1.-dot(mn.xy,mn.xy),.02));vec3 Nb=pO(No,mn,vU2);
+ int sz=int(vA_.x+.5);bool lose=sz==3;vec3 an=abs(mix(No,Nb,lose?.7:.25));bool ax=an.x>max(an.y,an.z),ay=!ax&&an.y>an.z;vec2 q=ax?vec2(vO.z,-vO.y):ay?vO.xz:vec2(vO.x,-vO.y),dx=ax?vec2(dFdx(vO.z),-dFdx(vO.y)):ay?dFdx(vO.xz):vec2(dFdx(vO.x),-dFdx(vO.y)),dy=ax?vec2(dFdy(vO.z),-dFdy(vO.y)):ay?dFdy(vO.xz):vec2(dFdy(vO.x),-dFdy(vO.y));
+ float n1=texture(tNoise,vWP.xz*.21+vWP.y*.13).r,n2=texture(tNoise,vWP.zy*.63+vWP.x*.31).g,n3=texture(tNoise,vec2(vO.x+vO.z,vO.y)*.31+vC_.y).b;vec3 wB=normalize(vR_*Nb);float vor=sz==0?smoothstep(-.02,.02,vO.z+No.z*.1):sz==2?step(0.,No.y):.5;
+ int L0=sz==0?(vor>.5?(vA_.w>.5?7:0):1):4;if(sz==2&&No.y>.5&&n3+(n1-.5)*.8>.44)L0=5;
+ float c_=M_.a;int La,Lb;float t_;if(c_<.4){La=L0;Lb=2;t_=c_/.4;}else if(c_<.7){La=2;Lb=3;t_=(c_-.4)/.3;}else{La=3;Lb=6;t_=(c_-.7)/.3;}t_=smoothstep(.36,.64,t_+(n2-.5)*.22);vec2 vs=vec2(vC_.y,fract(vC_.y*5.7));
+ vec4 al=vec4(0.),qn=vec4(0.),a2,q2;if(t_<.98)lage(La,q,dx,dy,vs,lose,al,qn);if(t_>.02){lage(Lb,q,dx,dy,vs,lose,a2,q2);if(t_>=.98){al=a2;qn=q2;}else{float w=smoothstep(.35,.65,t_+(a2.a-al.a)*.35);al=mix(al,a2,w);qn=mix(qn,q2,w);}}
+ vec3 dn=vec3(qn.xy*2.-1.,0.)*uFf;Nb=normalize(Nb+(ax?vec3(0.,dn.y,dn.x):ay?vec3(dn.x,0.,-dn.y):dn.xyz)*.85);vec3 wN=normalize(vR_*Nb);
+ float fl=1.-smoothstep(.15,.3,c_);
+ // Ölfarbe an den Innenwänden, Farbton der Fassade
+ if(sz==0){if(vor<.5){vec3 f=vC_.x<.5?vec3(.52,.66,.58):vC_.x<1.5?vec3(.78,.68,.46):vC_.x<2.5?vec3(.55,.62,.72):vec3(.76,.55,.46);float g=smoothstep(1.33,1.32,vO.y+(n2-.5)*.012)*smoothstep(.34,.44,al.a)*fl;al.rgb=mix(al.rgb,al.rgb*f*.72,g*.92);al.rgb*=mix(1.,.55,smoothstep(.012,.004,abs(vO.y-1.325))*fl*.7);}else{al.rgb*=mix(vec3(1.),vB_.rgb,fl);
+  if(vC_.w>.5){vec2 bq=vec2((vO.x-.3)/3.6,1.-(vO.y-.35)/2.7);if(bq.x>.01&&bq.y>.01&&bq.x<.99&&bq.y<.99){float bi=floor(vC_.w-.5);vec2 bu=(vec2(mod(bi,4.),floor(bi/4.))+bq)*vec2(.25,.5);vec4 b=textureGrad(dB,bu,vec2(dFdx(vO.x),-dFdx(vO.y))/vec2(14.4,5.4),vec2(dFdy(vO.x),-dFdy(vO.y))/vec2(14.4,5.4));float bw=b.a*fl*smoothstep(.20,.52,al.a*.42+n2*.40+n1*.34)*.88;al.rgb=mix(al.rgb,b.rgb/max(b.a,.02)*(.55+al.a*.75),bw);}}}}else al.rgb*=mix(vec3(1.),vB_.rgb,.6);
+ {float n4=texture(tNoise,vec2(vWP.x+vWP.z,vWP.y*.7)*.031).g;al.rgb*=(.50+.50*n1)*(.72+.56*n4);}
+ // Ruß über ausgebrannten Öffnungen
+ if(vB_.a>.01){float r=sz==0?smoothstep(1.7,3.0,vO.y+(n3-.5)*.9)*smoothstep(1.75,.7,abs(vO.x-2.1)+(n1-.5)*.5):sz==2?step(No.y,.5)*smoothstep(.25,.7,n1+.25):.5*n1;al.rgb=mix(al.rgb,al.rgb*.16+vec3(.004),clamp(r*vB_.a*(.65+.6*n2),0.,.93));}
+ float up=smoothstep(.42,.97,wN.y+(n2-.5)*.7)*(sz==2?.62:.55);al.rgb=mix(al.rgb,vec3(.158,.124,.093)*(.55+.75*n2),up);
+ float hB=vWP.y-vC_.z,un=vC_.z<-900.?0.:smoothstep(.75,.0,hB+(n2-.5)*.6);al.rgb=mix(al.rgb,al.rgb*.52+vec3(.026,.020,.015),un*.7);
+ al.rgb*=mix(lose?.64:.40,1.,M_.z);diffuseColor.rgb*=al.rgb;amb_=M_.z*mix(1.,qn.a,.6)*(sz==0||sz==2?mix(vA_.z,vA_.y,vor):mix(vA_.z,vA_.y,.5+.5*No.y))*mix(1.,.62,un);`)
+    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(mix(qn.b*.95+.05,.96,max(up,un*.5)),.10,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=.45*smoothstep(.86,.97,c_)*(1.-up);')
+    .replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(wN,0.)).xyz);')
+    .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=amb_;reflectedLight.indirectSpecular*=amb_*amb_;reflectedLight.directSpecular*=mix(1.,amb_,.5);')};m.customProgramCacheKey=()=>'ruine';return m}
+const V3=THREE.Vector3,_f=new THREE.Frustum,_pm=new THREE.Matrix4,_sp=new THREE.Sphere(new V3,1);
+export function ruinenLeeren(){RU.an=false;if(RU.g){RU.g.traverse(o=>{if(o.isInstancedMesh){o.dispose();o.geometry.dispose()}});RU.g.removeFromParent()}RU.T={};RU.fern=[]}
+export async function ruinenLaden(gfx,half=1){let J=RU.J,db=RU.db;if(!J&&!RU.fehler)try{J=await(await hol(new URL('au/ruine.json',import.meta.url))).json();db=await roh('ruine.png');await atem();DT.dM.value=await stapel(gfx.r,'ruine.webp',[1024,J.C,J.lagen],half,false);await atem();DT.dA.value=await stapel(gfx.r,'ru_a.webp',[1024,4,8],half,true);await atem();DT.dN.value=await stapel(gfx.r,'ru_n.webp',[1024,4,8],half,false);await atem();try{await document.fonts?.load('700 100px "Saira Condensed"')}catch(e){}DT.dB.value=wandBilder();DT.dB.value.needsUpdate=true;RU.J=J;RU.db=db}catch(e){RU.fehler=String(e);console.warn('Ruinen',e)}}
+export async function ruinenBau(world,gfx,half=1){await ruinenLaden(gfx,half);const J=RU.J,db=RU.db;if(!J)return;
+  const g=RU.g=new THREE.Group();g.matrixAutoUpdate=false;world.add(g);const mt=RU.mat||(RU.mat=mat_()),buf=db.buffer.slice(db.byteOffset,db.byteOffset+db.length),far=[];
+  for(const n in RU.plan){await atem();const d=J.t[n];if(!d){console.warn('Bauteil fehlt',n);continue}const L=RU.plan[n],k=L.length,A=ART_(n),p=new Int16Array(buf,d.p,d.v*3),nn=new Int8Array(buf,d.n,d.v*3),u=new Uint16Array(buf,d.u,d.v*2),P=new Float32Array(d.v*3),N=new Int8Array(d.v*4);for(let i=0;i<d.v*3;i++)P[i]=p[i]*d.s/32767;for(let i=0;i<d.v;i++){N[i*4]=nn[i*3];N[i*4+1]=nn[i*3+1];N[i*4+2]=nn[i*3+2]}
+    const at={position:new THREE.BufferAttribute(P,3),normal:new THREE.BufferAttribute(N,4,true),uv:new THREE.BufferAttribute(u.slice(),2,true)};const S=new Float32Array(k*NF);L.forEach((a,i)=>S.set(a,i*NF));
+    // Mittelpunkt und Halbmesser je Stück
+    let r=0;const c=[0,1,2].map(i=>(d.lo[i]+d.hi[i])/2);r=Math.hypot(...[0,1,2].map(i=>(d.hi[i]-d.lo[i])/2));const K=new Float32Array(k*4);for(let i=0;i<k;i++){const e=S.subarray(i*NF,i*NF+16);for(let q=0;q<3;q++)K[i*4+q]=e[q]*c[0]+e[4+q]*c[1]+e[8+q]*c[2]+e[12+q];K[i*4+3]=r*Math.max(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]))}
+    await atem();const mk=(st,cap)=>{const G=new THREE.BufferGeometry();for(const a in at)G.setAttribute(a,at[a]);const[o,z]=d.l[st];G.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(o,o+z*2)),1));const I=['iA','iB','iC'].map(a=>{const b=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4);b.setUsage(THREE.DynamicDrawUsage);G.setAttribute(a,b);return b});G.setAttribute('aL',new THREE.InstancedBufferAttribute(new Float32Array(cap).fill(d.lage),1));G.boundingSphere=new THREE.Sphere(new V3,1);const m=new THREE.InstancedMesh(G,mt,cap);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.count=0;m.frustumCulled=false;m.matrixAutoUpdate=false;m.I=I;m.receiveShadow=true;g.add(m);return m};
+    const sicht=[0,1,2].map(q=>{const m=mk(q,k);m.castShadow=false;return m}),cs=Math.min(k,520),sch=[1,2].map(q=>{const m=mk(q,cs);m.castShadow=true;m.cap=cs;m.onBeforeRender=()=>{m.voll=m.count;m.count=0};m.onAfterRender=()=>{m.count=m.voll};return m});
+    await atem();const f=new THREE.InstancedMesh(sicht[2].geometry,mt,k);for(let i=0;i<k;i++)f.instanceMatrix.array.set(S.subarray(i*NF,i*NF+16),i*16);f.castShadow=true;f.frustumCulled=false;f.visible=false;f.matrixAutoUpdate=false;f.instanceMatrix.needsUpdate=true;g.add(f);far.push(f);
+    RU.T[n]={S,K,k,sicht,sch,A,f,lage:d.lage}}
+  // einzelne Brocken fürs Kleinzeug um den Spieler: Netz mit festen Stückwerten
+  RU.los=(n,st,cap)=>{const t=RU.T[n];if(!t)return null;const G=new THREE.BufferGeometry(),q=t.sicht[st].geometry;for(const a of['position','normal','uv'])G.setAttribute(a,q.attributes[a]);G.setIndex(q.index);const f=(a,v)=>{const b=new Float32Array(cap*v.length);for(let i=0;i<cap;i++)b.set(v,i*v.length);G.setAttribute(a,new THREE.InstancedBufferAttribute(b,v.length))};f('iA',[3,1,.5,0]);f('iB',[1,.98,.94,0]);f('iC',[0,.37,-1e3,0]);f('aL',[t.lage]);return[G,mt]};
+  RU.fern=far;RU.plan={};RU.an=true;lx=1e9;st=''}
+const ART_=n=>art(n);
+let lx=1e9,lz=0,st='';
+const setze=(m,k,S,o)=>{m.instanceMatrix.array.set(S.subarray(o,o+16),k*16);m.I[0].array.set(S.subarray(o+16,o+20),k*4);m.I[1].array.set(S.subarray(o+20,o+24),k*4);m.I[2].array.set(S.subarray(o+24,o+28),k*4)};
+const auf=(m,k)=>{m.count=k;for(const[a,s]of[[m.instanceMatrix,16],[m.I[0],4],[m.I[1],4],[m.I[2],4]]){a.clearUpdateRanges();if(k){a.addUpdateRange(0,k*s);a.needsUpdate=true}}};
+// Neu gewählt wird nur, wenn sich der Blick merklich ändert. Das Sichtfeld ist dafür ringsum etwas geweitet, damit nichts am Rand fehlt
+let gx=1e9,gy=0,gz=0,gf=0;const _rd=new V3,_rl=new V3,BF=new Float32Array(12);
+export function ruinenSchritt(cam){if(!RU.an)return;const c=cam.position;cam.updateMatrixWorld();cam.getWorldDirection(_rd);const q=RU.fein,weit=(c.x-lx)**2+(c.z-lz)**2>6;if(!weit&&st===q&&(c.x-gx)**2+(c.y-gy)**2+(c.z-gz)**2<1.4&&_rd.dot(_rl)>.9925&&Math.abs(cam.fov-gf)<1.5)return;
+  if(weit){lx=c.x;lz=c.z}st=q;gx=c.x;gy=c.y;gz=c.z;gf=cam.fov;_rl.copy(_rd);
+  {const e=cam.matrixWorld.elements,h=cam.fov*Math.PI/360,w=[Math.min(1.5,Math.atan(Math.tan(h)*cam.aspect)+.17),Math.min(1.5,h+.17)];for(let k=0;k<4;k++){const a=w[k>>1],u=Math.cos(a)*(k&1?-1:1),v=Math.sin(a),o=k>>1?4:0;for(let j=0;j<3;j++)BF[k*3+j]=u*e[o+j]-v*e[8+j]}}
+  const ze=Math.max(.45,Math.min(1.6,1.1/Math.tan(cam.fov*Math.PI/360)*.6));
+  for(const n in RU.T){const t=RU.T[n],A=t.A,K=t.K,S=t.S,r0=A[2]*q*ze,r1=A[3]*q*ze,r2=A[4]*Math.max(q,.8);let a=0,b=0,d=0,e=0,f=0;
+    for(let i=0;i<t.k;i++){const x=K[i*4],y=K[i*4+1],z=K[i*4+2],R=K[i*4+3],dx=x-c.x,dy=y-c.y,dz=z-c.z,D=Math.sqrt(dx*dx+dy*dy+dz*dz)-R;if(weit&&D<66){if(D<26){if(e<t.sch[0].cap)setze(t.sch[0],e++,S,i*NF)}else if(f<t.sch[1].cap)setze(t.sch[1],f++,S,i*NF)}
+      if(D>r2)continue;const m=-R-1.4;if(BF[0]*dx+BF[1]*dy+BF[2]*dz<m||BF[3]*dx+BF[4]*dy+BF[5]*dz<m||BF[6]*dx+BF[7]*dy+BF[8]*dz<m||BF[9]*dx+BF[10]*dy+BF[11]*dz<m)continue;if(D<r0)setze(t.sicht[0],a++,S,i*NF);else if(D<r1)setze(t.sicht[1],b++,S,i*NF);else setze(t.sicht[2],d++,S,i*NF)}
+    auf(t.sicht[0],a);auf(t.sicht[1],b);auf(t.sicht[2],d);if(weit){auf(t.sch[0],e);auf(t.sch[1],f)}}}
+// für den Fernschatten alle Stücke auf einmal zeigen
+export function ruinenFern(an){for(const f of RU.fern||[])f.visible=an;for(const n in RU.T)for(const m of[...RU.T[n].sicht,...RU.T[n].sch])m.visible=!an}

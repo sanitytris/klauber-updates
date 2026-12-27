@@ -1,0 +1,76 @@
+// Wand der Gefallenen am Förderkorb: aufgestellte Panzerplatten, Ablage aus Munitionskisten, Helme, Hülsen mit trockenen Blumen, Kerzenlicht (eigener Entwurf).
+// Farbe, Fotos, Marken, Wachs und Flammen sitzen in ../gedenkwand.js und benutzen dieselben Maße
+import {vn,lerp,clamp,rng,mat,pt} from './bau.js';
+const H2=Math.PI/2;
+// Platten: Fußpunkt links, Drehung, Neigung, Breite, Höhe. Vorderseite ist z=0 im Plattenmaß
+export const PL=[
+ {x:6.40,z:33.79,ry:.04,rx:-.066,rz:.022,w:.86,h:2.16,m:'ma',c:[.72,.80,.56]},
+ {x:7.32,z:33.77,ry:0,rx:-.055,rz:-.010,w:1.30,h:2.84,m:'ma',c:[1.10,.98,.74]},
+ {x:8.69,z:33.79,ry:-.03,rx:-.064,rz:.014,w:.98,h:2.46,m:'rb',c:[1.0,.96,.92]},
+ {x:9.73,z:33.77,ry:-.05,rx:-.060,rz:-.036,w:.74,h:1.80,m:'ma',c:[.56,.62,.68]},
+ {x:5.90,z:35.12,ry:H2,rx:-.060,rz:-.020,w:.98,h:1.94,m:'pl',c:[.95,.93,.88]},
+ {x:5.92,z:36.18,ry:H2+.05,rx:-.070,rz:.030,w:.92,h:1.42,m:'ma',c:[.72,.80,.56]}];
+export const plM=p=>mat(p.x,0,p.z,p.ry,p.rx,p.rz);
+const UM=[[[0,0],[1,0],[1,1.95],[.87,2.16],[.12,2.11],[0,1.90]],
+ [[0,0],[1.34,0],[1.34,2.70],[1.18,2.84],[.44,2.84],[.31,2.77],[.06,2.79],[0,2.62]],
+ [[0,0],[1.04,0],[1.04,1.56],[1.00,1.64],[.98,1.82],[.90,1.95],[.915,2.10],[.74,2.18],[.69,2.35],[.42,2.40],[.30,2.46],[.05,2.45],[0,2.30]],
+ [[0,0],[.86,0],[.86,1.68],[.75,1.80],[.07,1.77],[0,1.69]],
+ [[0,0],[.98,0],[.98,1.70],[.93,1.94],[.38,1.90],[.33,1.80],[.04,1.83],[0,1.70]],
+ [[0,0],[.92,0],[.92,1.30],[.83,1.42],[.10,1.37],[0,1.25]]].map((U,i)=>{const k=PL[i].w/U[1][0];return U.map(p=>[p[0]*k,p[1]])});
+// Durchschläge: Platte, Ort, Halbmesser
+export const LOE=[[0,.765,1.72,.030],[1,1.215,1.90,.046],[2,.805,1.42,.040],[2,.895,1.02,.026],[2,.10,2.24,.034],[3,.665,1.34,.030],[4,.93,1.22,.032],[4,.06,1.52,.024],[5,.86,.66,.030]];
+export const LY=.432,BY=.034,KY=.352;
+// kleine Winkel als Kerzenbrett: Platte, Mitte, Höhe, Breite
+export const SL=[[0,.32,1.00,.44,3],[2,.42,.98,.44,3],[4,.52,.92,.46,3],[1,.65,1.935,.96,6]];
+// Drähte für die Marken: Platte, x0, x1, Höhe
+export const DR=[[0,.11,.73,2.045],[1,.05,1.25,1.895],[2,.06,.66,2.175],[3,.06,.64,1.700],[4,.40,.90,1.845],[5,.10,.82,.968]];
+export const LI=[[7.20,.64,34.24,2.3],[8.02,.66,34.26,2.5],[8.84,.64,34.24,2.3],[9.84,.62,34.20,1.7],[7.38,.24,34.70,2.0],[8.42,.24,34.72,2.2],[9.46,.24,34.68,2.0],[6.33,.56,34.72,1.9],[6.66,.24,35.60,2.0],[7.72,2.09,33.80,.42],[8.24,2.09,33.80,.42]];
+const FREI=[[9.56,34.16,.20],[6.90,34.13,.09],[6.98,34.86,.10],[10.20,34.62,.11],[9.86,34.84,.24],[6.46,35.84,.20],[6.30,36.12,.10]];
+// Kerzen: Ort, Halbmesser, Höhe, Art (0 weiß, 1 vergilbt, 2 rotes Grablicht, 3 Blechdose); res = Platz für Kerzen, die der Spieler anzündet
+export function kerzen(){const q=rng(9173),u=(a,b)=>a+(b-a)*q(),L=[],g=(m,s)=>m+s*(q()+q()+q()-1.5)*1.15;
+ const setz=(n,fn,y,res)=>{let t=0;while(n>0&&t++<6000){const[x,z]=fn(),a=q(),art=a<.10?2:a<.19?3:a<.48?1:0,r=art==2?.030:art==3?.035:u(.0125,.028)*(q()<.2?1.4:1),h=art==2?.100:art==3?.058:clamp(u(.02,.25)*(r<.02?1.15:.75),.022,.26);
+   if(FREI.some(f=>Math.hypot(x-f[0],z-f[1])<f[2]+r)||L.some(k=>Math.abs(k.y-y)<.05&&Math.hypot(k.x-x,k.z-z)<k.r+r+.010))continue;L.push({x,y,z,r,h,art,s:q(),res:res?1:0});n--}};
+ const ab=()=>[u(6.78,10.16),u(34.05,34.29)],bo=()=>{const m=[7.40,8.42,9.40][q()*3|0];return[clamp(g(m,.62),6.88,10.24),clamp(g(34.66,.17),34.42,34.90)]},ka=()=>[u(6.16,6.46),u(34.38,35.07)],bb=()=>[clamp(g(6.62,.16),6.38,6.88),u(35.18,36.12)];
+ setz(27,ab,LY);setz(40,bo,BY);setz(8,ka,KY);setz(13,bb,BY);
+ for(const[p,x,y,w,n]of SL){const M=plM(PL[p]);for(let i=0;i<n;i++){const o=pt(M,x+(i/(n-1)-.5)*w*(n>3?.88:.68)+u(-.02,.02),y+.007,.058);L.push({x:o[0],y:o[1],z:o[2],r:u(.012,.019)*(n>3?1.15:1),h:n>3?u(.018,.050):u(.03,.12),art:q()<.4?1:0,s:q(),res:0})}}
+ // Reihenfolge für den Spieler: abwechselnd Boden, Ablage, Boden links
+ for(let i=0;i<14;i++){setz(1,bo,BY,1);setz(1,ab,LY,1);setz(1,bb,BY,1)}
+ return L}
+export function gedenk(K,h){const{B,out,kol,P,licht,wand,DK}=K,q=rng(5150),u=(a,b)=>a+(b-a)*q(),alt=B.R;B.R=rng(60606);B.zone='h';
+ const rau=(U,s)=>{const o=[];for(let i=0;i<U.length;i++){const a=U[i],b=U[(i+1)%U.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=i==0?1:Math.max(1,Math.round(L/.12)),nx=(b[1]-a[1])/L,ny=-(b[0]-a[0])/L;for(let k=0;k<n;k++){const t=k/n,d=k?(vn(a[0]*9+t*L*8+s*7,a[1]*9+s,3)-.5)*.016:0;o.push([a[0]+(b[0]-a[0])*t+nx*d,a[1]+(b[1]-a[1])*t+ny*d])}}return o};
+ const loch=(x,y,r,s)=>Array.from({length:10},(_,i)=>{const a=i/10*6.28319,k=r*(.82+.40*vn(i*1.7+s*5,s*3.1));return[x+Math.cos(a)*k,y+Math.sin(a)*k]});
+ PL.forEach((p,i)=>B.at(p.x,0,p.z,p.ry,p.rx,p.rz,()=>{const LO=LOE.filter(l=>l[0]==i);wand(p.m,0,0,0,0,rau(UM[i],i),LO.map((l,k)=>loch(l[1],l[2],l[3],i*3+k)),i%2?.052:.044,{q:2.2,c:p.c});
+   // aufgeworfener Rand der Durchschläge
+   for(const[,x,y,r]of LO)for(let k=0;k<9;k++){const a=k/9*6.283+q(),l=r*(.55+.7*q());B.beam('st',[x+Math.cos(a)*r*.92,y+Math.sin(a)*r*.92,-.002],[x+Math.cos(a)*(r+l*.8),y+Math.sin(a)*(r+l*.8),.012+l*.35],.004,r*.62,{b:0,lm:false,c:[.75,.72,.70]})}
+   // Bolzen an den Rändern
+   const bolz=(x,y)=>{if(LO.some(l=>Math.hypot(x-l[1],y-l[2])<l[3]+.05))return;B.cyl('st',x,y,.004,.027,.027,.008,12,{rx:H2,b:0,lm:false,c:[.5,.48,.46]});B.cyl('st',x,y,.015,.0175,.0155,.018,6,{rx:H2,ry:q()*3,b:0,lm:false,c:DK})};
+   const oben=x=>{const U=UM[i];let y=0;for(let k=1;k<U.length;k++){const a=U[k],b=U[(k+1)%U.length];if((a[0]-x)*(b[0]-x)<=0&&Math.abs(a[0]-b[0])>.001){const t=(x-a[0])/(b[0]-a[0]);y=Math.max(y,lerp(a[1],b[1],t))}}return y};
+   for(let y=.14;y<oben(.055)-.08;y+=.34)bolz(.055,y);for(let y=.20;y<oben(p.w-.055)-.08;y+=.34)bolz(p.w-.055,y);for(let x=.24;x<p.w-.18;x+=.27)bolz(x,oben(x)-.062);
+   if(i==1)B.tube('st',Array.from({length:26},(_,k)=>[.02+k*.052,.735+(vn(k*.7,4)-.5)*.010,.003]),.0095,6,{st:1,lm:false,c:[.62,.60,.58]});if(i==4)B.tube('st',Array.from({length:30},(_,k)=>[.70+(vn(k*.6,9)-.5)*.010,.05+k*.060,.003]),.0090,6,{st:1,lm:false,c:[.62,.60,.58]});
+   // Schleifspuren von Ketten: Hebeöse oben
+   if(p.h>2.1){const x=i==1?.80:.45,y=oben(x)-.13;B.box('st',x,y,.012,.13,.13,.022,{b:.006,lm:false,c:DK});B.tube('st',Array.from({length:13},(_,k)=>{const a=k/12*Math.PI*2;return[x+Math.cos(a)*.040,y+Math.sin(a)*.040,.040]}),.010,6,{st:1,lm:false,c:DK})}
+   // Rippen hinten, sichtbar durch die Lücken
+   for(const x of[.12,p.w-.12])B.box('st',x,p.h*.46,-.085,.05,p.h*.86,.07,{b:0,lm:false,g:.6,c:DK})}));
+ for(const[p,x,y,w]of SL){const s=PL[p];B.at(s.x,0,s.z,s.ry,s.rx,s.rz,()=>{B.box('st',x,y,.055,w,.012,.108,{b:0,lm:false,g:.12,c:[.62,.58,.54]});B.box('st',x,y-.045,.006,w,.09,.011,{b:0,lm:false,g:.2,c:[.62,.58,.54]});for(const k of[-.4,.4])B.box('st',x+w*k,y-.034,.045,.010,.062,.078,{b:0,lm:false,c:DK})})}
+ for(const[p,a,b,y]of DR){const s=PL[p];B.at(s.x,0,s.z,s.ry,s.rx,s.rz,()=>{for(const x of[a,b]){B.beam('st',[x,y,0],[x,y+.004,.040],.007,.007,{b:0,lm:false,c:DK});B.beam('st',[x,y+.002,.038],[x,y+.022,.044],.007,.007,{b:0,lm:false,c:DK})}B.tube('st',Array.from({length:9},(_,k)=>{const t=k/8;return[lerp(a,b,t),y+.004-.018*4*t*(1-t),.036]}),.0016,4,{st:1,lm:false,c:[.8,.78,.74]})})}
+ // Ablage: Bohle auf Munitionskisten, davor Bretter auf dem Gitterrost
+ for(const x of[7.26,9.62])P('kiste1',x,0,34.17,x>9?.03:-.02,{nk:1});B.box('hz',8.48,.409,34.165,3.52,.046,.335,{b:.007,q:2.2,c:[.80,.72,.62]});
+ for(const[z,x,w,r]of[[34.475,8.56,3.46,.006],[34.672,8.62,3.38,-.005],[34.866,8.50,3.24,.004]])B.box('hz',x,.017,z,w,.034,.188,{b:.004,ry:r,q:2,c:[.70+q()*.2,.64+q()*.12,.54+q()*.1]});
+ P('kiste1',6.31,0,34.74,H2+.04,{nk:1,c:[.92,.95,.9]});for(const[x,z,l]of[[6.44,35.70,1.10],[6.64,35.67,1.06],[6.84,35.70,1.00]])B.box('hz',x,.017,z,.186,.034,l,{b:.004,q:2,c:[.70+q()*.2,.64+q()*.12,.54+q()*.1]});
+ kol(8.42,1,33.72,4.1,2,.30);kol(8.54,.35,34.36,3.66,.7,1.14);kol(5.84,1,35.15,.30,2,2.12);kol(6.40,.35,35.16,1.08,.7,2.10);
+ // Stahlhelme: einfache tiefe Glocke mit Krempe
+ const helm=(x,y,z,ry,rx,rz,c,o={})=>B.at(x,y,z,ry,rx,rz,()=>{const n=30,m=14,sd=o.sd||0,F=(i,j,k)=>{const a=i/n*6.28319,t=j/m,ca=Math.cos(a),sa=Math.sin(a);let r,hh;if(t<.80){const v=t/.80*H2;r=Math.pow(Math.sin(v),.92);hh=.168*Math.pow(Math.cos(v),.94)}else{const v=(t-.80)/.20;r=1+.17*v*v+.03*v;hh=-(.022+.022*(.5-.5*sa))*v}let X=ca*.119*r*k,Z_=sa*.144*r*k,Y=hh*(k<1?.97:1);const d=Math.exp(-((ca-Math.cos(sd))**2+(sa-Math.sin(sd))**2+(t-.52)**2*5)*6)*.022;X*=1-d*4;Z_*=1-d*4;Y-=d*.3;const e=(vn(i*.9+sd*9,j*.9)-.5)*.0022;return[X+ca*e,Y,Z_+sa*e]},auf=(i,j)=>o.loch&&(i==((o.loch*n)|0)&&(j==7||j==8));
+   for(const[k,f]of[[1,0],[.962,1]])B.grid('ma',n,m,(i,j)=>F(i,j,k),{wrap:1,flip:f?0:1,uv:[.025,.02],c:f?c.map(v=>v*.35):c,tv:0,skip:auf});B.tube('st',Array.from({length:n+1},(_,i)=>F(i%n,m,.998)),.0034,5,{st:1,lm:false,c:c.map(v=>v*.7)});
+   if(!o.nr)B.tube('tu',[[-.112,-.012,.01],[-.108,-.07,.035],[-.05,-.125,.06],[.04,-.130,.06],[.106,-.07,.04],[.112,-.012,.01]].map(p=>[p[0],o.liegt?Math.max(p[1],-.040):p[1],o.liegt?p[2]*(1+Math.max(0,-p[1]-.04)*22):p[2]]),.0042,5,{g:.03,lm:false,c:[.34,.25,.17]})});
+ const OL=[.62,.68,.44],SA=[1.05,.90,.62],GR=[.55,.58,.60];
+ helm(9.56,LY+.044,34.16,.55,0,0,OL,{sd:2.2,liegt:1});helm(6.46,BY+.044,35.84,1.25,0,0,GR,{sd:.6,loch:.30,liegt:1});
+ {const p=PL[3];B.at(p.x,0,p.z,p.ry,p.rx,p.rz,()=>helm(.18,1.635,-.028,.25,.05,.10,SA,{sd:4.0,loch:.22}))}{const p=PL[5];B.at(p.x,0,p.z,p.ry,p.rx,p.rz,()=>helm(.66,1.250,-.024,-.30,.04,-.10,OL,{sd:1.4}))}
+ // Kartuschenhülsen mit trockenen Blumen
+ const vase=(x,z,s,b)=>B.at(x,0,z,()=>{const c=[1.10,.74,.27];B.lathe('kl',0,0,0,[[0,0],[.066*s,0],[.066*s,.012],[.058*s,.016],[.060*s,.030],[.0625*s,.46*s],[.0625*s,.50*s]],20,{lm:false,g:.08,sm:0,c});B.lathe('kl',0,0,0,[[.0585*s,.50*s],[.057*s,.10]],18,{lm:false,g:.12,c:c.map(v=>v*.22)});
+   for(let i=0;i<b;i++){const a=q()*6.283,l=u(.16,.34),w=u(.03,.15),top=[Math.cos(a)*w,.50*s+l,Math.sin(a)*w];B.tube('tu',[[Math.cos(a)*.02,.2,Math.sin(a)*.02],[Math.cos(a)*.045,.50*s,Math.sin(a)*.045],[top[0]*.8,.50*s+l*.6,top[2]*.8],top],.0019,4,{g:.05,lm:false,c:[.62,.50,.30]});const k=u(.6,1.2),f=i%3==0?[.44,.12,.08]:i%3==1?[.80,.55,.25]:[.66,.60,.50];B.lathe('tu',top[0],top[1],top[2],[[0,-.012*k],[.012*k,-.004*k],[.019*k,.006*k],[.010*k,.013*k],[0,.010*k]],7,{lm:false,rx:(q()-.5)*1.6,rz:(q()-.5)*1.6,c:f});if(i%2)for(let j=0;j<3;j++){const t=.3+j*.2,e=a+q()*3;B.tube('tu',[[top[0]*.8*t,.50*s+l*.6*t,top[2]*.8*t],[top[0]*.8*t+Math.cos(e)*.04,.50*s+l*.6*t+.03,top[2]*.8*t+Math.sin(e)*.04]],.0036,3,{st:1,lm:false,c:[.42,.38,.22]})}}});
+ vase(10.20,34.62,1,13);vase(6.98,34.86,.82,8);vase(6.30,36.12,.94,10);
+ P('latern',6.90,LY,34.13,.4,{nk:1});P('konserve',9.86,BY,34.84,.08,{nk:1});P('thermos',6.62,0,34.30,1.2,{nk:1});
+ // grauer Schal über der dritten Platte
+ {const p=PL[2];B.at(p.x,0,p.z,p.ry,p.rx,p.rz,()=>{for(const f of[0,1])B.grid('tu',12,22,(i,j)=>{const s=i/12,t=j/22,w=.15+.05*Math.sin(t*5),x=.14+(s-.5)*w+Math.sin(t*3.1)*.018;let y,z;const L=t*1.02;if(L<.26){y=2.455-(.26-L)*1;z=-.062-.010*Math.sin(s*11)}else if(L<.32){const a=(L-.26)/.06*Math.PI;y=2.462+Math.sin(a)*.012;z=-.062+(L-.26)/.06*.082}else{y=2.455-(L-.32);z=.018+.016*(.5+.5*Math.sin(s*14+t*3))+.010*Math.sin(t*9)}return[x,y,z+(f?-.004:0)]},{flip:f,uv:[.013,.046],c:[.50,.49,.47],tv:0})})}
+ for(const[x,y,z,I]of LI)licht(x,y,z,[0,.3,0],[1,.45,.13],I,{ch:2,i:175,o:180,r:.20,s:.30,gi:.35});
+ B.R=alt}

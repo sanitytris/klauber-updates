@@ -1,0 +1,50 @@
+// Nebel und Rauch im Schacht als echtes Volumen: der ganze Dunst wird entlang des Sehstrahls abgetastet.
+// Säulen steigen aus dem Nebel der Tiefe auf, aus dem Riesenventilator drückt Rauch zwischen den Flügeln nach vorn. Beides liegt im selben Nebel, darum gibt es keine Kante.
+import * as THREE from 'three';
+// Säulen: x, z, Halbmesser, Phase | Höhe, in der sie zerfließen, Dichte, Steigen, frei
+export const SAEULEN=[[-30,74,9,.13,26,1.0],[50,86,10,.47,64,1.0],[-80,128,11,.71,84,1.0],[98,146,11,.29,72,.9],[8,170,12,.88,96,.9],[-52,232,12,.55,80,.9],[70,236,12,.04,104,.9],[26,70,6.5,.36,16,.95],[-8,86,7.5,.62,34,.95]];
+export const NRS=SAEULEN.length;
+export const uRauch=()=>({uRs:{value:SAEULEN.map(s=>new THREE.Vector4(...s.slice(0,4)))},uRt:{value:SAEULEN.map(s=>new THREE.Vector4(s[4],s[5],0,0))},uRn:{value:12},uRk:{value:1}});
+export const RAUCH=`uniform vec4 uRs[${NRS}],uRt[${NRS}];uniform float uRn,uRk;
+const float RBO=-158.;
+// Mitte einer Säule in der Höhe y: sie wandert langsam und schlingert nach oben hin stärker
+vec2 rmi(vec4 s,float y){float h=max(y-RBO,0.)*.01;return s.xy+vec2(sin(h*2.1-uTime*.085+s.w*6.3)+.42*sin(h*5.3-uTime*.15+s.w*17.),cos(h*1.8-uTime*.075+s.w*9.1)+.42*cos(h*4.7-uTime*.13+s.w*23.))*(1.2+4.6*h);}
+// Halbmesser: unten zieht sie den Nebel breit an, darüber schmal, oben quillt sie auf
+float rhm(vec4 s,float y){float h=max(y-RBO,0.);return s.z*(.66+.0068*h+2.3*exp(-h*.036));}
+// Form aller Säulen an einem Ort: 1 in der Mitte, 0 am Rand; gibt auch die Richtung nach außen
+float rob;float rform(vec3 p,out vec2 au,out float dk){float F=0.;au=vec2(0.);dk=1.;rob=0.;for(int i=0;i<${NRS};i++){float o=uRt[i].x;if(p.y>o)continue;vec2 v=p.xz-rmi(uRs[i],p.y);float ob=smoothstep(o-130.,o,p.y),R=rhm(uRs[i],p.y)*(1.+.85*ob),l=length(v);if(l>R)continue;float f=1.-l/R;if(f*(1.-ob)>F){F=f*(1.-ob);rob=ob;au=v/R;dk=uRt[i].y;}}return F;}
+float rausch3(vec3 p){vec3 w=p-vec3(0.,uTime*2.1,0.);float a=textureLod(t3,w*.0043+.21,0.).r;vec3 q=p*vec3(1.,.86,1.)-vec3(0.,uTime*4.6,0.)+(a-.45)*vec3(15.,-9.,-15.);float n=textureLod(t3,q*.0105,0.).r,m=textureLod(t3,q*.0345+.37,0.).r,o=textureLod(t3,q*.106+.71,0.).r;/* Quellwolken: runde Kuppen, scharfe Kerben */m=1.-abs(m*2.-1.);return n*.56+m*.30+o*.14;}
+// Dichte des aufsteigenden Rauchs, li: wie viel Licht von unten und außen durchkommt
+float rsaeul(vec3 p,out float li){li=0.;vec2 au;float dk,F=rform(p,au,dk);if(F<=0.)return 0.;float ob=rob,n=rausch3(p),k=F*1.35+(n-.47)*(1.75+1.5*ob)-.24-.34*ob;float u=smoothstep(RBO+25.,RBO+98.,p.y)*(1.-.75*ob);float s=smoothstep(.0,.30,k)*smoothstep(0.,.16,F)*u;if(s<=.002)return 0.;
+ // Selbstschatten: ein zweiter Blick in Richtung Glut
+ vec3 g=normalize(vec3(4.,-150.,150.)-p)*vec3(.55,1.,.55);vec2 a2;float d2,F2=rform(p+g*9.,a2,d2),n2=rausch3(p+g*9.);li=exp(-4.6*clamp(F2*1.35+(n2-.47)*1.75-.24,0.,1.))*(.45+.55*clamp(1.-F*1.6,0.,1.));return s*dk*.135*uRk;}
+// Strom aus dem Riesenventilator: Rauch zieht mit den Flügeln schraubenförmig nach vorn und steigt dann
+float rstrom(vec3 p,out float li){li=0.;vec3 d=uVd[1].xyz,q=p-uVe[1].xyz;float z=dot(q,d),R=uVe[1].w;if(z<-46.||z>170.)return 0.;float zp=max(z,0.);q.y-=zp*zp*.0016;z=dot(q,d);zp=max(z,0.);vec3 v=q-d*z;float r=length(v)/(R*(.96+zp*.0042));if(r>1.12)return 0.;
+ vec3 x=normalize(cross(vec3(0.,1.,0.),d)),y=cross(d,x);float w=uTime*uVl[1].y*.55-zp*.0085,c=cos(w),s=sin(w);vec2 b=vec2(dot(v,x),dot(v,y));b=mat2(c,-s,s,c)*b;vec3 k=vec3(b,z*.72-uTime*8.5);
+ float a=textureLod(t3,k*.0046+vec3(.4,.1,uTime*.006),0.).r;k+=(a-.45)*vec3(20.,20.,14.);float n=textureLod(t3,k*.0118,0.).r*.64+textureLod(t3,k*.037+.3,0.).r*.36;
+ float fl=smoothstep(.22,.70,blatt(v,d,1,-zp*.020-.16)),lu=mix(fl,1.,smoothstep(4.,64.,z));if(z<0.)lu=1.;
+ float ra=smoothstep(1.10,.62,r+(n-.5)*.55)*mix(1.,smoothstep(.10,.34,r),smoothstep(60.,0.,z)),fz=exp(-zp*.0115)*smoothstep(168.,80.,z)*smoothstep(-46.,-20.,z);
+ float D=smoothstep(.40,.86,n+.10*ra)*ra*lu*fz;li=mix(.10,1.25,smoothstep(.30,.74,blatt(v,d,1,0.)))/(1.+zp*.014)+.04;return D*.040*uRk;}
+// Strecken, auf denen der Sehstrahl die senkrechten Hüllen der Säulen trifft
+void rhuelle(vec3 o,vec3 d,float mx,out vec2 I[${NRS}]){for(int i=0;i<${NRS};i++){I[i]=vec2(1e5,-1.);float y1=uRt[i].x,R=uRs[i].z*2.5+8.;vec2 a=o.xz-uRs[i].xy,b=d.xz;float A=dot(b,b)+1e-7,B=dot(a,b),C=dot(a,a)-R*R,D=B*B-A*C;if(D<=0.)continue;D=sqrt(D);float t0=(-B-D)/A,t1=(-B+D)/A,s0=(RBO+24.-o.y)/d.y,s1=(y1-o.y)/d.y;t0=max(max(t0,min(s0,s1)),0.);t1=min(min(t1,max(s0,s1)),mx);if(t1>t0)I[i]=vec2(t0,t1);}}
+void rrohr(vec3 o,vec3 d,out vec2 I){I=vec2(1e5,-1.);vec3 a=uVd[1].xyz,q=o-uVe[1].xyz;float R=uVe[1].w*1.45,da=dot(d,a),qa=dot(q,a);vec3 e=d-a*da,f=q-a*qa;float A=dot(e,e)+1e-7,B=dot(e,f),C=dot(f,f)-R*R,D=B*B-A*C;if(D<=0.)return;D=sqrt(D);float t0=(-B-D)/A,t1=(-B+D)/A,s0=(-40.-qa)/da,s1=(165.-qa)/da;t0=max(max(t0,min(s0,s1)),0.);t1=min(t1,max(s0,s1));if(t1>t0)I=vec2(t0,t1);}
+`;
+// Nebel-Durchgang: Dichte des Grundnebels und der ganze Sehstrahl. Wo Rauch liegt, werden die Schritte dichter gesetzt
+export const NEBEL=`uniform vec4 uBl;uniform vec3 uBc;layout(location=0) out vec4 oF;layout(location=1) out vec4 oA;
+ float gW;float dichte(vec3 p){gW=1.;float w=draus(p);vec3 q=p+vec3(uTime*.16,-uTime*.03,uTime*.10);float n=textureLod(t3,q*.021,0.).r*.74+textureLod(t3,q*.071+.4,0.).r*.26,nn=.42+1.55*n*sqrt(n);float h=exp(-max(p.y+(p.z<-37.?4.6:0.),0.)*.24);float a=(.0062+.0115*h)*nn;if(w<=0.)return uDen*a;
+  vec3 r=p*vec3(.0054,.0047,.0054)+vec3(uTime*.0014,-uTime*.0046,uTime*.0011);float wv=textureLod(t3,r*.47+vec3(.3,uTime*.0010,.6),0.).r;r+=vec3(wv*.34,wv*.16,-wv*.30);float g=textureLod(t3,r,0.).r*.64+textureLod(t3,r*3.3+.37,0.).r*.36;float t=smoothstep(-20.,-150.,p.y);gW=mix(1.,.45+1.15*g,w);float b=.0007+.0108*g*g*sqrt(g)+.0014*nn*exp(-abs(p.y)*.05)+.046*t*t*(.10+1.75*g*sqrt(g));b*=mix(1.,.13,smoothstep(14.,120.,p.y));b+=.0125*smoothstep(80.,200.,p.y)*g*g*g;return uDen*mix(a,b,w);}
+ void main(){float z=textureLod(tD,vu,0.).r;vec3 P=wp(vu);vec3 d=P-uCam;float L=length(d);d/=L;float ld=lin(z);float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588*mod(uFr,8.),vec2(.06711056,.00583715))));
+  float ao=1.;bool kz=P.z>16.||P.x<-84.||P.x>49.;if(z<1.&&(kz?ld<330.:ld<46.)){vec2 e=uPx;vec3 a=wp(vu+vec2(e.x,0.))-P,b=P-wp(vu-vec2(e.x,0.)),c=wp(vu+vec2(0.,e.y))-P,f=P-wp(vu-vec2(0.,e.y));vec3 n=normalize(cross(dot(a,a)<dot(b,b)?a:b,dot(c,c)<dot(f,f)?c:f));if(dot(n,d)>0.)n=-n;float R=kz?max(.55,ld*.020):.55,s=0.;float rs=min(R*uProj/ld,.13);for(int i=0;i<10;i++){float k=(float(i)+.5)/10.,an=ig*6.2832+float(i)*2.39996;vec2 o=vec2(cos(an),sin(an))*rs*k;o.x*=uPx.x/uPx.y;vec3 v=wp(vu+o)-P;float vv=dot(v,v),vn=dot(v,n)-.02-.0024*ld;float ff=max(R*R-vv,0.);s+=ff*ff*ff*max(vn/(vv+.012),0.);}ao=max(.25,1.-s*1.7/(pow(R,6.)*10.));ao=mix(ao,1.,kz?smoothstep(200.,330.,ld):smoothstep(26.,46.,ld));}
+  float mx=min(L,kz?900.:470.),T=1.;vec3 C=vec3(0.),S=vec3(0.);float m=dot(d,uS);float ph=.0050/pow(1.25-m,1.5)+.0085;float n=uN;
+  // Strecken mit Rauch: Säulen und Ventilatorstrom
+  vec2 Is[${NRS}],Iv=vec2(1e5,-1.);bool ra=kz&&uRk>0.;if(ra){vec3 dd=d+vec3(lessThan(abs(d),vec3(1e-5)))*1e-5;rhuelle(uCam,dd,mx,Is);rrohr(uCam,dd,Iv);Iv.y=min(Iv.y,mx);}
+  float sS=58./uRn,sV=max((Iv.y-Iv.x)/uRn,3.5),t=0.,nm=n+uRn*4.+8.,d0=mx/(n*sqrt(n));
+  for(float i=0.;i<nm;i++){if(t>=mx||T<.006)break;float dt=max(1.5*mx*pow(t/mx,.33333)/n,d0);bool im=false;if(ra)for(int k=0;k<${NRS};k++)if(t<Is[k].y){if(t<Is[k].x-.4)dt=min(dt,Is[k].x-t);else{im=true;dt=min(dt,sS);}}if(t<Iv.y)dt=min(dt,t<Iv.x-.5?Iv.x-t:sV);dt=min(dt,mx-t)+.0005;
+   float tt=t+ig*dt;vec3 p=uCam+d*tt;t+=dt;vec3 Lv;vec4 D;vol(p,Lv,D);float g=1.+1.05*dot(D.xyz,d);S=Lv*max(g,.15);vec3 Ve=vec3(0.);if(D.w>.0008)S+=CF*D.w*fan(p)*max(g,.2);bool dr=p.z>17.||p.x<-84.||p.x>49.;if(dr){Ve=.20*venti(p);S+=Ve;}{float so=sonne(p);if(so>0.)S+=uSC*ph*so*spot(p);}if(uBl.w>0.){vec3 q=uBl.xyz-p;S+=uBc*(uBl.w*.034/(dot(q,q)+.30));}if(wbox(p)){vec3 wl=uWa.xyz-p;S+=CWA*uWa.w*.055*wsch1(p)/(dot(wl,wl)+.35);}
+   float sf=dichte(p);S*=gW*(dr?mix(1.,.62,smoothstep(-70.,-5.,p.y)):1.);
+   float sr=0.;vec3 Sr=vec3(0.);if(dr){float li;if(im){float q=rsaeul(p,li);if(q>0.){vec3 Gl=stim(p);sr+=q;Sr+=q*vec3(.80,.72,.61)*(Gl*2.7*li+max(Lv-Gl*.55,0.)*(.16+.62*li)+Ve*.8);}}
+    if(tt>Iv.x&&tt<Iv.y){float q=rstrom(p,li);if(q>0.){sr+=q;Sr+=q*(vec3(.92,.86,.76)*uVd[1].w*li*.42+Lv*.55);}}}
+   float se=sf+sr*uDen,e=exp(-se*dt);C+=T*(1.-e)*(S*sf+Sr*uDen)/max(se,1e-7);T*=e;}
+  if(uZg.z>0.)C+=strahl(uCam,d,L,.0052*uDen);
+  if(L>mx){float e=exp(-(kz?.0007:.004)*uDen*min(L-mx,1700.));C+=T*(1.-e)*S;T*=e;}
+  C*=vec3(1.,.968,.905);if(!gut(C)||!(T>=0.&&T<=1.)){C=vec3(0.);T=1.;}if(!(ao>=0.&&ao<=1.))ao=1.;oF=vec4(C,T);oA=vec4(ao,min(ld,2000.),0.,1.);}`;
