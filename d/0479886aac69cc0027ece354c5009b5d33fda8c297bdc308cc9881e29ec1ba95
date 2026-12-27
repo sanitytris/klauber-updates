@@ -1,0 +1,90 @@
+// Das Anfangsgebiet: aufwachen im Wrack ohne alles, eine alte 1911 finden, durch die Schlucht zum Unterschlupf, dann zum Schacht. Danach ist die große Base das Hauptquartier.
+// Karte "anfang" in karten.js, Gelände aus werkzeug/anfang_gel.py. Anschluss in game.js über AN.X. Stand: S.anf={s:Abschnitt, lauf:1 solange gespielt wird, da:Ausrüstung am letzten Haltepunkt, alt:Ausrüstung von vorher, fertig, winde}
+import * as THREE from 'three';
+import {C} from './ctx.js';import {puff} from './gfx.js';
+import {W} from './world.js';
+import {TY,Unit,WAR,squad} from './units.js';
+import {LUFT,ruf} from './luft.js';
+import {snd} from './snd.js';
+import {FIGUREN} from './kleid.js';
+import {Grid} from './inv.js';
+const R=Math.random,rnd=(a,b)=>a+R()*(b-a),$=i=>document.getElementById(i);
+// Kleidung: am Anfang nur Hemd und Hose, mit dem Rucksack aus dem Unterschlupf kommt die Kraxe dazu. Nicht aufzählbar, damit die Auswahl in den Einstellungen gleich bleibt
+const NACKT={gesicht:'gesicht',maske:'haube',haut:'haut2',leib:'hemd2',hose:'hose2'};
+Object.defineProperty(FIGUREN,8,{value:{n:'Ohne alles',t:NACKT}});Object.defineProperty(FIGUREN,9,{value:{n:'Mit Kraxe',t:{...NACKT,ruecken:'kraxe2'}}});
+// Orte
+export const ORT={wach:[-9.6,480,0],pistole:[-2.6,447.2],unter:[46,72],tonne:[45.5,71.5],winde:[37,78],kiste:[50.4,67.6],schacht:[-20,-96]};
+export const AN={an:0,will:0,X:null,t:0};
+const GER=()=>AN.ger||(AN.ger={...TY.cA,hp:82,run:4.9,dmg:11,cd:[.8,1.4]});
+// Liegende Gerippe: x, z, Blickrichtung, ab welchem Abschnitt sie dort liegen
+const LIEG={a:[[3.5,431,2.6]],b:[[-49,236,.4],[-71,213,1.6],[-60,187,2.9],[-38,160,3.6]],c:[[30,12,.3],[36,2,1.2],[-8,-24,2.0]]};
+const ZIEL=[
+ ['Steh auf','<kbd>Leertaste</kbd> aufstehen, <kbd>W A S D</kbd> gehen, <kbd>Umschalt</kbd> rennen.'],
+ ['Raus aus dem Wrack','Vorn ist der Rumpf aufgerissen.'],
+ ['Das Ding steht auf','<kbd>Maus rechts</kbd> zielen, <kbd>Maus links</kbd> schießen, <kbd>R</kbd> nachladen, <kbd>V</kbd> zuschlagen. Der Kopf hält am wenigsten aus.'],
+ ['Durch die Röhre','Folge der Schlucht nach Norden.'],
+ ['Durch das Panzerfeld','Nicht alles, was hier liegt, ist tot. <kbd>C</kbd> schleicht.'],
+ ['Such einen Unterschlupf','Hinter der nächsten Biegung steht ein Bunker.'],
+ ['Mach den Unterschlupf zu deinem','Zünde die Tonne an.'],
+ ['Hol dir, was du brauchst','Durchsuch die Kiste und setz die Winde in Gang.'],
+ ['Weiter nach Norden','Hinter der Engstelle ragt ein Förderturm auf.'],
+ ['Zum Schacht','Durch die Tür an der Rückseite der Halle. Drinnen steht ein Korb.'],
+ ['Halte durch','Der Korb ist unterwegs.']];
+const pl=()=>C.p.pos,ab=(o)=>Math.hypot(o[0]-pl().x,o[1]-pl().z);
+let G=null,liegt=[],waffe=null,feuer=null,T={};
+export const soll=S=>!!S&&(!!S.anf?.lauf||!S.raids&&!S.job&&!S.ein&&!S.anf?.fertig);
+// Ausrüstung beiseitelegen und leer anfangen, oder den letzten Haltepunkt holen
+const kopie=o=>JSON.parse(JSON.stringify(o)),gr=o=>o?new Grid(o.w,o.h,o.items):null,nimm=S=>kopie({eq:S.eq,pock:S.pock,bag:S.bag,hp:S.hp}),gib=(S,o)=>{o=kopie(o);S.eq=o.eq;S.pock=gr(o.pock);S.bag=gr(o.bag);S.hp=o.hp;S.blut=0};
+export function vor(S){const neu=!S.anf?.lauf;if(neu){S.anf={s:0,lauf:1,alt:S.raids||S.job?nimm(S):null,winde:S.anf?.winde||0,fertig:S.anf?.fertig||0};S.eq={w1:null,w2:null,w3:null,arm:null,pack:null};S.pock=new Grid(4,1);S.bag=null;S.hp=78;S.blut=0;S.anf.da=nimm(S)}else gib(S,S.anf.da);AN.an=1;AN.will=1}
+const halt=s=>{const S=AN.X.S;S.anf.s=s;S.hp=Math.max(S.hp,60);S.anf.da=nimm(S);AN.X.sichern()};
+// Aufgabe weiterschalten
+function stufe(n){if(AN.n==n)return;AN.n=n;AN.t0=C.t;AN.z=''}
+const wer=(L,o={})=>L.map(([x,z,a])=>{const u=new Unit('cA',x,z,a);u.t=GER();u.hp=u.t.hp;u.pos.y=W.hAt(x,z);u.liegt=9999;u.auf=-1;u.aufT=rnd(1.1,1.6);u.anf=1;const sq={f:1,kind:'solo',x,z,u:[u],t:1e9};u.sq=sq;u.ox=u.oz=0;WAR.sq.push(sq);C.units.push(u);u.place();return u});
+const weck=(u,t=.05)=>{if(!u.dead&&u.liegt>100){u.liegt=t;u.aware=1.4;u.last.copy(pl());u.lastT=C.t}};
+// ---------- Aufbau nach dem Laden: Gegner, Fundstück, Lichter. s ist der Haltepunkt
+export function bau(){const X=AN.X,S=X.S,s=S.anf.s;G?.removeFromParent();G=new THREE.Group;X.world.add(G);T={};liegt=[];waffe=null;LUFT.erst=0;LUFT.ab=C.t+1e6;LUFT.bo=C.t+rnd(50,80);
+  W.fires.splice(0,W.fires.length,...W.fires.filter(f=>!f.anf));feuer=null;W.fv=(W.fv||0)+1;
+  if(s<1){T.a=wer(LIEG.a);const[x,z]=ORT.pistole;/* wer hier vorher lag, braucht sie nicht mehr */const k=new Unit('sA',x+.9,z-.5,2.2);k.aware=0;C.units.push(k);k.sq={f:0,kind:'solo',x,z,u:[],t:1e9};k.ox=k.oz=0;k.damage(9999,null);X.pistole().then(g=>{if(!g||S.eq.w2||!G)return;const y=W.ground(x,z,W.hAt(x,z)+1,1);g.position.set(x,y+.035,z);g.rotation.set(0,.7,Math.PI/2);G.add(g);waffe=g})}
+  if(s<2)T.b=wer(LIEG.b);if(s<3)T.c=wer(LIEG.c);if(s>=2)feuerAn();
+  if(s==0)stufe(0);else if(s==1)stufe(3);else if(s==2)stufe(S.anf.winde&&S.bag?8:7);else stufe(9)}
+export const start=()=>{const s=AN.X.S.anf.s;return s==0?[...ORT.wach,1]:s==1?[-3,436,0,0]:s==2?[42,66,.6,0]:[-8,-22,.1,0]};
+export function weg(){G?.removeFromParent();G=null;waffe=null;liegt=[];$('anS')?.remove()}
+function feuerAn(){if(feuer)return;const[x,z]=ORT.tonne;feuer={x,y:W.hAt(x,z)+.80,z,s:.40,h:1.5,tonne:1,anf:1};W.fires.push(feuer);for(const[a,b,s]of[[51.5,77.5,.26],[39.2,66.6,.26]])W.fires.push({x:a,y:W.hAt(a,b)+.80,z:b,s,h:1.5,tonne:1,anf:1});W.fv=(W.fv||0)+1}
+// ---------- Ziele zum Benutzen
+export function ziele(){const X=AN.X,S=X.S,L=[];if(waffe)L.push({p:[waffe.position.x,waffe.position.y+.2,waffe.position.z],r:2.7,n:'Alte 1911 aufheben',act:()=>{waffe.removeFromParent();waffe=null;S.eq.w2={id:'niet',n:1,a:8};S.pock.add('a_niet',30);X.setGun('w2');snd.griff?.('niet','spann');X.big('Colt 1911','Acht Schuss im Magazin, dreißig in der Tasche',4);stufe(2);T.weck=C.t+1.6;S.anf.da=nimm(S)}});
+  const u=(o,h,r,n,act)=>L.push({p:[o[0],W.hAt(...o)+h,o[1]],r,n,act});
+  if(AN.n>=5&&!feuer&&S.anf.s<2)u(ORT.tonne,.9,3,'Feuer anzünden',()=>{snd.at('zisch',{x:ORT.tonne[0],y:W.hAt(...ORT.tonne)+1,z:ORT.tonne[1]},30,.8,1);feuerAn();S.hp=X.maxHp();S.blut=0;X.big('Unterschlupf','Du bist wieder bei Kräften. Stirbst du, wachst du hier auf',6);snd.musik('m_titel',{ein:4,aus:2,pause:4});halt(2);stufe(7)});
+  if(feuer&&!S.bag)u(ORT.kiste,.5,2.8,'Kiste aufbrechen',()=>{snd.me('kiste');S.eq.pack={id:'p1',n:1};S.bag=new Grid(5,4);S.pock.add('a_niet',30);S.bag.add('verband',2);S.bag.add('a_niet',30);X.kleid(9);X.big('Rucksack gefunden','Dazu Munition und zwei Verbände. H verbindet dich, Tab zeigt dein Gepäck',6);S.anf.da=nimm(S);if(S.anf.winde)stufe(8)});
+  if(feuer&&!S.anf.winde)u(ORT.winde,1,3,'Bergungswinde in Gang setzen',()=>{S.anf.winde=Date.now();S.anf.wz=0;snd.at('klack',{x:ORT.winde[0],y:W.hAt(...ORT.winde)+1,z:ORT.winde[1]},40,1,.7);snd.me('aufzug',.5);S.stash.add('schrott',6);S.stash.add('rohr',2);X.big('Die Winde läuft','Sie zieht Schrott aus der Tiefe. Der Nachschub gehört ab jetzt dir',6);S.anf.da=nimm(S);X.sichern();if(S.bag)stufe(8)});return L}
+// ---------- Takt
+export function schritt(dt){const X=AN.X,S=X.S,p=pl();C.frieden=false;AN.t+=dt;const n=AN.n,t=C.t-AN.t0;
+  if(waffe&&R()<dt*9)puff({x:waffe.position.x,y:waffe.position.y+.12,z:waffe.position.z,k:2,s:.10,l:.5,a:.5,vy:.25,fi:.01,c:[4,2.4,.9]});
+  if(S.anf.winde&&R()<dt*5){const[x,z]=ORT.winde;puff({x:x+rnd(-.4,.4),y:W.hAt(x,z)+.3,z:z+rnd(-.4,.4),vy:.5,s:.2,gs:.7,l:2.2,a:.16,d:.6,c:[.40,.36,.31]})}
+  if(n==0&&!X.liegt())stufe(1);
+  if(n==1&&!waffe&&S.eq.w2)stufe(2);
+  if(T.weck&&C.t>T.weck){T.weck=0;T.a?.forEach(u=>weck(u,.4));snd.at('klack',T.a[0].pos,60,1,.6)}
+  if(n==2&&T.a?.every(u=>u.dead)){stufe(3);X.big('Es steht nicht mehr auf','Such seine Überreste ab, wenn du Patronen brauchst',4);halt(1)}
+  // das erste Gerippe rührt sich auch, wenn man ohne Waffe vorbeigeht
+  if(n<2&&T.a&&ab([T.a[0].pos.x,T.a[0].pos.z])<5)weck(T.a[0]);
+  if(n==3&&p.z<275)stufe(4);
+  // Panzerfeld und Engstelle: jedes wacht auf, wenn man nah genug ist; geschlichen kommt man näher heran
+  for(const L of[T.b,T.c])if(L)for(const u of L)if(u.liegt>100&&!u.dead){const d=Math.hypot(u.pos.x-p.x,u.pos.z-p.z);if(d<(C.p.crouch>.5?3.6:C.p.spd>4?15:10.5)&&Math.abs(u.pos.y-p.y)<5)weck(u,rnd(.05,.5))}
+  if(n>=3&&n<5&&p.z<150)stufe(5);
+  if(n==5&&ab(ORT.unter)<24)stufe(6);
+  if(n==8&&p.z<-8){stufe(9);halt(3)}
+  // am Schacht: das Abwurfschiff kommt aus dem Norden und lädt seine Fracht vor der Halle ab
+  if(n==9&&!T.schiff&&p.z<-44){T.schiff=C.t;const f=ruf('krippe',-20,-58,0);if(f)f.anf=1;else T.d=wer([[-30,-60,0],[-12,-56,1],[-24,-72,2]]).map(u=>(weck(u,1),u));snd.weit?.('riese',{x:-20,y:30,z:-300},.9,1,900)}
+  if(T.schiff){let w=0;for(const u of C.units)if(u.type=='cA'&&u.t!==GER()){u.t=GER();u.hp=u.t.hp}for(const u of C.units)if(u.type=='cA'&&!u.dead&&!u.fallt&&u.pos.z<-20&&++w>4&&u.liegt>0)u.damage(9999,null)}
+  if(n>=9&&X.raid.call&&n!=10)stufe(10);if(n==10&&!X.raid.call)stufe(9)}
+export function zeile(){const S=AN.X.S,[a,b]=ZIEL[AN.n]||['',''];return`<div class="qt"><b>${a}</b><span>${b}</span></div>`}
+// Pfeil im Kompass
+export const marke=()=>{const n=AN.n;return n<=1?waffe?[...ORT.pistole,'']:null:n<=2?null:n==3?[17,344,'Röhre']:n==4?[-66,205,'']:n<8?[...(n==7?(AN.X.S.bag?ORT.winde:ORT.kiste):ORT.unter),'Unterschlupf']:n<9?[-12,-28,'Förderturm']:[-20,-96,'Schacht 9']};
+// ---------- Ende: ab in die große Base. Wer vorher schon gespielt hat, bekommt seine Ausrüstung zurück
+export function fertig(ok){const S=AN.X.S,a=S.anf;weg();if(a.alt){const m=nimm(S);gib(S,a.alt);if(ok)for(const i of m.pock.items.concat(m.bag?.items||[]))S.stash.put({...i})}a.lauf=0;a.alt=a.da=null;if(ok)a.fertig=1;else if(!a.fertig){a.fertig=1;if(!S.eq.w2)S.eq.w2={id:'niet',n:1,a:8}}S.ein=1;S.hp=Math.max(S.hp,45);AN.an=0;AN.will=0;LUFT.ab=C.t+20}
+// Ertrag der Winde: läuft in der Base weiter, etwa alle acht Minuten Spielzeit eine Ladung, höchstens fünf auf Vorrat
+const LAD=[[['schrott',4],['stoff',1]],[['schrott',3],['rohr',1]],[['schrott',3],['draht',2]],[['schrott',5]]];
+export function ertrag(dt,S,log,frei){const a=S.anf;if(!a?.winde||a.lauf)return;a.wz=(a.wz||0)+dt;if(a.wz<480)return;a.wz=0;a.wn=(a.wn||0)+1;const L=LAD[a.wn%LAD.length],da=[];for(const[k,n]of L)if(S.stash.add(k,n))da.push(`${n} × ${frei(k)}`);if(da.length)log('Aus dem Unterschlupf kommt eine Ladung: '+da.join(', '))}
+// ---------- Vorspann: ein paar Sätze auf Schwarz, dann schlägt er die Augen auf
+export function vorspann(los){const Z=['Das Letzte, was du hörst, ist Metall.','Dann lange nichts.','Dann dein eigener Atem.'],d=document.createElement('div');d.id='anS';d.style.cssText='position:fixed;inset:0;z-index:30;background:#000;display:grid;place-items:center;color:#d9cfbd;font:500 clamp(24px,3vw,42px)/1.35 "Saira Condensed","Arial Narrow",sans-serif;letter-spacing:.02em;text-align:center;transition:opacity 2.6s';d.innerHTML='<p style="opacity:0;transition:opacity 1.1s;margin:0;padding:0 6vw"></p><span style="position:absolute;bottom:5vh;font-size:17px;opacity:.45">Taste drücken zum Überspringen</span>';document.body.append(d);const p=d.firstChild;let zu=0;
+  const ende=()=>{if(zu)return;zu=1;removeEventListener('keydown',ta,true);d.style.opacity=0;d.style.pointerEvents='none';setTimeout(()=>d.remove(),2700);los()},ta=e=>{e.preventDefault();e.stopImmediatePropagation();ende()};setTimeout(()=>zu||addEventListener('keydown',ta,true),400);d.onpointerdown=e=>{e.stopPropagation();ende()};
+  Z.forEach((z,i)=>{setTimeout(()=>{if(!zu){p.textContent=z;p.style.opacity=1}},500+i*3300);setTimeout(()=>{if(!zu)p.style.opacity=0},500+i*3300+2400)});setTimeout(ende,500+Z.length*3300)}

@@ -74,7 +74,7 @@ async function streuKarte(K,G){const WB=[[],[]],q=new THREE.Quaternion,e=new THR
   for(let i=0;i<60;i++){await atem();const[x,z]=Z();if(frei(x,z,2)&&!weg(x,z,3))rubble(x,z,2.2+R()*3.5,8+R()*9|0,wahl(['conc','conc','stein','steel']))}
   for(const d of W.stadt||[]){um(d.x,d.z,Math.max(d.nx,d.nz)*3.1+6,9,HAUS);um(d.x,d.z,Math.max(d.nx,d.nz)*3+8,6,LAG);await atem()}
   for(const[x,z,r,n,l]of K.lager||[]){um(x,z,r,n,L[l]);await atem()}
-  for(const[x,z]of K.tonnen||[])if(frei(x,z,.4)){setz('fass3',x,z,{rx:0,t:.02,eben:1});W.fires.push({x,y:W.hAt(x,z)+.80,z,s:.30,h:1.5,tonne:1})}
+  for(const[x,z]of K.fass||[])setz('fass3',x,z,{rx:0,t:.02,eben:1});for(const[x,z]of K.tonnen||[])if(frei(x,z,.4)){setz('fass3',x,z,{rx:0,t:.02,eben:1});W.fires.push({x,y:W.hAt(x,z)+.80,z,s:.30,h:1.5,tonne:1})}
   await atem();wege();
   for(let i=0;i<150;i++){await atem();const x=(R()-.5)*1260,z=(R()-.5)*1260;if(!frei(x,z,3)||weg(x,z,5))continue;const gr=R();setz(wahl(['fels4','fels2','fels1']),x,z,{s:.7+R()*R()*1.9,t:.12});for(let k=0;k<3+gr*5;k++){const a=R()*6.28,d=1.6+R()*5,px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;if(frei(px,pz,.6))setz(wahl(['fels5','fels2','fels1','fels5']),px,pz,{s:.35+R()*.8,t:.10})}}
   for(let i=0;i<74;i++){await atem();const a=i/74*6.283+R()*.05,q=1/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a))),r=(612+R()*34)*q,x=Math.cos(a)*r,z=Math.sin(a)*r;if(K.gesperrt?.(x,z,14))continue;setz('klippe',x,z,{s:.8+R()*.9,ry:Math.atan2(-x,-z)*1+(R()-.5)*.8,t:1.6,k:.4,frei:0})}
