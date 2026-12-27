@@ -1,0 +1,4 @@
+// gemeinsamer Spielzustand
+import * as THREE from 'three';
+export const C={t:0,scene:null,cam:null,units:[],shells:[],shake:0,flashes:[],lights:[],night:0,
+ p:{pos:new THREE.Vector3(),eye:new THREE.Vector3(),vel:new THREE.Vector3(),h:1.75,spd:0,crouch:0,light:false,alive:false,hidden:0,yaw:0},seen:0,seenBy:null,hurt(){},onKill(){}};

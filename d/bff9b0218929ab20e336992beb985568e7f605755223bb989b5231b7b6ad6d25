@@ -1,0 +1,97 @@
+// Baukasten: erzeugt Netze aus gefasten Kästen, Rohren, Trägern, Platten
+import * as THREE from 'three';
+import {ShapeUtils} from 'three';
+import {atem} from './lad.js';
+export const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+// Fernstufe: Ecken innerhalb eines Würfels der Größe c fallen auf eine vorhandene Ecke zusammen (getrennt nach Hauptrichtung). Puffer bleiben geteilt, nur die Dreiecksliste ist neu
+export function grob(g,c){const A=g.attributes,p=A.position,m=A.normal,I=g.index?.array;if(!I||!m)return g;const M=new Map,R=new Map,o=[],D=new Set;const re=i=>{let r=R.get(i);if(r!==undefined)return r;const x=m.getX(i),y=m.getY(i),z=m.getZ(i),ax=Math.abs(x),ay=Math.abs(y),az=Math.abs(z),d=ax>ay&&ax>az?(x>0?0:1):ay>az?(y>0?2:3):z>0?4:5,k=(((Math.floor(p.getX(i)/c)+2048)*4096+Math.floor(p.getY(i)/c)+2048)*4096+Math.floor(p.getZ(i)/c)+2048)*6+d;r=M.get(k);if(r===undefined)M.set(k,r=i);R.set(i,r);return r};
+  for(let t=0;t<I.length;t+=3){const a=re(I[t]),b=re(I[t+1]),e=re(I[t+2]);if(a==b||b==e||a==e)continue;const n=Math.min(a,b,e),k=n==a?a+'.'+b+'.'+e:n==b?b+'.'+e+'.'+a:e+'.'+a+'.'+b;if(D.has(k))continue;D.add(k);o.push(a,b,e)}
+  const h=new THREE.BufferGeometry;for(const k in A)h.setAttribute(k,A[k]);h.setIndex(new THREE.BufferAttribute(new I.constructor(o),1));if(!g.boundingSphere)g.computeBoundingSphere();h.boundingSphere=g.boundingSphere;h.boundingBox=g.boundingBox;return h}
+export function rng(s){let a=s>>>0||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+export const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
+const h2=(x,y)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
+export function vn(x,y){const i=Math.floor(x),j=Math.floor(y);let u=x-i,v=y-j;u=u*u*u*(u*(u*6-15)+10);v=v*v*v*(v*(v*6-15)+10);return lerp(lerp(h2(i,j),h2(i+1,j),u),lerp(h2(i,j+1),h2(i+1,j+1),u),v)}
+export function fbm(x,y,o=4){let s=0,a=.5,t=0;for(let i=0;i<o;i++){s+=vn(x,y)*a;t+=a;a*=.5;const q=x*1.6-y*1.2+17.3;y=x*1.2+y*1.6+9.1;x=q}return s/t}
+const _q=new THREE.Quaternion(),_e=new THREE.Euler(),_a=V(),_b=V(),_c=V(),_n=V(),_o=V(1,1,1),UP=V(0,1,0);
+export function mat4(x,y,z,ry=0,rx=0,rz=0){_e.set(rx,ry,rz,'YXZ');return new THREE.Matrix4().compose(_a.set(x,y,z),_q.setFromEuler(_e),_o)}
+// Eckpuffer, die mitwachsen: z = belegte Zahlen in p, n und c
+const mehr=(a,n)=>{const b=new Float32Array(n);b.set(a);return b},wachse=b=>{const n=b.p.length*2;b.p=mehr(b.p,n);b.n=mehr(b.n,n);b.c=mehr(b.c,n)};
+const ecke=(P,N,z,e,v,n)=>{const x=v[0],y=v[1],w=v[2];P[z]=e[0]*x+e[4]*y+e[8]*w+e[12];P[z+1]=e[1]*x+e[5]*y+e[9]*w+e[13];P[z+2]=e[2]*x+e[6]*y+e[10]*w+e[14];const a=n[0],b=n[1],c=n[2],i=e[0]*a+e[4]*b+e[8]*c,j=e[1]*a+e[5]*b+e[9]*c,k=e[2]*a+e[6]*b+e[10]*c,l=1/(Math.sqrt(i*i+j*j+k*k)||1);N[z]=i*l;N[z+1]=j*l;N[z+2]=k*l};
+export class Geo{
+  constructor(ch=160,single=false){this.ch=ch;this.single=single;this.k=new Map();this.m=new THREE.Matrix4();this.st=[];this.col=[1,1,1];this.am=[1,0,0];this.bone=0;this.solid=null;this.R=rng(5);this.tris=0;this.mul=1}
+  push(x,y,z,ry,rx,rz){this.st.push(this.m.clone());this.m.multiply(mat4(x,y,z,ry,rx,rz));return this}
+  pop(){this.m=this.st.pop();return this}
+  buf(mat,M){let key='_';if(!this.single)key=mat+'|'+Math.floor(M.elements[12]/this.ch)+'|'+Math.floor(M.elements[14]/this.ch);let b=this.k.get(key);if(!b)this.k.set(key,b={mat,p:new Float32Array(1152),n:new Float32Array(1152),c:new Float32Array(1152),z:0,a:[],b:[]});return b}
+  // Dreieck in lokalen Koordinaten mit Normalen
+  t(b,M,p,q,r,n1,n2,n3,c){
+    const z=b.z,e=M.elements;if(z+9>b.p.length)wachse(b);const P=b.p,N=b.n,K=b.c;ecke(P,N,z,e,p,n1);ecke(P,N,z+3,e,q,n2);ecke(P,N,z+6,e,r,n3);K[z]=K[z+3]=K[z+6]=c[0];K[z+1]=K[z+4]=K[z+7]=c[1];K[z+2]=K[z+5]=K[z+8]=c[2];b.z=z+9;
+    if(this.single)for(let i=0;i<3;i++){b.a.push(this.am[0],this.am[1],this.am[2]);b.b.push(this.bone)}this.tris++}
+  f(b,M,pts,n,c){// ebenes Vieleck, Drehsinn wird an n ausgerichtet
+    const[p,q,r]=pts,ux=q[0]-p[0],uy=q[1]-p[1],uz=q[2]-p[2],vx=r[0]-p[0],vy=r[1]-p[1],vz=r[2]-p[2];const d=(uy*vz-uz*vy)*n[0]+(uz*vx-ux*vz)*n[1]+(ux*vy-uy*vx)*n[2];const s=d<0?pts.slice().reverse():pts;
+    for(let i=1;i<s.length-1;i++)this.t(b,M,s[0],s[i],s[i+1],n,n,n,c)}
+  tint(o){const k=o?.c||this.col,v=(1+(this.R()-.5)*(o?.tv??.14))*this.mul;return[k[0]*v,k[1]*v,k[2]*v]}
+  box(mat,x,y,z,w,h,d,o={}){
+    const M=this.m.clone().multiply(mat4(x,y,z,o.ry,o.rx,o.rz)),B=this.buf(mat,M),c=this.tint(o),H=[w/2,h/2,d/2],b=Math.min(o.b??Math.min(.05,w*.12,h*.12,d*.12),w*.45,h*.45,d*.45);
+    const tp=o.tp||[1,1];// Verjüngung oben x,z
+    const J=o.j?Array.from({length:8},()=>[this.R(),this.R(),this.R()].map(q=>(q-.5)*o.j)):null;
+    const P=(sx,sy,sz,ax)=>{const s=[sx,sy,sz],p=[0,1,2].map(i=>s[i]*(i==ax?H[i]:H[i]-b));if(sy>0){p[0]*=tp[0];p[2]*=tp[1];if(o.sh){p[0]+=o.sh[0];p[2]+=o.sh[1]}}if(J){const q=J[(sx>0?1:0)+(sy>0?2:0)+(sz>0?4:0)];p[0]+=q[0]*w;p[1]+=q[1]*h;p[2]+=q[2]*d}return p};
+    const S=[-1,1];
+    const nf=(pts,n)=>{if(!J&&!o.tp&&!o.sh)return n;const[p,q,r]=pts;_a.set(q[0]-p[0],q[1]-p[1],q[2]-p[2]);_b.set(r[0]-p[0],r[1]-p[1],r[2]-p[2]);_c.crossVectors(_a,_b).normalize();if(_c.x*n[0]+_c.y*n[1]+_c.z*n[2]<0)_c.negate();return[_c.x,_c.y,_c.z]};
+    for(let a=0;a<3;a++)for(const s of S){const u=(a+1)%3,v=(a+2)%3,mk=(i,j)=>{const q=[0,0,0];q[a]=s;q[u]=i;q[v]=j;return P(q[0],q[1],q[2],a)};const n=[0,0,0];n[a]=s;const pts=[mk(-1,-1),mk(1,-1),mk(1,1),mk(-1,1)];this.f(B,M,pts,nf(pts,n),c)}
+    if(b>.004){const hc=[c[0]*1.08,c[1]*1.08,c[2]*1.08];for(let a=0;a<3;a++){const u=(a+1)%3,v=(a+2)%3;for(const i of S)for(const j of S){const mk=(k,ax)=>{const q=[0,0,0];q[a]=k;q[u]=i;q[v]=j;return P(q[0],q[1],q[2],ax)};const n=[0,0,0];n[u]=i*.707;n[v]=j*.707;const pts=[mk(-1,u),mk(1,u),mk(1,v),mk(-1,v)];this.f(B,M,pts,nf(pts,n),hc)}}
+      for(const i of S)for(const j of S)for(const k of S){const pts=[P(i,j,k,0),P(i,j,k,1),P(i,j,k,2)];this.f(B,M,pts,nf(pts,[i*.577,j*.577,k*.577]),hc)}}
+    if(o.s&&this.solid)this.solid(M,w,h,d,o);return this}
+  // Zylinder/Kegel entlang Y, Mitte bei y
+  cyl(mat,x,y,z,r0,r1,h,seg=12,o={}){
+    const M=o.M||this.m.clone().multiply(mat4(x,y,z,o.ry,o.rx,o.rz)),B=this.buf(mat,M),c=this.tint(o),k=(r0-r1)/h,l=Math.hypot(1,k),bv=o.b??Math.min(.04,r0*.2,h*.2),A=o.arc??Math.PI*2,a0=o.a0??0;
+    const rg=o.b===0||bv<.004?[[r0,-h/2],[r1,h/2]]:[[r0-bv,-h/2],[r0,-h/2+bv],[r1,h/2-bv],[r1-bv,h/2]];
+    for(let i=0;i<seg;i++){const a=a0+i/seg*A,b=a0+(i+1)/seg*A,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
+      for(let q=0;q<rg.length-1;q++){const[ra,ya]=rg[q],[rb,yb]=rg[q+1],ny=rg.length==2||q==1?k/l:q==0?-.7:.7,nr=Math.sqrt(1-ny*ny);const na=[ca*nr,ny,sa*nr],nb=[cb*nr,ny,sb*nr];const p=[ca*ra,ya,sa*ra],p2=[cb*ra,ya,sb*ra],p3=[cb*rb,yb,sb*rb],p4=[ca*rb,yb,sa*rb];this.t(B,M,p,p3,p2,na,nb,nb,c);this.t(B,M,p,p4,p3,na,na,nb,c)}
+      if(!o.open){const y0=-h/2,y1=h/2,e=rg[0][0],g=rg[rg.length-1][0];this.t(B,M,[0,y0,0],[ca*e,y0,sa*e],[cb*e,y0,sb*e],[0,-1,0],[0,-1,0],[0,-1,0],c);if(g>.001)this.t(B,M,[0,y1,0],[cb*g,y1,sb*g],[ca*g,y1,sa*g],[0,1,0],[0,1,0],[0,1,0],c)}}
+    if(o.s&&this.solid)this.solid(M,r0*2,h,r0*2,{...o,round:1});return this}
+  pipe(mat,p,q,r,seg=8,o={}){const d=_b.set(q[0]-p[0],q[1]-p[1],q[2]-p[2]),L=d.length();if(L<1e-4)return this;const M=new THREE.Matrix4().compose(_a.set((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2),_q.setFromUnitVectors(UP,d.divideScalar(L)),_o).premultiply(this.m);return this.cyl(mat,0,0,0,r,o.r1??r,L,seg,{b:0,...o,M})}
+  // Rohr durch Punkte (weich)
+  tube(mat,pts,r,seg=6,n=10,o={}){const cv=new THREE.CatmullRomCurve3(pts.map(p=>V(...p))),q=cv.getPoints(n);for(let i=0;i<n;i++)this.pipe(mat,q[i].toArray(),q[i+1].toArray(),r,seg,{open:1,...o});return this}
+  beam(mat,p,q,w,h=w,o={}){const z=V(q[0]-p[0],q[1]-p[1],q[2]-p[2]),L=z.length();if(L<1e-3)return this;z.divideScalar(L);const x=V().crossVectors(Math.abs(z.y)>.98?V(1,0,0):UP,z).normalize(),y=V().crossVectors(z,x);const S=this.m;this.m=S.clone().multiply(new THREE.Matrix4().makeBasis(x,y,z).setPosition((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2));this.box(mat,0,0,0,w,h,L,{b:Math.min(w,h)*.08,...o});this.m=S;return this}
+  // Fachwerkträger zwischen zwei Punkten
+  truss(mat,p,q,w,h,n,t=.3,o={}){const z=V(q[0]-p[0],q[1]-p[1],q[2]-p[2]),L=z.length();z.divideScalar(L);const x=V().crossVectors(Math.abs(z.y)>.98?V(1,0,0):UP,z).normalize(),y=V().crossVectors(z,x);const S=this.m;this.m=S.clone().multiply(new THREE.Matrix4().makeBasis(x,y,z).setPosition(...p));const e=o.end??1;
+    const at=(sx,sy,i)=>{const k=lerp(1,e,i/n);return[sx*w/2*k,sy*h/2*k,L*i/n]};
+    for(const sx of[-1,1])for(const sy of[-1,1])for(let i=0;i<n;i++)this.beam(mat,at(sx,sy,i),at(sx,sy,i+1),t,t,{b:0});
+    for(let i=0;i<=n;i++){const g=t*.62;this.beam(mat,at(-1,1,i),at(1,1,i),g,g,{b:0});this.beam(mat,at(-1,-1,i),at(1,-1,i),g,g,{b:0});this.beam(mat,at(-1,-1,i),at(-1,1,i),g,g,{b:0});this.beam(mat,at(1,-1,i),at(1,1,i),g,g,{b:0});
+      if(i<n){const f=i%2?1:-1;this.beam(mat,at(-1,f,i),at(-1,-f,i+1),g,g,{b:0});this.beam(mat,at(1,f,i),at(1,-f,i+1),g,g,{b:0});this.beam(mat,at(f,1,i),at(-f,1,i+1),g,g,{b:0})}}
+    if(o.deck)this.box('steel',0,-h/2*.9,L/2,w*.8,.12,L,{b:0,s:o.s});this.m=S;return this}
+  // Platte aus Umriss (XY), Dicke entlang Z
+  slab(mat,pts,holes,th,o={}){
+    const M=this.m.clone().multiply(mat4(o.x||0,o.y||0,o.z||0,o.ry,o.rx,o.rz)),B=this.buf(mat,M),c=this.tint(o),v2=a=>a.map(p=>new THREE.Vector2(p[0],p[1]));const all=[...pts,...holes.flat()],fc=ShapeUtils.triangulateShape(v2(pts),holes.map(v2)),z=th/2;
+    for(const[i,j,k]of fc){const a=all[i],b=all[j],d=all[k];this.f(B,M,[[a[0],a[1],z],[b[0],b[1],z],[d[0],d[1],z]],[0,0,1],c);this.f(B,M,[[a[0],a[1],-z],[b[0],b[1],-z],[d[0],d[1],-z]],[0,0,-1],c)}
+    const ed=(r,s)=>{let A=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];A+=p[0]*q[1]-q[0]*p[1]}const g=(A>0?1:-1)*s,dc=[c[0]*.86,c[1]*.84,c[2]*.8];for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1;this.f(B,M,[[p[0],p[1],-z],[q[0],q[1],-z],[q[0],q[1],z],[p[0],p[1],z]],[dy/l*g,-dx/l*g,0],dc)}};ed(pts,1);holes.forEach(h=>ed(h,-1));return this}
+  // Kugelausschnitt / Kuppel
+  ball(mat,x,y,z,r,o={}){const M=this.m.clone().multiply(mat4(x,y,z,o.ry,o.rx,o.rz)),B=this.buf(mat,M),c=this.tint(o),u=o.u||12,v=o.v||8,s=o.sc||[1,1,1],t0=o.t0||0,t1=o.t1??Math.PI,a0=o.a0||0,A=o.arc??Math.PI*2;const P=(i,j)=>{const a=a0+i/u*A,t=t0+(t1-t0)*j/v;return[Math.cos(a)*Math.sin(t),Math.cos(t),Math.sin(a)*Math.sin(t)]};const pt=p=>[p[0]*r*s[0],p[1]*r*s[1],p[2]*r*s[2]],nn=p=>{const q=[p[0]/s[0],p[1]/s[1],p[2]/s[2]],l=Math.hypot(...q);return q.map(e=>e/l)};
+    for(let i=0;i<u;i++)for(let j=0;j<v;j++){const a=P(i,j),b=P(i+1,j),d=P(i+1,j+1),e=P(i,j+1);this.t(B,M,pt(a),pt(b),pt(d),nn(a),nn(b),nn(d),c);this.t(B,M,pt(a),pt(d),pt(e),nn(a),nn(d),nn(e),c)}return this}
+  torus(mat,x,y,z,R,r,o={}){const M=this.m.clone().multiply(mat4(x,y,z,o.ry,o.rx,o.rz)),B=this.buf(mat,M),c=this.tint(o),u=o.u||24,v=o.v||8,A=o.arc??Math.PI*2;const P=(i,j)=>{const a=i/u*A,t=j/v*Math.PI*2;return[[Math.cos(a)*(R+r*Math.cos(t)),r*Math.sin(t),Math.sin(a)*(R+r*Math.cos(t))],[Math.cos(a)*Math.cos(t),Math.sin(t),Math.sin(a)*Math.cos(t)]]};
+    for(let i=0;i<u;i++)for(let j=0;j<v;j++){const a=P(i,j),b=P(i+1,j),d=P(i+1,j+1),e=P(i,j+1);this.t(B,M,a[0],d[0],b[0],a[1],d[1],b[1],c);this.t(B,M,a[0],e[0],d[0],a[1],e[1],d[1],c)}return this}
+  // Gitterfläche: fn(i,j)->[x,y,z] oder null; glatte Normalen
+  grid(mat,nu,nv,fn,o={}){const M=this.m.clone(),B=this.buf(mat,o.key?mat4(...o.key):M),c=this.tint(o),P=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++)P.push(fn(i,j));const id=(i,j)=>P[j*(nu+1)+i];const N=(i,j)=>{const w=o.wrap,g=(a,b)=>{if(w)a=(a+nu)%nu;return id(clamp(a,0,nu),clamp(b,0,nv))||id(i,j)};const a=g(i+1,j),b=g(i-1,j),d=g(i,j+1),e=g(i,j-1);_a.set(a[0]-b[0],a[1]-b[1],a[2]-b[2]);_b.set(d[0]-e[0],d[1]-e[1],d[2]-e[2]);_c.crossVectors(_a,_b).normalize();if(o.flip)_c.negate();return[_c.x,_c.y,_c.z]};
+    for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const p=[id(i,j),id(i+1,j),id(i+1,j+1),id(i,j+1)];if(p.some(q=>!q)||(o.skip&&o.skip(i,j)))continue;const n=[N(i,j),N(i+1,j),N(i+1,j+1),N(i,j+1)];const k=o.colf?c.map(e=>e*o.colf(i,j)):c;if(o.flip){this.t(B,M,p[0],p[2],p[1],n[0],n[2],n[1],k);this.t(B,M,p[0],p[3],p[2],n[0],n[3],n[2],k)}else{this.t(B,M,p[0],p[1],p[2],n[0],n[1],n[2],k);this.t(B,M,p[0],p[2],p[3],n[0],n[2],n[3],k)}}return this}
+  geo(b){const g=new THREE.BufferGeometry(),A=(n,a,s)=>g.setAttribute(n,new THREE.BufferAttribute(a instanceof Float32Array?a:new Float32Array(a),s)),E=a=>b.z==null||b.z==a.length?a:a.slice(0,b.z);A('position',E(b.p),3);A('normal',E(b.n),3);A('color',E(b.c),3);if(this.single){A('aM',b.a,3);const n=b.b.length,si=new Uint16Array(n*4),sw=new Float32Array(n*4);for(let i=0;i<n;i++){si[i*4]=b.b[i];sw[i*4]=1}g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4))}g.computeBoundingSphere();return g}
+  netz(q,mt,o){const m=new THREE.Mesh(this.geo(q),mt);m.castShadow=o.cast??true;m.receiveShadow=true;m.matrixAutoUpdate=false;if(q.st)m.st=q.st;return m}
+  meshes(mats,o={}){const r=[];for(const[k,b]of this.k){for(const q of o.teil&&!this.single?teile(b,o.teil):[b])r.push(this.netz(q,mats[b.mat],o));this.k.delete(k)}return r}
+  // dasselbe mit Pausen, für den Bau im Hintergrund
+  async meshesA(mats,o={}){const r=[];for(const[k,b]of this.k){const L=o.teil&&!this.single?await teileA(b,o.teil):[b];await atem();for(const q of L){r.push(this.netz(q,mats[b.mat],o));await atem()}this.k.delete(k)}return r}
+}
+// Große Netze in handliche Stücke zerlegen: gezeichnet wird nur, was im Blick ist. In jedem Stück stehen die großen Dreiecke vorn,
+// st[i] = Zahl der Dreiecke, die mindestens HS[i] Meter hoch sind; aus der Ferne fallen die kleinen weg
+export const HS=[.012,.025,.05,.1,.2,.4];
+const teile=(b,max)=>{const g=teileG(b,max);for(;;){const q=g.next();if(q.done)return q.value}};
+async function teileA(b,max){const g=teileG(b,max);for(;;){const q=g.next();if(q.done)return q.value;await atem()}}
+function*teileG(b,max){const n=b.z/9,p=b.p,C=new Float32Array(n*3),H=new Uint8Array(n),ix=new Uint32Array(n),out=[];
+  // die Rechenschleifen stehen in eigenen Funktionen, der Generator selbst gibt nur den Takt vor
+  const vorb=(i0,i1)=>{for(let i=i0;i<i1;i++){const o=i*9,ax=p[o],ay=p[o+1],az=p[o+2],bx=p[o+3],by=p[o+4],bz=p[o+5],cx=p[o+6],cy=p[o+7],cz=p[o+8],ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az,wx=cx-bx,wy=cy-by,wz=cz-bz,nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,h=Math.sqrt((nx*nx+ny*ny+nz*nz)/Math.max(1e-12,ux*ux+uy*uy+uz*uz,vx*vx+vy*vy+vz*vz,wx*wx+wy*wy+wz*wz));let k=0;while(k<HS.length&&h>=HS[k])k++;H[i]=k;C[i*3]=(ax+bx+cx)/3;C[i*3+1]=(ay+by+cy)/3;C[i*3+2]=(az+bz+cz)/3;ix[i]=i}};for(let i=0;i<n;i+=40000){vorb(i,Math.min(n,i+40000));yield}
+  const ab=(a,e)=>{const k=e-a,z=new Uint32Array(HS.length+1);for(let i=a;i<e;i++)z[H[ix[i]]]++;const st=new Uint32Array(HS.length),an=new Uint32Array(HS.length+1);let s=0;for(let q=HS.length;q>=0;q--){an[q]=s;s+=z[q];if(q)st[q-1]=s}const P=new Float32Array(k*9),N=new Float32Array(k*9),F=new Float32Array(k*9);for(let i=a;i<e;i++){const t=ix[i],o=t*9,w=an[H[t]]++*9;for(let j=0;j<9;j++){P[w+j]=p[o+j];N[w+j]=b.n[o+j];F[w+j]=b.c[o+j]}}out.push({mat:b.mat,p:P,n:N,c:F,st})};
+  const schnitt=(a,e)=>{const k=e-a;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(let i=a;i<e;i++){const o=ix[i]*3,x=C[o],y=C[o+1],z=C[o+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z}const dx=x1-x0,dy=y1-y0,dz=z1-z0,D=Math.max(dx,dy,dz);if(k<=max||D<16){ab(a,e);return-1}
+    // Medianschnitt entlang der längsten Seite
+    const w=dx==D?0:dz==D?2:1,m=a+(k>>1);let l=a,r=e-1;while(l<r){const v=C[ix[(l+r)>>1]*3+w];let i=l,j=r;while(i<=j){while(C[ix[i]*3+w]<v)i++;while(C[ix[j]*3+w]>v)j--;if(i<=j){const t=ix[i];ix[i]=ix[j];ix[j]=t;i++;j--}}if(m<=j)r=j;else if(m>=i)l=i;else break}return m};
+  const rec=function*(a,e){const m=schnitt(a,e);yield;if(m<0)return;yield*rec(a,m);yield*rec(m,e)};
+  yield*rec(0,n);return out}
+// je Bild: aus der Ferne nur die Dreiecke zeichnen, die noch zu sehen sind (g = Meter je Bildpunkt in 1 m Entfernung)
+export function stueckSicht(L,c,g){for(const m of L){const st=m.st;if(!st)continue;const b=m.geometry.boundingSphere,d=Math.max(0,Math.hypot(b.center.x-c.x,b.center.y-c.y,b.center.z-c.z)-b.radius),t=d*g*.16;let k=-1;while(k+1<HS.length&&HS[k+1]<=t)k++;m.geometry.drawRange.count=k<0?Infinity:st[k]*3}}

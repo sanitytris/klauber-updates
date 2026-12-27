@@ -1,0 +1,77 @@
+// Luftraum: Abwurfschiffe setzen Gerippe ab, unbemannte Bomber ziehen über das Schlachtfeld
+import * as THREE from 'three';
+import {W} from './world.js';
+import {C} from './ctx.js';
+import {puff,strahl,U} from './gfx.js';
+import {snd} from './snd.js';
+import {FZ,TRL} from './fahrzeug.js';
+import {MA} from './masch.js';
+import {Unit,WAR,boom,flash,front,BEAM,beamMat} from './units.js';
+const R=Math.random,rnd=(a,b)=>a+R()*(b-a),V3=THREE.Vector3,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},T=new V3,T2=new V3,T3=new V3,OBEN=new V3(0,1,0),wrap=a=>{while(a>Math.PI)a-=6.28318;while(a<-Math.PI)a+=6.28318;return a};
+export const LUFT={L:[],ab:30,bo:55,B:[]};
+const HALT=[0,6,1,7,2,8,3,9,4,10]; // Reihenfolge der Haken: abwechselnd links und rechts
+let bG=null,bM=null;
+class Flug{
+  constructor(art,x,z,h){this.art=art;this.zx=x;this.zz=z;this.yaw=h;this.dx=Math.sin(h);this.dz=Math.cos(h);const F=FZ.typ[art=='krippe'?'f_abwurf':'f_bomber'];this.F=F;this.m=new THREE.Mesh(F.geo.rumpf[2],F.mat);this.m.castShadow=true;this.m.frustumCulled=false;this.g=new THREE.Group;this.g.add(this.m);C.scene.add(this.g);this.st=2;this.pos=new V3;this.t=0;this.roll=0;this.ni=0;this.gy=W.hAt(x,z);this.ton=0;this.staub=0;
+    if(art=='krippe'){this.s=-820;this.H=rnd(46,58);this.U=[];this.li=F.H.licht.map((p,i)=>{const b=new THREE.Mesh(BEAM,beamMat());b.position.set(...p);b.frustumCulled=false;b.scale.set(8,8,92);b.material.uniforms.c.value.setRGB(1.5,1.15,.72);this.g.add(b);return b})}
+    else{this.s=-1250;this.H=rnd(105,140);this.n=0}
+    this.lage(0)}
+  // Ort und Neigung aus dem Weg s
+  lage(dt){const k=this.art=='krippe',a=Math.abs(this.s);let v,h;if(k){v=10.5+58*ss(28,340,a);h=this.H+112*ss(70,620,a)}else{v=96;h=this.H}
+    this.s+=v*dt;this.v=v;const q=k?Math.sin(this.t*.31+this.zx)*5*ss(60,300,a):0,x=this.zx+this.dx*this.s+this.dz*q,z=this.zz+this.dz*this.s-this.dx*q,gr=k?Math.max(this.gy,W.hAt(cl(x,-740,740),cl(z,-740,740))-12):this.gy;this.b_=(this.b_??gr)+(gr-(this.b_??gr))*Math.min(1,dt*.5);this.pos.set(x,this.b_+h+(k?Math.sin(this.t*.9)*.9:0),z);
+    const br=k?(this.s<0?-1:1)*ss(28,120,a)*(1-ss(230,360,a)):0;this.ni+=((br<0?-.15:br*.11)-this.ni)*Math.min(1,dt*1.2);this.roll+=((k?Math.sin(this.t*.43+1)*.05:Math.sin(this.t*.6)*.04)-this.roll)*Math.min(1,dt);this.g.position.copy(this.pos);this.g.rotation.set(this.ni,this.yaw,this.roll,'YXZ');this.g.updateMatrixWorld(true)}
+  punkt(p,o){return o.set(p[0],p[1],p[2]).applyMatrix4(this.g.matrixWorld)}
+  schritt(dt){this.t+=dt;this.lage(dt);const c=C.cam.position,d=this.pos.distanceTo(c),k=this.art=='krippe',st=k?(d<170?0:d<480?1:2):d<120?0:d<380?1:2;if(st!=this.st){this.st=st;this.m.geometry=this.F.geo.rumpf[st]}
+    if(!this.vor&&d<(k?520:760)){this.vor=1;snd.weit('flug',this.pos,k?.86:1.08,k?1:1.3,1600)}
+    if((this.ton-=dt)<0){this.ton=k?.95:.6;snd.at(k?'duese':'strahltw',this.pos,k?950:1300,k?rnd(.92,1.05):rnd(.95,1.08),k?1.15:1.5)}
+    if(d<(k?150:260))C.shake=Math.max(C.shake,(1-d/(k?150:260))*(k?.30:.45));const H=this.F.H;
+    if(k){// Schub: Glut unter den Gondeln, Staub am Boden
+      if(d<900)for(let i=0;i<H.duese.length;i++){this.punkt(H.duese[i],T);T3.set(0,-1,-.10-.16*ss(8,50,this.v)).transformDirection(this.g.matrixWorld);const w=.86+.14*Math.sin(this.t*23+i*2)+.1*Math.sin(this.t*57+i);strahl(T.x,T.y+1.0,T.z,T3.x,T3.y,T3.z,15.5*w,1.05,4.6);TRL[i].set(T.x,T.y-4.2,T.z,230*w);if(d<420&&R()<dt*3)puff({x:T.x,y:T.y-12,z:T.z,vy:-12,vx:this.dx*this.v*.5+rnd(-2,2),vz:this.dz*this.v*.5+rnd(-2,2),s:1.8,gs:4,l:1.5,a:.10,d:1.6,c:[.62,.50,.40]})}
+      for(const p of H.heck){this.punkt(p,T);strahl(T.x,T.y,T.z,-this.dx,-.05,-this.dz,4+6*ss(20,60,this.v),.62,2.0+2.6*ss(20,60,this.v))}
+      // Positionslichter: links rot, rechts grün, hinten weißer Blitz
+      if(d<1100){const bl=(this.t*.8%1)<.09?1:0;for(const[x,y,z,c,a]of[[17.3,5.8,-7,[6,.4,.25],.8],[-17.3,5.8,-7,[.5,5,.9],.8],[0,8.4,-14,[7,7,7.5],bl]])if(a){T.set(x,y,z).applyMatrix4(this.g.matrixWorld);T2.copy(C.cam.position).sub(T).normalize();puff({x:T.x+T2.x*1.5,y:T.y+T2.y*1.5,z:T.z+T2.z*1.5,k:2,s:.7*(1+d*.010),l:.05,a,fi:.005,c})}}
+      const h=this.pos.y-W.hAt(cl(this.pos.x,-740,740),cl(this.pos.z,-740,740));if(h<92&&d<420){this.staub+=dt*(1-ss(50,92,h))*26;while(this.staub>1){this.staub--;const a=R()*6.283,r=rnd(6,30),x=this.pos.x+Math.cos(a)*r,z=this.pos.z+Math.sin(a)*r;puff({x,y:W.hAt(x,z)+.5,z,vx:Math.cos(a)*rnd(7,15),vz:Math.sin(a)*rnd(7,15),vy:rnd(.3,1.6),s:rnd(1.6,3.2),gs:rnd(2.2,4.4),l:rnd(2.6,4.6),a:.30,d:.7,c:C.night?[.42,.40,.42]:[.74,.58,.41]})}}
+      this.li.forEach((b,i)=>{const e=i?1:-1;b.rotation.set(1.02+Math.sin(this.t*.7+i*2)*.22,e*.22+Math.sin(this.t*.53+i*4)*.42,0,'YXZ')});for(const p of H.licht){this.punkt(p,T);T2.copy(c).sub(T).normalize();T.addScaledVector(T2,1.1);puff({x:T.x,y:T.y,z:T.z,k:2,s:1.5*(1+d*.006),l:.05,a:.9,fi:.005,c:[5,4,2.7]})}
+      // Gerippe an die Haken hängen, sobald das Schiff in Sicht kommt; dann nacheinander lösen
+      if(!this.voll&&this.s>-430&&MA.typ.cA){this.voll=1;const sq={f:1,kind:'inf',x:this.zx,z:this.zz,u:[],t:C.t+rnd(25,50)};WAR.sq.push(sq);for(let i=0;i<8;i++){const u=new Unit('cA',this.pos.x,this.pos.z,this.yaw);u.sq=sq;u.ox=rnd(-14,14);u.oz=rnd(-14,14);u.fallt={flug:this,k:HALT[i],i,vy:0,t:0};sq.u.push(u);C.units.push(u);this.U.push(u)}}
+      for(const u of this.U)if(u.fallt?.flug){const f=u.fallt;if(!u.dead){this.punkt(H.haken[f.k],T);u.pos.set(T.x,T.y-1.66,T.z);u.yaw=this.yaw+(f.k<6?.12:-.12)}if(this.s>-20+f.i*4.6||u.dead){f.flug=null;f.vx=this.dx*this.v*.8;f.vz=this.dz*this.v*.8;f.vy=-1.5;if(d<260){this.punkt(H.haken[f.k],T);snd.at('klack',T,160,.7,1.4);for(let i=0;i<4;i++)puff({x:T.x,y:T.y,z:T.z,vx:rnd(-3,3),vy:rnd(-2,1),vz:rnd(-3,3),k:2,s:.04,l:.5,a:1.5,g:9,fi:.01,c:[8,4,1]})}}}
+      if(this.s>860)this.aus=1}
+    else{for(const p of H.heck){this.punkt(p,T);strahl(T.x,T.y,T.z,-this.dx,0,-this.dz,14+1.5*Math.sin(this.t*41),.72,6);T2.copy(c).sub(T).normalize();puff({x:T.x+T2.x*2,y:T.y+T2.y*2,z:T.z+T2.z*2,k:2,s:2.2*(1+d*.0016),l:.05,a:.8,fi:.005,c:[7,3.1,1]});if(R()<dt*24)puff({x:T.x,y:T.y,z:T.z,vx:this.dx*30,vz:this.dz*30,s:1.4,gs:2.2,l:4.5,a:.32,d:.6,c:[.10,.09,.08]})}
+      if(this.n<6&&this.s>this.los+this.n*17){const p=H.schacht[this.n];this.punkt(p,T);if(!bG){bG=new THREE.CapsuleGeometry(.30,1.9,4,10).rotateX(Math.PI/2);bM=new THREE.MeshStandardMaterial({color:0x2c2822,roughness:.7,metalness:.5})}const m=new THREE.Mesh(bG,bM);m.castShadow=true;m.position.copy(T);C.scene.add(m);LUFT.B.push({m,v:new V3(this.dx*96,-2,this.dz*96),by:this});this.n++;if(this.n==1)snd.at('pfeif',T,700,.42,2)}
+      if(this.s>1250)this.aus=1}}
+  weg(){this.g.removeFromParent();for(const b of this.li||[])b.material.dispose()}}
+// Wurfweite: damit die Reihe um das Ziel liegt
+const weite=h=>{let x=0,y=h,vx=96,vy=-2;while(y>0){vy-=14*.05;vx*=Math.exp(-.35*.05);x+=vx*.05;y+=vy*.05}return x};
+export function luftWeg(){for(const v of TRL)v.w=0;for(const f of LUFT.L)f.weg();for(const b of LUFT.B)b.m.removeFromParent();LUFT.L=[];LUFT.B=[];LUFT.ab=C.t+rnd(9,14);LUFT.bo=C.t+rnd(40,70);LUFT.erst=1;LUFT.frei=0;LUFT.anf=C.t}
+export function ruf(art,x,z,h){if(!FZ.typ[art=='krippe'?'f_abwurf':'f_bomber'])return null;const f=new Flug(art,x,z,h);f.gegner={t:{f:1},f:1,pos:f.pos};if(art!='krippe')f.los=-weite(f.H)-42;LUFT.L.push(f);return f}
+// Ist die Bahn frei von Türmen, Pfeilern, Kränen? Prüft die hohen Bauteile entlang des tiefen Stücks
+function bahnFrei(x,z,h,H,tief){const dx=Math.sin(h),dz=Math.cos(h),g=W.hAt(x,z);for(const c of W.cols){if(c.ghost||c.y1<g+tief-14)continue;const ex=c.x-x,ez=c.z-z,s=ex*dx+ez*dz;if(Math.abs(s)>520)continue;const q=Math.abs(ex*dz-ez*dx),r=(c.rd?c.hx:Math.hypot(c.hx,c.hz))+21;if(q<r&&c.y1>g+H+112*ss(70,620,Math.abs(s))-11)return false}return true}
+function kurs(z,H){if(z[2]!=null&&bahnFrei(z[0],z[1],z[2],H,H))return z[2];for(let i=0,a=R()*6.283;i<14;i++,a+=.9)if(bahnFrei(z[0],z[1],a,H,H))return a;return null}
+function zonen(){const K=W.K;if(K?.luft)return K.luft;return front().HOT.map(([x,z])=>[x,z,null])}
+// Überflug: Abwurfstelle so legen, dass das Schiff über den Kopf des Spielers hinweg Richtung Front zieht
+function ueberflug(p,Z){let fx=0,fz=0,b=null,bw=-9;const n=[...Z].sort((a,b)=>Math.hypot(a[0]-p.x,a[1]-p.z)-Math.hypot(b[0]-p.x,b[1]-p.z)).slice(0,4);for(const z of n){fx+=z[0]-p.x;fz+=z[1]-p.z}const fl=Math.hypot(fx,fz)||1;for(const d of[190,240,300])for(let i=0;i<20;i++){const h=i/20*6.283+R()*.2,x=p.x+Math.sin(h)*d,z=p.z+Math.cos(h)*d;if(Math.max(Math.abs(x),Math.abs(z))>610)continue;const w=(Math.sin(h)*fx+Math.cos(h)*fz)/fl-d*.0012+R()*.12;if(w<=bw||W.nAt(x,z).y<.86||!bahnFrei(x,z,h,46,46))continue;b=[x,z,h];bw=w}return bw>.1?b:null}
+export function luftSchritt(dt){const p=C.p.pos,Z=zonen();
+  // der erste Anflug wartet, bis der Spieler aus dem Schachtgebäude heraus ist
+  if(LUFT.erst&&C.t>LUFT.ab&&!LUFT.frei){if(W.ray(T.set(p.x,p.y+2.3,p.z),OBEN,60)&&C.t<LUFT.anf+120)LUFT.ab=C.t+.5;else{LUFT.frei=1;LUFT.ab=C.t+1.5}}
+  if(C.t>LUFT.ab){LUFT.ab=C.t+rnd(70,115);if(!LUFT.L.some(f=>f.art=='krippe')&&C.units.filter(u=>u.type=='cA'&&!u.dead).length<9){const u=LUFT.erst||R()<.3?ueberflug(p,Z):null;LUFT.erst=0;if(u)ruf('krippe',...u);else{const L=Z.filter(z=>{const d=Math.hypot(z[0]-p.x,z[1]-p.z);return d>45&&d<330}),z=(L.length?L:Z)[R()*(L.length||Z.length)|0];const h=kurs(z,44);if(h==null)LUFT.ab=C.t+5;else ruf('krippe',z[0],z[1],h)}}}
+  if(C.t>LUFT.bo){LUFT.bo=C.t+rnd(60,120);const L=Z.filter(z=>{const d=Math.hypot(z[0]-p.x,z[1]-p.z);return d>95&&d<430});if(L.length&&LUFT.L.length<3){const z=L[R()*L.length|0],h=(z[2]??R()*6.283)+(R()<.5?Math.PI:0);if(bahnFrei(z[0],z[1],h,96,96))ruf('bomber',z[0],z[1],h);else LUFT.bo=C.t+6}}
+  for(const v of TRL)v.w=0;for(const f of LUFT.L){f.schritt(dt);if(f.aus)f.weg()}LUFT.L=LUFT.L.filter(f=>!f.aus);
+  LUFT.B=LUFT.B.filter(b=>{b.v.y-=14*dt;const q=Math.exp(-.35*dt);b.v.x*=q;b.v.z*=q;const m=b.m.position;T2.copy(b.v);const L=T2.length()*dt;T2.normalize();const h=W.ray(m,T2,L);b.m.lookAt(T.copy(m).add(b.v));m.addScaledVector(b.v,dt);if(h||m.y<W.hAt(cl(m.x,-760,760),cl(m.z,-760,760))){const e=h?m.clone().addScaledVector(T2,(h.t||0)-L):m.clone();e.y=Math.max(e.y,W.hAt(cl(e.x,-760,760),cl(e.z,-760,760)))+.3;boom(e,12,190,b.by.gegner,2.3);C.shake=Math.max(C.shake,cl(1-e.distanceTo(C.cam.position)/190)*1.3);b.m.removeFromParent();return false}return true})}
+// Fall eines Gerippes: gnadenlos ausgeklinkt, überschlägt sich, schlägt ungebremst im Dreck ein. Die meisten stehen wieder auf
+export function faellt(u,dt){const f=u.fallt,p=u.pos;if(f.flug){u.g.position.copy(p);u.g.rotation.set(0,u.yaw,0);return f}
+  if(!f.wx){f.p=rnd(.92,1.08);f.ax=f.az=0;// Fallzeit vorausrechnen: er schlägt mit dem Bauch und dem Gesicht zuerst auf
+    let y=p.y,v=f.vy,t=0,k=1,x=p.x,z=p.z;while(y>W.hAt(cl(x,-740,740),cl(z,-740,740))&&t<9){v=Math.max(-41,v-.975);y+=v*.05;k*=.990;x+=f.vx*k*.05;z+=f.vz*k*.05;t+=.05}f.wx=(Math.PI*.5+6.283*(t>2.2&&R()<.5?-1:t>1.6&&R()<.6?1:0)+rnd(-.2,.2))/Math.max(.4,t);f.wr=rnd(-1.1,1.1);f.wt=rnd(1.3,2.4);f.T=t}
+  f.t+=dt;const g=W.ground(p.x,p.z,p.y,1.2),d=p.distanceTo(C.cam.position);f.vy=Math.max(-41,f.vy-19.5*dt);const k=Math.exp(-dt*.20);f.vx*=k;f.vz*=k;T.set(p.x+f.vx*dt,p.y,p.z+f.vz*dt);if(p.y-g<60)W.push(T,.5,2,.4);p.x=cl(T.x,-712,712);p.z=cl(T.z,-712,712);p.y+=f.vy*dt;
+  // dreht sich um die Körpermitte
+  f.ax+=f.wx*dt;f.az=Math.sin(f.t*f.wt)*f.wr*cl((f.T-f.t)*1.6);u.g.rotation.set(f.ax,u.yaw,f.az,'YXZ');T.set(0,1,0).applyEuler(u.g.rotation);u.g.position.set(p.x-T.x,p.y+1-T.y,p.z-T.z);
+  if(p.y>g)return f;
+  p.y=g;u.fallt=null;u.g.rotation.set(0,u.yaw,0,'YXZ');u.g.position.copy(p);u.liegt=rnd(1.1,2.9);u.auf=-1;u.hn=null;u.aufT=rnd(1.0,1.5);u.nt=rnd(.3,.8);u.cd=0;
+  if(d<460){if(!snd.weit('cfall',p,rnd(.80,.94)*f.p,1.7,560))snd.at('stampf',p,220,.7,1.5);if(d<70)C.shake=Math.max(C.shake,(1-d/70)*.95);
+    const S=C.night?.55:1,E=[.24*S,.17*S,.115*S],H=[.40*S,.31*S,.215*S];
+    // Erdfontäne, Brocken, Staubring
+    for(let i=0;i<16;i++){const a=R()*6.283,q=rnd(.2,2.2);puff({x:p.x+Math.cos(a)*.25,y:g+.1,z:p.z+Math.sin(a)*.25,vx:Math.cos(a)*q,vz:Math.sin(a)*q,vy:rnd(3.5,10.5),s:rnd(.16,.42),gs:rnd(.6,1.35),l:rnd(.9,2.0),a:.72,g:10,d:.7,c:E})}
+    if(d<190)for(let i=0;i<40;i++){const a=R()*6.283,q=rnd(1.5,7.5);puff({x:p.x,y:g+.15,z:p.z,vx:Math.cos(a)*q,vz:Math.sin(a)*q,vy:rnd(3,9.5),s:rnd(.03,.12),l:rnd(.9,1.9),a:1.5,g:13,d:.15,fi:.01,vr:9,c:[E[0]*.5,E[1]*.5,E[2]*.5]})}
+    for(let i=0;i<24;i++){const a=i/24*6.283+R()*.3,q=rnd(4,10);puff({x:p.x+Math.cos(a)*.5,y:g+.18,z:p.z+Math.sin(a)*.5,vx:Math.cos(a)*q,vz:Math.sin(a)*q,vy:rnd(.3,1.5),s:rnd(.35,.75),gs:rnd(1.0,1.9),l:rnd(1.6,3.2),a:.34,d:2.3,c:H})}
+    for(let i=0;i<7;i++)puff({x:p.x+rnd(-.5,.5),y:g+.5,z:p.z+rnd(-.5,.5),vx:rnd(-.6,.6),vz:rnd(-.6,.6),vy:rnd(.8,2.4),s:rnd(.5,.9),gs:rnd(.8,1.4),l:rnd(3,5.5),a:.26,d:.6,c:H});if(d<120)for(let i=0;i<9;i++)puff({x:p.x,y:g+.5,z:p.z,vx:rnd(-6,6),vz:rnd(-6,6),vy:rnd(2,8),k:2,st:1,s:rnd(.015,.035),l:rnd(.3,1.0),a:1.5,g:9.8,fi:.005,c:[10,4.2,.9]})}
+  if(R()<.12){u.fa=u.yaw;u.damage(9999,u,null)} // dieser hier bleibt liegen
+  return f}

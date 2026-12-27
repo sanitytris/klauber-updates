@@ -1,0 +1,29 @@
+// Stromnetz der Anlage: wie hell welche Ecke gerade ist (Lampen, Licht der Ausbaustufen, rotes Notlicht)
+import * as THREE from 'three';
+export const RX0=-92,RZ0=-70,RWX=146,RWZ=130;const NX=128,NZ=64,L2=NX*NZ,N=L2*2;
+const ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+// Bereiche: Rechteck in x/z, Ebene (0 Halle, 1 Empore)
+const F={kranken:[-39.5,-24.5,-26.6,-15.4,0],quartier:[-23.5,-8.5,-26.6,-15.4,0],werk:[-7.5,7.5,-26.6,-15.4,0],lager:[8.5,23.5,-26.6,-15.4,0],strom:[24.5,37,-26.6,-15.4,0],funk:[-50,-34,-26.6,-13.4,1],rechner:[21,35,7.5,14.6,0],wasser:[13,31,-67,-37,0],pilz:[-92,-53,-22,10,0],leben:[-51,-19,2,14.6,0],gras:[-51.6,-40.4,-26.8,-15.4,0],apo:[-51,-42.6,-8.2,-2.6,0],samm:[34,48,-67,-45,0],op:[32.4,40.5,-65.8,-59.4,0]};
+const IDS=Object.keys(F),K=IDS.length;
+const D=new Uint8Array(N*4),T=new THREE.DataTexture(D,NX,NZ*2,THREE.RGBAFormat,THREE.UnsignedByteType);T.minFilter=T.magFilter=THREE.LinearFilter;T.wrapS=T.wrapT=THREE.ClampToEdgeWrapping;T.unpackAlignment=1;T.needsUpdate=true;
+const W=new Float32Array(N*K),dg=new Float32Array(N),fr=new Float32Array(N),kr=new Uint8Array(N),bi=new Int8Array(N).fill(-1),bc=new Float32Array(N),bs=new Float32Array(N),bd=new Float32Array(N);
+let ROT=[];export const NETZ={fak:{op:1},tex:T,um:null,aus:0,stoss:0,rot:1,IDS,s:{},lampe:1};
+const STUFE=[.26,.60,.86,1.05],EIG=[.62,.85,1.,1.08],SK=[0,.62,.86,1.06],RS=[1.,.50,.30,.22];
+let gen=0,alt=.15,neu=.15,seit=9,rp=1,zeit=0;const cur=new Float32Array(K),ziel=new Float32Array(K),sm=new Float32Array(K).fill(9),lv=new Int8Array(K);
+export function baue(rot){ROT=rot;for(let e=0;e<2;e++)for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const t=e*L2+j*NX+i,x=RX0+(i+.5)/NX*RWX,z=RZ0+(j+.5)/NZ*RWZ;let s=0;
+    for(let k=0;k<K;k++){const f=F[IDS[k]],a=Math.max(f[0]-x,0,x-f[1]),b=Math.max(f[2]-z,0,z-f[3]),d=Math.hypot(a,b)+(f[4]!=e?9:0),w=1/((d*d+1.2)*(d*d+1.2));W[t*K+k]=w;s+=w}{const f=F.op,q=IDS.indexOf('op'),dr=!e&&x>f[0]-.4&&x<f[1]+.1&&z>f[2]-1&&z<f[3]+.3;s=0;for(let k=0;k<K;k++){if((k==q)!=dr)W[t*K+k]=0;s+=W[t*K+k]}}for(let k=0;k<K;k++)W[t*K+k]/=s;
+    dg[t]=Math.hypot(x-27,z+23);fr[t]=ss(5,18,z)*(x>-30&&x<60?1:0);kr[t]=(Math.floor((x+60)/12)+e*5+(z>-13?7:0))%16;
+    let bb=1e9;ROT.forEach((r,k)=>{const h=r.p[1]>7.7?1:0,q=Math.hypot(x-r.p[0],z-r.p[2])+(h!=e?14:0);if(q<bb){bb=q;bi[t]=k;const a=Math.atan2(x-r.p[0],z-r.p[2]);bc[t]=Math.cos(a);bs[t]=Math.sin(a);bd[t]=q}})}}
+// Ausbau uebernehmen; sofort=1 ohne Einschaltwelle
+export function stell(m,sofort){const g=m.strom||0;if(g!=gen||sofort){alt=sofort?STUFE[g]:STUFE[gen];gen=g;neu=STUFE[g];seit=sofort?9:0}for(let k=0;k<K;k++){const l=m[IDS[k]]||0;if(l!=lv[k]){lv[k]=l;sm[k]=sofort?9:0}ziel[k]=SK[Math.min(3,l)];if(sofort)cur[k]=ziel[k]}}
+export const ausfall=s=>{NETZ.aus=s};
+const fu=new Float32Array(16),sA=new Float32Array(K);
+export function schritt(dt,t){zeit=t;seit+=dt;const wach=NETZ.aus<=0;if(!wach){NETZ.aus-=dt;if(NETZ.aus<=0){alt=0;seit=0}}NETZ.stoss=Math.max(0,NETZ.stoss-dt*.55);
+  const st=NETZ.stoss;for(let c=0;c<16;c++){let f=1;const a=t+c*3.17;if(!gen)f=.80+.28*Math.sin(a*1.7)*Math.sin(a*.63+c)+(Math.sin(a*23)*Math.sin(a*7.3)>.84?-.5:0);else if(Math.sin(a*.29+c)*Math.sin(a*.113+c*2)>.93)f=Math.sin(a*31)*Math.sin(a*13)>.2?.35:1;if(st>.02)f*=1-Math.min(.92,st*1.3)*(Math.sin(a*37+c*5)*Math.sin(a*17)>-.15?1:.15);fu[c]=Math.max(.02,f)}
+  const eg=EIG[gen];for(let k=0;k<K;k++){sm[k]+=dt;const z=ziel[k]*eg*(wach?1:.10);let f=1;if(sm[k]<1.6&&ziel[k]>0)f=Math.sin(sm[k]*41+k)*Math.sin(sm[k]*17)>.05*sm[k]*8?.12:1;cur[k]+=(z-cur[k])*Math.min(1,dt*(sm[k]<1.6?14:5));sA[k]=cur[k]*f*(st>.02?1-Math.min(.85,st)*(Math.sin(t*43+k*3)>0?1:.1):1)*(gen?1:.86+.14*Math.sin(t*2.1+k))*(NETZ.fak[IDS[k]]??1)}
+  const zr=(wach?RS[gen]:1.25)+st*.8;rp+=(zr-rp)*Math.min(1,dt*3);NETZ.rot=rp;const th=t*2.15,cT=[],sT=[];for(let i=0;i<ROT.length;i++){const a=th+(ROT[i].ph||i*1.7);cT.push(Math.cos(a));sT.push(Math.sin(a))}
+  const fertig=seit>4.5;let sum=0;for(let i=0,q=0;i<N;i++,q+=4){let r=neu;if(!fertig){const a=Math.max(0,Math.min(1,(seit-dg[i]*.034)*2.2));r=alt+(neu-alt)*a;if(a>0&&a<1)r*=Math.sin(seit*61+dg[i]*3)>.1?1:.25}if(!wach)r=0;r*=fu[kr[i]];r+=(1-r)*fr[i];let g=0;for(let k=0,w=i*K;k<K;k++)g+=W[w+k]*sA[k];
+    let b=0;const k=bi[i];if(k>=0){const c=bc[i]*cT[k]+bs[i]*sT[k],c2=c>0?c*c*c:0,n=bd[i]<1.1?.6:1;b=rp*(.24+1.9*c2*n)*(bd[i]<26?1:Math.max(0,1-(bd[i]-26)/12))}
+    D[q]=r*127.5;D[q+1]=Math.min(255,g*127.5);D[q+2]=Math.min(255,b*127.5);D[q+3]=255}
+  NETZ.lampe=wach?neu*fu[3]:0;T.needsUpdate=true}
+export function wert(x,y,z,o){let i=Math.floor((x-RX0)/RWX*NX),j=Math.floor((z-RZ0)/RWZ*NZ);i=i<0?0:i>=NX?NX-1:i;j=j<0?0:j>=NZ?NZ-1:j;const q=((y>7.7?L2:0)+j*NX+i)*4;o[0]=D[q]/127.5;o[1]=D[q+1]/127.5;o[2]=D[q+2]/127.5;return o}

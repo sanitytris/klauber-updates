@@ -1,0 +1,88 @@
+// Einschläge von oben: Staub rieselt aus den Deckenfugen, Vorhänge stürzen vom Deckenbruch und im Schacht, dunkle Betonbrocken fallen vorbei in die Tiefe
+import * as THREE from 'three';
+import {HA,LICHT} from './w/halle.js';
+import {RG,einschlag} from './w/regung.js';
+import {C} from './ctx.js';
+import {puff} from './gfx.js';
+const V3=THREE.Vector3,PI=Math.PI,R=Math.random,rnd=(a,b)=>a+R()*(b-a),cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+export const BE={an:false,probe:(L)=>{const t=HA.un.uTime.value;L.forEach((q,i)=>{setz(ri.iA,i,q[0],q[1],q[2],t-.1);setz(ri.iB,i,q[3],q[1],q[4]||6,(i*.37)%1)})},fehler:null,schlag:einschlag,b:[],nach:0,L:[]};
+const NR=96,NS=14,NB=6,NQ=46,ND=22,V=7.2;
+// ---------- Fugen, aus denen es rieselt: Deckenbinder der Halle, Kante der Empore, Unterzug der Räume, Kranbahn
+const FUG=[];
+for(let x=-48;x<=40;x+=8)for(let i=0;i<9;i++){const z=-12.5+i*3.1;if(x>-14&&x<18&&z>7.5-Math.abs(x-2)*.12)continue;FUG.push([x+(i%2?-.62:.62),22.7,z,22.7])}
+for(let x=-49;x<=42;x+=2.6)FUG.push([x,7.35,-13.15,7.35]);
+for(let x=-49;x<=42;x+=3.9)for(const z of[-17.4,-21,-24.6])FUG.push([x,6.55,z,6.55]);
+for(let x=-46;x<=40;x+=5.2)FUG.push([x,16.3,-13.4,16.3],[x,16.3,11.8,16.3]);
+const KOPF='precision highp float;precision highp int;uniform sampler2D tD;uniform vec2 uNF;float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}';
+const MISCH={transparent:true,side:THREE.DoubleSide,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor};
+const band=(n)=>{const P=[],I=[];for(let i=0;i<=n;i++)P.push(-.5,i/n,0,.5,i/n,0);for(let i=0;i<n;i++){const k=i*2;I.push(k,k+1,k+3,k,k+3,k+2)}const g=new THREE.InstancedBufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);return g};
+const inst=(g,n,A)=>{const o={};for(const[k,s,w]of A){const a=new THREE.InstancedBufferAttribute(w||new Float32Array(n*s),s);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a);o[k]=a}g.instanceCount=n;return o};
+const mat=(v,f,u,x=MISCH)=>new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:'precision highp float;precision highp int;'+v,fragmentShader:f,uniforms:{...HA.pu,...u},...x});
+const L3=()=>LICHT.replace(/^precision highp float;\s*/,'');
+let ri,sz,tr,dk,uP,uQ,riN=0,szN=0,t0=0;
+export async function ladeBeben(gfx){try{await bau(gfx);BE.an=true;RG.folge.push(stoss)}catch(e){BE.fehler=String(e?.stack||e);console.warn('Beben',BE.fehler)}}
+async function bau(gfx){const G=BE.g=new THREE.Group;
+  // 1. Rieselnder Staub: dünne Fahnen, fallen mit 7 m/s, reißen oben ab
+  {const g=band(12);ri=inst(g,NR,[['iA',4],['iB',4]]);for(let i=0;i<NR;i++)ri.iA.array[i*4+3]=-1e4;const m=BE.ri=new THREE.Mesh(g,mat(`in vec3 position;in vec4 iA,iB;uniform float uTime;uniform vec3 uCam;uniform mat4 viewMatrix,projectionMatrix;out vec2 v;out vec3 vW;out float vz;flat out vec4 vB;flat out vec2 vT;
+float fall(float t){return t<=0.?0.:${V.toFixed(1)}*(t-.42*(1.-exp(-t/.42)));}
+void main(){float a=uTime-iA.w;v=vec2(0.);vW=vec3(0.);vz=0.;vB=iB;vT=vec2(fall(a),fall(a-iB.z));if(a<0.||a>iB.z+iB.y/${V.toFixed(1)}+1.6){gl_Position=vec4(2.,2.,2.,1.);return;}
+ float d=position.y*iB.y;vec3 p=vec3(iA.x,iA.y-d,iA.z);p.xz+=vec2(sin(uTime*.9+d*.33+iB.w*40.),cos(uTime*.7+d*.27+iB.w*23.))*.016*d;vec2 q=normalize(vec2(uCam.z-p.z,p.x-uCam.x)+1e-4);p.xz+=q*position.x*iB.x*(1.+.040*d);v=vec2(position.x*2.,d);vW=p;vec4 e=viewMatrix*vec4(p,1.);vz=-e.z;gl_Position=projectionMatrix*e;}`,
+   KOPF+L3()+`in vec2 v;in vec3 vW;in float vz;flat in vec4 vB;flat in vec2 vT;out vec4 o;void main(){float so=clamp((lin(texelFetch(tD,ivec2(gl_FragCoord.xy),0).r)-vz)/.45,0.,1.)*smoothstep(.25,1.1,vz);float d=v.y,m=smoothstep(vT.x+.2,vT.x-1.6,d)*smoothstep(vT.y-.3,vT.y+2.4,d)*so;if(m<=0.)discard;
+ float f=uTime*${V.toFixed(1)},s=vB.w*19.,x=v.x*vB.x*(1.+.040*d);float n1=texture(tNoise,vec2(x*.23+s,(d-f)*.016+s)).r,n2=texture(tNoise,vec2(x*1.1+s*1.7,(d-f*1.05)*.040)).g,n3=texture(tNoise,vec2(x*4.3+s*2.3,(d-f*1.12)*.115)).r;
+ float k=smoothstep(0.,.75,1.-abs(v.x)+(n1-.5)*.8),a=k*m*clamp((n1*.45+n2*.55-.40)*4.2,0.,1.)*(.25+1.3*n3*n3*1.6)*mix(1.,.36,clamp(d/18.,0.,1.));float ko=h12(floor(vec2(x*70.+s*50.,(d-f*1.15)*13.)))*smoothstep(16.,5.,vz);a=clamp(a*(.62+1.5*ko*ko*ko),0.,.80);if(a<.004)discard;
+ vec3 L;vec4 D;vol(vW,L,D);L+=D.w*CF*fan(vW)+uSC*sonne(vW)*.17;o=vec4(vec3(.90,.80,.68)*L*(1.7+1.6*ko*ko)*a,a);}`,{}));m.frustumCulled=false;m.renderOrder=2;m.visible=false;G.add(m)}
+  // 2. Staubvorhänge: Bildfolge aus der Strömungsrechnung, kopfüber, vorn abgeschnitten durch die Fallfront
+  const S=await HA.saeule;if(S){const g=band(22);sz=inst(g,NS,[['iA',4],['iB',4],['iC',4],['iD',4]]);for(let i=0;i<NS;i++)sz.iD.array[i*4]=-1e4;const T3={tSa:{value:S[0]},tSb:{value:S[1]},tSm:{value:S[2]}};
+   const m=BE.sz=new THREE.Mesh(g,mat(`in vec3 position;in vec4 iA,iB,iC,iD;uniform float uTime;uniform vec3 uCam;uniform mat4 viewMatrix,projectionMatrix;out vec2 v;out float vz,vq;out vec3 vR,vT,vV,vW;flat out vec4 vB,vC,vD;
+vec3 bahn(float t){float H=iA.w;return iA.xyz+vec3(iC.x*H*.30*t*t,-H*t,iC.y*H*.30*t*t)+vec3(sin(t*4.3-uTime*.15+iB.x*40.),0.,cos(t*3.8-uTime*.13+iB.x*23.))*H*.035*t;}
+void main(){float t=position.y,a=uTime-iD.x;v=vec2(position.x+.5,t);vz=vq=0.;vR=vT=vV=vW=vec3(0.);vB=iB;vC=iC;vD=vec4(a,iD.yzw);if(a<0.||a>iD.y+iA.w/iD.z+iD.w){gl_Position=vec4(2.,2.,2.,1.);return;}vec3 p=bahn(t),T=normalize(bahn(t+.02)-bahn(t-.02)),V=p-uCam;float l=length(V);V/=l;vec3 r=cross(V,T);vq=length(r);r/=max(vq,.02);p+=r*position.x*iA.w*.4516*iB.w;vR=r;vT=T;vV=V;vW=p;vB.x=iB.x;vC.w=iA.w;vec4 m=viewMatrix*vec4(p,1.);vz=-m.z;gl_Position=projectionMatrix*m;}`,
+    KOPF+L3()+`uniform sampler2D tSa,tSb,tSm;in vec2 v;in float vz,vq;in vec3 vR,vT,vV,vW;flat in vec4 vB,vC,vD;out vec4 o;
+vec2 ort(float f,vec2 u){f=mod(f,64.);u=clamp(u,vec2(.012,.003),vec2(.988,.997));return(vec2(mod(f,16.),floor(f/16.))+vec2(u.x,1.-u.y))/vec2(16.,4.);}
+void main(){float H=vC.w,nah=step(vW.z,19.),sd=lin(texelFetch(tD,ivec2(gl_FragCoord.xy),0).r),so=clamp((sd-vz)/(1.+.05*vz),0.,1.)*smoothstep(3.,mix(26.,9.,nah),vz)*smoothstep(.22,.60,vq);if(so<=0.)discard;
+ float an0=vD.x-v.y*H/vD.z,nf=texture(tNoise,vec2(v.x*.9+vB.x*5.,vB.x*3.)).r-.5,hu=smoothstep(0.,.55,an0+nf*.9)*(1.-smoothstep(vD.y,vD.y+vD.w*.75,vD.x-v.y*H/vD.z*.35+nf*1.6));if(hu<=0.)discard;
+ float f=uTime*vB.y+vB.x*64.,i=floor(f),k=f-i;vec2 u=v;if(vC.z<0.)u.x=1.-u.x;vec2 m0=(texture(tSm,ort(i,u)).rg-.502)*.16,m1=(texture(tSm,ort(i+1.,u)).rg-.502)*.16;vec2 a0=u-m0*k,a1=u+m1*(1.-k);
+ float nz=texture(tNoise,vec2(v.x*.31,v.y*1.05-uTime*vB.y*.0052)*1.7+vB.x).r-.5,nw=texture(tNoise,vec2(v.x*.9,v.y*3.1-uTime*vB.y*.0150)*1.6+vB.x*3.).g-.5;vec2 wa=vec2(nz,nw)*vec2(.034,.012);a0+=wa;a1+=wa;
+ vec2 oa=ort(i,a0),ob=ort(i+1.,a1);vec4 A=mix(texture(tSa,oa),texture(tSa,ob),k);vec3 B=mix(texture(tSb,oa).rgb,texture(tSb,ob).rgb,k);float al=A.a;if(al<.004)discard;
+ float q=clamp(al*(1.+(nz*.9+nw*.9)*(1.-al)*1.6),0.,1.);q=1.-pow(1.-min(q,.995),vB.z);float an=q*so*hu*smoothstep(1.,.62,v.y)*smoothstep(.0,.05,v.y);if(an<.004)discard;
+ vec3 L;vec4 D;vol(vW,L,D);if(nah>.5)L+=D.w*CF*fan(vW);vec3 Gl=mix(stim(vW),vec3(0.),nah),Ld=normalize(mix(vec3(4.,-190.,150.),vec3(2.,4.,-4.),nah)-vW),l=vec3(dot(Ld,vR)*sign(vC.z),dot(Ld,vT),dot(Ld,vV));float s=max(l.x,0.)*A.r+max(-l.x,0.)*B.r+max(l.y,0.)*A.g+max(-l.y,0.)*B.g+max(l.z,0.)*A.b+max(-l.z,0.)*B.b;
+ {vec3 w=vW-uVe[1].xyz,W=normalize(w);float vor=pow(max(dot(W,normalize(uCam-vW)),0.),6.),sc=uVd[1].w*max(dot(W,uVd[1].xyz),0.)*uVe[1].w*uVe[1].w/(dot(w,w)+uVe[1].w*uVe[1].w);Gl+=VF*sc*(.10+.85*vor)*exp(-al*1.3)/max(s*2.7,.6);}
+ vec3 c=vec3(.80,.70,.58)*(Gl*s*2.7+max(L-Gl*.6,0.)*(.40*s+.62*A.g+.42*B.g+.28*(A.r+B.r)));float T=exp(-vz*.0022);c=mix(L*.50*al,c,T);an*=mix(.62,1.,T);o=vec4(c*an/max(al,.02),an);}`,T3));m.frustumCulled=false;m.renderOrder=-1.2;m.visible=false;G.add(m)}
+  uP={value:Array.from({length:NB},()=>new THREE.Vector4(0,-900,0,-1e4))};uQ={value:Array.from({length:NB},()=>new THREE.Vector4)};
+  HA.wrackFx.add(G);
+  // 4. Dunkle Brocken: Beton mit Bewehrung, taumeln vor dem glühenden Rauch vorbei
+  {const g=brocken(),A=new Float32Array(ND*4),B=new Float32Array(ND*4),D=new Float32Array(ND*4);for(let i=0;i<ND;i++)A[i*4+3]=-1e4;const q=new THREE.InstancedBufferGeometry;q.index=g.index;for(const k of['position','normal'])q.setAttribute(k,g.attributes[k]);dk=inst(q,ND,[['iA',4,A],['iB',4,B],['iD',4,D]]);
+   const m=BE.dk=new THREE.Mesh(q,new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:`precision highp float;precision highp int;in vec3 position,normal;in vec4 iA,iB,iD;uniform float uTime;uniform mat4 viewMatrix,projectionMatrix;out vec3 vP,vN,vO;vec3 dr(vec3 v,vec3 a,float w){float c=cos(w),s=sin(w);return v*c+cross(a,v)*s+a*dot(a,v)*(1.-c);}
+void main(){float t=uTime-iA.w,e=1.-exp(-t/3.6);vO=position;vP=vN=vec3(0.);if(t<0.||t>9.){gl_Position=vec4(2.,2.,2.,1.);return;}vec3 a=normalize(iD.xyz),p=iA.xyz+vec3(iB.x*2.9*e,iB.y*3.6*e-46.*(t-3.6*e),iB.z*2.9*e);vP=p+dr(position*iB.w,a,t*iD.w);vN=dr(normal,a,t*iD.w);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+     fragmentShader:LICHT+`in vec3 vP,vN,vO;out vec4 o;void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 L;vec4 D;vol(vP+N,L,D);float n=texture(tNoise,vO.xy*.31+vO.z*.2).r;vec3 E=L*max(1.+1.2*dot(D.xyz,N),.15);for(int i=0;i<2;i++){vec3 l=uGz[i].xyz-vP;float d2=dot(l,l);E+=vec3(1.,.50,.18)*uGz[i].w*(max(dot(N,l*inversesqrt(d2+.01)),0.)*.9+.1)*520./(d2+90.);}o=vec4(vec3(.26,.23,.20)*(.5+n)*E,1.);}`,uniforms:{...HA.un},side:THREE.DoubleSide}));m.frustumCulled=false;m.visible=false;HA.scene.add(m);BE.sc=HA.scene}
+  await gfx.warm?.(HA.scene,[BE.dk,BE.ri,BE.sz].filter(Boolean))}
+// Zerrissener Betonbrocken mit krummen Eisen
+function brocken(){const g=new THREE.IcosahedronGeometry(1,2),p=g.attributes.position,k=(x,y,z)=>Math.sin(x*3.1+y*2.3)*Math.sin(y*2.7+z*3.3)*Math.sin(z*2.1+x*1.7),P=[],N=[],I=[];const a=new V3,b=new V3,c=new V3;const o=i=>{const v=new V3().fromBufferAttribute(p,i),f=.80+.36*k(v.x*1.3,v.y*1.3,v.z*1.3);v.multiplyScalar(f);v.x=cl(v.x*1.5,-1.05,1.05);v.y=cl(v.y*.9,-.40,.44);v.z=cl(v.z*1.2,-.82,.80);return v};
+  for(let i=0;i<p.count;i+=3){a.copy(o(i));b.copy(o(i+1));c.copy(o(i+2));const n=b.clone().sub(a).cross(c.clone().sub(a)).normalize(),v=P.length/3;for(const q of[a,b,c]){P.push(q.x,q.y,q.z);N.push(n.x,n.y,n.z)}I.push(v,v+1,v+2)}
+  for(let i=0;i<9;i++){const s=i%2?1:-1,y=(i%3-1)*.22,z=-.6+i*.15,L=[[s*.9,y,z],[s*1.35,y+.08*(i%4-1.5),z+.05],[s*1.8,y+.24*(i%4-1.5),z+.16*(i%3-1)]],t=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L.map(q=>new V3(...q))),5,.030,4,false),v=P.length/3;P.push(...t.attributes.position.array);N.push(...t.attributes.normal.array);for(const e of t.index.array)I.push(e+v);t.dispose()}
+  const q=new THREE.BufferGeometry;q.setAttribute('position',new THREE.Float32BufferAttribute(P,3));q.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));q.setIndex(I);return q}
+const setz=(a,i,...v)=>{a.array.set(v,i*a.itemSize);a.needsUpdate=true};
+const neu=(t,x,y,z,H,o)=>{const i=szN++%NS;setz(sz.iA,i,x,y,z,H);setz(sz.iB,i,R(),o.b??9,o.d??1.1,o.w??1);setz(sz.iC,i,rnd(-.5,.5),rnd(-.4,.4),R()<.5?-1:1,1);setz(sz.iD,i,t,o.l??2,o.v??22,o.aus??6)};
+// Ein Schlag der Stärke k: 0.3 fern bis 1.1 direkt darüber
+export function stoss(k=1){const t=HA.un.uTime.value,c=HA.un.uCam.value;if(!BE.an)return;BE.nach=Math.max(BE.nach,.5+2.1*k);BE.duck={t:0,k};
+  // Fugen in der Nähe bevorzugt, ein paar weit weg
+  {const d=c.wd||new V3(0,0,1),Q=FUG.map(f=>{const x=f[0]-c.x,z=f[2]-c.z,l=Math.hypot(x,z),v=(x*d.x+z*d.z)/(l+.1);return[f,R()*Math.exp(-l/20)*(.45+.55*Math.max(0,v+.35))*(l<1.6?.15:1)]}).sort((a,b)=>b[1]-a[1]);const n=Math.min(Q.length,Math.round(7+30*k));
+   for(let i=0;i<n;i++){const f=Q[i][0],j=riN++%NR,x=f[0]+rnd(-.5,.5),z=f[2]+rnd(-.9,.9),big=R()<.22*k;setz(ri.iA,j,x,f[1],z,t+rnd(.05,.5)+R()*R()*1.7);setz(ri.iB,j,big?rnd(.34,.80):rnd(.07,.26),f[3],rnd(.7,2.6)*(.55+.7*k)*(big?.7:1),R())}}
+  if(k>.42&&BE.sz){ // Vorhänge von der Bruchkante der Decke
+   const n=Math.round(1+3.4*k*k);for(let i=0;i<n;i++){const a=(-90+rnd(-30,30))*PI/180,q=31.6;neu(t+rnd(.15,1.1),2+Math.cos(a)*q,24.6,38+Math.sin(a)*q+.5,rnd(27,34),{b:rnd(13,17),d:rnd(.7,1.15)*(.6+.5*k),w:rnd(.62,.95),l:rnd(.7,1.8)*(.5+k*.6),v:rnd(12,15),aus:rnd(5,8)})}}
+  if(k>.6&&BE.sz){ // Lawinen im Schacht
+   const n=Math.round(2+3*k);for(let i=0;i<n;i++){const w=rnd(-1.05,1.05)+PI/2,ra=rnd(70,136),H=rnd(105,150);neu(t+rnd(.5,2.2),2+Math.cos(w)*ra,rnd(74,120),167.5+Math.sin(w)*ra*.9,H,{b:rnd(8,11),d:rnd(1.1,1.7),w:rnd(.75,1.15),l:rnd(2,4.5),v:rnd(24,30),aus:rnd(8,13)})}}
+  if(k>.72)truemmer(t,k)}
+function truemmer(t,k){const n=Math.min(NB,Math.round(1+4.2*(k-.4)));BE.L=[];for(let i=0;i<NB;i++){if(i>=n){uQ.value[i].w=0;continue}const x=rnd(-46,40),z=rnd(58,150),s=i?rnd(1.0,2.4):rnd(2.6,3.6),d=t+(i?rnd(1.1,4.2):.9),y=rnd(150,175);uP.value[i].set(x,y,z,d);uQ.value[i].set(rnd(-5,5),rnd(-22,-10),rnd(-4,4),s);BE.L.push({i,s,d,x,y,z,ab:0})}
+  for(let i=0;i<ND;i++){const j=i,b=BE.L[i%BE.L.length],nah=R()<.6;setz(dk.iA,j,nah?b.x+rnd(-14,14):rnd(-60,60),rnd(140,185),nah?b.z+rnd(-12,12):rnd(50,170),t+rnd(.6,3.6));setz(dk.iB,j,rnd(-4,4),rnd(-24,-8),rnd(-4,4),rnd(.5,1.2)+(R()<.22?rnd(1,3.4):0));setz(dk.iD,j,rnd(-1,1),rnd(-1,1),rnd(-1,1),rnd(.6,3.2)*(R()<.5?-1:1))}
+  }
+const ort=(b,t,o)=>{const e=1-Math.exp(-t/3.6),p=uP.value[b.i],q=uQ.value[b.i];return o.set(p.x+q.x*2.9*e,p.y+q.y*3.6*e-46*(t-3.6*e),p.z+q.z*2.9*e)};
+const _o=new V3;
+export function bebenSchritt(dt,cam){if(!BE.an||dt<0)return;const t=HA.un.uTime.value,u=HA.un.uGz.value[0],c=cam.position;
+  // Nachbeben in der Hand
+  if(BE.nach>0){BE.nach-=dt;const q=Math.min(1,BE.nach*.7);C.shake=Math.max(C.shake,q*(.20+.13*Math.sin(t*5.1)*Math.sin(t*2.3+1)))}
+  if(BE.duck){BE.duck.t+=dt;if(BE.duck.t>4.5)BE.duck=null}
+  const lebt=(a,i,s)=>{for(let j=i;j<a.array.length;j+=4)if(a.array[j]>t-s&&a.array[j]<t+9)return true;return false};
+  const halle=c.z>-37&&c.x>-60;BE.ri.visible=halle&&lebt(ri.iA,3,8);if(BE.sz)BE.sz.visible=halle&&lebt(sz.iD,0,22);
+  let an=false,H=0;if(BE.L.length){for(const b of BE.L){const a=t-b.d;if(a<0){an=true;continue}ort(b,a,_o);if(_o.y>-185)an=true;else if(!b.ab){b.ab=1;BE.auf={t,x:_o.x,z:_o.z,s:b.s};if(!RG.snd?.auf1?.('x_tief',.42+.16*b.s,rnd(.86,1.02),cl(-_o.x/60,-.8,.8),2600,.42,.9))RG.snd?.auf1?.('fern',.35+.10*b.s,rnd(.62,.8),cl(-_o.x/60,-.8,.8),900,.55,.8);C.shake=Math.max(C.shake,.10+.05*b.s)}}}
+  BE.dk.visible=halle&&lebt(dk.iA,3,9);
+  if(BE.L.length&&!an&&!BE.L.some(b=>!b.ab)){BE.L=[];BE.auf=null}}

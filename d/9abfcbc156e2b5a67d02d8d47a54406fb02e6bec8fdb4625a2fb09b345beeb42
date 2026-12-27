@@ -1,0 +1,158 @@
+// Der Kurator und seine Sammlung: bewegte Teile, Porzellan (Masken, Haende) und die Schauzylinder. Eigener Entwurf.
+import * as THREE from 'three';
+import {KURATOR,TANKS,KAEFIGE,GY} from './sammlung.js';
+import {BECKEN,HAENGER} from './grube.js';
+import {bauSchneider,OPZ} from './schneider.js';
+import {RUETTEL,WARE} from './blut.js';
+import {KLOTZ} from './schlacht.js';
+import {NETZ as NETZ_} from './netz.js';
+const lerp_=(a,b,t)=>a+(b-a)*t;
+const V=THREE.Vector3,M4=THREE.Matrix4,cl=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+// ---------- Porzellan: Maske als gewoelbte Flaeche, Bemalung und Augen kommen im Shader
+const GES=[{s:0},{s:1},{s:-1},{s:0,o:1},{s:.25},{s:0,b:1}];
+function masken(L=GES.map((_,k)=>[k,k*Math.PI/3]),S=1.34,ab=.235){const P=[],N=[],Q=[],I=[];const nu=30,nv=40,g=(x,y,a,b,c,d)=>Math.exp(-(((x-a)/c)**2+((y-b)/d)**2));
+  L.forEach(([k,a])=>{const f=GES[k],ca=Math.cos(a),sa=Math.sin(a),n0=P.length/3,H=(u,v)=>{const th=u*1.32,ph=v*1.27,cp=Math.pow(Math.max(0,Math.cos(ph)),.62),kn=1-.20*ss(.1,1,-v);let x=.098*Math.sin(th)*cp*kn,y=.148*Math.sin(ph),z=.078*Math.cos(th)*Math.pow(Math.max(0,Math.cos(ph)),.55);const X=Math.abs(x);if(!f.b){z+=.024*Math.exp(-((x/.0125)**2))*ss(.052,-.012,y)*ss(-.044,-.026,y)+.010*g(x,y,0,-.024,.014,.011);z-=.018*g(X,y,.036,.028,.021,.014);z+=.007*g(X,y,.036,.056+.004*f.s,.024,.008);z+=.007*g(X,y,.047,-.014+.006*Math.max(0,f.s),.022,.022);const my=-.062+f.s*.42*x*x/.026;z+=.0065*g(x,y,0,my+.0065,.024,.0052)+.0075*g(x,y,0,my-.0070,.020,.0058)-.0070*g(x,y,0,my,.027,.0026);if(f.o)z-=.016*g(x,y,0,-.064,.013,.015)}z+=.008*g(x,y,0,-.106,.022,.018);return[x*S,y*S,z*S]};
+    for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=i/nu*2-1,v=j/nv*2-1,p=H(u,v),e=.012,U=H(Math.min(1,u+e),v),U2=H(Math.max(-1,u-e),v),W=H(u,Math.min(1,v+e)),W2=H(u,Math.max(-1,v-e)),A=[0,1,2].map(q=>U[q]-U2[q]),B=[0,1,2].map(q=>W[q]-W2[q]);let n=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]];const l=Math.hypot(...n)||1;n=n.map(q=>q/l);const z=p[2]+ab;P.push(p[0]*ca+z*sa,p[1],-p[0]*sa+z*ca);N.push(n[0]*ca+n[2]*sa,n[1],-n[0]*sa+n[2]*ca);Q.push(p[0]/S,p[1]/S,p[2]/S,k)}
+    for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const p=n0+j*(nu+1)+i,q=p+1,r=p+nu+1,t=r+1;I.push(p,q,t,p,t,r)}});return{P,N,Q,I}}
+// Hand einer Gliederpuppe: Ursprung im Handgelenk, Finger entlang +y, Handflaeche +z
+function hand(kr,sp,dau,arm=0){const P=[],N=[],Q=[],I=[],S=1.22;
+  const rund=(C,rs,m=9,abfl=1)=>{const n=C.length,n0=P.length/3;let X=null;for(let i=0;i<n;i++){const a=C[Math.max(0,i-1)],b=C[Math.min(n-1,i+1)];let T=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];const l=Math.hypot(...T)||1;T=T.map(v=>v/l);if(!X){X=[1,0,0]}const d=X[0]*T[0]+X[1]*T[1]+X[2]*T[2];X=X.map((v,k)=>v-T[k]*d);const lx=Math.hypot(...X)||1;X=X.map(v=>v/lx);const Z=[X[1]*T[2]-X[2]*T[1],X[2]*T[0]-X[0]*T[2],X[0]*T[1]-X[1]*T[0]],r=rs[i],dr=(rs[Math.min(n-1,i+1)]-rs[Math.max(0,i-1)])/l;for(let j=0;j<=m;j++){const w=j/m*6.28318,c=Math.cos(w),s=Math.sin(w)*abfl;const o=[0,1,2].map(k=>X[k]*c*r+Z[k]*s*r);P.push(...[0,1,2].map(k=>(C[i][k]+o[k])*S));let q=[0,1,2].map(k=>X[k]*c+Z[k]*Math.sin(w)/abfl-T[k]*dr);const lq=Math.hypot(...q)||1;N.push(...q.map(v=>v/lq));Q.push(C[i][0]+o[0]+3.1,C[i][1]+o[1]+1.7,C[i][2],-1-(r<.0068&&i>0&&i<n-1?.5:0))}}for(let i=0;i<n-1;i++)for(let j=0;j<m;j++){const p=n0+i*(m+1)+j,q=p+1,r=p+m+1,t=r+1;I.push(p,t,q,p,r,t)}};
+  // Handgelenk und Mittelhand
+  rund([[0,-.030,0],[0,-.018,0],[0,.0,0],[0,.020,0],[0,.045,0],[0,.070,0],[0,.088,0],[0,.096,0]],[.004,.021,.024,.030,.038,.040,.034,.006],14,.46);
+  const finger=(x,y,z,L,r,a0,kk,sz)=>{const C=[],rs=[];let p=[x,y,z],w=a0,sx=sz;const add=(q,r2)=>{C.push(q.slice());rs.push(r2)};add(p,r*.5);for(let s=0;s<3;s++){const l=L*[.46,.31,.25][s],d=[Math.sin(sx)*Math.cos(w),Math.cos(sx)*Math.cos(w),Math.sin(w)],n=4;for(let i=0;i<=n;i++){const u=i/n,q=[p[0]+d[0]*l*u,p[1]+d[1]*l*u,p[2]+d[2]*l*u],b=u<.12||u>.9?.62:1;add(q,r*(1-.13*s)*b*(s==2&&u>.7?1-.55*(u-.7)/.3:1))}p=[p[0]+d[0]*l,p[1]+d[1]*l,p[2]+d[2]*l];w+=kk*[1,.9,0][s]}add([p[0],p[1]+.0005,p[2]],r*.12);rund(C,rs,8)};
+  [[-.028,.082,.0,.066],[-.0095,.090,.002,.076],[.0095,.088,.002,.071],[.027,.078,.0,.056]].forEach(([x,y,z,L],i)=>finger(x,y,z,L,.0088-(i==3?.0014:0),kr[i]*.55,kr[i],(i-1.5)*sp));finger(-.032,.022,.010,.064,.0098,dau[0],dau[1],-.72);if(arm)rund([[0,-.62,-.03],[0,-.50,-.022],[0,-.34,-.012],[0,-.20,-.005],[0,-.10,0],[0,-.02,0]],[.044,.046,.044,.036,.026,.022],14,.86);return{P,N,Q,I}}
+export function bauKurator({mk,un,LICHT,scene,z}){
+  const G={ein:1,maske:0,nah:0},K=KURATOR,teile=[];
+  const teil=(zone,kopie)=>{const L=(z[zone]||[]).map(m=>{if(!kopie)return m;const c=new THREE.Mesh(m.geometry,m.material);c.frustumCulled=false;scene.add(c);return c});for(const m of L)m.matrixAutoUpdate=false;teile.push(...L);return{L,set(M){for(const m of L){m.matrix.copy(M);m.matrixWorldNeedsUpdate=true}}}};
+  const rumpf=teil('r0'),trommel=teil('r5'),ober=[],unter=[],arm1=[],arm2=[];for(let i=0;i<4;i++){ober.push(teil('r1',i));unter.push(teil('r2',i));arm1.push(teil('r3',i));arm2.push(teil('r4',i))}const beil=teil('r6'),fhak=teil('r7');
+  const SCH=KAEFIGE.filter(k=>k[5]).map((k,i)=>({k,korb:teil('rk',i),seil:teil('rl',i),p:i*2.1,w:.42+i*.07}));
+  // ---- Porzellan
+  const pmat=mk(`in vec3 position,nrm;in vec4 q;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;out vec3 vP,vN;out vec4 vQ;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*nrm;vQ=q;gl_Position=projectionMatrix*viewMatrix*w;}`,
+   LICHT+`in vec3 vP,vN;in vec4 vQ;out vec4 o;uniform float uGl,uBl;
+ float li(vec2 p,vec2 a,vec2 b,float r){vec2 d=b-a,q=p-a;return smoothstep(r,r*.35,length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.)));}
+ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);bool um=dot(N,V)<0.;if(um)N=-N;float k=floor(vQ.w+.5);bool hint=um&&k>=0.;vec3 al=vec3(.500,.470,.415);float ro=.20,leu=0.;vec2 p=vQ.xy;vec3 gold=vec3(0.);
+  // Haarrisse in der Glasur
+  float n1=texture(tNoise,p*1.7+vQ.w*.37).r,n2=texture(tNoise,p*4.3+vQ.w*.71+.3).g;float ri=smoothstep(.016,.004,abs(n1-.5))*smoothstep(.35,.62,n2);al*=1.-.62*ri;al*=mix(.80,1.05,smoothstep(.25,.75,texture(tNoise,p*2.3+.11).b));
+  if(k>=0.&&!hint){float X=abs(p.x),ey=.029;bool bl=k>4.5,zu=k>3.5&&k<4.5;
+   if(!bl){float ti=(k>1.5&&k<2.5)?-.22:(k>.5&&k<1.5)?.16:.0;vec2 e=vec2(X-.036,p.y-ey-ti*(X-.036));float hh=k>2.5&&k<3.5?.0150:.0092;float ad=pow(abs(e.x)/.0215,2.)+pow(abs(e.y)/(hh*(1.-.35*pow(abs(e.x)/.0215,2.))),2.);
+    if(zu){float b=e.y+.004-.20*e.x*e.x/.0215;al=mix(al,vec3(.10,.07,.06),smoothstep(.0014,.0004,abs(b))*step(abs(e.x),.0165));}
+    else{float in1=smoothstep(1.12,.92,ad);al=mix(al,vec3(.012),in1);ro=mix(ro,.7,in1);leu=in1*exp(-dot(e,e)*26000.)*.9;al*=1.-.62*smoothstep(2.6,1.05,ad)*(1.-in1);}
+    // Brauen und Wimpern gemalt
+    float br=li(vec2(X,p.y),vec2(.017,.058-ti*.030),vec2(.058,.060+ti*.045),.0030);al=mix(al,vec3(.075,.050,.040),br*.88);
+    // Lippen
+    float s=k<.5?0.:k<1.5?1.:k<2.5?-1.:k<3.5?0.:.25,my=-.062+s*.42*p.x*p.x/.026;float lp=smoothstep(1.12,.88,pow(p.x/.0265,2.)+pow((p.y-my)/(.0125*(1.-.45*pow(abs(p.x)/.0265,2.))),2.));vec3 rot=k>2.5&&k<3.5?vec3(.16,.13,.12):vec3(.30,.040,.035);al=mix(al,rot*(.75+.5*n2),lp*.92);if(k>2.5&&k<3.5){float m=smoothstep(1.1,.85,pow(p.x/.0125,2.)+pow((p.y+.064)/.0150,2.));al=mix(al,vec3(.010),m);ro=mix(ro,.8,m);}else al=mix(al,vec3(.05,.02,.02),smoothstep(.0016,.0004,abs(p.y-my))*step(abs(p.x),.0275));
+    if(k>.5&&k<1.5)al=mix(al,vec3(.55,.18,.14),.55*exp(-dot(vec2(X-.050,p.y+.016),vec2(X-.050,p.y+.016))*5200.));
+    if(k>1.5&&k<2.5){float t=li(vec2(p.x,p.y),vec2(.036,.018),vec2(.040,-.040),.0022);al=mix(al,vec3(.07,.10,.16),t*.85);}}
+   else{float z=p.x+.010*sin(p.y*61.)+.006*sin(p.y*143.+1.)+.004*sin(p.y*301.);float g=smoothstep(.0030,.0012,abs(z))+.7*smoothstep(.0016,.0006,abs(p.y-.02-.5*p.x-.004*sin(p.x*210.)))*step(0.,p.x);gold=vec3(.80,.52,.18)*min(g,1.);al*=1.-min(g,1.)*.9;}
+   al*=mix(1.,.55,smoothstep(.105,.150,length(p*vec2(1.35,1.)))); }
+  else if(k<0.){float ge=step(1.2,-vQ.w);al=mix(al,vec3(.30,.27,.24),ge*.8);}
+  if(uBl>0.){float n4=texture(tNoise,p*1.9+.37).r;if(k<0.){float th=mix(.17,-.75,uBl),y=vQ.y-1.7,c=smoothstep(th-.02,th+.035,y+(n2-.5)*.09+(n1-.5)*.06);al=mix(al,vec3(.19,.0115,.0085)*(.55+.9*n1),c*.94);ro=mix(ro,.14,c);}
+   else if(!hint){float t=smoothstep(.735,.752,texture(tNoise,p*3.3+k*.31+.2).g*.62+texture(tNoise,p*7.7+k*.17).r*.38+.07*smoothstep(.05,-.12,p.y));float w=smoothstep(.0032,.0012,abs(p.x-.043-.004*sin(p.y*63.)))*step(p.y,-.005)*step(-.115+.02*k,p.y)*step(.5,fract(k*.5+.1));t=max(t,w);al=mix(al,vec3(.20,.012,.009),t*.9);ro=mix(ro,.14,t);}}
+  if(hint){al=vec3(.10,.09,.08);ro=.8;}
+  vec3 L;vec4 D;vol(vP+N*.32,L,D);L+=D.w*CF*fan(vP);vec3 dn=D.xyz;vec3 E=PI*L*max(1.+1.45*dot(dn,N),.10);vec3 c=al*E/PI;
+  vec3 R=reflect(-V,N),Lr;vec4 Dr;vol(vP+R*1.4+N*.15,Lr,Dr);Lr*=max(1.+1.3*dot(Dr.xyz,R),.06);float f=.045+.955*pow(1.-max(dot(N,V),0.),5.);c+=Lr*f*(1.-ro*.8);
+  float ld=length(dn);vec3 H=normalize(V+dn/max(ld,1e-3));float nh=max(dot(N,H),0.),a2=mix(.0025,.16,ro);float d=a2/(PI*pow(nh*nh*(a2-1.)+1.,2.));c+=L*smoothstep(.12,.6,ld)*min(d,14.)*.055*(1.-ro);
+  c+=gold*(L*1.6+Lr*1.4);c+=vec3(1.,.58,.22)*leu*uGl*uEx;o=vec4(c,1.);}`,{...un,uGl:{value:.5},uBl:{value:.17}},{},{side:THREE.DoubleSide});
+  const netz=o=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.P,3));g.setAttribute('nrm',new THREE.Float32BufferAttribute(o.N,3));g.setAttribute('q',new THREE.Float32BufferAttribute(o.Q,4));g.setIndex(o.I);const m=new THREE.Mesh(g,pmat);m.frustumCulled=false;m.matrixAutoUpdate=false;scene.add(m);teile.push(m);return{L:[m],set(M){m.matrix.copy(M);m.matrixWorldNeedsUpdate=true}}};
+  const gesicht=netz(masken()),hd=[netz(hand([.62,.80,.86,.92],.05,[.85,.55])),netz(hand([.10,.12,.16,.22],.10,[.25,.15])),netz(hand([.22,.20,.24,.30],.13,[.35,.25])),netz(hand([.42,.40,.42,.48],.09,[.45,.35]))];
+  {const ph=pmat.clone();ph.uniforms={...pmat.uniforms,uGl:{value:0},uBl:{value:.80}};for(const q of hd)q.L[0].material=ph}
+  // ---- Schauzylinder: Fluessigkeit und Inhalt werden im Zylinder abgetastet
+  const cy=new THREE.CylinderGeometry(1,1,1,28,1);cy.translate(0,.5,0);const tg=new THREE.InstancedBufferGeometry();tg.setIndex(cy.index);tg.setAttribute('position',cy.attributes.position);const TL=[...TANKS,[0,-99,0,.128,.36,0,.37,0]],iA=new Float32Array(TL.length*4),iB=new Float32Array(TL.length*4);TL.forEach((t,i)=>{iA.set([t[0],t[1],t[2],t[3]],i*4);iB.set([t[4],t[5],t[6],t[7]],i*4)});tg.setAttribute('iA',new THREE.InstancedBufferAttribute(iA,4));tg.setAttribute('iB',new THREE.InstancedBufferAttribute(iB,4));tg.instanceCount=TL.length;const setzGlas=(x,y,z)=>{iA.set([x,y,z],TANKS.length*4);tg.attributes.iA.needsUpdate=true};
+  const tmat=mk(`in vec3 position;in vec4 iA,iB;uniform mat4 viewMatrix,projectionMatrix;out vec3 vP;flat out vec4 vA,vB;void main(){vec3 p=vec3(position.x*iA.w,position.y*iB.x,position.z*iA.w);vP=iA.xyz+p;vA=iA;vB=iB;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}`,
+   LICHT+`in vec3 vP;flat in vec4 vA,vB;out vec4 o;uniform vec3 uAn;
+ float sm(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+ float el(vec3 p,vec3 r){float k=length(p/r);return k<1e-3?-min(r.x,min(r.y,r.z)):(k-1.)*k/length(p/(r*r))*1.;}
+ float ka(vec3 p,vec3 a,vec3 b,float r){vec3 d=b-a,q=p-a;return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.))-r;}
+ mat2 ro(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+ float T;vec3 EB;
+ // Inhalt in Einheiten des Zylinderradius, Mitte bei y=0
+ float form(vec3 p,int t){float s=vB.z*6.28;p.y+=.035*sin(T*.6+s*3.);
+  if(t==0){float b=T*1.05+s;float pu=pow(max(sin(b*6.28*.5),0.),8.)*.055+pow(max(sin(b*6.28*.5-.55),0.),10.)*.035;p.xz*=ro(.3*sin(T*.13+s)+s);p/=1.+pu;p.xy*=ro(.28);float d=el(p-vec3(0.,-.10,0.),vec3(.44,.60,.38));d=sm(d,el(p-vec3(-.20,.27,.03),vec3(.31,.27,.27)),.12);d=sm(d,el(p-vec3(.21,.26,-.02),vec3(.28,.25,.25)),.12);d=sm(d,ka(p,vec3(.02,.30,0.),vec3(.06,.86,.02),.105),.08);d=sm(d,ka(p,vec3(.06,.80,.02),vec3(.38,.92,.0),.080),.07);d=sm(d,ka(p,vec3(-.18,.38,0.),vec3(-.30,.90,.08),.080),.07);d+=.010*sin(p.x*17.+sin(p.y*9.)*1.6)*sin(p.y*13.);return d*(1.+pu);}
+  if(t==1){p.y-=.02;p.xz*=ro(.2*sin(T*.1+s)+s);vec3 q=p;float sp=smoothstep(.0,.07,abs(p.x));float d=el(p-vec3(0.,.10,0.),vec3(.50,.40,.58));float w=sin(q.x*15.+sin(q.z*11.)*1.5)+sin(q.y*17.+sin(q.x*9.+q.z*7.)*1.7)+sin(q.z*14.+sin(q.y*12.)*1.4);d+=.034*smoothstep(.1,1.4,abs(w))*-1.+.026+.055*(1.-sp);d=sm(d,el(p-vec3(0.,-.22,-.30),vec3(.24,.15,.18))+.012*sin(p.y*60.),.05);d=sm(d,ka(p,vec3(0.,-.15,-.10),vec3(.02,-.95+.05*sin(T*.5+s),-.16),.065),.09);return d*.72;}
+  if(t==2){vec3 c=vec3(0.,.16,0.);float d=length(p-c)-.47;vec3 a=c-EB*.40;vec3 b=a+vec3(.10*sin(T*.5+s),-.55,.10*cos(T*.43+s));d=sm(d,ka(p,a,b,.062),.10);d=min(d,ka(p,b,b+vec3(.12*sin(T*.7+s),-.48,.09*sin(T*.6)),.036));return d;}
+  if(t==3){p.xz*=ro(s+.25*sin(T*.17));p.y+=.42;float d=el(p-vec3(0.,.02,0.),vec3(.30,.36,.13));d=sm(d,ka(p,vec3(0.,-.22,0.),vec3(0.,-.62,0.),.155),.13);for(int i=0;i<4;i++){float f=float(i)-1.5,l=i==1?1.04:i==2?1.:i==0?.92:.80,k=.10+.16*(.5+.5*sin(T*.55+f*.8+s))+.16;vec3 a=vec3(f*.145,.24-.03*abs(f),0.),b=a+vec3(f*.045,.30*l,.30*l*k),c=b+vec3(f*.02,.19*l,.36*l*k),e=c+vec3(0.,.12*l,.30*l*k);d=sm(d,ka(p,a,b,.068),.035);d=sm(d,ka(p,b,c,.060),.015);d=sm(d,ka(p,c,e,.053),.015);}vec3 a=vec3(-.24,-.06,.04),b=vec3(-.44,.16,.12),c=vec3(-.50,.36,.20+.05*sin(T*.5+s));d=sm(d,ka(p,a,b,.078),.05);d=sm(d,ka(p,b,c,.064),.02);return d;}
+  if(t==4){float at=1.+.045*sin(T*1.25+s);p.xz*=ro(s);vec3 q=vec3(abs(p.x)-.29*at,p.y+.06,p.z);q.xy*=ro(-.10);float d=el(q,vec3(.235*at,.56,.25*at));d+=.022*sin(q.x*23.+q.y*7.)*sin(q.y*21.)*sin(q.z*25.);d=max(d,-(length(vec3(p.x-.14,p.y+.10,p.z-.10))-.17)*1.);d=sm(d,ka(vec3(abs(p.x),p.yz),vec3(.02,.50,0.),vec3(.22,.26,0.),.050),.05);d=min(d,ka(p,vec3(0.,.48,0.),vec3(0.,1.02,0.),.072+.008*sin(p.y*55.)));return d*.85;}
+  p.xz*=ro(s);float d=9.;for(int i=0;i<2;i++){float f=i==0?-1.:1.;vec3 q=p-vec3(f*.27,.06*f,.05*f);q.xy*=ro(f*.22);float e=el(q,vec3(.20,.37,.16));e=max(e,-(length(q-vec3(-f*.30,0.,0.))-.17));d=min(d,e-.02);d=min(d,ka(q,vec3(-f*.10,.02,0.),vec3(-f*.24,-.62,.03),.030));d=min(d,ka(q,vec3(-f*.10,.05,0.),vec3(-f*.25,.55,0.),.038));}return d;}
+ vec3 farbe(vec3 p,int t){if(t==0)return mix(vec3(.50,.20,.17),vec3(.74,.60,.46),smoothstep(.30,.75,texture(tNoise,p.xy*.21+vB.z).r));if(t==1)return mix(vec3(.40,.28,.25),vec3(.72,.61,.53),.7);if(t==3)return vec3(.70,.60,.52);if(t==4)return mix(vec3(.56,.36,.34),vec3(.70,.55,.50),texture(tNoise,p.xy*.5).g);if(t==5)return vec3(.46,.25,.20);
+  vec3 q=normalize(p-vec3(0.,.16+0.,0.));if(length(p-vec3(0.,.16,0.))>.52)return vec3(.66,.46,.40);float a=acos(clamp(dot(q,EB),-1.,1.));vec3 ir=mix(vec3(.10,.22,.24),vec3(.42,.58,.46),fract(vB.z*7.));float st=texture(tNoise,vec2(atan(q.x*EB.z-q.z*EB.x,q.y)*.55,a*.3)).r;vec3 c=mix(vec3(.80,.77,.70),vec3(.62,.24,.18),.55*smoothstep(.50,.62,texture(tNoise,q.xy*.7+q.z*.5).r)*smoothstep(.55,1.5,a));c=mix(c,ir*(.55+.9*st),smoothstep(.47,.44,a));c=mix(c,ir*.25,smoothstep(.40,.46,a)*smoothstep(.49,.45,a));return mix(c,vec3(.006),smoothstep(.20,.17,a));}
+ void main(){T=uTime;float r=vA.w,h=vB.x/r;vec3 rd=normalize(vP-uCam),p0=(vP-vA.xyz)/r;vec3 Ng=p0.y>h-.004?vec3(0.,1.,0.):p0.y<.004?vec3(0.,-1.,0.):normalize(vec3(p0.x,0.,p0.z));int t=int(vB.y+.5);
+  // Austritt aus dem Zylinder, leichte Brechung
+  vec3 d=normalize(mix(rd,-Ng,.16));float a=dot(d.xz,d.xz),b=dot(p0.xz,d.xz),c=dot(p0.xz,p0.xz)-.94;float te=a>1e-5?(-b+sqrt(max(b*b-a*c,0.)))/a:9.;if(d.y>1e-4)te=min(te,(h-p0.y)/d.y);else if(d.y<-1e-4)te=min(te,-p0.y/d.y);
+  vec3 m=vec3(0.,h*.5,0.);vec3 au=normalize(uAn-(vA.xyz+m*r));EB=normalize(au+vec3(.10*sin(T*.9+vB.z*9.),.06*sin(T*1.3+vB.z*5.),.10*sin(T*.7)));
+  float x=.004,mi=9.;bool hit=false;vec3 p;int NS=distance(uCam,vP)<9.?44:22;for(int i=0;i<44;i++){if(i>=NS)break;p=p0+d*x;float e=form(p-m,t);mi=min(mi,e);if(e<.006){hit=true;break;}x+=max(e*.92,.012);if(x>te)break;}
+  int fi=int(vB.w+.5);vec3 LQ=fi==0?vec3(.98,.56,.18):fi==1?vec3(.32,.86,.66):vec3(.62,.84,.94);float g=reg(vP).g*uEx;float x2=min(x,te);float li0=.16+.95*exp(-p0.y/h*2.1);
+  vec3 sg=(1.06-LQ)*.55+.10;vec3 col;float yq=(p0.y+d.y*x2)/h;
+  if(hit){vec2 e=vec2(.010,0.);vec3 q=p-m;float f0=form(q,t);vec3 n=normalize(vec3(form(q+e.xyy,t)-f0,form(q+e.yxy,t)-f0,form(q+e.yyx,t)-f0));float un_=max(-n.y*.75+.40,.05)*(.25+.9*exp(-yq*1.7)),ob=max(n.y*.6+.35,.03)*.22,ra=pow(1.-max(dot(n,-d),0.),2.5)*.35;vec3 al=farbe(q,t);float ao=clamp(form(q+n*.10,t)/.10,.25,1.);col=al*(un_+ob+ra)*ao*mix(vec3(1.),LQ,.55)*1.25;vec3 hh=normalize(vec3(0.,-.8,0.)-d);col+=LQ*pow(max(dot(n,hh),0.),40.)*.30*(t==2?1.7:.7);col*=exp(-sg*x2*1.1);}
+  else{col=LQ*.030*(.3+li0)*exp(-sg*te*.8);}
+  float str=0.;{vec3 q=p0+d*x2*.5;str=texture(tNoise,q.xy*.11+vec2(T*.004,-T*.006)+vB.z).r*.7+.55;}
+  col+=LQ*LQ*(1.-exp(-x2*.62))*(.06+.52*li0*li0)*str;
+  // Blaeschen
+  for(int i=0;i<3;i++){float k=float(i)+vB.z*17.;vec2 o2=vec2(sin(k*12.9),cos(k*7.7))*.62;float y=fract(T*(.055+.03*fract(k*.37))+fract(k*.61))*h;vec3 c2=vec3(o2.x+.04*sin(T*2.+k),y,o2.y);float s=dot(c2-p0,d);if(s>0.&&s<x2){float q=length(p0+d*s-c2);col+=LQ*(smoothstep(.030,.022,q)-.75*smoothstep(.022,.012,q))*.45;}}
+  col*=g*1.15;
+  // Glas: Spiegelung, Rand
+  vec3 V=-rd;float nv=max(dot(Ng,V),0.),F=.04+.96*pow(1.-nv,5.);vec3 R=reflect(rd,Ng),L;vec4 Dv;vol(vP+R*1.6+Ng*.25,L,Dv);L*=max(1.+1.35*dot(Dv.xyz,R),.05);vec3 lp=normalize(vec3(43.05,-.80,-57.)-vP);col=col*(1.-F)*mix(.45,1.,smoothstep(0.,.42,nv))+L*F*1.1+vec3(.72,.96,1.)*g*pow(max(dot(R,lp),0.),420.)*2.4;
+  vec3 E;vec4 D2;vol(vP+Ng*.35,E,D2);col+=E*.012;o=vec4(min(col,vec3(40.)),1.);}`,{...un,uAn:{value:new V}},{});
+  const tank=new THREE.Mesh(tg,tmat);tank.frustumCulled=false;tank.matrixAutoUpdate=false;scene.add(tank);teile.push(tank);
+  // ---- Das Becken der Grube: dunkelrot, zaeh, spiegelnd; ab und zu greift etwas heraus
+  const AR=Array.from({length:5},()=>new V(0,0,0));
+  {const b=BECKEN,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([b.x0,b.y,b.z0,b.x1,b.y,b.z0,b.x1,b.y,b.z1,b.x0,b.y,b.z1],3));g.setIndex([0,2,1,0,3,2]);
+   const m=new THREE.Mesh(g,mk(`in vec3 position;uniform mat4 viewMatrix,projectionMatrix;out vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,LICHT+`in vec3 vP;out vec4 o;const vec4 HA[4]=vec4[4](${HAENGER.map(q=>`vec4(${q[0].toFixed(2)},${q[1].toFixed(2)},${(q[4]*.37).toFixed(2)},0.)`).join(',')});
+ uniform vec3 uAr[5];
+ float hoe(vec2 p){float h=texture(tNoise,p*.31+uTime*.0035).r*.55+texture(tNoise,p*.83-uTime*.0050).g*.25;for(int i=0;i<4;i++){float d=length(p-HA[i].xy-vec2(.10,.05)),t=fract(uTime*(.16+.03*HA[i].z)+HA[i].z);h+=.10*sin((d-t*1.5)*34.)*exp(-abs(d-t*1.5)*9.)*(1.-t)*smoothstep(0.,.06,t);}for(int i=0;i<5;i++){float d=length(p-uAr[i].xy);h+=.16*uAr[i].z*sin((d-uTime*.55)*30.)*exp(-d*4.2);}for(int i=0;i<6;i++){float k=float(i),t=fract(uTime*(.21+.05*fract(k*.37))+k*.31),z=floor(uTime*(.21+.05*fract(k*.37))+k*.31);vec2 c=vec2(41.1+6.5*fract(sin(z*12.9+k*7.1)*437.5),-65.7+1.9*fract(sin(z*7.3+k*3.7)*917.3));float d=length(p-c),r=.045*smoothstep(0.,.75,t);h+=.30*smoothstep(r+.012,r-.004,d)*step(t,.8)+.10*sin((d-(t-.8)*1.6)*60.)*exp(-abs(d-(t-.8)*1.6)*16.)*step(.8,t);}return h;}
+ void main(){vec2 p=vP.xz,e=vec2(.012,0.);float h=hoe(p);vec3 N=normalize(vec3(h-hoe(p+e.xy),.165,h-hoe(p+e.yx)));vec3 V=normalize(uCam-vP),L;vec4 D;vol(vP+vec3(0.,.35,0.),L,D);vec3 E=PI*L*max(1.+1.2*dot(D.xyz,N),.15);
+  float n=texture(tNoise,p*.23+uTime*.0012).r,k=texture(tNoise,p*.71-uTime*.002).b,f=smoothstep(.54,.70,n*.7+k*.36);float ra=min(min(p.x-${b.x0.toFixed(2)},${b.x1.toFixed(2)}-p.x),min(p.y-(${b.z0.toFixed(2)}),(${b.z1.toFixed(2)})-p.y));f=max(f,smoothstep(.16,.02,ra+.10*(k-.5)));
+  vec3 al=mix(vec3(.098,.0048,.0036),vec3(.150,.016,.011),f);vec3 c=al*E/PI*1.25;vec3 R=reflect(-V,N),S;vec4 D2;vol(vP+R*1.7+vec3(0.,.1,0.),S,D2);S*=max(1.+1.3*dot(D2.xyz,R),.06);float F=.05+.95*pow(1.-max(dot(N,V),0.),5.);c+=S*vec3(1.,.72,.66)*F*mix(1.25,.22,f);
+  float g=reg(vP).g*uEx;for(int i=0;i<2;i++){vec3 l=normalize(vec3(i==0?42.45:46.05,-1.95,-65.75)-vP);c+=vec3(1.,.16,.08)*g*pow(max(dot(R,l),0.),260.)*3.2*mix(1.,.15,f);}o=vec4(c,mix(.12,.55,f));}`,{...un,uAr:{value:AR}}));m.frustumCulled=false;m.matrixAutoUpdate=false;scene.add(m);teile.push(m)}
+  // ---- Bewegung
+  const W=new M4,B=new M4,A=new M4,H=new M4,Sx=new M4,a=new V,b=new V,c=new V,e=new V,x=new V,y=new V,zv=new V,E1=new THREE.Euler,q1=new THREE.Quaternion,eins=new V(1,1,1);
+  const achse=(o,p,q,hint)=>{y.subVectors(q,p).normalize();x.crossVectors(y,hint);if(x.lengthSq()<1e-6)x.set(1,0,0);x.normalize();zv.crossVectors(x,y);return o.makeBasis(x,y,zv).setPosition(p)};
+  // Zweigelenk: Knick liegt in Richtung des Pols
+  const knick=(p,t,l1,l2,pol,o)=>{c.subVectors(t,p);let l=c.length();c.divideScalar(l);l=cl(l,Math.abs(l1-l2)+.01,l1+l2-.004);const k=(l1*l1+l*l-l2*l2)/(2*l),r=Math.sqrt(Math.max(0,l1*l1-k*k));e.copy(pol).addScaledVector(c,-pol.dot(c)).normalize();o.copy(p).addScaledVector(c,k).addScaledVector(e,r);t.copy(p).addScaledVector(c,l);return o};
+  const arme=[0,1,2,3,4].map(i=>{return{t:i*2.3,d:8+i*1.7,x:42+i*1.3,z:-64.6,s:i%2?1:-1,w:i*1.7}});
+  G.arme=arme;
+  // Ruettelkaefige: der Mensch darin wirft sich gegen die Staebe; Buendel ueber der Plattform
+  const RK=RUETTEL.map((k,i)=>({k,korb:teil('rq',i),seil:teil('rl',7+i),ax:0,az:0,vx:0,vz:0,zi:0,n:2+i*3,st:0})),wa=WARE.map((k,i)=>({k,n:teil('rs',20+i),seil:teil('rl',9+i),p:i*2.3}));
+  const SCHN=G.schneider=bauSchneider({mk,un,LICHT,scene,teile,teil,netz,masken,hand,pmat,knick,achse,setzGlas});SCHN.sagt=(k,o)=>G.sagt?.(k,o);
+  const FU=[[.64,.50],[-.64,.50],[.72,-.56],[-.72,-.56]],HF=[[.40,.23],[-.40,.23],[.40,-.23],[-.40,-.23]],fuss=FU.map(()=>({h:0,n:3+Math.random()*7}));
+  const SU=[[.62,1.06],[-.62,1.06],[-.58,.70],[.58,.70]],ziel=SU.map(()=>new V),ist=[new V(.40,1.25,1.10),new V(-1.30,1.05,.95),new V(-1.10,1.00,.85),new V(1.20,1.20,.92)],fr=SU.map(()=>new V(0,-1,.4)),fl=SU.map(()=>new V(0,-1,0)),fI=fr.map(v=>v.clone()),flI=fl.map(v=>v.clone());
+  const HZT=TANKS.filter(t=>t[5]==0).map(t=>({p:[t[0],t[1]+.3,t[2]],s:t[6]*6.28,n:-1}));
+  let hu=0,hn=2,hz_=3,hp=0,hk=0,lau=0,schr=14,kz=K.z,gier=0,neig=0,tr=0,tv=0,mz=0,wechsel=6,sp=0,schreib=0,laut=null;const pl=new V;const HI=1.13;
+  G.spieler=(v)=>pl.copy(v);
+  // Er spricht: naechste Maske, Kopf ruckt
+  G.sprich=(m)=>{sp=3.2;mz+=m==null?1:((m-mz)%6+6)%6||6;wechsel=9+Math.random()*5;laut?.('maske')};G.ton=f=>{laut=f;G.laut=f;SCHN.ton(f)};G.pos=[K.x,K.y+1.9,K.z];
+  G.sicht=an=>{for(const m of teile)m.visible=an;G.an=an;SCHN.sicht_=null};
+  G.schritt=(dt,t,s,cam)=>{const an=cam.z<-30&&cam.x>8||cam.z<-37;if(an!=G.an)G.sicht(an);if(!an||dt<=0){SCHN.t=(SCHN.t+Math.max(0,dt))%88;return}dt=Math.min(dt,.1);SCHN.schritt(dt,t,s,cam);tmat.uniforms.uAn.value.copy(cam);
+    {const q=cam.wd,ex=K.x-cam.x,ez=kz-cam.z,l=Math.hypot(ex,ez)||1,sieht=q?(q.x*ex+q.z*ez)/l:1,da=s.x>40.4&&s.z>-62.3&&s.z<-51.4;const zi=da?cl(s.z,K.z-.55,K.z+.60):K.z;if(sieht<.42){const v=zi-kz;kz+=cl(v,-dt*1.3,dt*1.3);if(da&&Math.abs(v)>.05)G.schlich=.5}else if(G.schlich>0){G.schlich=0;if(l<6)G.sprich()}G.pos[2]=kz}
+    const dx=s.x-K.x,dz=s.z-kz,di=Math.hypot(dx,dz),nah=Math.abs(s.y-K.y)<2.5?ss(9.5,3.2,di):0;G.nah=nah;sp=Math.max(0,sp-dt);
+    // Blickwinkel zum Besucher im eigenen Rahmen (vorn = +z lokal = -x Welt)
+    let w=Math.atan2(dx,dz)-K.ry;w-=Math.round(w/6.2831853)*6.2831853;gier+=(cl(w,-.42,.42)*nah*.45-gier)*Math.min(1,dt*1.1);neig+=((.05+.10*nah+(sp>0?.05:0))-neig)*Math.min(1,dt*1.4);
+    const bob=.014*Math.sin(t*.83)+.006*Math.sin(t*2.1);W.makeRotationY(K.ry).setPosition(K.x,K.y,kz);
+    B.compose(a.set(.016*Math.sin(t*.47),HI+bob-.05*nah,.012*Math.sin(t*.61)+.06*nah),q1.setFromEuler(E1.set(neig,gier*.55,.012*Math.sin(t*.53),'YXZ')),eins);H.multiplyMatrices(W,B);rumpf.set(H);
+    // Beine: Fuesse stehen, ab und zu setzt einer neu auf
+    for(let i=0;i<4;i++){const f=fuss[i];f.n-=dt;if(f.n<0){f.n=5+Math.random()*9;f.h=.55;}f.h=Math.max(0,f.h-dt);const he=f.h>0?.11*Math.sin(f.h/.55*3.1416):0;a.set(HF[i][0],-.05,HF[i][1]).applyMatrix4(B);b.set(FU[i][0],he+.012,FU[i][1]);const pol=x.set(Math.sign(HF[i][0])*1.0,.55,Math.sign(HF[i][1])*.55).normalize().clone();const kn=new V;knick(a,b,.86,1.03,pol,kn);achse(A,a,kn,pol);ober[i].set(Sx.multiplyMatrices(W,A));achse(A,kn,b,pol);unter[i].set(Sx.multiplyMatrices(W,A))}
+    // Arme: Ziele im Rahmen der Maschine (y ab Boden). 0 winkt und rueckt die Ware, 1 fuehrt das Beil, 2 haelt das Buendel auf dem Klotz fest, 3 haelt den Haken
+    const still=sp>0||nah>.62&&lau<=0;hn-=dt;if(hp<=0&&hn<0&&!still){hp=1;hz_=hz_>0?hz_:3+(Math.random()*4|0)}
+    // Schreck: wer lange vor der Theke steht, dem faehrt das Beil doch noch herunter
+    if(nah>.62&&sp<=0){schr-=dt;if(schr<0&&hp<=0){schr=9+Math.random()*13;lau=.9;hp=1;hz_=1}}lau=Math.max(0,lau-dt);
+    let hub=0;if(hp>0){const a=1-hp;hp-=dt/(lau>0?.72:1.18);const u=1-Math.max(hp,0);hub=u<.62?ss(0,.55,u):u<.74?1-ss(.62,.735,u):0;if(a<.735&&u>=.735){hk=1;G.hack=1;laut?.('op_hack',[43.5,GY+.9,-58.5]);NETZ_.stoss=Math.max(NETZ_.stoss,.10)}if(hp<=0){hz_--;hn=hz_>0?.12+Math.random()*.25:2.6+Math.random()*4.5}}hk*=Math.exp(-dt*9);G.hack=hk;
+    const KX=KLOTZ.z-kz,KZ=K.x-KLOTZ.x,rs=still&&hp<=0?1:0;ziel[1].set(KX+.10+.05*hub,.985+.86*hub+.02*hk*Math.sin(t*70),KZ-.17-.42*hub);fr[1].set(.04,-1+1.25*hub,.05+.85*hub);fl[1].set(1,.02,-.05);
+    ziel[2].set(KX+.24+.012*hk*Math.sin(t*60),.945+.01*Math.sin(t*1.1),KZ-.30);fr[2].set(-.42,-.30,.86);fl[2].set(-.15,-.96,-.22);
+    const ge=Math.max(nah*.8,sp>0?1:0),wi=.5+.5*Math.sin(t*1.7);schreib+=dt;const zl=schreib/3.4,ph=zl%1,ze=Math.floor(zl)%5;ziel[0].set(lerp_(.05+ze*.16,.55+.10*Math.sin(t*.9),ge),lerp_(1.16+.10*Math.sin(ph*3.14),1.52+.10*Math.sin(t*1.3),ge),lerp_(1.10+.05*Math.sin(t*1.9),1.46+.05*Math.sin(t*.7),ge));fr[0].set(-.10+.25*Math.sin(t*.8)*ge,lerp_(-.62,.28,ge),lerp_(.76,.88,ge));fl[0].set(-.12,lerp_(-.72,.80,ge),-.35);
+    {const tp=Math.max(0,Math.sin(t*5.1))*Math.max(0,Math.sin(t*.61));ziel[3].set(1.22,1.20+.03*tp+.02*Math.sin(t*.6),.92);fr[3].set(.10,-.35-.10*tp,.93);fl[3].set(-1,.05,.10)}
+    for(let i=0;i<4;i++){const k=Math.min(1,dt*(i==1?(hub<.98&&hp>0?34:9):i==2?6:2.6));ist[i].lerp(ziel[i],k);fI[i].lerp(fr[i],k);flI[i].lerp(fl[i],k);a.set(SU[i][0],SU[i][1],.02).applyMatrix4(B);b.copy(ist[i]).addScaledVector(zv.copy(fI[i]).normalize(),-.045);const pol=new V(SU[i][0]*1.2,i<2?.55:-.75,-.45).normalize(),el=new V,wr=b.clone();knick(a,wr,.90,.90,pol,el);achse(A,a,el,pol);arm1[i].set(Sx.multiplyMatrices(W,A));achse(A,el,wr,pol);arm2[i].set(Sx.multiplyMatrices(W,A));
+      const fy=y.copy(fI[i]).normalize().clone(),nz=flI[i].clone();nz.addScaledVector(fy,-nz.dot(fy)).normalize();const nx=new V().crossVectors(fy,nz);A.makeBasis(nx,fy,nz).setPosition(wr);if(i==0||i==3)A.scale(eins);hd[i].set(Sx.multiplyMatrices(W,A));if(i==1)beil.set(Sx);else if(i==3)fhak.set(Sx)}
+    // Trommel: die passende Maske nach vorn, mit Ueberschwingen; dazu Blick zum Besucher
+    wechsel-=dt;if(wechsel<0){wechsel=7+Math.random()*8;mz+=Math.random()<.75?1:2;if(nah>.1)laut?.('maske')}const zi=-mz*Math.PI/3;tv+=((zi-tr)*46-tv*8.2)*dt;tr+=tv*dt;const bl=cl(w,-.75,.75)*nah;G.bl=(G.bl||0)+(bl-(G.bl||0))*Math.min(1,dt*2);const kipp=.10+.17*nah;
+    A.compose(a.set(0,1.70,.04),q1.setFromEuler(E1.set(kipp,G.bl-gier*.55,.05*Math.sin(t*.37)*nah,'YXZ')),eins);Sx.makeRotationY(tr);A.multiply(Sx);Sx.multiplyMatrices(H,A);trommel.set(Sx);gesicht.set(Sx);pmat.uniforms.uGl.value=.35+.35*nah+(sp>0?.5*(.5+.5*Math.sin(t*23)*Math.sin(t*9.1)):0);
+    // Herzschlag der drei Herzen in den Zylindern, nur aus der Naehe
+    if(di<11)HZT.forEach((h,i)=>{const b=(t*1.05+h.s)*.5,n=Math.floor(b+.25);if(n!=h.n){h.n=n;laut?.(i%2?'herz2':'herz',h.p)}});
+    // Arme aus der Grube: suchen nach oben, am liebsten da, wo jemand steht
+    {const b=BECKEN,nah=s.x>40.5&&s.z<-61.6&&s.z>-63.8;arme.forEach((m,i)=>{m.t+=dt;const u=m.t/m.d;if(u>=1){m.t=0;m.d=6.5+Math.random()*6;const da=nah&&Math.random()<.72;m.x=cl(da?s.x+(Math.random()-.5)*1.5:b.x0+.4+Math.random()*(b.x1-b.x0-.8),b.x0+.3,b.x1-.3);m.z=da?b.z1-.20-Math.random()*.45:b.z0+.35+Math.random()*(b.z1-b.z0-.7);m.w=Math.random()*6.28;if(Math.hypot(cam.x-m.x,cam.z-m.z)<9)laut?.('op_nass',[m.x,b.y+.1,m.z])}const h=ss(.04,.26,u)*(1-ss(.70,.96,u))*(1+.10*Math.sin(m.t*2.6+i));AR[i].set(m.x,m.z,h>.01?Math.min(1,.35+h):0);const zx=s.x-m.x,zz=s.z-m.z,l=Math.hypot(zx,zz)||1,k=nah?.42:.10;y.set(zx/l*k+.16*Math.sin(t*1.3+m.w),1,zz/l*k+.14*Math.sin(t*1.7+m.w*2)).normalize();zv.set(zx/l+.5*Math.sin(t*.9+m.w),0,zz/l+.5*Math.cos(t*.7+m.w));zv.addScaledVector(y,-zv.dot(y)).normalize();x.crossVectors(y,zv);m.h=h;(m.y??=new V).copy(y);(m.z_??=new V).copy(zv);m.an=h>.015})}
+    // Ruettelkaefige: Stoss, Ausschlag, Zittern der Staebe
+    {const L_=OPZ.leute?.alle;RK.forEach((q,i)=>{const[X,yb,Z,ry]=q.k,top=4.5,hk=GY+yb+2.47,L=top-hk,dx=s.x-X,dz=s.z-Z,d=Math.hypot(dx,dz)||1,nah=d<6.5&&Math.abs(s.y-GY)<2;q.n-=dt;if(q.n<0){q.n=nah?.9+Math.random()*1.7:7+Math.random()*9;if(cam.distanceTo(a.set(X,hk-1.2,Z))<22){const k=nah?1:.6;q.vx+=dz/d*.075*k*(nah?1:Math.random()-.5);q.vz-=dx/d*.075*k*(nah?1:Math.random()-.5);q.zi=k;q.st=1;laut?.('op_gitter',[X,hk-1.2,Z]);if(nah&&!(G.ruf>t)&&Math.random()<.55){G.ruf=t+6+Math.random()*7;laut?.('v_c'+(1+(Math.random()*4|0)),[X,hk-.8,Z],15)}}}const w2=9.81/L;q.vx+=(-w2*q.ax-.22*q.vx)*dt;q.vz+=(-w2*q.az-.22*q.vz)*dt;q.ax+=q.vx*dt;q.az+=q.vz*dt;q.zi*=Math.exp(-dt*5.5);q.st*=Math.exp(-dt*3.2);const zx=.010*q.zi*Math.sin(t*71),zz=.010*q.zi*Math.sin(t*83+1);A.makeRotationX(q.ax+zx);Sx.makeRotationZ(q.az+zz);A.multiply(Sx).setPosition(X,top,Z);Sx.makeTranslation(0,-L,0);B.multiplyMatrices(A,Sx);Sx.makeRotationY(ry+.10*Math.sin(t*.33+i*2));H.multiplyMatrices(B,Sx);q.korb.set(H);Sx.makeScale(1,L,1);q.seil.set(H.multiplyMatrices(B,Sx));
+      const b=L_?.find(o=>o.id=='kaef'+i);if(b){const zi=nah?Math.atan2(dx,dz):ry+.8*Math.sin(t*.21+i*3);let v=zi-(b.by||0);v-=Math.round(v/6.2831853)*6.2831853;b.by=(b.by||0)+v*Math.min(1,dt*(nah?3.2:.8));a.set(.17*Math.sin(b.by),-2.375,.17*Math.cos(b.by)).applyMatrix4(B);b.x=a.x;b.y=a.y;b.z=a.z;b.hieb=q.st;b.wut=(b.wut||0)+((nah?1:.15)-(b.wut||0))*Math.min(1,dt*2)}});
+      wa.forEach((q,i)=>{const[X,Y,Z,ry]=q.k,L=4.5-Y;A.makeRotationX(.012*Math.sin(t*.53+q.p));Sx.makeRotationZ(.016*Math.sin(t*.47+q.p*2));A.multiply(Sx).setPosition(X,4.5,Z);Sx.makeTranslation(0,-L,0);B.multiplyMatrices(A,Sx);Sx.makeRotationY(ry+.22*Math.sin(t*.19+q.p));H.multiplyMatrices(B,Sx);q.n.set(H);Sx.makeScale(1,L-.1,1);q.seil.set(H.multiplyMatrices(B,Sx))})}
+    // leere Kaefige pendeln
+    for(const k of SCH){const[X,yb,Z,ry]=k.k,top=4.5,hk=GY+yb+2.47,L=top-hk;E1.set(.035*Math.sin(t*k.w*2+k.p),ry+.35*Math.sin(t*k.w*.5+k.p),.045*Math.sin(t*k.w*2.1+k.p*2),'XZY');A.makeRotationX(E1.x);Sx.makeRotationZ(E1.z);A.multiply(Sx).setPosition(X,top,Z);Sx.makeTranslation(0,-L,0);B.multiplyMatrices(A,Sx);Sx.makeRotationY(E1.y);H.multiplyMatrices(B,Sx);k.korb.set(H);Sx.makeScale(1,L,1);k.seil.set(H.multiplyMatrices(B,Sx))}
+  };
+  return G}

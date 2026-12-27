@@ -1,0 +1,9 @@
+// Schießstand an der Bruchkante: geschossen wird in den Schacht. Mitte des Stands, Tresen, Waffenwand, Lampe
+export const SS={x:-7.3,z:6.4,zT:8.18,wx:-10.45,wz:5.90,lampe:[-7.3,2.50,7.83]};
+const X=SS.x;
+// Ziele hängen an Drahtseilen über dem Schacht: Ort der Aufhängung, Art, Halbmesser, Länge der Kette; davor je eine Arbeitslampe
+export const ZIELE=[
+ {x:X-2.3,y:2.36,z:17.0,art:'rund',r:.24,k:.30},{x:X+1.8,y:2.42,z:20.8,art:'eck',r:.28,k:.32},{x:X-1.5,y:2.86,z:26.0,art:'mann',r:.86,k:.24},{x:X+5.7,y:3.10,z:32.6,art:'mann',r:.86,k:.24},
+ {x:X+.9,y:4.15,z:43.0,art:'rund',r:.42,k:.45},{x:X-7.7,y:5.2,z:56.5,art:'rund',r:.58,k:.55},{x:X+5.3,y:7.6,z:79.5,art:'rund',r:.95,k:.80}];
+// Flaschenbrett: hängt tief vor der Kante, eine Winde zieht es zum Nachfüllen hoch
+export const BRETT={x:X,y:1.02,z:11.9,w:2.3,n:7};

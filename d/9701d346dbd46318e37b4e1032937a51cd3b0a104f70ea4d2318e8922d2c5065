@@ -1,0 +1,215 @@
+// Bewohner der Base: Schweißer, Ärztin, Funker, Koch, Wache, Träger. Eigene Entwürfe auf dem Skelett der Spielfigur.
+import * as THREE from 'three';
+import {atem} from '../lad.js';
+import {HA,sonnig,lichtrichtung} from './halle.js';
+import {Figur,FI,figInfo,STUFEN,ausStuecken,roh,bild,qm,qim,qv,cl,lp,ss,qa,n3} from '../figur.js';
+import {RG,ARC} from './regung.js';
+import {NETZ} from './netz.js';
+import {HAENGER} from './grube.js';
+import {LIEGEN,SITZ} from './op.js';
+import {OPZ} from './schneider.js';
+import {MENSCH,ladeMenschen,menschSchritt,menschLicht} from './mensch.js';
+import {GRUPPE,ladeGruppe,gruppeSchritt,gruppeLicht} from './gruppe.js';
+import {WAND,ZELLEN} from './schlacht.js';
+export {MENSCH,GRUPPE};
+// Wer als eigener Koerper in mensch.js oder gruppe.js steht, braucht hier nur seine Worte
+const STUMM=b=>b.op!=null||b.haeng!=null||b.kaef!=null;
+const V3=THREE.Vector3,kr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sk=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],ad=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
+export const LEUTE={alle:[],an:false,fehler:null,mod:{},spieler:new V3,z:[]};
+let HX,gx,tA,tN,HD={},REN=null;const t3=[0,0,0];
+// ---------- Drehung aus zwei Rahmen (Spalten) : R = Z * B^T -> Quaternion
+function qRahmen(Z,B){const m=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)m.push(Z[0][i]*B[0][j]+Z[1][i]*B[1][j]+Z[2][i]*B[2][j]);const[a,b,c,d,e,f,g,h,k]=m,t=a+e+k;let x,y,z,w;if(t>0){const s=.5/Math.sqrt(t+1);w=.25/s;x=(h-f)*s;y=(c-g)*s;z=(d-b)*s}else if(a>e&&a>k){const s=2*Math.sqrt(1+a-e-k);w=(h-f)/s;x=.25*s;y=(b+d)/s;z=(c+g)/s}else if(e>k){const s=2*Math.sqrt(1+e-a-k);w=(c-g)/s;x=(b+d)/s;y=.25*s;z=(f+h)/s}else{const s=2*Math.sqrt(1+k-a-e);w=(d-b)/s;x=(c+g)/s;y=(f+h)/s;z=.25*s}const l=Math.hypot(x,y,z,w);return new Float32Array([x/l,y/l,z/l,w/l])}
+const FINGER={};
+// ---------- Glieder setzen (Modellraum: +z vorn, +x links)
+const ort=(f,n)=>{const i=FI.B[n]*3;return[f.P[i],f.P[i+1],f.P[i+2]]};
+const dreh=(f,n,ax,w)=>{const i=FI.B[n],q=new Float32Array(4);qm(q,0,new Float32Array(qa(...ax,w)),0,f.Q,i*4);f.setzG(i,q);f.ab(i);f.fk(i)};
+function zwei(f,na,nb,nc,ziel,pol,Qc,fing){ // Zweigelenk mit fester Knick-Richtung und richtiger Achsdrehung
+  const B=FI.B,J=FI.J,a=B[na],b=B[nb],c=B[nc],j=i=>[J[i*3],J[i*3+1],J[i*3+2]],A=ort(f,na),b1=ad(j(b),j(a),-1),b2=ad(j(c),j(b),-1),l1=Math.hypot(...b1),l2=Math.hypot(...b2);let d=ad(ziel,A,-1),l=Math.hypot(...d);d=n3(d);l=Math.min(l,(l1+l2)*.9975);l=Math.max(l,Math.abs(l1-l2)*1.02);const k=sk(pol,d),p=n3(ad(pol,d,-k)),ca=cl((l1*l1+l*l-l2*l2)/(2*l1*l),-1,1),sa=Math.sqrt(1-ca*ca),E=ad(ad(A,d,l1*ca),p,l1*sa),T=ad(A,d,l),u1=n3(ad(E,A,-1)),u2=n3(ad(T,E,-1)),h=n3(kr(p,d)),v1=n3(b1),v2=n3(b2),hb=n3(kr(v1,v2)),fr=(u,h)=>[u,h,kr(u,h)];
+  const q1=qRahmen(fr(u1,h),fr(v1,hb)),q2=qRahmen(fr(u2,h),fr(v2,hb));f.setzG(a,q1);f.setzG(b,q2);f.setzG(c,Qc||q2);if(fing)for(const i of FINGER[nc])f.L.set([0,0,0,1],i*4);f.ab(a);f.fk(a)}
+// Hand: Griffmitte, Fingerrichtung, Handflächennormale, Ellbogenrichtung
+function hand(f,s,griff,finger,flaeche,pol,fing=1){const H=HD[s],z=n3(finger),k=sk(flaeche,z),x=n3(ad(flaeche,z,-k)),y=kr(z,x).map(v=>v*H.vz),q=qRahmen([x,y,z],H.R),c=FI.B['hand_'+s],J=FI.J;qv(t3,q,0,H.m[0]-J[c*3],H.m[1]-J[c*3+1],H.m[2]-J[c*3+2]);zwei(f,'upperarm_'+s,'lowerarm_'+s,'hand_'+s,[griff[0]-t3[0],griff[1]-t3[1],griff[2]-t3[2]],pol,q,fing);return q}
+// wie hand(), aber über Daumenachse und Fingerrichtung (für Stiele und Griffe)
+const handY=(f,s,griff,daumen,finger,pol,fing=1)=>{const y=n3(daumen),k=sk(finger,y),z=n3(ad(finger,y,-k)),x=kr(y,z).map(v=>v*HD[s].vz);return hand(f,s,griff,z,x,pol,fing)};
+const inMod=(b,x,y,z)=>{const dx=x-b.x,dz=z-b.z,c=Math.cos(b.by),s=Math.sin(b.by);return[dx*c-dz*s,y-b.y,dx*s+dz*c]};
+// ---------- Netze
+const KLEID=['jacke','leiste','brusttasche','brustklappe','schosstasche','schossklappe','ellbogen','schulterstueck'],KNOPF=['knopf'],HOSE=['hose'],KNIE=['knie_','knieriemen'],STIEF=['stiefel'],HAND=['handschuh','stulpe'],GURT=['koppel','schnalle','tasche1','tasche2','tasche4','beutel','schlaufe'],KOPFG=['maske','helm','krempe','futter','lampenband','lampe','glas','halter','kabel'],TUCH=['tuch'];
+const passt=(n,p)=>p.some(q=>n.startsWith(q));
+function grund(b,uf){const H=figInfo(),src=FI.geo.index.array,of=[],lauf=[0,0,0];let s=0;H.teile.forEach((c,i)=>{of[i]=s;s+=c});const gr=new Map();for(const[nr,[n,bl,c]]of H.stueck.entries()){const o=of[bl]+lauf[bl];lauf[bl]+=c;const g=b.teile.find(t=>passt(n,t[0]));if(!g)continue;const k=bl+'|'+(g[1]||'');const q=gr.get(k)||gr.set(k,{bl,t:g[1],L:[],S:[]}).get(k);q.L.push([o,c]);q.S.push(nr)}
+  let n=0;for(const g of gr.values())for(const[,c]of g.L)n+=c;const ix=new Uint32Array(n),geo=new THREE.BufferGeometry();for(const[k,a]of Object.entries(FI.geo.attributes))geo.setAttribute(k,a);let p=0,m=0;const mat=[];for(const g of gr.values()){const p0=p;for(const[o,c]of g.L){ix.set(src.subarray(o,o+c),p);p+=c}geo.addGroup(p0,p-p0,m++);mat.push(FI.bauWerkMat(g.bl,{uf,t:g.t}))}geo.setIndex(new THREE.BufferAttribute(ix,1));geo.boundingSphere=new THREE.Sphere(new V3(0,1,0),2.2);return{geo,mat,st:stufen_(geo,gr,'figur')}}
+// drei Fassungen eines Netzes: voll, mittel, fern
+const stufen_=(geo,gr,nm)=>STUFEN[nm]?[geo,...[0,1].map(k=>ausStuecken(geo,[...gr.values()].map(g=>g.S),k,nm))]:[geo,geo,geo];
+function zusatz(b,uf,liste=b.extra){const src=gx.index.array;let o=0;const gr=new Map();for(const[nr,[n,c]]of HX.stueck.entries()){const g=liste.find(t=>passt(n,t[0]));if(g){const k=''+(g[1]||''),q=gr.get(k)||gr.set(k,{t:g[1],L:[],S:[]}).get(k);q.L.push([o,c]);q.S.push(nr)}o+=c}let n=0;for(const g of gr.values())for(const[,c]of g.L)n+=c;const ix=new Uint32Array(n),geo=new THREE.BufferGeometry();for(const[k,a]of Object.entries(gx.attributes))geo.setAttribute(k,a);let p=0,m=0;const mat=[];for(const g of gr.values()){const p0=p;for(const[a,c]of g.L){ix.set(src.subarray(a,a+c),p);p+=c}geo.addGroup(p0,p-p0,m++);mat.push(FI.bauWerkMat(2,{uf,t:g.t,tA,tN,zwei:1}))}geo.setIndex(new THREE.BufferAttribute(ix,1));geo.boundingSphere=new THREE.Sphere(new V3(0,1,0),2.2);return{geo,mat,st:stufen_(geo,gr,'leute')}}
+export async function ladeLeute(r,half=1){REN=r;const B0=new URL('../fig/',import.meta.url);HX=await(await fetch(new URL('leute.json',B0))).json();const nb=await roh('leute.png'),n=HX.n,ar=(k,T)=>new T(nb.buffer.slice(nb.byteOffset+HX[k][0],nb.byteOffset+HX[k][0]+HX[k][1]*T.BYTES_PER_ELEMENT)),p=ar('p',Uint16Array),u=ar('u',Uint16Array),nn=ar('nn',Int8Array),pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);for(let i=0;i<n*3;i++){const k=i%3;pos[i]=HX.lo[k]+(HX.hi[k]-HX.lo[k])*p[i]/65535;nor[i]=nn[i]/127}for(let i=0;i<n*2;i++)uv[i]=u[i]/65535;const d=ar('i',Int32Array),ix=new Uint32Array(d.length);let v=0;for(let i=0;i<d.length;i++){v+=d[i];ix[i]=v}
+  gx=new THREE.BufferGeometry();gx.setAttribute('position',new THREE.BufferAttribute(pos,3));gx.setAttribute('normal',new THREE.BufferAttribute(nor,3));gx.setAttribute('uv',new THREE.BufferAttribute(uv,2));gx.setAttribute('skinIndex',new THREE.BufferAttribute(ar('k',Uint8Array),4));gx.setAttribute('skinWeight',new THREE.BufferAttribute(ar('w',Uint8Array),4,true));gx.setAttribute('aG',new THREE.BufferAttribute(new Float32Array(n),1));gx.setIndex(new THREE.BufferAttribute(ix,1));
+  [tA,tN]=await Promise.all([bild(r,'b3a.webp',true,half),bild(r,'b3n.webp',false,half)]);for(const s of'lr'){const m=HX.hand[s].m,c=k=>[m[0][k],m[1][k],m[2][k]],R=[c(0),c(1),c(2)];HD[s]={R,m:c(3),vz:Math.sign(sk(kr(R[2],R[0]),R[1]))};FINGER['hand_'+s]=figInfo().namen.map((n,i)=>/thumb|index|middle|ring|pinky/.test(n)&&n.endsWith('_'+s)?i:-1).filter(i=>i>=0)}
+  for(const b of BEW){if(STUMM(b)){b.f={stumm:1,beinY:b.by,m:{visible:false}};b.t=Math.random()*20;b.bl=0;b.nx=0;LEUTE.alle.push(b);if(b.haeng!=null)HB[b.haeng]=b;if(b.kaef!=null)KB[b.kaef]=b;continue}try{baue(b)}catch(e){LEUTE.fehler=String(e.stack||e);console.error('Bewohner',b.id,e)}}LEUTE.an=true;for(const b of BEW)if(b.op!=null)OPB[b.op]=b}
+// die Gefangenen beim Kurator, weit weg vom Korb: kommen nach dem Startbild
+export async function ladeGefangene(r,half=1){try{await ladeMenschen(r,half,HA.scene);await atem();await OPZ.laden?.(r,half);await atem();await ladeGruppe(r)}catch(e){LEUTE.fehler=String(e.stack||e);console.error('Menschen',e)}LEUTE.neu=()=>[...MENSCH.alle,...GRUPPE.alle].map(m=>m.gr)}
+export const gefangenenDateien=()=>['mensch.json','mensch.png','gruppe.json','gruppe.png','tisch.json','tisch.png','folie.webp',...[0,1,2].flatMap(i=>['h'+i+'a.webp','h'+i+'n.webp'])].map(f=>new URL('../fig/'+f,import.meta.url).href);
+const OPB=[],HB=[],KB=[];
+function baue(b){const uf={tLs:{value:null},uLm:{value:new THREE.Matrix4},uLd:{value:new V3(0,1,0)},uLk:{value:0},uLa:HA.fu.uLa,uGl:{value:new THREE.Vector2(b.lampe||0,0)}},rt=FI.schatten(b.sn||640);REN.setRenderTarget(rt);REN.clear();REN.setRenderTarget(null);uf.tLs.value=rt.depthTexture;const g=grund(b,uf),f=new Figur({geo:g.geo,mat:g.mat,uf,rt});f.dazu=[];b.netze=[[f.m,g.st]];f.m.sg=g.st[1];const stu=(m,x)=>{b.netze.push([m,x.st]);m.sg=x.st[1]};if(b.extra){const x=zusatz(b,uf),m=new THREE.SkinnedMesh(x.geo,x.mat);stu(m,x);m.bindMode='detached';m.bind(f.sk,new THREE.Matrix4);m.frustumCulled=false;f.m.add(m);f.dazu.push(m)}if(b.last_){const x=zusatz(b,uf,b.last_),m=new THREE.SkinnedMesh(x.geo,x.mat);stu(m,x);m.bindMode='detached';m.bind(f.sk,new THREE.Matrix4);m.frustumCulled=false;m.visible=false;f.m.add(m);f.dazu.push(m);b.km=m}f.szene(HA.scene,true);f.m.visible=false;f.beinY=b.by;f.koerp=b.by;f.t=Math.random()*3;f.nach=(q,z,dt)=>b.halt?.(q,b,dt);f.neuL=9;b.f=f;b.uf=uf;b.t=Math.random()*20;b.bl=0;b.nx=0;LEUTE.alle.push(b)}
+// ---------- Wer, wo, was
+const LEDER=[.62,.47,.38,.8],ST=[.9,.86,.8,.35];
+const steh=b=>({x:b.x,y:b.y,z:b.z,vx:0,vz:0,hock:0,ziel:0,waffe:0,lad:-1,luft:0,frei:1,kopf:.8,wind:.12,muede:0,tot:0,boden:null});
+const mitte=(p,q)=>Math.atan2(q[0]-p[0],q[1]-p[1]);
+// Knien: Schienbeine flach am Boden, Oberkoerper um r nach vorn, Kopf um k
+const KNIE_=(f,r,k)=>{f.P[1]-=.445;f.fk();for(const s of['l','r']){dreh(f,'thigh_'+s,[1,0,0],-.26);dreh(f,'calf_'+s,[1,0,0],1.86);dreh(f,'foot_'+s,[1,0,0],1.0)}dreh(f,'spine_01',[1,0,0],r);dreh(f,'spine_03',[1,0,0],r*.6);dreh(f,'neck_01',[1,0,0],k)};
+// ---------- Gefangene des Kurators: im Kaefig oder, nach dem Freikauf, in der Base
+const GITTER=(f,b,s)=>handY(f,s,[(s=='l'?1:-1)*.262,1.34,.385],[0,1,0],[(s=='l'?-1:1)*.62,0,.78],[(s=='l'?1:-1)*.85,-.62,-.25],1);
+const RUHIG=(f,b)=>{const w=.010*Math.sin(b.t*1.3);hand(f,'l',[.04,1.03+w,.225],[-.90,-.38,.20],[-.18,-.10,-.98],[.88,-.42,-.35],.35);hand(f,'r',[-.045,1.045+w,.262],[.90,-.36,.16],[.16,-.12,-.98],[-.88,-.42,-.35],.35)};
+const HAUT=[1.25,.92,.74,.9],GEF=[
+ o=>({id:'gef0',gef:0,n:'Jaro',rolle:'Lokführer',st:'samm:1',weit:8,...o,...o.haft,frei:{x:-33.0,y:0,z:-10.4,by:2.2},
+  teile:[[KLEID,[.86,.66,.46,.75]],[HOSE,[.58,.54,.50,.8]],[KNIE,LEDER],[STIEF,ST],[HAND,HAUT]],extra:[[['k_haut','k_tuch','k_knoten']]],
+  halt(f,b){if(b.los)return RUHIG(f,b);dreh(f,'spine_01',[1,0,0],.10);dreh(f,'neck_01',[1,0,0],.16*(1-b.bl));GITTER(f,b,'l');GITTER(f,b,'r')},
+  reden:['Er fragt jeden Morgen, wie ich geschlafen habe. Und er schreibt es auf.','Ich habe einen Zug gefahren. Einen richtigen. Hol mich hier raus, dann bringe ich eure Lok zum Laufen.','Sag nicht laut, was dir wehtut. Er merkt sich das.','Der Zettel da, ist das mein Preis? Früher war ich mehr wert.'],
+  danach:['Ich halte die Lok am Laufen. Das bin ich dir schuldig.','Manchmal zähle ich noch die Stäbe. Dann zähle ich die Schwellen, das hilft.','Alles, was unten auf den Gleisen liegt, bringe ich dir hoch.']}),
+ o=>({id:'gef1',gef:1,n:'Mila',rolle:'Sanitäterin',st:'samm:1',weit:7,hock:1,...o,...o.haft,frei:{x:-28.0,y:0,z:-21.4,by:-2.4},
+  teile:[[KLEID,[.62,.76,.80,.75]],[HOSE,[.50,.54,.58,.8]],[KNIE,LEDER],[STIEF,ST],[HAND,HAUT]],extra:[[['a_haut']],[['a_haube'],[.72,.52,.44,.8]]],
+  halt(f,b){if(b.los)return RUHIG(f,b);dreh(f,'neck_01',[1,0,0],.24*(1-b.bl))},
+  reden:['Red leiser. Er mag Stimmen.','Ich weiß, was in den Gläsern ist. Frag mich nicht.','Nachts dreht er die Masken durch, bis er eine findet, die zu mir passt.','Wenn du mich rausholst, nähe ich dich zusammen, so oft du willst.'],
+  danach:['Ich habe Doktor Reiß abgelöst. Sie hat zwölf Stunden geschlafen.','Keine Gläser mehr auf meinem Tisch. Nur Verbandszeug.','Komm vorbei, bevor du hochfährst. Ich packe dir etwas ein.']}),
+ o=>({id:'gef2',gef:2,n:'Tomte',rolle:'Kartograf',st:'samm:1',weit:9,...o,...o.haft,frei:{x:-26.6,y:0,z:9.4,by:-2.6},
+  teile:[[KLEID,[.60,.58,.72,.78]],[HOSE,[.62,.56,.46,.8]],[KNIE,LEDER],[STIEF,ST],[HAND,HAUT]],extra:[[['f_haut','f_brille']],[['f_muetze'],[1.1,.92,.66,.8]]],
+  // ein Arm greift durch die Staebe nach draussen
+  halt(f,b){if(b.los)return RUHIG(f,b);const t=b.t,g=.35+.65*b.bl;dreh(f,'spine_01',[1,0,0],.10+.06*g);dreh(f,'spine_03',[0,1,0],.26*g);GITTER(f,b,'l');hand(f,'r',[-.10+.02*Math.sin(t*2.3),1.26+.03*Math.sin(t*1.1),.46+.30*g],[.06,.10,.99],[.20,.95,-.10],[-.45,-.88,-.2],.25+.25*Math.sin(t*.9))},
+  reden:['Nimm meine Hand. Nur kurz. Ich will wissen, ob du echt bist.','Ich kenne jeden Schacht hier unten. Nur den Weg aus diesem Käfig nicht.','Er füttert uns gut. Das ist ja das Schlimme.','Siehst du die leeren Käfige? Gestern waren sie nicht leer.'],
+  danach:['Ich zeichne dir ein, wo oben noch etwas zu essen liegt.','Der Weg hier heraus war kürzer, als ich dachte. Man brauchte nur dich.','Ich habe das Kühlbecken aus der Karte gestrichen.']})];
+export const BOGEN={p:ARC,m:[-1.6,-21.4],r:.93,w:0};
+const BEW=[
+ {id:'schweisser',n:'Bolle',rolle:'Schweißer',st:'werk:2',x:-3.02,y:0,z:-20.70,by:mitte([-3.02,-20.70],[-1.6,-21.4]),
+  teile:[[KLEID,[.72,.58,.46,.82]],[HOSE,[.52,.50,.50,.8]],[KNIE,LEDER],[STIEF,[.55,.50,.46,.6]],[HAND,[.95,.74,.52,.75]]],extra:[[['w_']]],
+  halt(f,b,dt){const an=RG.schweiss,t=b.t,B=BOGEN;b.zg=(b.zg||0)+((an>.3?1:0)-(b.zg||0))*Math.min(1,dt*(an>.3?9:1.6));const g=b.zg;dreh(f,'spine_01',[1,0,0],.16+.06*g);dreh(f,'spine_03',[1,0,0],.10);dreh(f,'neck_01',[1,0,0],.22+.16*g);
+    // Elektrode genau an die Naht führen
+    const w=inMod(b,...B.p),zi=ad(w,[.02,.10*(1-g),-.05*(1-g)]),fi=n3([.35,-.45,.82]),fl=n3([.75,.10,-.40]);const q=hand(f,'r',[-.10,1.24,.36],fi,fl,[-.9,-.5,-.25]);const e=HX.elektrode,c=FI.B.hand_r,J=FI.J;qv(t3,q,0,e[0]-HD.r.m[0],e[1]-HD.r.m[1],e[2]-HD.r.m[2]);const z=ad(zi,t3,-1);z[0]+=Math.sin(t*31)*.0012*g;z[1]+=Math.sin(t*23)*.001*g;hand(f,'r',z,fi,fl,[-.9,-.5,-.25]);
+    hand(f,'l',[z[0]+.20+.02*Math.sin(t*.7),z[1]-.03,z[2]+.02],[-.80,-.25,.55],[-.10,-.95,.10],[.9,-.45,-.2],.0)},
+  reden:['Schau nicht ins Licht. Das brennt dir die Augen weg, bevor du es merkst.','Das Turbinenrad hier war mal für die ganze Stadt. Jetzt hält es unseren Aufzug am Laufen.','Bring mir Bleche mit, wenn du oben bist. Aus Schrott kann ich alles machen, aus Luft nichts.','Hörst du das Grollen? Solange es nur grollt, sind sie noch weit weg.']},
+ {id:'aerztin',n:'Doktor Reiß',rolle:'Ärztin',st:'kranken:1',x:-31.93,y:0,z:-23.95,by:mitte([-31.93,-23.95],[-32.85,-24.35]),
+  teile:[[KLEID,[.74,.86,.90,.80]],[HOSE,[.62,.70,.74,.8]],[KNIE,[.8,.8,.76,.6]],[STIEF,[.72,.78,.78,.65]],[HAND,[.62,.92,.98,.85]]],extra:[[['a_']]],
+  halt(f,b){const t=b.t,s=ss(0,1,cl(Math.sin(t*.42)*3+1.6))*(1-b.bl);b.schreibt=s;dreh(f,'neck_01',[1,0,0],.10+.34*s);
+    hand(f,'l',[.05,1.10,.30],[-.96,.02,.25],[0,.80,-.60],[.95,-.45,-.1],.0);
+    const zl=Math.floor(t*.5)%5,x=((t*.5)%1);hand(f,'r',[lp(-.17,-.085+x*.10-.05,s),lp(1.08,1.215-zl*.012+Math.abs(Math.sin(t*11))*.003,s),lp(.27,.405-zl*.012,s)],[.62,-.52,.40],[.35,-.45,-.75],[-.95,-.55,-.1])},
+  reden:['Halt still. Nein, das ist kein Verband, das ist ein Stück Vorhang. Hält aber.','Drei Betten, eine Lampe, kein Strom für das Röntgen. Ich habe schon unter schlechteren Bedingungen genäht.','Trink, bevor du Durst hast. Oben trocknest du in einer Stunde aus.','Wenn du Verbandszeug findest, nimm es mit. Auch schmutziges. Kochen kann ich es selbst.']},
+ {id:'funker',n:'Kolk',rolle:'Funker',st:'funk:1',x:-37.80,y:8.06,z:-24.06,by:Math.PI-.12,
+  teile:[[KLEID,[.56,.62,.78,.80]],[HOSE,[.60,.56,.50,.8]],[KNIE,LEDER],[STIEF,[.6,.54,.48,.6]],[['handschuh'],[.80,.66,.52,.8]],[['stulpe'],[.56,.62,.78,.8]],[TUCH,[.95,.52,.36,.85]]],extra:[[['f_']]],
+  halt(f,b){const t=b.t,h=ss(-.2,.5,Math.sin(t*.31))*(1-b.bl*.8);dreh(f,'spine_01',[1,0,0],.20);dreh(f,'spine_03',[1,0,0],.08);dreh(f,'neck_01',[1,0,0],.16+.10*h);
+    const w=inMod(b,-37.86+Math.sin(t*.9)*.02,8.98,-24.70);hand(f,'r',ad(w,[0,.03,-.05]),[.10,-.35,.92],[.25,-.92,-.25],[-.85,-.55,-.1],.0);
+    const k=FI.B.head,Q=f.Q,o=ort(f,'head');qv(t3,Q,k*4,.150,.030,.000);const ohr=ad(o,t3);hand(f,'l',[lp(.24,ohr[0],h),lp(.99,ohr[1],h),lp(.34,ohr[2],h)],[lp(-.1,-.10,h),lp(-.35,.92,h),lp(.92,-.35,h)],[lp(-.2,-.96,h),lp(-.93,-.12,h),lp(-.2,.10,h)],[.95,-.5,lp(-.1,.2,h)],.0)},
+  reden:['Psst. Da sendet jemand. Immer dieselben vier Töne, seit neun Tagen.','Die Maschinen reden miteinander. Nicht mit uns. Mir ist das lieber so.','Kanal sieben war gestern noch ein Mensch. Heute ist es nur noch Rauschen.','Bevor du hochfährst, frag mich. Ich höre, wo sie sich gerade prügeln.']},
+ {id:'koch',n:'Mutz',rolle:'Koch',st:'leben:2',x:-31.06,y:0,z:6.30,by:Math.PI,
+  teile:[[KLEID,[1.0,.90,.74,.62]],[HOSE,[.54,.50,.46,.8]],[KNIE,LEDER],[STIEF,ST],[HAND,[1.05,.94,.78,.6]]],extra:[[['k_']]],
+  halt(f,b){const t=b.t*1.55,s=1-b.bl*.75,a=t*(1)+.4*Math.sin(t*.5);b.w=(b.w||0);dreh(f,'spine_01',[1,0,0],.07);dreh(f,'neck_01',[1,0,0],.26*s);dreh(f,'spine_03',[0,1,0],.06*Math.sin(a)*s);
+    const m=inMod(b,-31,1.235,5.6),r=.150*s,zi=[m[0]+Math.sin(a)*r,m[1]-.02,m[2]+Math.cos(a)*r*.8-.06],da=[-.60+.10*Math.sin(a),.78,-.10+.10*Math.cos(a)],fi=[.55,.35,.75];const pf=[-.95,-.60,-.15],q=handY(f,'r',[-.26,1.42,.36],da,fi,pf),e=HX.kelle;qv(t3,q,0,e[0]-HD.r.m[0],e[1]-HD.r.m[1],e[2]-HD.r.m[2]);handY(f,'r',ad(zi,t3,-1),da,fi,pf)},
+  reden:['Heute gibt es Pilze. Gestern auch. Morgen, rate mal.','Wer oben was findet, was nach Essen aussieht, bringt es zu mir. Ich entscheide dann, ob es Essen ist.','Finger weg vom Topf. Die Schicht ist noch nicht zu Ende.','Mit Salz wäre das eine Suppe. So ist es heißes Wasser mit Hoffnung.']},
+ {id:'wache',n:'Brandt',rolle:'Wache',st:'leben:1',x:7.60,y:0,z:4.50,by:.55,waffe:1,lampe:.45,
+  teile:[[KLEID,[.62,.60,.56,.80]],[HOSE,[.50,.48,.46,.8]],[KNIE,[.60,.56,.52,.7]],[STIEF,[.5,.46,.44,.6]],[HAND,[.62,.55,.48,.7]],[GURT,[.7,.64,.56,.5]],[KNOPF],[TUCH,[1.05,.30,.20,.85]],[KOPFG,[.66,.62,.58,.55]]],
+  blick(b){return b.by+.62*Math.sin(b.t*.23)+.22*Math.sin(b.t*.61+1)},
+  reden:['Bleib im Licht, wenn du zurückkommst. Alles andere schieße ich ab.','Gestern stand da unten im Rauch etwas. Es hat nicht geatmet, und es hat gewartet.','Der Förderkorb ist unser einziges Loch in der Wand. Also passe ich auf das Loch auf.','Geh leise. Die hören dich lange, bevor du sie siehst.']},
+ // Obersteigerin neben der Rohrpost, Blick zum Steg: gibt die Einweisung und die Hauptauftraege (Gespraech in garage.js)
+ {id:'grete',n:'Grete',rolle:'Obersteigerin',st:'apo:1',x:15.75,y:0,z:7.95,by:mitte([15.75,7.95],[12.2,9.6]),sn:512,
+  teile:[[KLEID,[.62,.34,.26,.80]],[HOSE,[.46,.44,.44,.8]],[KNIE,LEDER],[STIEF,[.50,.44,.40,.6]],[HAND,[.62,.52,.42,.7]],[GURT,[.72,.62,.50,.5]],[KNOPF],[TUCH,[1.05,.62,.26,.85]]],extra:[[['a_haut']],[['f_muetze'],[.42,.40,.42,.85]]],
+  halt(f,b){dreh(f,'spine_01',[1,0,0],-.02);RUHIG(f,b)},
+  reden:['Der Schacht lebt, und das ist dein Verdienst.','Schlaf ein paar Stunden. Der Krieg ist morgen auch noch da.']},
+ // Kniende vor der Kapelle der Maschine (garage.js, KP)
+ {id:'lenz',n:'Lenz',rolle:'Kniet seit vier Tagen',st:'apo:1',fest:1,knie:1,x:37.95,y:0,z:-21.55,by:mitte([37.95,-21.55],[41.45,-22.6]),sn:384,hy:.95,
+  teile:[[KLEID,[.44,.40,.38,.85]],[HOSE,[.44,.42,.40,.85]],[KNIE,LEDER],[STIEF,[.5,.44,.38,.7]],[HAND,HAUT]],extra:[[['k_haut']],[['k_tuch'],[.62,.60,.56,.85]]],
+  halt(f,b){KNIE_(f,.24+.02*Math.sin(b.t*.9),.12+.30*(1-b.bl));const z=.006*Math.sin(b.t*13)*(1-b.bl);for(const s of['l','r']){const v=s=='l'?1:-1;hand(f,s,[v*.030,.80+z,.335],[0,.93,.36],[-v,0,0],[v*.80,-.62,-.05],.0)}},
+  reden:['Leise. Sie zählt gerade.','Meine Knie spüre ich nicht mehr. Das ist gut. Sie wollte, dass ich sie vergesse.','Wenn du dein Ohr an die Platte legst, hörst du noch den Krieg.','Sie hat mir verziehen. Ich weiß nur nicht, was.']},
+ {id:'edda',n:'Edda',rolle:'Spricht mit der Maschine',st:'apo:1',fest:1,knie:1,x:37.80,y:0,z:-23.75,by:mitte([37.80,-23.75],[41.45,-22.6]),sn:384,hy:.95,
+  teile:[[KLEID,[.50,.30,.26,.85]],[HOSE,[.46,.44,.42,.85]],[KNIE,LEDER],[STIEF,[.5,.46,.42,.7]],[HAND,HAUT]],extra:[[['a_haut']],[['a_haube'],[.40,.12,.10,.85]]],
+  halt(f,b){const w=Math.sin(b.t*.8);KNIE_(f,.02+.07*w,-.16*(1-b.bl));for(const s of['l','r']){const v=s=='l'?1:-1;hand(f,s,[v*(.36+.02*Math.sin(b.t*.5+v)),.93+.03*w,.36+.05*w],[v*.25,.45,.85],[v*.05,.85,-.50],[v*.75,-.65,-.1],.15)}},
+  reden:['Sie sagt, du riechst nach oben.','Dreh dich nicht um, solange das Auge offen ist.','Sie hat früher Städte angesehen. Jetzt sieht sie nur noch uns an.','Leg etwas hin. Irgendwas. Sie merkt sich, wer mit leeren Händen kommt.','Heute Nacht hat sie geblinzelt. Einundvierzig Mal. So viele waren wir im Frühjahr.']},
+ // Wasserwart an der Zapfstelle im Becken
+ {id:'veit',n:'Veit',rolle:'Wasserwart',st:'apo:1',x:38.95,y:-4.6,z:-40.75,by:mitte([38.95,-40.75],[35.2,-39.3]),sn:384,
+  teile:[[KLEID,[.40,.50,.50,.85]],[HOSE,[.42,.44,.42,.8]],[KNIE,LEDER],[STIEF,[.40,.42,.40,.5]],[HAND,[.60,.52,.42,.7]],[GURT,[.6,.54,.46,.5]],[KNOPF]],extra:[[['k_haut']],[['f_muetze'],[.34,.42,.44,.85]],[['k_schurz','k_nackenband','k_bund','k_ende','k_schleife'],[.30,.32,.30,.55]]],
+  halt(f,b){dreh(f,'spine_01',[1,0,0],.05);dreh(f,'neck_01',[1,0,0],.10*(1-b.bl));RUHIG(f,b)},
+  reden:['Zwei Becher. Nicht zweieinhalb. Zwei.','Die Tafel lügt nicht. Ich habe sie gebeten, es wenigstens einmal zu versuchen.','Im Tank ist nur Wasser. Wenn es klopft, sind das die Rohre. Sag es mir nach.','Mein Name steht hinten an der Wand. Ich habe ihn selbst geschrieben, dann ist es erledigt.','Die Kanister stehen seit gestern. Zwei davon holt keiner mehr ab.']},
+ {id:'traeger',n:'Ede',rolle:'Träger',st:'leben:2',x:14.5,y:0,z:-15,by:0,weg:[[14.5,-15],[10.9,-11.6],[10.9,-7.4],[-3.2,-4.2],[-22.4,-3.9],[-23.8,2.2],[-29.6,3.55]],
+  teile:[[KLEID,[.80,.66,.48,.70]],[HOSE,[.52,.52,.56,.8]],[KNIE,LEDER],[STIEF,ST],[HAND,[.8,.7,.6,.6]],[GURT,[.75,.68,.58,.45]],[KNOPF]],last_:[[['l_kiste']]],extra:[[['k_haut','k_brille']],[['k_halstuch'],[.66,.80,.58,.80]],[['f_muetze'],[1.25,.80,.52,.80]]],
+  halt(f,b){const k=b.last||0;if(k<.02)return;dreh(f,'spine_01',[1,0,0],-.06*k);const P0={l:ort(f,'hand_l'),r:ort(f,'hand_r')},i=FI.B.spine_03,J=FI.J,o=ort(f,'spine_03');for(const[s,x]of[['l',1],['r',-1]]){const g=HX.kiste[s];qv(t3,f.Q,i*4,g[0]-J[i*3],g[1]-J[i*3+1],g[2]-J[i*3+2]);const z=ad(o,t3);hand(f,s,[lp(P0[s][0],z[0],k),lp(P0[s][1],z[1],k),lp(P0[s][2],z[2],k)],[-x*.10,.10,.98],[-x*.98,.12,-.05],[x*.75,-.75,-.45],1)}},
+  reden:['Aus dem Weg, das Ding wiegt so viel wie du.','Lager, Küche, Lager, Küche. Achttausend Schritte am Tag. Ich zähle mit.','Wenn du oben Rollen findest, irgendwas mit Rollen: Ich zahle jeden Preis.','Die Kisten sind leichter als früher. Das gefällt mir nicht.']},
+ {id:'gaertnerin',n:'Hanne',rolle:'Gärtnerin',st:'gras:1',x:-41.74,y:0,z:-19.82,by:Math.PI/2,
+  teile:[[KLEID,[.62,.72,.56,.80]],[HOSE,[.50,.50,.46,.8]],[KNIE,LEDER],[STIEF,[.52,.48,.42,.6]],[HAND,[.80,.92,.70,.75]]],extra:[[['a_haut','a_mund']],[['k_tuch','k_knoten'],[.58,.80,.46,.85]],[['k_schurz','k_nackenband','k_bund','k_ende','k_schleife'],[.50,.58,.42,.75]]],
+  // nimmt Blueten von der Waage und drueckt sie ins Paeckchen
+  halt(f,b){const t=b.t*.9,s=1-b.bl*.75,g=ss(-.35,.55,Math.sin(t)),h=Math.max(0,Math.cos(t))*Math.max(0,Math.sin(t))*2;dreh(f,'spine_01',[1,0,0],.17);dreh(f,'spine_03',[1,0,0],.10);dreh(f,'spine_03',[0,1,0],-.10*(1-g)*s);dreh(f,'neck_01',[1,0,0],.36*s);
+    hand(f,'l',[.15,.945,.47],[-.62,-.30,.72],[-.25,-.92,-.25],[.92,-.50,-.2],.0);
+    hand(f,'r',[lp(-.33,-.03,g),.955+.075*h*s,lp(.50,.45,g)],[lp(.10,.60,g),-.42,.80],[.15,-.95,-.25],[-.92,-.50,-.2],.0)},
+  reden:['Sechs Fässer, zwei Lampen. Gib mir Wasser, und ich gebe dir eine Währung, die keiner druckt.','Nicht anfassen. Die Blüten merken sich das.','Drei Schichten, dann schneiden wir. Vorher ist es nur Salat.','Das Licht zieht Strom wie ein kleiner Panzer. Sag Bolle, er soll nicht fragen.']},
+ {id:'kunde',n:'Nesko',rolle:'Zwischenhändler',st:'gras:1',x:-41.75,y:0,z:-14.30,by:-1.95,handel:1,
+  teile:[[KLEID,[.62,.58,.60,.85]],[HOSE,[.60,.56,.54,.85]],[KNIE,[.62,.54,.48,.8]],[STIEF,[.60,.52,.46,.7]],[HAND,[.62,.50,.42,.8]],[GURT,[.60,.54,.48,.6]],[KNOPF]],extra:[[['f_haut','f_brille']],[['f_muetze'],[.62,.60,.64,.85]],[['k_halstuch'],[1.45,.40,.30,.9]]],
+  blick(b){return b.by+.42*Math.sin(b.t*.37)+.20*Math.sin(b.t*1.03+2)},
+  // Haende vor dem Bauch verschraenkt, wippt leicht
+  halt(f,b){const t=b.t,w=.012*Math.sin(t*1.7);dreh(f,'spine_01',[1,0,0],-.03);hand(f,'l',[.035,1.03+w,.225],[-.90,-.38,.20],[-.18,-.10,-.98],[.88,-.42,-.35],.35);hand(f,'r',[-.045,1.045+w,.262],[.90,-.36,.16],[.16,-.12,-.98],[-.88,-.42,-.35],.35)},
+  reden:['Ich bin nicht hier, und du hast mich nicht gesehen.','Keine Päckchen, kein Gespräch. Komm wieder, wenn die Leine voll hängt.','Oben zahlen sie das Doppelte. Oben schießen sie auch.','Wenn das Direktorat fragt, verkaufst du Tee.']},
+ {id:'apotheker',n:'Quint',rolle:'Nachtapotheke',st:'apo:1',x:-46.84,y:0,z:-5.72,by:Math.PI/2,laden:'apotheke',
+  teile:[[KLEID,[1.45,1.38,1.22,.85]],[HOSE,[.50,.48,.48,.8]],[KNIE,[.5,.45,.4,.8]],[STIEF,[.5,.44,.38,.7]],[HAND,[.62,.50,.90,.85]],[['maske','glas','halter','futter'],[.80,.88,.82,.6]]],extra:[[['a_haut']],[['f_muetze'],[.36,.38,.42,.85]]],
+  blick(b){return b.by+.34*Math.sin(b.t*.31)+.12*Math.sin(b.t*.83)},
+  // beide Haende auf dem Tresen, ab und zu schiebt er etwas nach vorn
+  halt(f,b){const t=b.t,s=1-b.bl*.4,g=ss(.72,.98,Math.sin(t*.44))*s,tp=Math.max(0,Math.sin(t*8.3))*ss(.4,.9,Math.sin(t*.7+2))*.012;dreh(f,'spine_01',[1,0,0],.16+.05*g);dreh(f,'neck_01',[1,0,0],.10*s);hand(f,'l',[.27,.968+tp,.54],[-.22,-.08,.97],[-.05,-.99,-.08],[.9,-.45,-.4],.0);hand(f,'r',[-.24+.06*g,.968+.02*Math.sin(g*3.14),.52+.17*g],[.20,-.08,.97],[.05,-.99,-.08],[-.9,-.45,-.4],.0)},
+  reden:['Alles frisch, alles sauber, alles ohne Rezept.','Fünf Schalen, fünf Fehler. Such dir einen aus.','Ich frage nicht, wofür. Du fragst nicht, woher.','Wer hier kauft, kommt wieder. Das ist kein Lob.','Hinten ist nur das Lager. Und unter dem Lager ist nur Boden. Merk dir das.']},
+ ...[[0,43.35,-50.15,-2.62,.34],[1,46.05,-50.20,-3.02,.72],[2,42.95,-46.70,-1.72,.50]].map(([i,x,z,by,yb])=>GEF[i]({haft:{x:x+.20*Math.sin(by),y:-4.51+yb,z:z+.20*Math.cos(by),by}})),
+ // Die vier in den Gurten: haengen, heben den Kopf, wenn jemand kommt
+ ...HAENGER.map(([x,z,y,by,nr],i)=>({id:'haeng'+i,haeng:i,nr,n:'Nummer '+nr,rolle:'In den Gurten',st:'samm:1',weit:4.6,sn:384,x,y,z,by,
+  teile:[[['jacke','leiste','brusttasche','ellbogen','schulterstueck'],[[.78,.74,.66,.8],[.62,.66,.62,.8],[.74,.66,.56,.8],[.60,.60,.66,.8]][i]],[HOSE,[[.60,.58,.54,.8],[.56,.54,.50,.8],[.50,.52,.54,.8],[.62,.56,.48,.8]][i]],[KNIE,[.6,.54,.48,.7]],[STIEF,[.66,.58,.50,.6]],[HAND,HAUT],[['koppel','schnalle'],[.8,.7,.55,.5]]],
+  extra:[[[['k_haut','k_tuch','k_knoten']]],[[['a_haut']],[['a_haube'],[.80,.74,.64,.8]]],[[['f_haut']],[['f_muetze'],[.62,.52,.46,.8]]],[[['k_haut']],[['f_muetze'],[.46,.50,.56,.8]]]][i],
+  halt(f,b){const t=b.t+i*7,k=1-b.bl,a=.03*Math.sin(t*.9);dreh(f,'spine_01',[1,0,0],.10+.02*Math.sin(t*1.1));dreh(f,'neck_01',[1,0,0],.52*k-.06*b.bl);dreh(f,'neck_01',[0,0,1],(i%2?1:-1)*.16*k);for(const s of['l','r']){const v=s=='l'?1:-1;dreh(f,'thigh_'+s,[1,0,0],(v>0)==(i%2>0)?-.26:-.12);dreh(f,'calf_'+s,[1,0,0],((v>0)==(i%2>0)?.46:.26)+.04*Math.sin(t*.8+v));dreh(f,'foot_'+s,[1,0,0],.52);hand(f,s,[v*(.245+.015*Math.sin(t*.7+v)),.80+.02*Math.sin(t*.8+v*2),.05+a+.05*b.bl],[v*.05,-.97,.22],[-v*.95,.02,.20],[v*.55,-.15,-.82],.45)}},
+  reden:[['Bitte. Leise. Er hört das Wasser, wenn es sich bewegt.','Ich war Schlosser. Ich weiß genau, wie man das hier aufbekommt. Meine Hände wissen es nicht mehr.'],['Ich heiße Ilka. Sag es weiter, falls jemand fragt.','Er kommt, wenn das Licht flackert. Jetzt flackert es nicht. Beeil dich.'],['Ist oben noch Himmel?','Ich höre die Herzen drüben schlagen. Eins davon kenne ich.'],['Nicht mich zuerst. Nimm die neben mir.','Zähl die Haken. Gestern waren es mehr von uns als Haken.']][i]})),
+ // Auf den Pritschen in der Schneiderei: angeschnallt, atmen flach, drehen den Kopf zum Besucher. Die Beine liegen unter dem Laken (Netz in op.js)
+ ...LIEGEN.map(([x,z,by,nr],i)=>({id:'op'+i,op:i,nr,n:'Nummer '+nr,rolle:'Auf der Pritsche',st:'samm:1',weit:5.2,sn:384,x,y:-4.6+.045,z,by,
+  teile:[[['jacke','leiste','ellbogen'],[[1.95,1.90,1.72,.92],[1.55,1.72,1.66,.92],[1.86,1.70,1.46,.92]][i]],[HOSE,[.60,.58,.54,.8]],[STIEF,[.6,.5,.45,.6]],[HAND,[1.9,1.42,1.16,.95]]],
+  extra:[[[['a_haut']],[['a_haube'],[.86,.90,.86,.8]]],[[['k_haut']],[['f_muetze'],[.80,.78,.72,.8]]],[[['f_haut']],[['a_haube'],[.62,.70,.72,.8]]]][i],
+  halt(f,b){const bei=OPZ.bei==i?OPZ.nah:0;b.furcht=(b.furcht||0)+(bei-(b.furcht||0))*.12;const fu=b.furcht,t=b.t+i*9,k=Math.max(b.bl*(1-fu),0),z=Math.min(1.7,.35+.65*k+1.25*fu),at=Math.sin(t*(2.1+1.3*k+2.6*fu));{const q=new Float32Array(4);qm(q,0,new Float32Array(qa(1,0,0,-1.5708)),0,f.Q,0);f.L.set(q,0);f.fk()}dreh(f,'spine_01',[1,0,0],.02);dreh(f,'spine_03',[1,0,0],.032*at*z);dreh(f,'spine_01',[0,0,1],.035*fu*Math.sin(t*3.7));
+   for(const s of['l','r']){const v=s=='l'?1:-1;dreh(f,'thigh_'+s,[1,0,0],1.5708);const zi=.004*z*Math.sin(t*(19+v*2))*Math.max(fu,Math.max(0,Math.sin(t*.9+v)));hand(f,s,[v*.325,.868+zi+(.010*k+.022*fu)*Math.max(0,Math.sin(t*(3.1+3*fu)+v)),.125+zi],[v*.04,-.05+.10*Math.sin(t*.8+v),.99],[-v*.62,-.78,.0],[v*.86,-.12,-.30],.45)}
+   // Blick: an die Decke, zum Besucher, und wenn der Schneider kommt, weg von ihm
+   const S=LEUTE.spieler,p=inMod(b,S.x,S.y+1.6,S.z),h=ort(f,'neck_01'),d=n3([p[0]-h[0],p[1]-h[1],p[2]-h[2]]),ru=n3([.42*Math.sin(t*.23+i*2),1,.10+.12*Math.sin(t*.37)]);let q=n3([ru[0]*(1-k)+d[0]*k,ru[1]*(1-k)+d[1]*k,ru[2]*(1-k)+d[2]*k]);if(fu>.01){const w=[(i%2?1:-1)*(.75+.12*Math.sin(t*5.3)),.62,.10+.05*Math.sin(t*7)];q=n3([q[0]*(1-fu)+w[0]*fu,q[1]*(1-fu)+w[1]*fu,q[2]*(1-fu)+w[2]*fu])}const ax=kr([0,1,0],q),l=Math.hypot(...ax);if(l>1e-3){const w=Math.min(1.15,Math.asin(Math.min(1,l))+(q[1]<0?.6:0)),a=[ax[0]/l,ax[1]/l,ax[2]/l];dreh(f,'neck_01',a,w*.52+.03*at*z);dreh(f,'head',a,w*.42)}},
+  reden:[['Ist das Licht hinter der Folie noch an? Wenn es ausgeht, bin ich dran.','Er sagt jedes Mal, dass es nicht wehtut. Er sagt es zu sich selbst.','Red mit mir. Solange jemand redet, wartet er.'],['Ich spüre den Fuß noch. Er juckt. Er ist gar nicht mehr da.','Vorne im Laden steht etwas von mir. Kauf es nicht. Bitte.','Nummer 22. Davor hatte ich einen Namen, ich komme nur gerade nicht darauf.'],['Von der Säge bis zum Deckel sind es elf Sekunden. Ich habe sie alle gezählt.','Er hat Maß genommen. Mit dem kalten Finger, ganz vorsichtig.','Hörst du die Spieluhr? Die läuft, damit wir uns nicht hören.']][i]})),
+ // Zwei aus der Kaefigwand, mit denen man reden kann (Koerper in gruppe.js)
+ ...[0,2].map((ze,i)=>({id:'kaef'+i,kaef:i,zelle:ze,fest:1,n:'Nummer '+(31+ZELLEN[ze][0]+ZELLEN[ze][1]*6),rolle:'Im Käfig',st:'samm:1',weit:5,hy:.80,x:WAND.x+.02,y:-4.6+WAND.y[ZELLEN[ze][1]],z:WAND.z0+(ZELLEN[ze][0]+.5)*WAND.b,by:Math.PI/2,teile:[],
+  reden:[['Nicht weitergehen! Hörst du? Da vorne hört es auf!','Er hat meinen Bruder in Gläser gefüllt. In vier. Ich habe gezählt.','Mach auf! Es ist nur ein Riegel! Nur ein Riegel!'],['Sie kommen eingewickelt rein, und keiner kommt raus.','Ich halte die Luft an, wenn er vorbeigeht. Seit neun Tagen.','Hast du Feuer? Dann zünd das alles hier an. Auch mich.']][i]})),
+ // Die Fertigen: Gesicht und Haende sind aus Porzellan (Netze in schneider.js)
+ {id:'gehilfin',fest:1,n:'Die Gehilfin',rolle:'Nummer 9, fertig',st:'samm:1',weit:6.5,x:36.16,y:-4.585,z:-60.72,by:Math.PI-.42,
+  teile:[[['jacke','leiste','ellbogen'],[1.75,1.74,1.62,.92]],[HOSE,[1.1,1.1,1.04,.9]],[STIEF,[.62,.60,.56,.6]]],extra:[[['a_haut']],[['a_haube'],[1.15,1.14,1.06,.8]],[['a_schurz','a_nackenband','a_bund','a_ende','a_schleife'],[.86,.40,.32,.85]]],
+  // steht still wie abgestellt, ruckt; knuepft den Zettel an, wenn ein Glas gekommen ist
+  halt(f,b){bn(b);const t=b.t,g=b.gl=(b.gl||0)+(OPZ.glas-(b.gl||0))*.045,ru=Math.floor(t*.8+.6*Math.sin(t*.31)),zu=ru!=b.ru?1:0;if(zu){b.ru=ru;b.zk=(Math.sin(ru*7.13)*917.3)%1}b.za=(b.za||0)+((b.zk||0)*.34-(b.za||0))*.35;dreh(f,'spine_01',[1,0,0],.04+.26*g);dreh(f,'neck_01',[0,0,1],b.za);dreh(f,'neck_01',[1,0,0],.10+.18*g-.10*b.bl);
+   const w=inMod(b,OPZ.glasort[0],OPZ.glasort[1],OPZ.glasort[2]),fi=.012*Math.sin(t*13)*g;for(const s of['l','r']){const v=s=='l'?1:-1;hand(f,s,[lp(v*.225,w[0]+v*.105+fi,g),lp(1.03,w[1]+.20+fi*v,g),lp(.245,w[2]-.03,g)],[lp(v*.10,-v*.55,g),lp(-.42,-.35,g),lp(.90,.76,g)],[-v*.88,-.35,.12],[v*.86,-.46,-.25],.0)}},
+  reden:['Der Nächste, bitte.','Bitte ziehen Sie die Schuhe aus. Sie brauchen sie dann nicht mehr.','Es tut nur am Anfang weh. Danach ist man ordentlich.','Ich hatte früher zu allem eine Meinung. Er hat sie gefunden und herausgenommen.','Ich bin schon fertig. Sind Sie auch schon fertig?']},
+ {id:'alt',fest:1,n:'Der alte Schneider',rolle:'Nummer 1',st:'samm:1',weit:4.4,x:SITZ.x,y:-4.585,z:SITZ.z+.03,by:0,
+  teile:[[['jacke','leiste','ellbogen','schulterstueck'],[.62,.52,.44,.8]],[HOSE,[.50,.46,.42,.8]],[STIEF,[.6,.5,.42,.6]]],extra:[[['k_haut']],[['f_muetze'],[.40,.34,.30,.8]]],
+  // sitzt an der Maschine, wiegt sich, schiebt Stoff nach; das Gesicht traegt er hinten
+  halt(f,b){bn(b);const t=b.t,s=b.nt=(b.nt??1)+((b.bl>.3?0:1)-(b.nt??1))*.06,wi=.075*Math.sin(t*1.25);{const q=new Float32Array(4);qm(q,0,new Float32Array(qa(1,0,0,.05+wi)),0,f.Q,0);f.L.set(q,0);f.P[1]-=.375;f.fk()}for(const x of['l','r']){const v=x=='l'?1:-1,tr=x=='r'?.10*Math.sin(t*7.4)*s:0;dreh(f,'thigh_'+x,[1,0,0],-1.60-wi-.05);dreh(f,'calf_'+x,[1,0,0],1.52);dreh(f,'foot_'+x,[1,0,0],.10+tr)}dreh(f,'spine_01',[1,0,0],.12);dreh(f,'spine_03',[1,0,0],.10);dreh(f,'neck_01',[1,0,0],-.10-.16*(1-s));{const ru=Math.floor(t*1.3),k=(Math.sin(ru*5.7)*731.3)%1;b.zk=(b.zk||0)+(k*.30*(1-s)-(b.zk||0))*.4;dreh(f,'neck_01',[0,0,1],b.zk)}
+   const zi=.004*Math.sin(t*15.1)*s,vo=.05*((t*.5)%1)*s;hand(f,'l',[.115,.905+zi,.44+vo],[-.42,-.20,.88],[-.10,-.98,-.18],[.85,-.45,-.2],.0);hand(f,'r',[-.17,.905-zi,.40+vo],[.46,-.20,.86],[.10,-.98,-.18],[-.85,-.45,-.2],.0)},
+  reden:['Ich war der Schneider. Vorher.','Er hat mir zugesehen, drei Jahre lang. Dann hat er mich genäht.','Das Gesicht hinten ist für den Besuch. Vorne ist nichts mehr, was man zeigt.','Miss dich nicht mit ihm. Er misst dich schon.','Der Stoff? Frag nicht nach dem Stoff.']}];
+const bn=b=>{if(!b.bn&&FI.B)b.bn={kopf:FI.B.head,hl:FI.B.hand_l,hr:FI.B.hand_r,ul:FI.B.lowerarm_l,ur:FI.B.lowerarm_r,J:FI.J}};
+const PROBE=[0,0,0];
+// ---------- Träger: hin mit Kiste, zurück ohne
+function laufe(b,dt,sp){const W=b.weg;b.k??=0;b.ri??=1;b.warte=(b.warte??2)-dt;b.v??=0;let ziel=b.warte>0?0:b.ri>0?1.02:1.16;const d2=Math.hypot(sp.x-b.x,sp.z-b.z),vor=(sp.x-b.x)*Math.sin(b.f.beinY)+(sp.z-b.z)*Math.cos(b.f.beinY);if(d2<1.5&&vor>-.2&&Math.abs(sp.y-b.y)<2)ziel=0;if(b.redet>0||DU.t<2.3&&DU.k>.5)ziel=0;b.v+=(ziel-b.v)*Math.min(1,dt*3.2);const n=b.k+b.ri,Z=W[n];if(!Z){b.ri=-b.ri;b.warte=5.5;return[0,0]}let dx=Z[0]-b.x,dz=Z[1]-b.z,l=Math.hypot(dx,dz);if(l<.22){b.k=n;if(!W[b.k+b.ri]){b.ri=-b.ri;b.warte=5+Math.random()*4;b.umladen=1.4}return[0,0]}
+  // Ecken ausrunden
+  const N=W[n+b.ri];if(N&&l<1.1){const u=(1-l/1.1)*.5,a=N[0]-b.x,c=N[1]-b.z,q=Math.hypot(a,c);dx=dx/l*(1-u)+a/q*u;dz=dz/l*(1-u)+c/q*u;l=Math.hypot(dx,dz);if(Math.hypot(Z[0]-b.x,Z[1]-b.z)<.45)b.k=n}
+  const vx=dx/l*b.v,vz=dz/l*b.v;b.x+=vx*dt;b.z+=vz*dt;return[vx,vz]}
+// Bei einem Einschlag ziehen alle den Kopf ein, danach schauen sie nach oben
+const DU={t:99,k:0};RG.folge.push(k=>{if(k>.4){DU.t=0;DU.k=Math.min(1,k)}});
+let rund=0;const NP=Array.from({length:32},()=>new THREE.Vector4),NL=Array.from({length:32},()=>new THREE.Vector4);
+export const waffeFuer=(id,w)=>{const b=BEW.find(q=>q.id==id);if(b?.f&&w)b.f.setzWaffe(w)};
+export function leuteStufen(m){LEUTE.mod=m;for(const b of BEW){if(b.gef!=null){b.los=!!LEUTE.frei?.[b.gef];Object.assign(b,b.los?b.frei:b.haft)}const[i,l]=b.st.split(':');b.da=(m[i]||0)>=+l&&!(b.haeng!=null&&LEUTE.los?.[b.haeng])&&!(b.op!=null&&OPZ.frei[b.op])}OPZ.leute=LEUTE}
+const _r=new V3,_s=new V3,_m=new THREE.Matrix4,_f=new THREE.Frustum,_k=new THREE.Sphere;
+export function leuteSchritt(dt,cam,sp){if(!LEUTE.an||dt<=0)return;const c=cam.position,N=NP,L=NL;LEUTE.spieler.copy(sp);HA.spieler=LEUTE.spieler;_f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));rund++;DU.t+=dt;let i=0;const S=[];
+  // Naht wandert langsam am Rad entlang
+  BOGEN.w+=dt*.012*RG.schweiss;const w=2.688+.10*Math.sin(BOGEN.w*6);BOGEN.p[0]=BOGEN.m[0]+Math.cos(w)*BOGEN.r;BOGEN.p[2]=BOGEN.m[1]+Math.sin(w)*BOGEN.r;
+  for(const b of BEW){const f=b.f;if(!f)continue;const d=Math.hypot(b.x-c.x,b.y+1-c.y,b.z-c.z),an=b.da&&d<75&&(b.y<-3?c.z<-28:c.z>-39);_k.center.set(b.x,b.y+1,b.z);_k.radius=1.5;const drin=an&&_f.intersectsSphere(_k),zu=an&&(drin||d<3.5);f.m.visible=zu&&!f.stumm;if(f.waffe)f.waffe.g.visible=zu;if(b.km)b.km.visible=zu&&(b.last||0)>.45;if(zu&&b.netze){const k=d<5.5?0:d<15?1:2;if(k!=b.lod){b.lod=k;for(const[m,G]of b.netze)m.geometry=G[k]}}N[i].w=0;if(!an){i++;if(b.weg&&b.da)laufe(b,dt,sp);continue}
+    b.t+=dt;b.redet=Math.max(0,(b.redet||0)-dt);const ds=Math.hypot(sp.x-b.x,sp.z-b.z),nah=ds<(!b.los&&b.weit||3.2)&&Math.abs(sp.y-b.y)<2.6;
+    // Aufschauen, wenn der Spieler kommt
+    const wi=Math.atan2(sp.x-b.x,sp.z-b.z),wr=a=>a-Math.round(a/6.2831853)*6.2831853,off=wr(wi-f.beinY),sieht=nah&&(f.stumm||Math.abs(off)<1.75)||b.redet>0;b.gr=(b.gr||0)+(sieht?dt:-dt);b.gr=cl(b.gr,0,6);const bz=b.redet>0?1:sieht&&b.gr>.5&&b.gr<4.6?.9:0;b.bl+=(bz-b.bl)*Math.min(1,dt*(bz>b.bl?3.2:1.8));
+    if(f.stumm){N[i].w=0;i++;continue}
+    const takt=d<14?1:d<30?2:4;b.dt=(b.dt||0)+dt;if(!drin&&d>6||rund%takt!=i%takt){if(b.weg){const[vx,vz]=laufe(b,dt,sp);b.vx=vx;b.vz=vz}stell(b,N[i],L[i]);i++;continue}const h=Math.min(.1,b.dt);b.dt=0;
+    const z=steh(b),gr=b.blick?b.blick(b):b.by;let vx=0,vz=0;if(b.weg){[vx,vz]=laufe(b,dt,sp);z.vx=vx;z.vz=vz;const ziel=b.ri>0&&!(b.umladen>0)?1:0;b.umladen=Math.max(0,(b.umladen||0)-h);b.last=(b.last??0)+(ziel-(b.last??0))*Math.min(1,h*2.6);z.muede=0}else f.beinY=b.by;const ba=b.weg?f.beinY:gr;z.gy=ba+cl(wr(wi-ba),-1.25,1.25)*b.bl;z.ny=lp(-.05,cl(Math.atan2(1.55-1.6,Math.max(ds,.6)),-.5,.5),b.bl);z.x=b.x;z.z=b.z;if(b.waffe){z.waffe=1;z.frei=1;z.kopf=1}if(b.hock&&!b.los)z.hock=b.hock;if(b.haeng!=null||b.op!=null)z.kopf=0;
+    if(DU.t<4.6&&!b.fest&&b.haeng==null&&b.op==null&&(b.gef==null||b.los)){if(DU.t<.1||b.dv==null){b.dv=.08+Math.random()*.30;b.dw=.55+Math.random()*.45}const q=DU.t-b.dv;z.hock=Math.max(z.hock,ss(0,.16,q)*(1-ss(.7+b.dw*.5,1.7+b.dw,q))*DU.k*b.dw*.85);z.ny=lp(z.ny,.58,ss(.5,1.1,q)*(1-ss(2.2+b.dw,3.3+b.dw,q))*DU.k)}
+    f.schritt(h,z);
+    stell(b,N[i],L[i]);if((f.neuL+=h)>(b.weg?.25:1.2)){f.neuL=0;const x=b.x,y=b.y+1.15,zz=b.z,so=sonnig(x,y,zz);b.ld=so>.5?HA.un.uS.value:lichtrichtung(x,y,zz,_r).clone();b.so=so>.5?1:0}if(d<26&&b.ld)S.push([d,b]);i++}
+  MENSCH.uLa.value=OPZ.la??1;menschSchritt(dt,cam,sp,OPB,OPZ,1);gruppeSchritt(dt,cam,sp,HB,KB,HA.kurator?.arme,(LEUTE.mod.samm||0)>0);LEUTE.S=S.sort((a,b)=>a[0]-b[0]);
+  // Schatten auf der Umgebung: die acht naechsten
+  const U=HA.pu.uNp.value,Z=HA.pu.uNl.value,K=[];for(let k=0;k<BEW.length;k++)if(N[k].w>0)K.push([Math.hypot(N[k].x-c.x,N[k].y-c.y,N[k].z-c.z),k]);K.sort((a,b)=>a[0]-b[0]);for(let k=0;k<U.length;k++){if(k<K.length){U[k].copy(N[K[k][1]]);Z[k].copy(L[K[k][1]])}else U[k].w=0}}
+function stell(b,p,l){p.set(b.x,b.y,b.z,1);if(b.ld)l.set(b.ld.x,b.ld.y,b.ld.z,.55);else l.w=0}
+// Eigenschatten: die beiden nächsten jedes Bild, die übrigen reihum
+export function leuteLicht(gfx){OPZ.male?.(gfx);menschLicht(gfx);gruppeLicht(gfx);HA.zeug?.licht(gfx);const S=LEUTE.S;if(!S||!S.length)return;const n=S.length;const L=[S[0]];if(n>1)L.push(S[1+rund%(n-1)]);for(const[,b]of L)b.f.lichtWerk(gfx,b.ld,b.so)}
+export function leuteZiele(){const o=[];if(LEUTE.an)for(const b of BEW)if(b.da&&b.f)o.push({p:[b.x,b.y+(b.hy??1.35),b.z],r:2.7,n:(b.haeng!=null||b.op!=null)&&b.i!=null?`${b.n} losmachen`:`Mit ${b.n} ${b.handel||b.laden?'handeln':'reden'}`,b});return o}
+export function rede(b){b.i=(b.i??-1)+1;b.redet=4.6;b.gr=.6;const R=b.los?b.danach:b.reden;return[b.n,b.gef!=null&&!b.los?'Gefangen':b.rolle,R[b.i%R.length]]}
+export const LEUTECOL=BEW.filter(b=>!b.weg&&b.gef==null&&b.haeng==null&&b.op==null&&!b.fest).map(b=>({x:b.x,z:b.z,c:1,s:0,hx:.24,hz:.24,y0:b.y,y1:b.y+1.75,rd:1,sl:0,m:b.st}));

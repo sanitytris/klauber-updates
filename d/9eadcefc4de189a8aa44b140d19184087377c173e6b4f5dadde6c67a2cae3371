@@ -1,0 +1,21 @@
+// Dateien holen, auf Vorrat und nach Bedarf; Arbeit im Hintergrund in kurze Stücke teilen
+const VR=new Map;
+const holen=async(u,o)=>{let r=await fetch(u,o);if(u.endsWith('.avif')&&(!r.ok||/html/.test(r.headers.get('content-type')||'')))r=await fetch(u.slice(0,-4)+'webp',o);return r};
+// Bilder und Daten: AVIF, und falls eine Datei noch in der alten Fassung liegt, WebP. Liegt sie schon im Vorrat, kommt sie von dort
+export const hol=async u=>{u=String(u);const v=VR.get(u);if(v){VR.delete(u);const r=await v.start(true);if(r)return r}return holen(u)};
+// im Voraus laden: höchstens n gleichzeitig und nachrangig, damit Klänge und Base Vorfahrt haben
+let laeuft=0;const REIHE=[];const weiter=()=>{while(laeuft<6&&REIHE.length){const q=REIHE.shift();if(!q.p)q.start()}};
+export function vorholen(L){for(const x of L){const u=String(x);if(VR.has(u))continue;const q={p:null,start(eilig){if(!this.p){laeuft++;this.p=holen(u,eilig?undefined:{priority:'low'}).then(async r=>r.ok?new Response(await r.blob(),{status:200,headers:{'content-type':r.headers.get('content-type')||''}}):null).catch(()=>null).finally(()=>{laeuft--;weiter()})}return this.p}};VR.set(u,q);REIHE.push(q)}weiter()}
+export const vorrat=()=>VR.size;
+// Hintergrundarbeit: nach ms Millisekunden Rechnen ein Bild lang Pause. vor/nach tauschen Zustände, die sich Base und Außenwelt teilen
+export const AT={ms:6,t:0,voll:false,vor:null,nach:null,pausen:0};
+const eilig=()=>AT.voll||self.__test&&!self.__fein;
+const bildAb=()=>new Promise(r=>{let f=0;const z=()=>{if(!f){f=1;r()}};if(eilig())setTimeout(z);else{requestAnimationFrame(()=>setTimeout(z));setTimeout(z,140)}});
+export async function atem(){const n=performance.now();if(self.__fein)(self.__LANG||(self.__LANG=[])).push([n,new Error().stack.split('\n').slice(2,4).join('|')]);if(n-AT.t<(document.hidden?300:eilig()?70:AT.ms))return;AT.pausen++;AT.vor?.();try{await bildAb()}finally{AT.nach?.();AT.t=performance.now()}}
+// Pakete nacheinander aufbauen: Während eins entsteht, wird das nächste schon entpackt. Fehlt eins, kommen die übrigen trotzdem
+export async function reihe(L,holen,bauen,prog){const V=[];let k=0,f=0,err=null;for(;;){while(V.length<2&&k<L.length){const n=L[k++];V.push([n,holen(n).then(d=>({d}),e=>({e}))])}const q=V.shift();if(!q)break;const{d,e}=await q[1];if(e)err??=e;else try{await atem();await bauen(q[0],d)}catch(x){err??=x}prog?.(++f/L.length);await atem()}if(err)throw err}
+// Beschreibungen der Modelle eines Ordners liegen zusammen in alle.json; eine einzelne Datei gilt nur noch als Rückfall
+const PK={};export const beschr=async(ordner,n)=>{const b=String(ordner),j=await(PK[b]||=hol(new URL('alle.json',b).href).then(r=>r.ok?r.json():null).catch(()=>{delete PK[b];return null}));if(j?.[n])return structuredClone(j[n]);const r=await hol(new URL(n+'.json',b).href);if(!r.ok)throw Error(n+' '+r.status);return r.json()};
+export const packListe=ordner=>PK[String(ordner)]?[]:[new URL('alle.json',ordner).href];
+// Zusatzkanäle eines Modells (links Verdeckung, rechts Metall): kleines Graubild hinter den Netzdaten
+export const zusatz=async(H,nb)=>H.m?createImageBitmap(new Blob([nb.slice(H.m[0],H.m[0]+H.m[1])],{type:'image/webp'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'}):null;

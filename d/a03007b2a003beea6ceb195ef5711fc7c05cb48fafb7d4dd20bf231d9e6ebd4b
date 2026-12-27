@@ -1,0 +1,53 @@
+// Der Wanderer: Kampfkoloss auf vier gespreizten Beinen, die Knie höher als der Rumpf, fast 700 m hoch, zieht hinter dem Horizont durch den Dunst (eigener Entwurf)
+import * as THREE from 'three';
+import {Geo,rng} from './geo.js';
+import {puff} from './gfx.js';
+import {C} from './ctx.js';
+const V3=THREE.Vector3,K='k',PI=Math.PI,OB=5e5,MS=2.15,HH=176,LO=118,LU=262,R0=1690,TEMPO=9; // Maßstab, Hüfthöhe, Ober- und Unterschenkel, Bahn, Tempo
+export const WA={g:null,t0:0,a0:-1.45,schritt:null,licht:new V3,blick:new V3(0,-.2,1)};
+const netz=(mt,f)=>{const G=new Geo(1e6);G.push(OB,0,OB);f(G,(x,y,z,w,h,d,o={})=>G.box(K,x,y,z,w,h,d,{b:0,...o}));G.pop();const g=new THREE.Group;for(const m of G.meshes({k:mt},{cast:false})){m.geometry.translate(-OB,0,-OB);m.receiveShadow=false;m.frustumCulled=false;g.add(m)}return g};
+function rumpf(G,b){const R=rng(77);
+  b(0,0,0,46,30,134);b(0,-11,-4,62,13,108);b(0,13,4,57,8,114);for(let i=0;i<9;i++)b(0,1,-62+i*15.4,54,29,4.6);
+  // Aufbauten, Kommandoturm
+  b(0,27,-16,36,22,66);b(0,43,-22,27,15,42);b(-3,60,-26,17,26,24);b(4,83,-28,11,26,13);b(-3,74,-26,22,3,29);b(4,97,-28,15,3,17);for(const[x,y,z,w,h,d]of[[-17,30,-30,9,16,20],[18,34,-4,8,20,24],[-14,47,-36,8,12,10],[13,52,-14,6,18,8]])b(x,y,z,w,h,d);
+  // Hauptgeschütz mit zwei Rohren
+  b(0,26,34,28,17,30,{tp:[.82,.74]});for(const a of[-1,1]){G.beam(K,[a*6,28,44],[a*6.6,43,134],5,5,{b:0});G.beam(K,[a*6.5,40.8,121],[a*6.7,43.8,139],7.6,7.6,{b:0});G.beam(K,[a*6.2,31,58],[a*6.3,34,76],8,8,{b:0})}
+  // Bug mit Schürze
+  b(0,-3,72,36,22,18,{tp:[.72,.6]});b(0,-17,64,22,11,30);b(0,-25,70,14,8,14);
+  for(const a of[-1,1]){b(a*35,9,31,14,17,32);b(a*35,11,-36,17,21,38);b(a*36,24,-36,11,9,20);for(const z of[24,38])G.beam(K,[a*39,11,z+6],[a*46,17,z+58],3.1,3.1,{b:0});for(const z of[-44,-30])G.beam(K,[a*42,16,z],[a*74,27,z+18],2.7,2.7,{b:0});
+    G.truss(K,[a*29,18,-64],[a*29,18,64],2.2,6,24,.7);G.truss(K,[a*25,-19,-52],[a*25,-19,52],7,9,13,1.2);
+    // Hüftlager
+    for(const z of[-45,43]){G.cyl(K,a*38,-2,z,22,22,20,14,{b:0,rz:PI/2});b(a*28,-2,z,16,40,46);b(a*31,20,z,18,10,34)}}
+  // Schlote, Masten, Antennen, Kräne
+  for(let i=0;i<4;i++){const x=(i%2-.5)*21,z=-46-(i>>1)*13;G.cyl(K,x,40+i*3,z,4.8,3.5,50+i*7,10,{b:0});G.cyl(K,x,63+i*6.5,z,4.9,4.9,3.4,10,{b:0});G.cyl(K,x,34+i*2,z,6.2,6.2,3,10,{b:0})}
+  G.truss(K,[4,96,-28],[5,152,-27],6.5,6.5,9,1.1,{end:.28});G.truss(K,[-12,48,-8],[-15,98,-6],4.4,4.4,8,.8,{end:.4});for(let i=0;i<8;i++){const x=-17+i*4.8,z=-34+R()*34;G.pipe(K,[x,34,z],[x+(R()-.5)*5,66+R()*48,z+(R()-.5)*4],.6,4)}
+  for(const[a,z,l]of[[-1,-58,52],[1,50,44]]){G.truss(K,[a*22,16,z],[a*26,54,z],6,6,6,1);G.truss(K,[a*20,54,z],[a*(26+l),62,z+8],5,5,9,.9,{end:.4});G.pipe(K,[a*(24+l),61,z+8],[a*(24+l),14,z+8],.6,4);b(a*(24+l),9,z+8,8,9,12)}
+  // hängende Käfige und Seile unter dem Bauch
+  for(let i=0;i<13;i++){const x=(R()-.5)*40,z=-54+i*9,l=14+R()*48;G.pipe(K,[x,-14,z],[x+(R()-.5)*4,-14-l,z],.65,4);if(i%2==0)b(x,-18-l,z,7+R()*6,7+R()*5,9+R()*7);else for(let k=0;k<3;k++)b(x,-16-l*(k+1)/3.2,z,2.4,3,2.4)}}
+// Oberschenkel: von der Hüfte schräg nach oben zum Knie
+function ober(G,b){b(0,LO/2,0,11,LO,18,{tp:[.80,.80]});b(0,22,0,21,40,31,{tp:[.62,.70]});b(0,-3,0,20,18,26);b(0,84,2,15,20,22);b(0,56,-12,8,44,5,{tp:[.7,1]});for(const x of[-8.5,8.5]){G.pipe(K,[x,4,11],[x,66,12],2.4,7);G.pipe(K,[x,62,12],[x*.8,LO-8,9],1.5,6);G.pipe(K,[x,10,-11],[x*.9,LO-10,-9],1.2,6)}G.cyl(K,0,0,0,17,17,28,12,{b:0,rz:PI/2});G.cyl(K,0,LO,0,12.5,12.5,24,12,{b:0,rz:PI/2})}
+// Unterschenkel: Kniekappe, Panzerplatten, Fachwerk und Kolben, nach unten schlank
+function unter(G,b){b(0,LU*.5,0,7,LU-8,10,{tp:[1.5,1.45]});b(0,6,4,19,32,25,{tp:[1.1,1.05]});b(0,-15,7,12,20,16,{tp:[.4,.45]});b(0,46,5,15,46,17,{tp:[1.15,1.2]});b(0,104,4,11.5,42,13.5,{tp:[1.2,1.2]});b(0,160,3,9.5,32,11.5);G.truss(K,[0,16,-13],[0,LU-24,-8],9,6.5,18,1.15,{end:.58});for(const x of[-7,7]){G.pipe(K,[x,20,13],[x*.72,138,9],1.7,7);G.pipe(K,[x*.72,132,9],[x*.62,LU-20,6],1.0,6)}b(0,LU-12,0,13,16,17);for(const[x,y,z]of[[5,-20,3],[-4,-18,8],[1,-22,-2]])G.pipe(K,[x,y+6,z],[x*1.6,y-18-Math.abs(x)*2,z*1.4],.7,4)}
+// Fuß: Teller mit fünf Krallen
+function fuss(G,b){G.cyl(K,0,8,0,21,13,16,10,{b:0});b(0,22,0,14,18,17);for(let i=0;i<5;i++){const a=i*1.2566+.31;b(Math.cos(a)*31,6,Math.sin(a)*31,34,12,15,{ry:-a,tp:[.72,.6]});b(Math.cos(a)*50,3,Math.sin(a)*50,14,7,8,{ry:-a,tp:[.6,.5]});G.pipe(K,[Math.cos(a)*34,11,Math.sin(a)*34],[Math.cos(a)*7,30,Math.sin(a)*7],1.4,5)}}
+export function wandererBau(mt){const g=new THREE.Group,r=netz(mt,rumpf),B=[];g.add(r);const o=netz(mt,ober),u=netz(mt,unter),f=netz(mt,fuss);
+  // Reihenfolge der Füße: vorn links, hinten rechts, vorn rechts, hinten links
+  for(const[a,z,ph]of[[1,43,0],[-1,-45,.25],[-1,43,.5],[1,-45,.75]]){const q={a,z,ph,o:o.clone(),u:u.clone(),f:f.clone(),auf:1,h:new V3,k:new V3,p:new V3};g.add(q.o,q.u,q.f);B.push(q)}
+  g.scale.setScalar(MS);WA.g=g;WA.r=r;WA.B=B;return g}
+const X=new V3,Y=new V3,Z=new V3,D=new V3,PO=new V3,M=new THREE.Matrix4,sm=t=>t*t*(3-2*t);
+// Glied entlang der Strecke a -> b ausrichten, x-Achse zeigt quer
+const glied=(m,a,b)=>{Y.copy(b).sub(a).normalize();Z.set(0,0,1).addScaledVector(Y,-Y.z).normalize();X.crossVectors(Y,Z);M.makeBasis(X,Y,Z);m.quaternion.setFromRotationMatrix(M);m.position.copy(a)};
+export function wandererSchritt(dt,nacht){const g=WA.g;if(!g)return;const t=C.t-WA.t0,az=WA.a0+TEMPO*t/R0,Sl=66,T=Sl*MS/.75/TEMPO,c=t/T;
+  g.position.set(Math.cos(az)*R0,4,Math.sin(az)*R0);g.rotation.y=-az;
+  const r=WA.r,w=c*2*PI;r.position.set(Math.sin(w)*2.6,HH+Math.sin(w*2+.6)*2.2,Math.sin(w*2)*1.4);r.rotation.set(Math.sin(w*2+1.4)*.010,Math.sin(w+.5)*.012,-Math.sin(w)*.016);r.updateMatrix();
+  for(const q of WA.B){const p=((c+q.ph)%1+1)%1;let z,y=0,k=0;if(p<.75)z=Sl*(.5-p/.75);else{const s=(p-.75)/.25;z=Sl*(-.5+sm(s));y=38*Math.sin(PI*Math.pow(s,.8));k=Math.sin(PI*s)*.30}
+    if(p<.75&&q.auf){q.auf=0;WA.schritt?.(az)}else if(p>=.75)q.auf=1;
+    const fx=q.a*122,fz=Math.sign(q.z)*150+z;q.f.position.set(fx,y,fz);q.f.rotation.set(k*(p>.88?-1:1),0,0);q.p.set(fx,y+30,fz);q.h.set(q.a*42,-2,q.z).applyMatrix4(r.matrix);
+    // Knie: zwei Glieder, Beugung nach außen und oben
+    D.copy(q.p).sub(q.h);let l=D.length();const L=Math.min(l,(LO+LU)*.995);D.divideScalar(l);const m=(L*L+LO*LO-LU*LU)/(2*L),e=Math.sqrt(Math.max(0,LO*LO-m*m));PO.set(q.a*.72,.70,Math.sign(q.z)*.86);PO.addScaledVector(D,-PO.dot(D)).normalize();q.k.copy(q.h).addScaledVector(D,m).addScaledVector(PO,e);
+    glied(q.o,q.h,q.k);glied(q.u,q.k,q.p)}
+  g.updateMatrixWorld(true);
+  // Lampen: Bug, Mastspitze, Fenster; Suchscheinwerfer vorn
+  const L=(x,y,z,s,c,a)=>{X.set(x,y,z).applyMatrix4(r.matrixWorld);puff({x:X.x,y:X.y,z:X.z,k:2,s,l:.05,a,fi:.005,c})},cd=C.cam.position;
+  if(Math.hypot(g.position.x-cd.x,g.position.z-cd.z)<3300){for(const a of[-1,1])L(a*11,2,84,17,[5,4,2.6],.75);const bl=(t*.45%1)<.12?1:.08;L(5,154,-27,20,[8,.5,.2],bl);L(-15,99,-6,13,[8,.5,.2],bl);for(const a of[-1,1]){for(let i=0;i<5;i++)if((i*7+3)%4)L(a*30,9+(i%2)*8,-50+i*24,6.5,[2.8,1.6,.75],.55);for(let i=0;i<4;i++)L(a*9.5,52+i*5.5,-20-(i%2)*8,5,[2.8,1.7,.8],.5);L(a*27,56,2,9,[7,.45,.18],bl)}L(4,88,-14,6,[2.8,1.7,.8],.6);L(1,80,-13,6,[2.8,1.7,.8],.6);for(const q of WA.B){X.copy(q.k);X.y+=40;X.applyMatrix4(g.matrixWorld);puff({x:X.x,y:X.y,z:X.z,k:2,s:12,l:.05,a:bl,fi:.005,c:[8,.5,.2]})}}
+  WA.licht.set(0,-14,82).applyMatrix4(r.matrixWorld);const sw=az+PI/2+Math.sin(t*.13)*.55;WA.blick.set(Math.cos(sw),-.17+.05*Math.sin(t*.21),Math.sin(sw)).normalize()}
