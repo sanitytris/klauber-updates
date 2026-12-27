@@ -1,0 +1,109 @@
+// Schussgefühl: Rückstoßbild je Waffe, Federung, Mündungsfeuer, Hülsen und Splitter, Einschläge, Handgriffe beim Nachladen (eigener Entwurf)
+import * as THREE from 'three';
+import {C} from './ctx.js';
+import {puff,line,U} from './gfx.js';
+import {W} from './world.js';
+import {snd,SW} from './snd.js';
+import {mUnit} from './models.js';
+import {dingMat} from './figur.js';
+import {hell} from './w/halle.js';
+import {RG} from './w/regung.js';
+const V3=THREE.Vector3,R=Math.random,rnd=(a,b)=>a+R()*(b-a),clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,GRAD=Math.PI/180;
+// r: Klettern in Grad je Schuss [am Anfang, später, Übergang in Schüssen, seitlicher Ausschlag, Schüsse je Welle]; e Erholung (1/s)
+// b/bm: Aufweitung je Schuss und höchstens (rad); z/n/w: Stoß der Waffe nach hinten (m/s), Nicken und Drehen (rad/s); k Kamerastoß
+// f: Feuer [Größe in m, Stärke]; l Licht; h Hülse [Länge, Halbmesser, Art 0 Messing 1 Stahl 2 Schrot]; o Auswurf [seitlich, vor dem Griff]; t jede wievielte Patrone leuchtet
+export const GEF={
+ niet:{r:[1.45,1.35,9,.17,7],e:8.5,b:.0024,bm:.014,z:1.15,n:3.3,w:1.0,k:.46,f:[.20,.95],l:15,h:[.023,.0062,0],o:[.020,.01],t:0},
+ adler:{r:[3.4,3.2,9,.38,5],e:6,b:.0045,bm:.022,z:2.1,n:5.4,w:1.7,k:.92,f:[.38,1.2],l:30,h:[.033,.0070,0],o:[.022,.01],t:0},
+ pist:{r:[1.12,1.05,9,.16,7],e:9,b:.0022,bm:.014,z:.95,n:2.9,w:.9,k:.38,f:[.17,.8],l:13,h:[.019,.0050,0],o:[.020,.01],t:0},
+ hammer:{r:[.34,.085,7,.15,11],e:8,b:.0011,bm:.014,z:.62,n:.95,w:.55,k:.20,f:[.15,.65],l:9,h:[.019,.0050,0],o:[.022,.10],t:0},
+ gk:{r:[.80,.17,7,.36,12],e:7,b:.0015,bm:.020,z:1.62,n:2.15,w:1.35,k:.58,f:[.29,1.15],l:23,h:[.0387,.0057,1],o:[.024,.13],t:5},
+ m4:{r:[.58,.125,7,.25,14],e:7.5,b:.0012,bm:.016,z:1.30,n:1.65,w:1.05,k:.45,f:[.26,1.05],l:20,h:[.0447,.0048,0],o:[.024,.10],t:5},
+ groza:{r:[.56,.15,6,.28,10],e:7,b:.0016,bm:.020,z:1.05,n:1.5,w:1.0,k:.36,f:[.13,.5],l:9,h:[.0387,.0057,1],o:[.026,-.20],t:5},
+ schlot:{r:[3.0,3.0,9,.45,5],e:6,b:.004,bm:.02,z:2.5,n:4.2,w:1.6,k:1,f:[.36,1.15],l:30,h:[.062,.0100,2],o:[.026,.26],t:0},
+ aa:{r:[1.35,.42,5,.36,9],e:6.5,b:.0020,bm:.022,z:1.75,n:2.5,w:1.4,k:.78,f:[.35,1.12],l:28,h:[.062,.0100,2],o:[.030,.137],t:0},
+ svd:{r:[1.9,1.9,9,.30,6],e:6.5,b:.003,bm:.012,z:1.9,n:2.6,w:1.2,k:.72,f:[.30,1.05],l:26,h:[.0537,.0062,1],o:[.026,.24],t:0},
+ lang:{r:[3.3,3.3,9,.30,4],e:5,b:.003,bm:.010,z:2.8,n:3.9,w:1.4,k:1.05,f:[.34,1.1],l:30,h:[.0512,.0060,0],o:[.024,.14],t:0},
+ mg:{r:[.40,.055,8,.22,16],e:6.5,b:.0010,bm:.026,z:.95,n:1.0,w:1.0,k:.34,f:[.26,1],l:19,h:[.0447,.0048,0],o:[.030,.12],t:4},
+ pkm:{r:[.56,.075,8,.30,15],e:6.5,b:.0012,bm:.028,z:1.25,n:1.4,w:1.2,k:.44,f:[.29,1.05],l:23,h:[.0537,.0062,1],o:[-.030,.14],t:4},
+ vektor:{r:[.26,.055,7,.13,14],e:9,b:.0009,bm:.013,z:.62,n:.72,w:.5,k:.20,f:[.17,.75],l:11,h:[.023,.0062,0],o:[.022,.17],t:0},
+ p90:{r:[.28,.060,8,.16,13],e:8.5,b:.0010,bm:.014,z:.56,n:.72,w:.5,k:.19,f:[.16,.72],l:11,h:[.0288,.0039,0],o:[.002,-.075],u:1,t:6},
+ val:{r:[.50,.13,6,.24,11],e:7.5,b:.0014,bm:.018,z:1.0,n:1.35,w:.9,k:.30,f:[.06,.10],l:2,h:[.0387,.0057,1],o:[.024,.10],t:0},
+ saiga:{r:[2.1,1.25,6,.42,6],e:6,b:.0035,bm:.022,z:2.3,n:3.6,w:1.6,k:.95,f:[.36,1.15],l:30,h:[.062,.0100,2],o:[.030,.14],t:0},
+ barrett:{r:[5.2,5.2,9,.40,4],e:4.2,b:.004,bm:.014,z:4.4,n:5.2,w:2.0,k:1.9,f:[.60,1.45],l:58,h:[.099,.0102,0],o:[.032,.17],t:1},
+ rpg:{r:[2.6,2.6,9,.50,4],e:4.5,b:.004,bm:.020,z:1.7,n:2.8,w:1.5,k:1.35,f:[.50,1.2],l:55,h:[.02,.004,0],o:[.02,.1],t:0},
+ m32:{r:[2.2,1.9,9,.40,5],e:5.5,b:.004,bm:.020,z:2.0,n:2.9,w:1.4,k:.80,f:[.20,.45],l:9,h:[.02,.004,0],o:[.02,.1],t:0}};
+// ---------- Rückstoß: klettert nach festem Bild, wer gegenhält, muss nichts mehr zurückholen; nach dem Feuern sinkt die Waffe wieder
+export const RK={n:0,t:9,p:0,y:0,zp:0,zy:0,b:0,h:0};
+const FE={z:[0,0],n:[0,0],x:[0,0],r:[0,0],d:[0,0]},KS={f:0,r:0};
+export function stoss(id,ads=0,hock=0,wk=1){const g=GEF[id],i=RK.n,r=g.r,f=(1-ads*.16)*(1-hock*.22)*wk;
+  RK.zp+=(r[1]+(r[0]-r[1])*Math.exp(-i/r[2]))*rnd(.9,1.1)*GRAD*f;RK.zy+=r[3]*(Math.sin((i-2)/r[4]*6.2832)*clamp((i-1)/5)+(R()-.5)*.55)*GRAD*f;RK.n=i+1;RK.t=0;RK.b=Math.min(g.bm,RK.b+g.b);RK.h=Math.min(1,RK.h+.02+g.f[1]*.045);
+  const a=1-ads*.42,q=1-ads*.62;FE.z[1]+=g.z*rnd(.9,1.1)*a;FE.n[1]+=g.n*rnd(.85,1.15)*q;FE.x[1]+=rnd(-1,1)*g.w*.10*q;FE.r[1]+=rnd(-1,1)*g.w*1.5*q;FE.d[1]+=rnd(-1,1)*g.w*.7*q;KS.f=Math.min(3.2,KS.f+g.k*1.25);KS.r+=rnd(-1,1)*g.k*.0075}
+// Anteil für dieses Bild; mp, my: was die Maus gerade gedreht hat
+const _dr=[0,0];
+export function rueck(dt,id,mp=0,my=0){const g=GEF[id]||GEF.gk;RK.t+=dt;const a=1-Math.exp(-dt*30);let dp=RK.zp*a,dy=RK.zy*a;RK.zp-=dp;RK.zy-=dy;RK.p+=dp;RK.y+=dy;
+  if(mp<0)RK.p=Math.max(0,RK.p+mp);if(my*RK.y<0)RK.y=Math.abs(my)>=Math.abs(RK.y)?0:RK.y+my;
+  if(RK.t>.13){const q=1-Math.exp(-dt*g.e),rp=RK.p*q,ry=RK.y*q;RK.p-=rp;RK.y-=ry;dp-=rp*.92;dy-=ry*.92}if(RK.t>.14)RK.n=Math.max(0,RK.n-dt*18);RK.b*=Math.exp(-dt*(RK.t>.1?7.5:1));RK.h=Math.max(0,RK.h-dt*(RK.t>.3?.16:.05));
+  KS.f*=Math.exp(-dt*13);KS.r*=Math.exp(-dt*12);_dr[0]=dp;_dr[1]=dy;return _dr}
+export const kameraStoss=()=>KS;
+// Federung der Waffe in den Händen
+const feder=(s,k,c,dt)=>{const n=Math.max(1,Math.ceil(dt/.004)),h=dt/n;for(let i=0;i<n;i++){s[1]+=(-k*s[0]-c*s[1])*h;s[0]+=s[1]*h}};
+export function federn(dt){feder(FE.z,430,24,dt);feder(FE.n,390,21,dt);feder(FE.x,300,20,dt);feder(FE.r,340,17,dt);feder(FE.d,330,19,dt);return HS<0?FE:schwingt(dt)}
+// Schwung aus dem Handgelenk: Waffe kippt über die linke Seite, der Griffboden zeigt nach rechts, das Magazin fliegt seitlich heraus
+let HS=-1,HR=0;const FO={z:[0,0],n:[0,0],x:[0,0],r:[0,0],d:[0,0]},wg=(t,a,b)=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)};
+export const schwung=()=>{HS=0},schwungRolle=()=>HS<0?0:HR;
+function schwingt(dt){HS+=dt;const t=HS,aus=wg(t,0,.055)*(1-wg(t,.055,.10)),hin=wg(t,.045,.150),zu=1-wg(t,.27,.56),k=hin*zu,peitsch=wg(t,.09,.15)*(1-wg(t,.15,.30));if(t>.6)HS=-1;for(const q in FO)FO[q][0]=FE[q][0];HR=HS<0?0:-.20*aus+1.22*k+.16*peitsch;FO.r[0]+=HR;FO.x[0]+=-.018*aus+.040*peitsch;FO.d[0]+=-.16*k-.10*peitsch;FO.n[0]+=.12*k;FO.z[0]+=.02*k;return FO}
+export const ruck=(z=0,n=0,r=0,x=0)=>{FE.z[1]+=z;FE.n[1]+=n;FE.r[1]+=r;FE.x[1]+=x};
+export function ruheN(){RK.n=RK.p=RK.y=RK.zp=RK.zy=RK.b=0;for(const k in FE)FE[k][0]=FE[k][1]=0;KS.f=KS.r=0;PLAN.length=0}
+// ---------- Handgriffe: Anteil der Nachladezeit, Griff, 1 = nur bei leerer Waffe, Ruck der Waffe [hinten, Nicken, Rollen]
+export const LADEN={p1:[[.10,'raus',0,[0,-.9,.8]],[.56,'rein',0,[-.25,1.8,-.6]],[.84,'spann',1,[.9,.9,.4]]],mp:[[.10,'raus',0,[0,-.8,1]],[.52,'rein',0,[-.3,1.6,-.8]],[.80,'spann',1,[.7,.5,1]]],ak:[[.08,'raus',0,[0,-1,1.3]],[.46,'rein',0,[-.4,1.7,-1]],[.76,'spann',1,[1,.6,1.2]]],ar:[[.10,'raus',0,[0,-.8,.9]],[.50,'rein',0,[-.3,1.7,-.8]],[.80,'spann',1,[.6,.5,.5]]],gw:[[.10,'raus',0,[0,-.8,.8]],[.46,'rein',0,[-.3,1.4,-.6]],[.66,'spann',0,[.9,.8,1.4]]],mg:[[.03,'raus',0,[.2,-.9,.6]],[.19,'kasten',0,[-.2,1.3,-1]],[.38,'gurt',0,[0,.3,.4]],[.68,'rein',0,[-.2,-1.9,-.6]],[.85,'spann',0,[1.1,.7,.8]]]};
+LADEN.aa=[[.08,'raus',0,[0,-1.3,.9]],[.50,'rein',0,[-.4,2.0,-1]],[.80,'spann',1,[1,.6,1.3]]];LADEN.p2=LADEN.pe=LADEN.p1;LADEN.sv=LADEN.ak;LADEN.pk=LADEN.mg;
+export const klasse=id=>SW[id]?.k||'ak';
+// später auszuführen: Repetieren, Hülse nach dem Pumpen
+const PLAN=[];export const spaeter=(t,f)=>PLAN.push({t,f});
+// ---------- Kleinteile: Hülsen, Scherben, Splitter in einem Netz, auf der CPU bewegt
+const NE=36,N=150;let mesh=null,PO=null,NO=null,FA=null,MA=null,BP=null,BN=null;const T=[];let kopf=0;
+function baue(){BP=[];BN=[];for(let i=0;i<6;i++){const a=i/6*6.2832,b=(i+1)/6*6.2832,m=(a+b)/2,A=[Math.cos(a),Math.sin(a)],B=[Math.cos(b),Math.sin(b)];BP.push(...A,-.5,...B,-.5,...B,.5,...A,.5);for(let k=0;k<4;k++)BN.push(Math.cos(m),Math.sin(m),0)}for(const s of[-1,1])for(let i=0;i<6;i++){const a=i/6*6.2832;BP.push(Math.cos(a),Math.sin(a),s*.5);BN.push(0,0,s)}
+  const ix=[];for(let i=0;i<N;i++){const o=i*NE;for(let q=0;q<6;q++){const k=o+q*4;ix.push(k,k+1,k+2,k,k+2,k+3)}for(let s=0;s<2;s++){const k=o+24+s*6;for(let q=1;q<5;q++)s?ix.push(k,k+q,k+q+1):ix.push(k,k+q+1,k+q)}T.push({an:0,t:0,p:new V3,v:new V3,q:new THREE.Quaternion,a:new V3(1,0,0),w:0,s:[1,1,1],b:0,ruh:0,L:9,art:0})}
+  const g=new THREE.BufferGeometry,at=(n)=>{const a=new THREE.BufferAttribute(new Float32Array(N*NE*3),3);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,a);return a};PO=at('position');NO=at('normal');FA=at('color');MA=at('aM');g.setIndex(ix);mesh=new THREE.Mesh(g,mUnit);mesh.frustumCulled=false;mesh.matrixAutoUpdate=false}
+const _q=new THREE.Quaternion,_v=new V3,_w=new V3,_d=new V3;
+function setze(i){const o=T[i],q=o.q,x=q.x,y=q.y,z=q.z,w=q.w,a=1-2*(y*y+z*z),b=2*(x*y-z*w),c=2*(x*z+y*w),d=2*(x*y+z*w),e=1-2*(x*x+z*z),f=2*(y*z-x*w),g=2*(x*z-y*w),h=2*(y*z+x*w),j=1-2*(x*x+y*y),P=PO.array,M=NO.array,[sx,sy,sz]=o.an?o.s:[0,0,0];let k=i*NE*3;for(let n=0;n<NE;n++,k+=3){const m=n*3,u=BP[m]*sx,v=BP[m+1]*sy,l=BP[m+2]*sz;P[k]=o.p.x+a*u+b*v+c*l;P[k+1]=o.p.y+d*u+e*v+f*l;P[k+2]=o.p.z+g*u+h*v+j*l;const r=BN[m],s=BN[m+1],t=BN[m+2];M[k]=a*r+b*s+c*t;M[k+1]=d*r+e*s+f*t;M[k+2]=g*r+h*s+j*t}PO.needsUpdate=NO.needsUpdate=true}
+export function stueck(p,v,s,col,am,L=12,art=9){if(!mesh)baue();const i=kopf;kopf=(kopf+1)%N;const o=T[i];Object.assign(o,{an:1,t:0,w:rnd(8,34),s,b:0,ruh:0,L,art});o.p.copy(p);o.v.copy(v);o.a.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();o.q.setFromAxisAngle(o.a,R()*6.28);const F=FA.array,M=MA.array;for(let n=0,k=i*NE*3;n<NE;n++,k+=3){const e=n<24||n>=30?1:.55;F[k]=col[0]*e;F[k+1]=col[1]*e;F[k+2]=col[2]*e;M[k]=am[0];M[k+1]=am[1];M[k+2]=am[2]}FA.needsUpdate=MA.needsUpdate=true;setze(i);return o}
+const HF=[[[1.9,1.25,.42],[.42,.75,0]],[[.95,.90,.62],[.60,.55,0]],[[1.25,.10,.06],[.75,-.3,0]]];
+// Hülse: M Weltlage der Waffe, g Griffpunkt, mz Mündung im Waffenraum
+export function auswurf(id,M,griff,mz,vel){const h=GEF[id],[L,r,a]=h.h,x=h.o[0];_v.set(x,h.u?griff[1]-.055:mz[1]+.004,griff[2]-h.o[1]).applyMatrix4(M);h.u?_w.set(rnd(-.25,.25),-rnd(1.0,1.6),rnd(-.2,.3)):_w.set(Math.sign(x)*rnd(1.5,2.5),rnd(1.1,2.0),rnd(.15,.8));_w.transformDirection(M).multiplyScalar(rnd(1.9,2.9)).add(vel||_d.set(0,0,0));const f=HF[a],o=stueck(_v,_w,[r*1.12,r*1.12,L*1.08],f[0],f[1],26,a);o.w=rnd(18,46);if(a!=2&&R()<.5)puff({x:_v.x,y:_v.y,z:_v.z,vx:_w.x*.3,vy:.3,vz:_w.z*.3,s:.02,gs:.14,l:.35,a:.10,d:3,c:farbe(_v,[.62,.58,.52])})}
+function teileSchritt(dt){if(!mesh)return;const inn=U.uIn.value>.5,sc=C.scene;if(mesh.parent!=sc){sc?.add(mesh);mesh.material=inn?dingMat()||mUnit:mUnit}
+  for(let i=0;i<N;i++){const o=T[i];if(!o.an)continue;o.t+=dt;if(o.t>o.L||o.p.y<-30){o.an=0;setze(i);continue}if(o.ruh)continue;o.v.y-=9.8*dt;o.p.addScaledVector(o.v,dt);_q.setFromAxisAngle(o.a,o.w*dt);o.q.premultiply(_q);const r=Math.min(o.s[0],o.s[1]);
+    if(o.v.y<0){const g=W.ground(o.p.x,o.p.z,o.p.y+.12,.25);if(o.p.y<g+r){const sand=!inn&&g<=W.hAt(o.p.x,o.p.z)+.02,v=-o.v.y;o.p.y=g+r;if(o.b<2&&v>.7){if(o.art<3)snd.huelse(o.p,o.art==2,sand,clamp(v/3.4,.25,1)*(o.b?.4:1));else if(o.art==4&&R()<.5)snd.huelse(o.p,0,1,.4)}o.b++;const e=sand?.10:.34;o.v.y=v*e;o.v.x*=sand?.25:.62;o.v.z*=sand?.25:.62;o.w*=sand?.2:.7;if(v*e<.35||o.b>5){o.ruh=1;
+        // flach hinlegen: Längsachse in die Ebene
+        const A=_v.set(0,0,1).applyQuaternion(o.q);if(Math.abs(A.y)<.9&&o.art<3){_w.set(A.x,0,A.z).normalize();_q.setFromUnitVectors(A,_w);o.q.premultiply(_q)}}}}
+    setze(i)}}
+// ---------- Farbe von Rauch und Staub am Ort: draußen fest, in der Anlage nach dem Licht dort
+const _l=[0,0,0];export const farbe=(p,a,k=1.5)=>{if(U.uIn.value<.5)return a;hell(p.x,p.y,p.z,_l);return[_l[0]*k*a[0]*1.6+.004,_l[1]*k*a[1]*1.6+.004,_l[2]*k*a[2]*1.6+.004]};
+// ---------- Mündungsfeuer: kurzer Stern, Zunge nach vorn, Schein, ein Hauch Rauch. Jeder Schuss sieht anders aus
+export function feuer(mz,dir,id,nah,vel,sd){const g=GEF[id],s=g.f[0],k=sd?0:g.f[1],inn=U.uIn.value>.5;
+  if(k){const z=R()<.24?rnd(.40,.62):rnd(.8,1.15),G=s*z*(nah?.70:1),c=[8.2*k,3.9*k,1.25*k];
+    puff({x:mz.x+dir.x*G*.22,y:mz.y+dir.y*G*.22,z:mz.z+dir.z*G*.22,k:3,s:G*1.75,gs:G*5,l:.044,a:1.1,fi:.01,vr:0,c});
+    line(_v.copy(mz).clone(),_w.copy(mz).addScaledVector(dir,G*rnd(.95,1.55)).clone(),G*.15,[c[0]*1.1,c[1]*1.05,c[2]],.036);
+    puff({x:mz.x,y:mz.y,z:mz.z,k:2,s:G*2.1,l:.055,a:.42,fi:.01,c:[c[0]*.30,c[1]*.30,c[2]*.30]});
+    if(R()<.5*k)for(let i=0,n=1+R()*3*k|0;i<n;i++){const v=rnd(7,19);puff({x:mz.x,y:mz.y,z:mz.z,vx:dir.x*v+rnd(-2,2),vy:dir.y*v+rnd(-1.4,2),vz:dir.z*v+rnd(-2,2),k:2,st:1,s:rnd(.0025,.006),l:rnd(.05,.15),a:1.1,g:4,d:5,fi:.01,c:[8,3.6,.9]})}
+    if(inn)RG.mf={x:mz.x+dir.x*.12,y:mz.y+dir.y*.12,z:mz.z+dir.z*.12,w:g.l*.19*z,t:.048};else C.flashes.push({p:mz.clone(),c:[1,.58,.26],i:g.l*.36*z,d:.055,t:0})}
+  const n=id=='barrett'?9:id=='rpg'?8:id=='schlot'||id=='lang'||id=='svd'||id=='saiga'||id=='m32'?5:id=='aa'?3:2,f=farbe(mz,[.70,.65,.58]);for(let i=0;i<n;i++){const v=rnd(1,5.5);puff({x:mz.x,y:mz.y,z:mz.z,vx:dir.x*v+(vel?.x||0),vy:dir.y*v+rnd(.05,.45),vz:dir.z*v+(vel?.z||0),s:.045+.03*k,gs:.55+.35*k,l:rnd(.35,.95),a:(.07+.07*k)*(n>2?1.3:1),d:4.2,c:f})}}
+// ---------- Leuchtspur: ein Strich, der wirklich fliegt
+const SP=[];export function spur(a,b,ex=1){const d=_v.copy(b).sub(a),L=d.length();if(L>4)SP.push({a:a.clone(),d:d.clone().divideScalar(L),L,s:rnd(0,3),v:430,ex})}
+function spurSchritt(dt){for(let i=SP.length-1;i>=0;i--){const q=SP[i],e=Math.min(q.L,q.s+Math.max(7,q.v*dt*1.15));line(_v.copy(q.a).addScaledVector(q.d,q.s).clone(),_w.copy(q.a).addScaledVector(q.d,e).clone(),.017,[6.5*q.ex,2.9*q.ex,.8*q.ex],Math.max(.017,dt*1.01));q.s+=q.v*dt;if(q.s>=q.L)SP.splice(i,1)}}
+// ---------- Einschlag eigener Schüsse: sand, beton, stahl, holz, glas
+const BR={beton:[.60,.56,.50],holz:[.62,.45,.28],stahl:[.5,.5,.5],sand:[.74,.58,.41],glas:[.8,.85,.8]};
+export function einschuss(p,n,art='beton',k=1){const d=p.distanceTo(C.cam.position);if(d>180)return;const c=farbe(_v.copy(p).addScaledVector(n,.3).clone(),BR[art]||BR.beton),fern=1+Math.min(2,d/45);
+  const st=(m,v0,v1,s,gs,l0,l1,a)=>{for(let i=0;i<m;i++){const v=rnd(v0,v1);puff({x:p.x,y:p.y,z:p.z,vx:n.x*v+rnd(-.5,.5),vy:n.y*v+rnd(-.1,.7),vz:n.z*v+rnd(-.5,.5),s:s*fern,gs:gs*fern,l:rnd(l0,l1),a,d:3.2,c})}},fk=(m,v,s,hell_=1)=>{for(let i=0;i<m;i++){const w=rnd(.3,1)*v;puff({x:p.x+n.x*.01,y:p.y+n.y*.01,z:p.z+n.z*.01,vx:n.x*w+rnd(-.6,.6)*v,vy:n.y*w+rnd(-.2,.7)*v,vz:n.z*w+rnd(-.6,.6)*v,k:2,st:1,s:rnd(.6,1.3)*s*fern,l:rnd(.10,.42),a:1.4,g:9,d:1.2,fi:.01,c:[8*hell_,3.7*hell_,1.05*hell_]})}};
+  if(art=='sand'){st(4,2.2,6.5,.05*k,.62*k,.35,.9,.46);st(2,.4,1.4,.10*k,.85*k,.7,1.5,.24)}
+  else if(art=='stahl'){fk(7+R()*7|0,5.5,.0065);puff({x:p.x+n.x*.03,y:p.y+n.y*.03,z:p.z+n.z*.03,k:2,s:.13*fern,l:.05,a:1,fi:.01,c:[6,3.6,1.5]});st(1,.3,1,.05,.5,.4,.8,.16)}
+  else if(art=='holz'){st(2,.8,3,.05*k,.5*k,.35,.8,.30);if(d<26)for(let i=0;i<4;i++)stueck(p,_w.copy(n).multiplyScalar(rnd(1,3.4)).add(_d.set(rnd(-1.2,1.2),rnd(0,2),rnd(-1.2,1.2))),[.0016,.0045,rnd(.018,.05)],[1.0,.74,.42],[1.1,-.4,0],7,5)}
+  else if(art=='glas'){}
+  else{st(3,1.2,4.2,.06*k,.72*k,.45,1.15,.40);fk(R()<.6?2+R()*3|0:0,4,.005,.8);if(d<26)for(let i=0;i<3;i++){const s=rnd(.004,.011);stueck(p,_w.copy(n).multiplyScalar(rnd(1.2,4)).add(_d.set(rnd(-1.3,1.3),rnd(.2,2.4),rnd(-1.3,1.3))),[s,s*rnd(.6,1),s*rnd(1,1.8)],[.78,.74,.68],[1.2,-.4,0],9,4)}}}
+// ---------- je Bild; mz: Mündung oder null
+let wt=0;export function schussSchritt(dt,mz,dir){for(let i=PLAN.length-1;i>=0;i--)if((PLAN[i].t-=dt)<=0){const f=PLAN[i].f;PLAN.splice(i,1);f()}spurSchritt(dt);teileSchritt(dt);
+  // heißer Lauf raucht nach
+  if(mz&&RK.h>.22&&RK.t>.16&&RK.t<3.2&&(wt-=dt)<0){wt=.045;const k=clamp((RK.h-.22)*1.5)*clamp((3.2-RK.t)/1.4);puff({x:mz.x,y:mz.y,z:mz.z,vx:(dir?.x||0)*.25+rnd(-.05,.05),vy:rnd(.22,.42),vz:(dir?.z||0)*.25+rnd(-.05,.05),s:.014,gs:.085,l:rnd(.7,1.4),a:.20*k,d:1,vr:2,c:farbe(mz,[.72,.70,.66],1.8)})}}
+export const schussLeer=()=>{SP.length=0;PLAN.length=0;for(let i=0;i<T.length;i++)if(T[i].an){T[i].an=0;setze(i)}};
+export const kleinteile=()=>mesh||(baue(),mesh);

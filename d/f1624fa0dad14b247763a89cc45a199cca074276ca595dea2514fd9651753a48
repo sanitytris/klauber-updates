@@ -1,0 +1,72 @@
+// Das Hochwerk: sechseckige Pfeiler tragen in 330 m Höhe ein Deck aus Waben, an dem ganze Häuserblöcke hängen (eigener Entwurf)
+import {atem} from './lad.js';
+import * as THREE from 'three';
+import {Geo,V,rng,lerp,clamp,ss,vn,fbm,mat4} from './geo.js';
+import {W,MATS,BAU,solidFrom} from './world.js';
+import {HOF} from './hof.js';
+import {HO} from './horizont.js';
+import {grossrohr,leitung} from './riesen.js';
+const PI=Math.PI,V3=THREE.Vector3,DK=[.27,.24,.22],RU=[.40,.33,.28];
+export const PF=[[-345,-420],[-115,-420],[115,-420],[345,-420],[-460,-220],[-230,-220],[0,-220],[230,-220],[460,-220],[-345,-20],[-115,-20],[115,-20],[345,-20],[-230,180],[0,180],[230,180],[-430,300]];
+const BRUCH=15,LOSE=16,ST=7,FU=28,DECK=330,AP=24;
+// Löcher im Deck: hier fällt Licht herein
+const LO=[[-115,84,66],[236,-116,58],[4,-326,84],[-352,-214,52],[128,196,74],[-250,40,40],[380,60,46],[-60,-120,30]];
+const loch=(x,z)=>{if(LO.some(l=>Math.hypot(x-l[0],z-l[1])<l[2]*(.78+.5*vn(Math.atan2(z-l[1],x-l[0])*1.4+l[0],l[1]))))return true;const e=(vn(x*.013+4,z*.013)-.5)*110;return z>232+e||z<-520+e*.6||Math.abs(x)>505+e*.7||vn(x*.021+30,z*.021+3)>.84};
+let R;const _q=new THREE.Quaternion,_e=new THREE.Euler,_p=new V3,_s=new V3(1,1,1);
+const ton=()=>{const v=.80+R()*.32;return[v*1.02,v,v*.955]},tonZ=(x,z)=>{const v=(.55+.55*vn(x*.009+3,z*.009+8))*(.86+R()*.3);return[v*1.01,v,v*.96]};
+const leg=(n,M,c)=>(HOF.plan[n]||(HOF.plan[n]=[])).push([M,c||ton()]);
+const mat=(x,y,z,ry=0,rx=0,rz=0,k=1)=>new THREE.Matrix4().compose(_p.set(x,y,z),_q.setFromEuler(_e.set(rx,ry,rz,'YXZ')),typeof k=='number'?_s.set(k,k,k):_s.set(...k));
+export const abstand=(x,z)=>{let m=1e9;for(const p of PF)m=Math.min(m,Math.hypot(x-p[0],z-p[1]));return m};
+// gestürzter Schaft: Achse vom Stumpf nach Südwesten
+const FA={x:204,z:232,dx:-.610,dz:.792,L:292};
+export const imSchaft=(x,z,r=0)=>{const a=x-FA.x,b=z-FA.z,t=a*FA.dx+b*FA.dz,q=Math.abs(a*FA.dz-b*FA.dx);return t>-8-r&&t<FA.L+8+r&&q<27+r};
+export async function hochwerk(){
+  R=rng(2107);const G=new Geo(170);G.solid=solidFrom;
+  const feld=(i,k)=>{const f=R();return f<.44?'pfl0':f<.80?'pfl1':'pfl2'};
+  // ein Schuss: sechs Felder und sechs Rippen, M = Lage des Pfeilers
+  const schuss=(M,y,o={})=>{for(let k=0;k<6;k++){const a=k*PI/3,b=a+PI/6;if(!(o.ohne&&o.ohne(a))){const m=M.clone().multiply(mat(Math.sin(a)*AP,y,Math.cos(a)*AP,a));leg(o.n||feld(),m)}if(!(o.ohne&&o.ohne(b))&&!(o.kaputt&&R()<.35))leg('pfrip',M.clone().multiply(mat(Math.sin(b)*25.4,y,Math.cos(b)*25.4,b)))}};
+  for(const[i,[x,z]]of PF.entries()){await atem();const h=W.hAt(x,z)-.2,M=mat(x,h,z,(i%3)*.0),n=i==BRUCH?1:i==LOSE?4:ST;for(let k=0;k<6;k++){const a=k*PI/3;leg('pfus',M.clone().multiply(mat(Math.sin(a)*AP,0,Math.cos(a)*AP,a)))}
+    for(let j=0;j<n;j++)schuss(M,FU+j*45,{kaputt:i==BRUCH||i==LOSE&&j==n-1,n:i==BRUCH||i==LOSE&&j==n-1?'pfl2':null});
+    G.push(x,h,z);G.cyl('turm',0,(FU+n*45)/2-4,0,24.4,24.4,FU+n*45+8-(i==BRUCH||i==LOSE?12:0),6,{b:0,tv:0,c:[.50,.47,.42]});
+    if(i==BRUCH||i==LOSE){const y=FU+n*45;for(let q=0;q<26;q++){const a=R()*6.28,r=R()*22;G.box('conc',Math.cos(a)*r,y-7+R()*5,Math.sin(a)*r,3+R()*8,3+R()*9,3+R()*8,{j:.4,ry:R()*6,rx:R()*.8,b:.1,c:[.70,.65,.58]})}for(let q=0;q<70;q++){const a=q/70*6.283,r=22+R()*4,l=3+R()*7;G.pipe('steel',[Math.cos(a)*r,y-3,Math.sin(a)*r],[Math.cos(a)*(r+R()*2),y+l*.6,Math.sin(a)*(r+R()*2)],.10,4,{c:RU,open:1});G.pipe('steel',[Math.cos(a)*(r+1),y+l*.6,Math.sin(a)*(r+1)],[Math.cos(a)*(r+1+R()*4),y+l*.7-R()*3,Math.sin(a)*(r+1+R()*4)],.08,4,{c:RU,open:1})}}
+    G.pop();W.addCol({x,z,c:1,s:0,hx:33,hz:33,y0:h-6,y1:h+16,rd:1,sl:0});W.addCol({x,z,c:1,s:0,hx:28.6,hz:28.6,y0:h,y1:h+FU+n*45,rd:1,sl:0});
+    for(let q=0;q<3;q++){const a=R()*6.28,y=h+20+R()*(n*45);HO.mehr.push([x+Math.sin(a)*30,y,z+Math.cos(a)*30,1.3,[2.8,1.35,.45],0])}if(i%2==0)HO.mehr.push([x+31,h+70,z,1.8,[6,.3,.08],1])}
+  // ---- Deck aus Waben, Vorderseite nach unten
+  const da=new Map,key=(i,j)=>i*1000+j;for(let j=-26;j<=13;j++)for(let i=-21;i<=21;i++){const x=i*26+(j&1?13:0),z=j*22.517;if(loch(x,z))continue;da.set(key(i,j),[x,z,i,j])}
+  for(const[x,z,i,j]of da.values()){await atem();if(abstand(x,z)<17)continue;const f=R(),nah=abstand(x,z)<48,rand=[[1,0],[-1,0],[j&1?1:0,1],[j&1?0:-1,1],[j&1?1:0,-1],[j&1?0:-1,-1]].filter(([a,b])=>!da.has(key(i+a,j+b)));
+    leg(rand.length&&f<.6?'zelle4':f<.34?'zelle5':f<.56?'zelle0':f<.74?'zelle2':f<.93?'zelle1':'zelle3',mat(x,DECK,z,0,PI/2),tonZ(x,z));
+    if(rand.length){const[a,b]=rand[R()*rand.length|0],dx=a*26+(b?(j&1?-13:13)+(a?0:0):0),X=b?(j&1?(a?13:-13):(a?-13:13)):a*26,Z=b*22.517,w=Math.atan2(X,Z);leg('abbruch',mat(x+X*.36,DECK+10.6,z+Z*.36,w+(R()-.5)*.2,.02+R()*.16,(R()-.5)*.1));if(rand.length>2){const[c,d]=rand[(R()*rand.length|0)],X2=d?(j&1?(c?13:-13):(c?-13:13)):c*26,Z2=d*22.517;leg('abbruch',mat(x+X2*.34,DECK+8.4,z+Z2*.34,Math.atan2(X2,Z2),.1+R()*.35,(R()-.5)*.16))}}}
+  // ---- Träger zwischen den Pfeilern
+  for(let a=0;a<PF.length;a++)for(let b=a+1;b<PF.length;b++){if(a>=BRUCH||b>=BRUCH)continue;const p=PF[a],q=PF[b],L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L>236)continue;const w=Math.atan2(q[0]-p[0],q[1]-p[1]),n=4,l=(L-52)/n,f=R();for(let i=0;i<n;i++){const t=(26+l*(i+.5))/L;if(f<.16&&(i==1||i==2))continue;const x=lerp(p[0],q[0],t),z=lerp(p[1],q[1],t);leg('gurt',mat(x,DECK+.8-(f<.16?1:0),z,w,f<.16?(i==0?.05:-.05):0,0,[1,1,l/45]))}}
+  await atem();
+  // ---- hängende Blöcke, einzelne an Seilen tiefer
+  const HA=[];for(let i=0;i<900&&HA.length<34;i++){const x=(R()-.5)*960,z=-140+(R()-.5)*700;if(loch(x,z)||loch(x+14,z)||loch(x-14,z)||loch(x,z+14)||loch(x,z-14)||abstand(x,z)<47||HA.some(h=>Math.hypot(h[0]-x,h[1]-z)<34))continue;HA.push([x,z])}
+  HA.forEach(([x,z],i)=>{const k=.82+R()*.55,t=i%4==3?14+R()*46:0,y=DECK+1-t,w=(R()*4|0)*PI/2+(R()-.5)*(t?.5:.08);leg('haus',mat(x,y,z,w,t?(R()-.5)*.07:0,t?(R()-.5)*.09:0,[k,k*(.9+R()*.5),k]));if(t)for(const a of[-1,1])for(const b of[-1,1])G.pipe('steel',[x+a*9*k,y,z+b*9*k],[x+a*11*k,DECK+2,z+b*11*k],.30,5,{open:1,c:DK});if(i%5==0){leg('haus',mat(x+(R()-.5)*3,y-56*k,z+(R()-.5)*3,w+PI/2,0,0,[k*.72,k*.62,k*.72]))}HO.mehr.push([x,y-61*k,z,1.6,[5,.28,.08],1]);if(i%2)HO.mehr.push([x+11*k,y-20*k,z+12*k,1.2,[2.6,1.3,.5],0])});
+  await atem();kabel(G);await atem();schaft(G,schuss);await atem();fallrohre(G);await atem();return G}
+// ---------- Großrohre: Leitung über das Feld, Fallrohre vom Deck, eins ist herabgestürzt und lehnt am Pfeiler
+function fallrohre(G){const h=(x,z)=>W.hAt(x,z),rost=()=>{const v=.62+R()*.26;return[v*1.06,v*.94,v*.80]};
+  leitung(G,[[[-612,-60],[-548,-72]],[[-534,-76],[-472,-66],.6],[[-452,-60],[-398,-74],1.4],[[606,-60],[548,-72],.8],[[532,-78],[470,-64]],[[452,-60],[396,-74],1.6],[[-150,440],[-96,452]],[[-80,458],[-24,446],1.2]],5);
+  const F=[];for(let i=0;i<900&&F.length<18;i++){const x=(R()-.5)*920,z=-140+(R()-.5)*660;if(loch(x,z)||abstand(x,z)<42||abstand(x,z)>100||F.some(f=>Math.hypot(f[0]-x,f[1]-z)<64))continue;F.push([x,z])}
+  F.forEach(([x,z],i)=>{const r=3.4+R()*3.6,l=i%4==0?150+R()*110:36+R()*95,u=(R()-.5)*.06*l,v=(R()-.5)*.06*l,c=rost(),e=[x+u,DECK-l,z+v];grossrohr(G,[x,DECK+3,z],e,r,{glatt:1,c});
+    if(i%3==1){const a=R()*6.28,b=.35+R()*.35,p=[lerp(x,e[0],b),lerp(DECK,e[1],b),lerp(z,e[2],b)];grossrohr(G,p,[p[0]+Math.sin(a)*(26+R()*22),p[1]-3-R()*9,p[2]+Math.cos(a)*(26+R()*22)],r*.7,{glatt:1,c})}
+    for(let k=0;k<3;k++){const a=R()*6.28,q=[e[0]+Math.cos(a)*r,e[1]+1,e[2]+Math.sin(a)*r];G.pipe('steel',q,[q[0]+(R()-.5)*5,q[1]-6-R()*24,q[2]+(R()-.5)*5],.10+R()*.14,4,{open:1,c:DK})}});
+  // schräg am Pfeiler, daneben ein Stumpf im Boden
+  const A=[[205,38,144,0,125,5.2],[-196,52,-138,4,96,4.4],[60,-352,97,-391,84,4.6]];for(const[x,z,X,Z,H,r]of A){const y=h(x,z)+2.4,P=[x,y,z],Q=[X,h(X,Z)+H,Z];grossrohr(G,P,Q,r,{c:rost()});for(let i=0;i<5;i++){const t=i*.034;W.addCol({x:lerp(x,X,t),z:lerp(z,Z,t),c:1,s:0,hx:r+.3,hz:r+.3,y0:lerp(y,Q[1],t)-r-2,y1:lerp(y,Q[1],t)+r,rd:1,sl:0})}}
+  for(const[x,z,H,r,a]of[[-62,-306,27,6,.4],[262,-94,19,5.2,2.2],[-300,232,23,5.6,4]]){const y=h(x,z);grossrohr(G,[x,y-5,z],[x+Math.sin(a)*H*.16,y+H,z+Math.cos(a)*H*.16],r,{c:rost()});W.addCol({x:x+Math.sin(a)*H*.05,z:z+Math.cos(a)*H*.05,c:1,s:0,hx:r+.8,hz:r+.8,y0:y-5,y1:y+H,rd:1,sl:0})}}
+// ---------- Kabel, Ketten, Aufzugschienen
+function kabel(G){const hang=(a,b,s,r,c=DK)=>{const n=14;let u=a;for(let i=1;i<=n;i++){const t=i/n,v=[lerp(a[0],b[0],t),lerp(a[1],b[1],t)-Math.sin(t*PI)*s,lerp(a[2],b[2],t)];G.pipe('steel',u,v,r,6,{open:1,c,tv:.05});u=v}};
+  for(let i=0,n=0;i<400&&n<46;i++){const a=PF[R()*15|0],b=PF[R()*15|0],L=Math.hypot(a[0]-b[0],a[1]-b[1]);if(L<10||L>400)continue;const w=Math.atan2(b[0]-a[0],b[1]-a[1]),y0=48+R()*230,y1=48+R()*230,o=(R()-.5)*20;const P=[a[0]+Math.sin(w)*27+Math.cos(w)*o,W.hAt(...a)+y0,a[1]+Math.cos(w)*27-Math.sin(w)*o],Q=[b[0]-Math.sin(w)*27+Math.cos(w)*o,W.hAt(...b)+y1,b[1]-Math.cos(w)*27-Math.sin(w)*o];const m=1+(R()*4|0);for(let k=0;k<m;k++)hang([P[0],P[1]+k*1.1,P[2]],[Q[0],Q[1]+k*1.3,Q[2]],12+R()*26,.14+R()*R()*.42);n++}
+  // lose Enden vom Deck
+  for(let i=0,n=0;i<900&&n<110;i++){const x=(R()-.5)*1000,z=-140+(R()-.5)*760;if(loch(x,z)||abstand(x,z)<30)continue;n++;const l=R()<.12?DECK-W.hAt(x,z)-4:18+R()*R()*190,r=.07+R()*R()*.30;hang([x,DECK+2,z],[x+(R()-.5)*l*.10,DECK-l,z+(R()-.5)*l*.10],0,r);if(R()<.25)G.box('steel',x+(R()-.5)*2,DECK-l-1.6,z,1.6+R()*3,2.4+R()*3,1.4+R()*2,{b:.05,c:RU,ry:R()*3})}
+  // Gitterschächte für Aufzüge, einer abgeknickt
+  for(const[i,a]of[[6,.5],[11,3.6],[9,2.1],[2,5.2]]){const[x,z]=PF[i],h=W.hAt(x,z),X=x+Math.sin(a)*37,Z=z+Math.cos(a)*37;G.truss('steel',[X,h-1,Z],[X,DECK,Z],6,6,44,.42);for(let y=30;y<DECK;y+=45)G.truss('steel',[X,h+y,Z],[x+Math.sin(a)*27,h+y,z+Math.cos(a)*27],3,3,3,.3);G.box('steel',X,h+40+R()*220,Z,5.6,7,5.6,{b:.06,c:[.55,.42,.32]});W.addCol({x:X,z:Z,c:1,s:0,hx:3.4,hz:3.4,y0:h-2,y1:h+60,rd:0,sl:0})}}
+// ---------- der gestürzte Pfeiler: fünf Schüsse liegen quer über dem Feld, zwischen dem dritten und vierten klafft eine Lücke
+function schaft(G,schuss){const w=Math.atan2(FA.dx,FA.dz);for(let j=0;j<6;j++){const spalt=j>2?24:0,t=j*45+spalt,x=FA.x+FA.dx*t,z=FA.z+FA.dz*t,mx=x+FA.dx*22.5,mz=z+FA.dz*22.5,h=Math.min(W.hAt(mx,mz),W.hAt(x,z)+1),dreh=(j>2?.42:.16)+(j%3)*.0,kn=j>2?.05:0;
+    // Y-Achse des Pfeilers in Laufrichtung kippen, dann um die eigene Achse drehen
+    const M=mat(x,h+17.5-j*.9,z,w+kn,PI/2-(j>2?-.018:.012)).multiply(mat(0,0,0,dreh)),n=new V3,ohne=a=>{n.set(Math.sin(a),0,Math.cos(a)).transformDirection(M);return n.y<-.80};
+    const kante=j==2||j==3||j==5||j==0;schuss(M,0,{ohne,kaputt:kante,n:kante&&R()<.6?'pfl2':null});
+    G.push(0,0,0);G.m.multiply(M);G.cyl('turm',0,22.5,0,24.2,24.2,45.2-(j==2||j==5?6:0),6,{b:0,tv:0,c:[.46,.43,.39]});G.pop();
+    if(kante){const e=j==2||j==5?44:1;for(let q=0;q<34;q++){const a=R()*6.28,r=R()*22;_p.set(Math.sin(a)*r,e+(R()-.5)*6,Math.cos(a)*r).applyMatrix4(M);if(_p.y<W.hAt(_p.x,_p.z)-1)continue;const X=_p.x,Y=_p.y,Z=_p.z;G.box('conc',X,Y,Z,2+R()*6,2+R()*5,2+R()*6,{j:.4,ry:R()*6,rx:R(),b:.08,c:[.72,.67,.60]});if(q%2)G.pipe('steel',[X,Y,Z],[X+FA.dx*(e>9?1:-1)*(3+R()*5),Y+(R()-.6)*3,Z+FA.dz*(e>9?1:-1)*(3+R()*5)],.09,4,{c:RU,open:1})}}
+    W.addCol({x:mx,z:mz,c:Math.cos(w+kn),s:Math.sin(w+kn),hx:22.5,hz:22.4,y0:h-8,y1:h+38-j*.9,rd:0,sl:0});
+    for(const q of[-1,1])for(let i=0;i<4;i++){const a=mx+FA.dz*q*(25+R()*9)+FA.dx*(R()-.5)*40,b=mz-FA.dx*q*(25+R()*9)+FA.dz*(R()-.5)*40;BAU.haufen(R()<.4?'h2':'h0',a,b,1.3+R()*1.2,1.1+R()*.9)}}
+  const t=3*45+12,x=FA.x+FA.dx*t,z=FA.z+FA.dz*t;for(let i=0;i<7;i++)BAU.haufen('h2',x+(R()-.5)*34*FA.dz,z+(R()-.5)*34*FA.dx,1+R()*.8,.6+R()*.5)}

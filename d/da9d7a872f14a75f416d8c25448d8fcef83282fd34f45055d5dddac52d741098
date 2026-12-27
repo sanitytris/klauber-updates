@@ -1,0 +1,5 @@
+@font-face{font-family:"Saira Condensed";font-weight:400;src:url(sc400.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Saira Condensed";font-weight:500;src:url(sc500.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Saira Condensed";font-weight:600;src:url(sc600.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Saira Condensed";font-weight:700;src:url(sc700.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Saira Stencil One";font-weight:400;src:url(st.woff2) format("woff2");font-display:block}

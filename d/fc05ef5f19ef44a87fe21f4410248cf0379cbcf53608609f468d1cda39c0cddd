@@ -1,0 +1,33 @@
+// Lebensanzeige unten links: feine, leicht schräge Linien im Stil der schwebenden Zeichen. Oben Weste (nur wenn getragen),
+// in der Mitte Leben mit Zahl, darunter Ausdauer. Grundton ist helles Weiß, Farbe kommt nur, wenn etwas los ist
+const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,F_='"Saira Condensed","Arial Narrow",sans-serif';
+export const VI={h:1,hz:1,alt:1,halt:0,s:1,sz:1,sa:0,wz:0,wa:0,a:0,wach:0,stoss:0,blitz:0,heil:0,ph:0,t:0,uhr:0};
+const BR=300,HO=84,X0=42,X1=232,WS='240,232,218';let cv=null,cx=null,px=0;
+function bau(wo){cv=document.createElement('canvas');cv.id='vital';cv.setAttribute('aria-hidden','true');cv.style.cssText=`width:${BR}px;height:${HO}px;flex:none`;wo.prepend(cv);wo.style.flexDirection='column-reverse';wo.style.alignItems='flex-start';cx=cv.getContext('2d');const v=document.getElementById('vs');if(v)v.style.marginLeft='18px'}
+const schatten=(r,f='rgba(0,0,0,.85)')=>{cx.shadowColor=f;cx.shadowBlur=r*px};
+// Schräges Feld von Anteil a bis e der Linie; n Abschnitte mit schmalen Lücken
+function linie(y,h,a,e,f,n=1,l=3){const b=X1-X0,w=(b-l*(n-1))/n,k=h*.55;cx.fillStyle=f;for(let i=0;i<n;i++){const p=clamp(a*n-i),q=clamp(e*n-i);if(q-p<.002)continue;const x=X0+i*(w+l),u=x+p*w,v=x+q*w;cx.beginPath();cx.moveTo(u+k,y);cx.lineTo(v+k,y);cx.lineTo(v,y+h);cx.lineTo(u,y+h);cx.fill()}}
+// Kleine Strichsymbole, gleiche Strichstärke
+const ZE={leben:c=>{c.moveTo(0,-5.5);c.lineTo(0,5.5);c.moveTo(-5.5,0);c.lineTo(5.5,0)},ausdauer:c=>{c.moveTo(-4.5,-4);c.lineTo(-.5,0);c.lineTo(-4.5,4);c.moveTo(.8,-4);c.lineTo(4.8,0);c.lineTo(.8,4)},weste:c=>{c.moveTo(0,-5.5);c.lineTo(4.6,-3.8);c.lineTo(4.6,.6);c.quadraticCurveTo(4.2,4,0,5.8);c.quadraticCurveTo(-4.2,4,-4.6,.6);c.lineTo(-4.6,-3.8);c.closePath()}};
+function zeichen(n,y,f,g=1,b=1.7){cx.save();cx.translate(25,y);cx.scale(g,g);cx.strokeStyle=f;cx.lineWidth=b;cx.lineCap='butt';cx.lineJoin='miter';cx.beginPath();ZE[n](cx);cx.stroke();cx.restore()}
+export function vital(wo,dt,q){if(!cv)bau(wo);const V=VI;V.t+=dt;const h=clamp(q.hp/q.max),s=clamp(q.sta/100),w=q.armM?clamp(q.arm/q.armM):0;
+  if(h<V.h-.006){V.stoss=clamp((V.h-h)*5,.35,1);V.blitz=1;V.halt=.55;V.wach=7}else if(h>V.h+.02){V.heil=1;V.wach=5}
+  if(w<V.w_-.004)V.wach=5;V.w_=w;V.h=h;V.s=s;if(V.halt>0)V.halt-=dt;else V.alt=Math.max(h,V.alt-dt*.5);if(V.alt<h)V.alt=h;
+  const n=(a,b,k)=>a+(b-a)*(1-Math.exp(-dt*k));V.hz=n(V.hz,h,h<V.hz?22:7);V.sz=n(V.sz,s,14);V.wz=n(V.wz,w,12);V.wa=n(V.wa,q.armM?1:0,6);
+  V.stoss*=Math.exp(-dt*7);V.blitz*=Math.exp(-dt*5);V.heil*=Math.exp(-dt*2.2);V.wach=Math.max(0,V.wach-dt);
+  const rege=h<.985||s<.97||q.blut||q.gefahr||q.stim||V.wach>0;V.a=n(V.a,rege||!q.basis?1:0,rege?14:3);V.ph+=dt*(62+70*(1-h))/60;
+  if(V.a<.012){if(cv.style.opacity!='0')cv.style.opacity='0';return}
+  if((V.uhr-=dt)>0)return;V.uhr=1/40;cv.style.opacity=V.a.toFixed(3);
+  const k=(q.z||1)*(window.devicePixelRatio||1),B=Math.round(BR*k),H=Math.round(HO*k);if(cv.width!=B||cv.height!=H){cv.width=B;cv.height=H}px=k;
+  const c=cx,not=clamp((.36-h)/.10)*(h>0?1:0),b=Math.pow(Math.max(0,Math.sin(V.ph*6.2832)),6)*not;
+  c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,BR,HO);c.translate(Math.sin(V.t*71)*3*V.stoss,Math.cos(V.t*57)*2*V.stoss);
+  const rot=(al)=>`rgba(255,${Math.round(96+40*b)},${Math.round(70+36*b)},${al})`,hell=not>.02?rot:al=>`rgba(${WS},${al})`;
+  // Weste: acht hauchdünne Stücke
+  if(V.wa>.01){c.globalAlpha=V.wa;schatten(3);zeichen('weste',17,`rgba(${WS},${V.wz>.02?.72:.35})`,.82,1.6);linie(16,2.4,0,1,`rgba(${WS},.20)`,8);linie(16,2.4,0,V.wz,'rgba(190,206,220,.90)',8);c.globalAlpha=1}
+  // Leben: vier Abschnitte, frisch Verlorenes glüht kurz nach
+  schatten(4);zeichen('leben',39,hell(.95),1+.14*b,2.4);linie(36,6,0,1,`rgba(${WS},.20)`,4);schatten(0);
+  if(V.alt>V.hz+.002)linie(36,6,V.hz,V.alt,'rgba(226,92,58,.90)',4);schatten(not>.02?5+7*b:V.heil>.05?9*V.heil:3,not>.02?`rgba(255,70,44,${.35+.5*b})`:V.heil>.05?`rgba(255,255,255,${.8*V.heil})`:'rgba(0,0,0,.7)');linie(36,6,0,V.hz,hell(.96),4);
+  schatten(5,'rgba(0,0,0,.9)');c.font='600 23px '+F_;c.textAlign='left';c.textBaseline='middle';c.fillStyle=hell(.96);c.fillText(String(Math.ceil(Math.max(0,q.hp))),X1+13,40);
+  // Ausdauer: feine Linie, zurückhaltend solange sie voll ist, warm sobald sie gebraucht wird
+  {const mu=clamp((.24-V.sz)/.10),bl=mu>0?.5+.5*Math.abs(Math.sin(V.t*7)):1;V.sa=n(V.sa,s<.985||q.stim?1:0,s<.985?14:2.5);const al=(.42+.52*V.sa)*bl,w=clamp(V.sa*1.2),r=Math.round(240+4*w),g=Math.round(232-(61+45*mu)*w),bb=Math.round(218-(160-(mu*10))*w);schatten(3);zeichen('ausdauer',57.5,`rgba(${WS},${.45+.4*V.sa})`,.82,1.8);linie(56,2.8,0,1,`rgba(${WS},${.12+.08*V.sa})`);linie(56,2.8,0,V.sz,`rgba(${r},${g},${bb},${al})`)}
+  schatten(0)}

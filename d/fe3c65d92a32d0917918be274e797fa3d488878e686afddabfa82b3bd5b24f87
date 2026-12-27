@@ -1,0 +1,18 @@
+// Asche im Schacht: Flocken sinken durch den Dunst, ohne Feuer. Alles rechnet die Grafikkarte (eigener Entwurf)
+import * as THREE from 'three';
+import {HA,LICHT} from './w/halle.js';
+export const AS={an:false,fehler:null,L:[]};
+const KOPF='precision highp float;precision highp int;uniform sampler2D tD;uniform vec2 uNF;float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}',L3=()=>LICHT.replace(/^precision highp float;\s*/,'');
+const MISCH={transparent:true,side:THREE.DoubleSide,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor};
+const mat=(v,f)=>new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:'precision highp float;precision highp int;uniform vec3 uCam;uniform float uTime;uniform mat4 viewMatrix,projectionMatrix;'+v,fragmentShader:KOPF+L3()+f,uniforms:{...HA.pu},...MISCH});
+const inst=(q,n,A)=>{const g=new THREE.InstancedBufferGeometry;g.index=q.index;g.setAttribute('position',q.attributes.position);for(const[k,s,a]of A)g.setAttribute(k,new THREE.InstancedBufferAttribute(a,s));g.instanceCount=n;return g};
+const rnd4=n=>Float32Array.from({length:n*4},Math.random);
+export async function ladeAsche(gfx){try{const G=AS.g=new THREE.Group,q=new THREE.PlaneGeometry(1,1);
+  // 1. Asche: helle und dunkle Flocken, die ganze Luft vor der Base ist voll davon
+  {const N=1300,m=new THREE.Mesh(inst(q,N,[['r',4,rnd4(N)],['s',4,rnd4(N)]]),mat(`in vec3 position;in vec4 r,s;flat out vec3 vW;out vec2 vS;out float vz;flat out vec4 vA;
+void main(){vec3 B=vec3(50.,34.,50.);float t=uTime,f=.5+s.x*.9;vec3 w=vec3(.50*t-2.6*cos(t*.11),-t*mix(.32,1.05,r.w),.20*t+1.8*sin(t*.09))+vec3(sin(t*f+s.y*40.),.25*sin(t*f*1.7+s.z*40.),cos(t*f*.8+s.w*40.))*mix(.2,.75,s.y);
+ vec3 p=mod(r.xyz*B+w-uCam+B*.5,B)-B*.5+uCam,v=(viewMatrix*vec4(p,1.)).xyz;vz=-v.z;vW=p;vS=position.xy*2.;float a=smoothstep(17.,19.5,p.z)*smoothstep(1.4,3.,vz)*smoothstep(24.5,17.,length(p-uCam));
+ float z=mix(.016,.062,s.w*s.w*s.w),an=s.y*6.28+t*(s.z-.5)*2.8;vec2 e=position.xy*vec2(1.,mix(.22,1.,abs(cos(t*(.8+s.x*1.7)+r.w*20.))));v.xy+=mat2(cos(an),sin(an),-sin(an),cos(an))*e*z*2.;vA=vec4(a,step(.945,s.z),s.x,s.y);gl_Position=a<=.004||vz<.2?vec4(2.,2.,2.,1.):projectionMatrix*vec4(v,1.);}`,
+  `flat in vec3 vW;in vec2 vS;in float vz;flat in vec4 vA;out vec4 o;void main(){if(lin(texelFetch(tD,ivec2(gl_FragCoord.xy),0).r)<vz)discard;float n=texture(tNoise,vS*.21+vA.w*7.).r,d=length(vS)+(n-.5)*1.25,a=smoothstep(.98,.80,d)*vA.x;if(a<=.01)discard;
+ vec3 L;vec4 D;vol(vW,L,D);L+=uSC*sonne(vW)*spot(vW)*.12+venti(vW)*.30;vec3 c=L*mix(vec3(.20,.18,.16),vec3(1.05,.98,.90),vA.z)*(.7+1.1*n);o=vec4(c*a,a);}`));m.renderOrder=2.4;G.add(m);AS.L.push(m)}
+  for(const m of AS.L)m.frustumCulled=false;HA.wrackFx.add(G);await gfx?.warm?.(HA.scene,AS.L);AS.an=true}catch(e){AS.fehler=String(e?.stack||e);console.warn('Asche',AS.fehler)}}

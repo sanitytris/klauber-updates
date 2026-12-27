@@ -1,0 +1,103 @@
+// Das Sperrwerk: eine 250 m hohe Wabenwand quer durch die Wüste, davor Trockenkanal, Gräben und geborstene Großrohre (eigener Entwurf)
+import {atem} from './lad.js';
+import * as THREE from 'three';
+import {Geo,V,rng,lerp,clamp,ss,vn,fbm,mat4} from './geo.js';
+import {W,MATS,BAU,solidFrom} from './world.js';
+import {HOF,stell} from './hof.js';
+import {HO} from './horizont.js';
+const PI=Math.PI,V3=THREE.Vector3,RU=[.40,.33,.28],DK=[.27,.24,.22];
+// Lage der Wand: s läuft an ihr entlang, d zeigt vor ihr nach Nordwesten
+const NX=-.8,NZ=-.6,TX=-.6,TZ=.8,BX=200,BZ=150,RY=Math.atan2(NX,NZ),CR=Math.cos(RY),SR=Math.sin(RY);
+export const ort=(s,d)=>[BX+TX*s+NX*d,BZ+TZ*s+NZ*d];
+export const lage=(x,z)=>{const a=x-BX,b=z-BZ;return[a*TX+b*TZ,a*NX+b*NZ]};
+const _q=new THREE.Quaternion,_e=new THREE.Euler;
+let R;const ton=()=>{const v=.84+R()*.30;return[v*1.02,v,v*.955]};
+// Waben: große Flecken aus Ruß und Nässe über mehrere Zellen, unten und um die Brände dunkler
+const RUSS=[[104,67],[-117,134.6],[182,157],[-26,179.6],[260,112],[-338,89.6],[416,44.5]],tonZ=(s,y)=>{let v=(.62+.62*vn(s*.0085+3,y*.011+8))*(.86+R()*.30)*lerp(.80,1.06,ss(20,130,y));for(const[a,b]of RUSS){const dx=(s-a)/(26+Math.max(0,y-b)*.16),dy=y-b;if(dy>-16&&dy<95)v*=1-.62*Math.exp(-dx*dx)*ss(95,10,dy)}const w=vn(s*.02+9,y*.02);return[v*(1.0+.05*w),v,v*(.99-.07*w)]};
+const setz=(n,s,d,y,o={})=>{const[x,z]=ort(s,d),k=o.k||1;_q.setFromEuler(_e.set(o.rx||0,RY+(o.ry||0),o.rz||0,'YXZ'));(HOF.plan[n]||(HOF.plan[n]=[])).push([new THREE.Matrix4().compose(new V3(x,y,z),_q,new V3(...(o.sk||[k,k,k]))),o.c||ton()])};
+const kast=(s,d,hs,hd,y0,y1,sl=0)=>{const[x,z]=ort(s,d);return W.addCol({x,z,c:CR,s:SR,hx:hs,hz:hd,y0,y1,rd:0,sl})};
+const A=13,VS=22.517,RE=10,SP=182,TORE=[[0,1],[546,0],[-546,0]];
+const amTor=s=>TORE.find(t=>Math.abs(s-t[0])<72);
+export async function sperrwerk(){
+  R=rng(9207);const G=new Geo(170),dach=240;G.solid=solidFrom;
+  // Bauteile in Wandkoordinaten: G.push legt x=s, z=d
+  const lokal=f=>{G.push(BX,0,BZ,RY);f();G.pop()};
+  // ---- Waben: zehn Reihen, jede zweite versetzt. Einschläge häufen sich um das offene Tor
+  for(let r=0;r<RE;r++){await atem();const y=22+VS*r;for(let i=-56;i<=52;i++){const s=i*26+(r%2?13:0),t=amTor(s);if(t&&Math.abs(s-t[0])<=(r%2?40:53)&&r<7)continue;
+    const f=R(),nah=Math.exp(-(((s-30)/190)**2+((y-120)/90)**2)),k=vn(s*.011+5,y*.013);let n=f<.10+.34*nah+(k>.70?.16:0)?'zelle4':f<.40?'zelle0':f<.56?'zelle5':f<.72?'zelle2':f<.90?'zelle1':'zelle3';if(r>7&&n=='zelle3')n='zelle5';
+    setz(n,s,0,y,{rz:n=='zelle5'||n=='zelle1'||n=='zelle2'?(R()*6|0)*PI/3:0,c:tonZ(s,y)})}}
+  // ---- Körper der Wand, Durchfahrt bleibt frei
+  await atem();  lokal(()=>{const L=[-1475,-1240,-1005,-800,-618,-474,-300,-72];const teil=(a,b,y0,y1,z0=-109,z1=-9.4)=>{const n=Math.max(1,Math.round((b-a)/80));for(let i=0;i<n;i++){const u=lerp(a,b,i/n),v=lerp(a,b,(i+1)/n);G.box('turm',(u+v)/2,(y0+y1)/2,(z0+z1)/2,v-u+.02,y1-y0,z1-z0,{b:0,tv:0,c:[.62,.58,.53]})}};
+    teil(-1475,-71,-2,dach);teil(71,1475,-2,dach);teil(-71,71,150,dach);
+    // Decke und Boden der Durchfahrt
+    G.box('conc',0,.04,-60,99,.30,102,{b:0,c:[.62,.58,.52]});for(let i=0;i<9;i++)G.box('steel',0,.10,-14-i*11.6,96,.24,.5,{b:0,c:DK});for(const q of[-1,1])for(const w of[-1,1])G.box('steel',q*13+w*1.4,.26,-60,.16,.2,104,{b:0,c:[.5,.42,.36]});
+    // Dachaufbauten: Kästen, Lüfterhauben, Kabelbrücken geben der Kante Maßstab
+    for(let i=0;i<120;i++){const s=(R()-.5)*2700,h=3+R()*R()*22,w=5+R()*20,d=5+R()*14;G.box('turm',s,dach+h/2,-18-R()*76,w,h,d,{b:0,c:[.6,.56,.5]})}
+    // Schlitz zwischen Pfosten und Waben
+    for(const[t]of TORE)for(const q of[-1,1])G.box('turm',t+q*75,92,-8,8,184,10,{b:0,c:[.55,.51,.46]})});
+  for(let i=-56;i<56;i++){const s=i*26+13;if(Math.abs(s)<74)continue;kast(s,-54,13,55,-4,dach)}kast(-61,-54,14,55,-4,dach);kast(61,-54,14,55,-4,dach);
+  await atem();
+  // ---- Strebepfeiler
+  for(let k=-8;k<8;k++){const s=SP/2+k*SP;for(let i=0;i<5;i++){const x=1-.012*i,z=1-.055*i;setz('strebe',s,0,i*45,{sk:[x,1,z]})}setz('strkopf',s,-1.5,225,{sk:[.95,.95,.86]});kast(s,8.6,15,14.4,-3,262);HO.mehr.push([...hoch(s,2,274),2.2,[7,.35,.10],1]);if(k%2==0)HO.mehr.push([...hoch(s+4,24,118),2.2,[3.2,1.8,.7],0])}
+  function hoch(s,d,y){const[x,z]=ort(s,d);return[x,y,z]}
+  await atem();
+  // ---- Sockel und Krone
+  for(let i=-56;i<=56;i++){const s=i*26;setz('krone',s,0,230);if(amTor(s))continue;if(Math.abs(((s-SP/2)%SP+SP*1.5)%SP-SP/2)<14)continue;setz('sockelw',s,0,0);kast(s,4,13,6.6,-3,15.2);kast(s,0,13,7,-3,20)}
+  for(const[t]of TORE)for(const q of[-1,1])setz('sockelw',t+q*78,-.6,0);
+  await atem();
+  // ---- Tore: Pfosten, Sturz, Blätter
+  for(const[t,auf]of TORE){for(const q of[-1,1]){for(let i=0;i<4;i++)setz('torpf',t+q*60,2,i*45,{sk:[1,1,1-.01*i]});kast(t+q*60,2,12.6,21,-3,182);if(auf){for(let i=0;i<4;i++)setz('torpf',t+q*60,-104,i*45,{ry:PI,sk:[1,1,.5]})}}
+    for(let i=-2.5;i<=2.5;i++){setz('torriegel',t+i*24,2,150);if(auf)setz('torriegel',t+i*24,-104,150,{ry:PI,sk:[1,1,.5]})}
+    if(!auf){for(let r=0;r<5;r++)for(let c=0;c<4;c++)setz('torblatt',t+(c-1.5)*24,3.2+(c<2?0:.5),r*30);kast(t,-20,49,26,-4,182)}else{
+      // ein Blatt steckt halb offen im Schlitz und hängt schief
+      for(let r=0;r<5;r++){const w=.022;setz('torblatt',t+44+Math.sin(w)*r*30*-1,3.2,r*30*Math.cos(w),{rz:w})}kast(t+44,3.2,12,3.4,-3,152)}}
+  // Durchfahrt: Wände und Decke
+  for(const q of[-1,1])for(let i=0;i<4;i++)for(let r=0;r<4;r++)setz('gangw',q*48.6,-32-i*24,r*45,{ry:-q*PI/2});
+  for(let i=0;i<2;i++)for(let c=0;c<4;c++)setz('gangw',(c-1.5)*24,-112+i*45,150,{rx:PI/2});
+  for(let i=0;i<6;i++)for(const q of[-1,1])HO.mehr.push([...hoch(q*46.6,-24-i*15,25.9),.42,[3.2,1.5,.5],0]);
+  await atem();
+  // Rückseite: glatte Felder, Rippen, Treppen
+  for(let i=-32;i<=32;i++){const s=i*24;if(Math.abs(s)<70)continue;if(Math.abs(s)>780)continue;for(let r=0;r<5;r++)setz('gangw',s,-110,r*45,{ry:PI})}
+  await atem();
+  // ---- Gefallenes Torblatt liegt als Brücke über dem Kanal
+  {const s0=-22,y0=5.6,y1=1.35,L=150,p=Math.asin((y0-y1)/L),dr=.03;for(let r=0;r<5;r++)for(let c=0;c<2;c++){if(r==4&&c==1)continue;const q=(c-.5)*24,l=(r+1)*30,S=s0+q*Math.cos(dr)-l*Math.sin(dr);setz('torblatt',S,3+l*Math.cos(p)+q*Math.sin(dr)*0,y0-l*Math.sin(p)-1.75,{rx:-PI/2+p,ry:dr})}
+    const sl=-(y0-y1)/L;for(let i=0;i<5;i++){const d=3+15+i*30,s=s0-(d-3)*Math.sin(dr)-(i==4?12:0);W.addCol({...(o=>({x:o[0],z:o[1]}))(ort(s,d)),c:Math.cos(RY-dr),s:Math.sin(RY-dr),hx:i==4?12:24,hz:15.05,y0:y0+sl*(d-3)-4.5,y1:y0+sl*(d-3)+.62-.62+.45,rd:0,sl})}
+    // Rampen an beiden Enden aus Schutt
+    lokal(()=>{for(let i=0;i<60;i++){const a=R();G.box('conc',s0+(R()-.5)*52,.6+R()*3.6,2.5-R()*9,1+R()*4,1+R()*3,1+R()*4,{j:.35,ry:R()*3,rx:R(),b:.05,c:[.72,.67,.6]})}});
+    for(let i=0;i<4;i++)kast(s0,1.2-i*3.0,25,1.6,-3,4.6-i*1.35);
+    const e=ort(s0-4,155);BAU.haufen('h2',e[0]+4,e[1]+3,1.8,1.6);BAU.haufen('h0',e[0]-9,e[1]-6,1.6,1.4)}
+  await atem();kanal(G,lokal);await atem();rohre(G,lokal);await atem();krane(G,lokal);await atem();
+  return G}
+// ---------- Trockenkanal: Böschung aus Sechseckplatten, einzelne fehlen oder sind verrutscht
+function platte(r,h,mat,c){const G=new Geo(1e6);G.R=rng(5);G.cyl(mat,0,0,0,r/.8660254,r/.8660254*.965,h,6,{b:.05,c,tv:0,ry:0});G.cyl(mat,0,h*.52,0,r*.40,r*.36,h*.35,6,{b:.02,c:c.map(v=>v*.84),tv:0});const b=[...G.k.values()][0];return G.geo(b)}
+const inst=(g,m,L,N,Rf)=>{const im=new THREE.InstancedMesh(g,m,L.length);im.setColorAt(0,new THREE.Color(1,1,1));L.forEach(([M,c],i)=>{im.setMatrixAt(i,M);im.setColorAt(i,new THREE.Color(...c))});im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();(W.viele||(W.viele=[])).push([im,0,N,Rf]);return im};
+function kanal(G,lokal){const L=[],r=2.05,w=2*r+.10,v=w*.8660254,nk=19.6/v|0,sl=15/22,wi=Math.atan(sl),q=new THREE.Quaternion,e=new THREE.Euler,p=new V3,k=new V3(1,1,1);
+  for(const seite of[0,1])for(let j=0;j<nk+1;j++){const u=(j+.55)*v/Math.hypot(1,sl)*1.0;if(u>21.6)break;for(let i=-190;i<190;i++){const s=i*w+(j%2?w/2:0),d=seite?94-u:24+u,y=-u*sl;if(Math.abs(s+22)<30&&!seite&&u<3)continue;const[x,z]=ort(s,d);if(Math.abs(x)>760||Math.abs(z)>760)continue;const f=vn(s*.05+seite*40,j*.4+7),fr=R();if(f>.74||fr<.035)continue;const los=fr>.93||f>.68;const h=W.hAt(x,z);
+      e.set((seite?-wi:wi)+(los?(R()-.5)*.24:0),RY,(los?(R()-.5)*.24:0),'YXZ');q.setFromEuler(e);const t=.72+R()*.42+.14*(vn(s*.09,j*.7)-.5);L.push([new THREE.Matrix4().compose(p.set(x,Math.max(h,y-.6)+.10-(los?R()*.35:0),z),q,k),[t*1.02,t,t*.95]])}}
+  W.group.add(inst(platte(r,.42,'conc',[.95,.92,.86]),MATS.conc,L,60,620));
+  // Betonkante oben, Querriegel, Leitplanken aus Rohr
+  lokal(()=>{for(let s=-840;s<840;s+=14){if(R()<.07)continue;for(const d of[22.9,95.4])G.box('conc',s+7,.34,d,13.7,1.0,1.5,{b:.06,j:R()<.1?.03:0,c:[.86,.82,.75]})}
+    for(let s=-700;s<700;s+=70)if(Math.abs(s+22)>50&&R()<.8){const f=R();if(f<.55)G.truss('steel',[s,1.6,22],[s,1.6,96],2.2,2.0,12,.26,{deck:0});else G.pipe('steel',[s,-3,20],[s,-3.6,98],1.1,18,{c:[.56,.46,.38]})}})}
+// Flanschring mit offener Mitte und Schraubenkranz
+function ring(G,p,x,y,z,ri,ra,h,glatt){const S=G.m;G.m=S.clone().multiply(new THREE.Matrix4().makeBasis(x,y,z).setPosition(...p));const Q=[[ri,-h],[ra,-h],[ra,h],[ri,h],[ri,-h]];for(let q=0;q<4;q++)G.grid('steel',40,1,(i,j)=>{const a=i/40*6.2832,[r,t]=Q[q+j];return[Math.cos(a)*r,Math.sin(a)*r,t]},{wrap:1,c:[.52,.43,.36],tv:.05,flip:0});for(let i=0;i<(glatt?0:20);i++){const a=i/20*6.2832,r=ra-.24;for(const s of[-1,1])G.box('steel',Math.cos(a)*r,Math.sin(a)*r,s*(h+.05),.22,.22,.14,{b:0,rz:a,c:[.40,.33,.28]})}G.m=S}
+// ---------- Großrohre: brechen aus der Wand, liegen in Stücken über Kanal und Ebene. Man kann hindurchlaufen
+export function grossrohr(G,P,Q,r,o={}){const L=Math.hypot(Q[0]-P[0],Q[1]-P[1],Q[2]-P[2]),at=t=>[0,1,2].map(i=>lerp(P[i],Q[i],t)),c=o.c||[.74,.68,.60];G.pipe('silo',P,Q,r,36,{open:1,c,tv:0});G.pipe('silo',Q,P,r-.32,36,{open:1,c:c.map(v=>v*.5),tv:0});
+    const n=Math.max(1,Math.round(L/11)),zz=new V3(Q[0]-P[0],Q[1]-P[1],Q[2]-P[2]).divideScalar(L),xx=new V3().crossVectors(Math.abs(zz.y)>.95?new V3(1,0,0):new V3(0,1,0),zz).normalize(),yy=new V3().crossVectors(zz,xx);for(let i=0;i<=n;i++){const t=i/n;if(!o.glatt||i%2==0||i==n)ring(G,at(clamp(t,.35/L,1-.35/L)),xx,yy,zz,r-.34,r+.40,.36,o.glatt);if(i<n&&i%2==0)G.pipe('steel',at(t+.42/n),at(t+.47/n),r+.10,36,{open:1,c:[.5,.44,.38]})}
+    // Stoß: als Ring statt Deckel
+    if(o.boden){const m=Math.ceil(L/6),dx=(Q[0]-P[0])/L,dz=(Q[2]-P[2])/L,ry=Math.atan2(dx,dz),cc=Math.cos(ry),sc=Math.sin(ry);for(let i=0;i<m;i++){const t=(i+.5)/m,[x,y,z]=at(t);for(const q of[-1,1])W.addCol({x:x+q*cc*(r-.1),z:z-q*sc*(r-.1),c:cc,s:sc,hx:.55,hz:L/m/2,y0:y-r,y1:y+r*.62,rd:0,sl:0});W.addCol({x,z,c:cc,s:sc,hx:r*.72,hz:L/m/2,y0:y-r-.6,y1:y-r+.50,rd:0,sl:(Q[1]-P[1])/L});W.addCol({x,z,c:cc,s:sc,hx:r*.8,hz:L/m/2,y0:y+r*.6,y1:y+r,rd:0,sl:(Q[1]-P[1])/L})}}}
+// Leitung über das Gelände: Stücke liegen mit Lücken auf dem Boden auf
+export function leitung(G,L,r){for(const[a,b,t=0]of L){const n=6;let h=-1e9;for(let i=0;i<=n;i++){const x=lerp(a[0],b[0],i/n),z=lerp(a[1],b[1],i/n),f=lerp(W.hAt(...a),W.hAt(...b),i/n);h=Math.max(h,W.hAt(x,z)-f)}const y=r*.86+Math.min(1.4,h*.5)-t;grossrohr(G,[a[0],W.hAt(...a)+y,a[1]],[b[0],W.hAt(...b)+y,b[1]],r,{boden:1})}}
+function rohre(G,lokal){const ro=(s0,d0,y0,s1,d1,y1,r,o={})=>{const a=ort(s0,d0),b=ort(s1,d1);grossrohr(G,[a[0],y0,a[1]],[b[0],y1,b[1]],r,o)};
+  const h=(s,d)=>W.hAt(...ort(s,d));
+  // Westliche Leitung
+  const y=22+VS;ro(-260,-6,y,-260,58,y,4.9);ro(-262,64,h(-262,100)+19,-270,118,h(-270,118)+4.6,4.9);ro(-271,122,h(-271,122)+4.3,-283,196,h(-283,196)+4.3,4.9,{boden:1});ro(-300,214,h(-300,214)+4.2,-286,282,h(-286,282)+4.2,4.9,{boden:1});ro(-292,300,h(-292,300)+3.6,-330,352,h(-330,352)+3.6,4.9,{boden:1});
+  ro(312,-6,y,312,34,y,4.9);ro(311,60,-9.6,322,104,h(322,104)+7,4.9);ro(330,128,h(330,128)+4.2,338,206,h(338,206)+4.2,4.9,{boden:1});ro(352,222,h(352,222)+4.0,318,280,h(318,280)+4.0,4.9,{boden:1});
+  // Böcke unter dem Westrohr
+  lokal(()=>{for(const[s,d]of[[-260,30],[-260,54],[312,28]]){const y0=d>24&&d<94?-14.5:0;for(const q of[-1,1]){G.truss('steel',[s+q*7,y0,d-3],[s+q*3.4,y-5.2,d-1.4],2,2,9,.42);G.truss('steel',[s+q*7,y0,d+3],[s+q*3.4,y-5.2,d+1.4],2,2,9,.42)}G.box('steel',s,y-5.1,d,13,1.1,5,{b:.05,c:DK})}});
+  // dünnere Leitungen entlang der Kanalkante
+  for(const[d,r,yy]of[[101,.85,1.9],[103.4,.55,1.4]]){for(let s=-620;s<620;s+=13){if(Math.abs(s+22)<34||vn(s*.021+d,3)<.33)continue;const a=ort(s,d),b=ort(s+13,d),ab=vn(s*.4,d)<.16;G.pipe('steel',[a[0],W.hAt(...a)+yy,a[1]],[b[0],W.hAt(...b)+(ab?.4:yy),b[1]],r,18,{open:ab?0:1,c:r>.7?[.66,.52,.43]:[.46,.42,.38]});G.pipe('steel',[a[0],W.hAt(...a)-1,a[1]],[a[0],W.hAt(...a)+yy-r,a[1]],.22,6,{c:DK});if(r>.7)W.addCol({x:(a[0]+b[0])/2,z:(a[1]+b[1])/2,c:CR,s:SR,hx:6.5,hz:.9,y0:-2,y1:Math.max(W.hAt(...a),W.hAt(...b))+yy+r*.8,rd:0,sl:0})}}}
+// ---------- Krane auf der Krone, einer abgeknickt
+function krane(G,lokal){lokal(()=>{const S='steel',kr=(s,d,y,h,a,b,knick)=>{G.truss(S,[s,y,d],[s,y+h,d],9,9,Math.round(h/8),1.0);const X=(t,k=0)=>[s+Math.cos(a)*t,y+h+6+k,d+Math.sin(a)*t];G.box(S,s,y+h+4,d,13,8,13,{b:.1,c:DK});G.truss(S,X(-b*.36),X(0),8,7,5,.9);G.box('conc',...X(-b*.33,-6),9,10,9,{b:.1});if(knick){G.truss(S,X(0),X(b*.52,3),7,6,8,.8);const p=X(b*.52,3),q=[p[0]+Math.cos(a)*10,p[1]-b*.42,p[2]+Math.sin(a)*10];G.truss(S,p,q,6,5,7,.7,{end:.6})}else{G.truss(S,X(0),X(b),7,6,15,.8,{end:.55});for(const t of[.45,.9])G.pipe(S,[s,y+h+26,d],X(b*t,3),.22,5);const e=X(b*.72);G.pipe(S,e,[e[0],e[1]-62,e[2]],.12,4);G.box(S,e[0],e[1]-66,e[2],9,7,4,{b:.05,c:RU})}G.truss(S,[s,y+h+6,d],[s,y+h+27,d],4,4,4,.7,{end:.3});G.pipe(S,[s,y+h+26,d],X(-b*.34,3),.22,5)};
+    kr(-372,-40,240,74,.55,120,0);kr(205,-30,240,58,2.5,104,1);kr(690,-50,240,66,1.2,120,0);kr(-840,-50,240,60,-.4,110,1)})}
+// Platten für den Grabenverbau
+export const wabenPlatten=(L,m,i)=>inst(platte(.49,.11,i?'armor':'conc',i?[.62,.55,.46]:[.90,.86,.78]),m,L,20,240);

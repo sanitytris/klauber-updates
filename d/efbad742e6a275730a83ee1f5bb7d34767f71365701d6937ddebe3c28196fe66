@@ -1,0 +1,103 @@
+// Tiefenbachbrücke: gesprengte Hängebrücke über der Grube. Wird erst nach der übrigen Welt aufgestellt, damit deren Zufallsfolge gleich bleibt
+import {Geo,V,rng,lerp,clamp} from './geo.js';
+import {W,MATS,haufen,rubble} from './world.js';
+import {stell} from './hof.js';
+const PI=Math.PI,GR=PI/180,CX=-68,CZ=-70,RY=-2.9044,SN=Math.sin(RY),CN=Math.cos(RY),RU=[.40,.33,.28],DK=[.27,.24,.22];
+// s: Weg entlang der Achse nach Norden, a: quer, positiv nach Westen
+export const ort=(s,a=0)=>[CX+SN*s+CN*a,CZ+CN*s-SN*a];
+export const lage=(x,z)=>{const u=x-CX,v=z-CZ;return[u*SN+v*CN,u*CN-v*SN]};
+// Streifen, in dem nichts Zufälliges stehen soll
+export const imWeg=(x,z,r=0)=>{const[s,a]=lage(x,z);return(s>-296-r&&s<-116+r&&Math.abs(a)<(s<-240?20:18)+r)||(s>112-r&&s<232+r&&Math.abs(a)<20+r)};
+export function brueckenBau(loot){
+  const R=rng(5151),G=new Geo(170),ton=()=>{const v=.90+R()*.20;return[v*(.98+R()*.05),v,v*(.95+R()*.06)]},auto=W.auto=[],hoch=(s,a)=>W.hAt(...ort(s,a));
+  const kast=(s,a,dreh,hx,hz,y0,y1,sl=0)=>{const[x,z]=ort(s,a),t=RY+dreh;return W.addCol({x,z,c:Math.cos(t),s:Math.sin(t),hx,hz,y0,y1,rd:0,sl})};
+  // ---- Fahrbahnfeld von 12 m: p = Steigung nach Norden, r = Westseite hängt, um = gedreht (Bruchkante nach Süden)
+  const feld=(n,s,y,o={})=>{const um=o.um?1:0,[x,z]=ort(s,o.a||0),yaw=RY+(um?PI:0)+(o.dreh||0),p=o.p||0,r=o.r||0;stell(n,x,z,yaw,{y,rx:um?p:-p,rz:um?r:-r,c:ton(),frei:1});if(o.leer)return;
+    const c=Math.cos(yaw),q=Math.sin(yaw),sl=Math.tan(um?-p:p),cp=Math.cos(p),K=(lx,lz,hx,hz,u,v)=>{const e=lz*cp,h=hz*cp;W.addCol({x:x+lx*c+e*q,z:z-lx*q+e*c,c,s:q,hx,hz:h,y0:y+sl*e+u-Math.abs(sl)*h,y1:y+sl*e+v,rd:0,sl})};
+    if(o.grob){K(0,0,9.5,n=='feld2'?4:6,-1.7,.3+9*Math.sin(Math.abs(r)));return}
+    const E=n=='feld2'?1.7:6.03,m=(E-6.03)/2,h=(E+6.03)/2;
+    if(n=='feld1'){K(-3.65,0,3.95,6.03,-1.7,0);K(6.25,0,1.35,6.03,-1.7,0);K(2.6,-4.2,2.3,1.83,-1.7,0);K(2.6,4.72,2.3,1.31,-1.7,0)}else K(0,m,7.62,h,-1.7,0);
+    for(const w of[1,-1]){K(w*8.42,m,1.0,h,-1.6,.215);K(w*9.35,n=='feld2'?-2.7:0,.27,n=='feld2'?3.3:6.03,-1.6,3.28)}};
+  // Kette von Feldern; merkt sich die Höhe der Fahrbahn
+  const H=[],kette=(s,y,L)=>{for(const[n,g,o]of L){const p=g*GR,ds=12*Math.cos(p),dy=12*Math.sin(p);feld(n,s+ds/2,y+dy/2,{p,...o});H.push([s,y],[s+ds,y+dy]);s+=ds;y+=dy}return[s,y]},hf=s=>{for(let i=0;i<H.length;i+=2){const a=H[i],b=H[i+1],u=Math.min(a[0],b[0]),v=Math.max(a[0],b[0]);if(s>=u-.01&&s<=v+.01)return lerp(a[1],b[1],(s-a[0])/(b[0]-a[0]))}return null};
+  // Rampe, Vorlandfelder, Turmfeld, abgeknickter Kragarm
+  const e0=kette(-284.1,2.6,[['feld0',6],['feld0',8,{um:1}],['feld1',9.5,{um:1}],['feld0',13],['feld0',15],['feld1',14.5],['feld0',12.5,{um:1}],['feld0',9],['feld0',1.6],['feld0',1.4,{um:1}],['feld1',1.2],['feld0',.5],['feld0',0,{um:1}],['feld0',-.8],['feld1',-1.7,{um:1}],['feld0',-3.2],['feld0',-5.6,{um:1}],['feld1',-9.4],['feld2',-14.5]]);
+  const yS=hf(-148),yN=yS-.8;
+  // Nordseite: ein Seil trägt noch, die Felder verdrehen sich zur Bruchkante hin
+  {const N=[[0,0],[.4,1.6],[1.1,3.6],[2.2,6.2],[4.0,9.2],[6.8,12.6],[11.4,17]];let s=154,y=yN;N.forEach(([g,r],i)=>{const p=g*GR,ds=12*Math.cos(p),dy=12*Math.sin(p),n=i==6?'feld2':i==3?'feld1':'feld0';feld(n,s-ds/2,y-dy/2,{p,r:r*GR,um:1,grob:1});H.push([s,y],[s-ds,y-dy]);s-=ds;y-=dy});feld('feld0',160,yN-.12,{p:-1.2*GR,grob:1});feld('feld2',172,yN-.45,{p:-2.2*GR,r:2*GR,grob:1})}
+  // ---- Türme
+  const satt=(s0,yp,A)=>(h,z,a=0)=>[s0+h*Math.sin(A)+z*Math.cos(A),yp+h*Math.cos(A)-z*Math.sin(A)];
+  const turm=(s0,yp,A,beine,rie)=>{const P=satt(s0,yp,A);for(const[a,n]of beine){const[x,z]=ort(s0,a);stell('plinthe',x,z,RY+(a>0?PI:0),{y:yp-2.1,c:ton(),frei:1});kast(s0,a,0,3.3,4.1,yp-3,yp);kast(s0,a,0,3.76,4.6,yp-17,yp-1.1);kast(s0,a,0,4.4,5.3,yp-17,yp-13.9);
+      for(let i=0;i<n;i++){const[s,y]=P(7+i*14,0),[X,Z]=ort(s,a);stell('bein',X,Z,RY+(i%2?PI:0),{y,rx:i%2?-A:A,c:ton(),frei:1});kast(s,a,0,2.0,2.62,y-7,y+7)}
+      if(n==7){const[s,y]=P(98,0),[X,Z]=ort(s,a);stell('kopf',X,Z,RY,{y,rx:A,c:ton(),frei:1})}}
+    for(const[h,rz=0,a=0,c=1]of rie){const[s,y]=P(h,0),[X,Z]=ort(s,a);stell('riegel',X,Z,RY,{y,rx:A,rz,c:ton(),frei:1});if(c)kast(s,0,0,9.8,1.6,y-2.4,y+.86)}return P};
+  const PS=turm(-148,-4.2,0,[[-11.8,7],[11.8,7]],[[yS-2.55+4.2],[yS+17+4.2],[69.5],[96.2]]);
+  const An=-3.6*GR,PN=turm(148,-1.6,An,[[-11.8,7],[11.8,4]],[[yN-2.55+1.6],[yN+17+1.6]]);
+  // abgeknickter Rest des Westbeins, Querträger hängt nur noch am Ostbein
+  {const[s,y]=PN(57,0),[x,z]=ort(s+1.2,11.8+3.7);stell('bein',x,z,RY,{y:y+4.6,rx:An,rz:-.62,c:ton(),frei:1});const[s2,y2]=PN(68.5,0),[u,v]=ort(s2,-3.4);stell('riegel',u,v,RY,{y:y2,rx:An,rz:-.50,c:ton(),frei:1})}
+  // ---- Pfeiler
+  const pfeiler=(n,s,y,um)=>{const[x,z]=ort(s);stell(n,x,z,RY+(um?PI:0),{y,c:ton(),frei:1});const q=um?-1:1;for(const w of[1,-1]){const kurz=n=='pfeilerx'&&w>0;kast(s,5.3*w*q,0,1.22,1.42,y-26,kurz?y-8.6:y-2)}if(n=='pfeiler')kast(s,0,0,9.5,1.45,y-2.4,y);else kast(s,-6.4*q,0,3.1,1.45,y-2.4,y)};
+  for(const[n,s,um]of[['pfeiler',-168],['pfeiler',-187,1],['pfeiler',-209],['pfeilerx',-231.5,1]]){pfeiler(n,s,hf(s)-1.92,um)}
+  pfeiler('pfeiler',165,yN-2.3,1);pfeiler('pfeilerx',188,16.4);pfeiler('pfeiler',211,13.2);
+  // ---- Ankerblöcke und Tragseile
+  const anker=(s,a,um)=>{const y=Math.min(hoch(s,a),hoch(s-6,a),hoch(s+6,a))-2.2,[x,z]=ort(s,a);stell('anker',x,z,RY+(um?PI:0),{y,c:ton(),frei:1});const q=um?-1:1;kast(s,a,0,3.4,7.5,y-3.2,y+3.2);kast(s-q*5.6,a,0,3.4,1.9,y,y+7.6);kast(s-q*1.6,a,0,3.4,2.2,y,y+6.2);kast(s+q*2.6,a,0,3.4,2.2,y,y+4.2);kast(s,a,0,3.8,8,y-3.2,y-1.2);return[s+q*2.2,y+5.2]};
+  const AS=anker(-258,-14.5),AW=anker(-258,14.5),NO=anker(219,-14.5,1),NW=anker(219,14.5,1);
+  const seil=(L,r,m='steel',sg=9,c=RU)=>{for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],p=ort(a[0],a[1]),q=ort(b[0],b[1]),A=[p[0],a[2],p[1]],B=[q[0],b[2],q[1]],l=Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2])||1,e=r*.16/l;/* Stücke greifen ineinander, damit in Biegungen kein Spalt bleibt */G.pipe(m,A.map((v,k)=>v-(B[k]-v)*e),B.map((v,k)=>v+(v-A[k])*e),r,sg,{open:1,c,tv:.06})}};
+  // Knicke in gestürzten Seilen ausrunden
+  const glatt=(L,n=4)=>{const o=[];for(let i=0;i<L.length-1;i++){const a=L[Math.max(0,i-1)],b=L[i],c=L[i+1],d=L[Math.min(L.length-1,i+2)];for(let k=0;k<n;k++){const t=k/n,u=t*t,w=u*t;o.push([0,1,2].map(q=>.5*(2*b[q]+(c[q]-a[q])*t+(2*a[q]-5*b[q]+4*c[q]-d[q])*u+(3*b[q]-a[q]-3*c[q]+d[q])*w)))}}o.push(L[L.length-1]);return o};
+  const bogen=(P,von,bis,a)=>{const L=[];for(let i=0;i<=10;i++){const t=lerp(von,bis,i/10)*GR,q=P(98+1.05+2.30*Math.cos(t),2.30*Math.sin(t));L.push([q[0],a,q[1]])}return L};
+  const weg=(p,q,n)=>{const L=[];for(let i=1;i<=n;i++){const t=i/n;L.push([lerp(p[0],q[0],t),lerp(p[1],q[1],t),lerp(p[2],q[2],t)-Math.sin(t*PI)*1.1])}return L};
+  // Ostseil: hält noch, von Anker zu Anker
+  const S1=bogen(PS,-40,42,-11.8),N1=bogen(PN,-42,53,-11.8),u=S1[10],v=N1[0],par=s=>{const t=(s-u[0])/(v[0]-u[0]);return lerp(u[2],v[2],t)-4*67*t*(1-t)},M=[];for(let i=1;i<64;i++){const s=lerp(u[0],v[0],i/64);M.push([s,-11.8,par(s)])}
+  seil([[AS[0],-14.5,AS[1]],...weg([AS[0],-14.5,AS[1]],S1[0],18),...S1,...M,...N1,...weg(N1[10],[NO[0],-14.5,NO[1]],16)],.31);
+  // Westseil Süd: vom Turm gestürzt, liegt auf dem Träger und hängt über die Bruchkante
+  const S2=bogen(PS,-40,64,11.8),W1=[[-145.0,11.7,93.6],[-143.7,11.5,86],[-142.9,11.2,74],[-142.3,10.9,60],[-141.6,10.6,46],[-140.6,10.2,36.5],[-139.4,9.9,31.4],[-137.0,9.6,27.6],[-133.4,9.42,hf(-133.4)+3.72]],rauf=s=>hf(s)+3.60;for(let s=-129;s<=-76;s+=5.3)W1.push([s,9.4+.14*Math.sin(s),rauf(s)]);W1.push([-73.6,10.1,rauf(-74)-.5],[-72.8,10.7,rauf(-74)-3],[-72.4,11.0,5],[-72.1,11.1,-6],[-72.2,11.2,-15.5]);
+  seil([[AW[0],14.5,AW[1]],...weg([AW[0],14.5,AW[1]],S2[0],18),...S2.slice(0,-1),...glatt([S2[S2.length-1],...W1])],.31);
+  // Westseil Nord: liegt vom Anker bis in die Grube
+  const W2=[[NW[0],14.5,NW[1]],[213,14.6,NW[1]-1.0],[208.5,14.9,hoch(208.5,14.9)+.30]];for(let s=203;s>=46;s-=5.2){const a=17.5+3.4*Math.sin(s*.061)+1.2*Math.sin(s*.19);W2.push([s,a,Math.max(hoch(s,a),(hoch(s-2,a)+hoch(s+2,a))/2)+.24])}seil(glatt(W2,2),.31);
+  // aufgespleißte Enden
+  const faser=(p,d)=>{const[x,z]=ort(p[0],p[1]);for(let i=0;i<15;i++){const b=i*2.4,l=1.1+R()*2.2,w=.25+R()*.55,A=[x,p[2],z],B=[x+Math.cos(b)*w*.5+d[0]*l*.5,p[2]+d[1]*l*.5,z+Math.sin(b)*w*.5+d[2]*l*.5],C=[x+Math.cos(b)*w*1.6+d[0]*l,p[2]+d[1]*l-.2*R(),z+Math.sin(b)*w*1.6+d[2]*l];G.pipe('steel',A,B,.045,4,{open:1,c:DK});G.pipe('steel',B,C,.032,4,{open:1,c:DK})}};faser(W1[W1.length-1],[0,-1,0]);{const e=W2[W2.length-1],[x,z]=ort(e[0]-4,e[1]),[x0,z0]=ort(e[0],e[1]);faser(e,[(x-x0)/4,.12,(z-z0)/4])}
+  // Hänger am Ostseil: wo die Fahrbahn fehlt, baumeln sie frei; einzelne sind gerissen
+  for(let k=0;k<24;k++){const s=-136.5+k*11.9;if(Math.abs(s)>139)continue;const y=par(s),d=hf(s),q=(par(s+1)-par(s-1))/2,rr=s>60?lerp(17,0,clamp((s-68)/80))*GR:0,p=ort(s,-11.8);{const A=ort(s-.42,-11.8),B=ort(s+.42,-11.8);G.pipe('steel',[A[0],y-.42*q,A[1]],[B[0],y+.42*q,B[1]],.44,10,{c:DK})}
+    for(const e of[-.24,.24]){const a=ort(s+e,-11.8);if(d!=null&&R()>.10){const b=ort(s+e,-9.35*Math.cos(rr)),yb=d+9.35*Math.sin(rr)+3.2;if(yb<y-1)G.pipe('steel',[a[0],y,a[1]],[b[0],yb,b[1]],.050,5,{open:1,c:DK});else if(R()<.5)continue}
+      else{const l=Math.min(d!=null?9+R()*9:12+R()*34,y+28),n=4,w=R()*6.28;let o=[a[0],y,a[1]];for(let i=1;i<=n;i++){const t=i/n,b=[a[0]+Math.cos(w)*t*t*l*.05,y-l*t,a[1]+Math.sin(w)*t*t*l*.05];G.pipe('steel',o,b,.050,5,{open:1,c:DK});o=b}}}}
+  // schlaffe Hänger am Westturm Süd
+  for(let k=0;k<5;k++){const s=-138.5+k*11.9,d=hf(s),l=6+R()*9;let o=[...ort(s,9.35)],y=d+3.3,p=[o[0],y,o[1]];const w=R()*6.28;for(let i=1;i<=5;i++){const t=i/5,b=[o[0]+Math.cos(w)*t*2.2,y+Math.sin(t*2.6)*l*.34-(t>.6?(t-.6)*l*.7:0),o[1]+Math.sin(w)*t*2.2];G.pipe('steel',p,b,.040,5,{open:1,c:DK});p=b}}
+  // ---- Trümmer in der Grube
+  const legen=(n,s,a,h,o)=>{const[x,z]=ort(s,a);stell(n,x,z,RY+(o.dreh||0),{y:hoch(s,a)+h,rx:o.rx||0,rz:o.rz||0,c:ton(),frei:1});if(o.k)kast(s+(o.k[4]||0),a+(o.k[5]||0),o.dreh||0,o.k[0],o.k[1],hoch(s,a)-3,hoch(s,a)+o.k[2],o.k[3]||0)};
+  {const p=-19.5*GR,ds=12*Math.cos(p),dy=12*Math.sin(p);let s=-80,y=-27.5;for(const n of['feld0','feld1','feld2']){feld(n,s+ds/2,y+dy/2,{p,a:5,dreh:.07});s+=ds;y+=dy}}
+  {const p=27*GR,ds=12*Math.cos(p),dy=12*Math.sin(p);let s=35,y=-43.7;for(const n of['feld1','feld2']){feld(n,s+ds/2,y+dy/2,{p,a:-6,dreh:-.10});s+=ds;y+=dy}}
+  legen('feld2',-19,-15,1.6,{dreh:.7,rx:.12,rz:.46,k:[8.6,4.4,2.4,0]});legen('feld0',11,13,2.3,{dreh:-.5,rx:.10,rz:2.72,k:[9.4,6,2.6,0]});legen('feld2',4,-9,-.2,{dreh:2.3,rx:-.62,rz:.14,k:[8.6,3.4,2.2,0]});legen('feld0',198,2,1.35,{dreh:.16,rx:.05,rz:-.10,k:[9.5,6,1.6,0]});
+  legen('bein',106,17.5,2.1,{rx:1.17,dreh:.08,k:[2.2,6.4,2.5,.40]});legen('bein',86,21,2.0,{rx:1.26,dreh:-.42,k:[2.2,6.6,2.4,.22]});legen('kopf',66,22,1.6,{rx:2.5,rz:.5,dreh:1.1,k:[2.4,2.6,2.0,0]});legen('riegel',52,8,1.5,{rx:1.45,dreh:.35,k:[9.6,3.6,1.6,0]});
+  // Schild an der Auffahrt
+  {const[x,z]=ort(-289,-13.2);stell('schild',x,z,RY+PI+.22,{y:hoch(-289,-13.2)-.05,rz:.03,c:[1,1,1],frei:1});{const b=(p,q)=>G.beam('steel',p,q,.15,.17,{c:RU});G.push(x,hoch(-289,-13.2)-.05,z,RY+PI+.22,0,.03);b([-2.35,-.8,-.17],[-2.35,4.8,-.17]);b([2.35,-.8,-.17],[2.35,1.45,-.17]);b([2.35,1.38,-.17],[2.60,2.62,.10]);b([2.58,2.56,.08],[3.02,3.35,.72]);G.pop()}for(const e of[-2.35,2.35]){const t=RY+PI+.22;W.addCol({x:x+e*Math.cos(t),z:z-e*Math.sin(t),c:1,s:0,hx:.16,hz:.16,y0:hoch(-289,-13.2)-1,y1:hoch(-289,-13.2)+(e<0?4.7:2.6),rd:1,sl:0})}}
+  // ---- Oben: Wracks, Sperre am Turm, Beute, Ausguck
+  const auf=(s,a,h=0)=>{const[x,z]=ort(s,a);return[x,hf(s)+h,z]},wrack=(n,s,a,dreh)=>{const[x,y,z]=auf(s,a),p=Math.atan((hf(s+1)-hf(s-1))/2),c=Math.cos(dreh);auto.push([n,x,y,z,RY+dreh,-p*c,p*Math.sin(dreh)])};
+  wrack('wagen',-262,3.6,.16);wrack('bus',-223,4.4,.10);wrack('wagen',-206,-4.2,PI-.22);wrack('liefer',-183,3.6,.30);wrack('wagen',-172,-4.6,1.35);wrack('wagen',-129,4.6,PI+.35);wrack('liefer',-111,4.5,.12);wrack('wagen',-93,-3.4,2.5);
+  const stelle=(n,s,a,dreh,o={})=>{const[x,y,z]=auf(s,a);return stell(n,x,z,RY+dreh,{y:y+(o.h||0),c:o.c||[.95,.92,.86],...o,...(o.h?{h:0}:{})})};
+  stelle('conto',-160.5,-5.1,PI+.05,{c:[.34,.46,.38]});for(const[s,a,r]of[[-139.6,-6.0,PI/2],[-139.4,-3.2,PI/2+.06],[-139.5,3.6,PI/2-.05],[-139.7,6.2,PI/2],[-140.8,-1.9,.12],[-140.9,2.2,-.1]])stelle('sackw',s,a,r,{h:.02});
+  for(const[s,a,r]of[[-68.6,-4.6,PI/2],[-68.4,-1.9,PI/2+.08],[-69.6,-6.2,.2]])stelle('sackw',s,a,r,{h:.02});stelle('hoecker',-150.2,4.8,.3,{h:.0,c:[1,1,1]});stelle('hoecker',-151.4,2.2,1.1,{h:.0,c:[1,1,1]});stelle('igel',-199.5,.4,.7);stelle('igel',-198.6,-2.9,1.9);
+  for(const[k,s,a,r,h]of[['kiste',-161.6,-5.5,.1,.20],['spind',-158.6,-5.9,PI/2,.20],['koffer',-138.2,-5.2,.7,0],['tresor',-141.9,6.9,PI/2,0],['kiste',-70.6,-4.0,.5,0],['koffer',-225.5,-1.6,1.2,0],['kiste',-180.4,-6.3,PI/2,0]]){const[x,y,z]=auf(s,a,h);loot(k,x,y,z,RY+r)}
+  for(const[k,s,a,r]of[['kiste',-52,-7,.4],['spind',20,-3,1.1]]){const[x,z]=ort(s,a);loot(k,x,W.hAt(x,z),z,RY+r)}
+  // brennender Wagen auf der Brücke, Schwelbrand zwischen den Trümmern
+  {const[x,y,z]=auf(-111,4.5);W.fires.push({x,y:y+.9,z,s:1.15})}{const[x,z]=ort(-15,-12);W.schwel.push({x,y:W.hAt(x,z)+.4,z,H:26,dn:.40,r:14})}
+  // Leitungen unter der Fahrbahn: zwei alte Rohre an Schellen, Kabel hängt durch
+  for(const[a,r,L]of[[7.55,.20,[[-190,-118],[-112,-76]]],[-7.6,.13,[[-190,-131],[-126,-92]]]])for(const[s0,s1]of L){let p=null;for(let s=s0;s<=s1+.1;s+=6){const y=hf(Math.min(s,s1))-1.02-(s>s1-3?.5:0),q=ort(s,a);if(p)G.pipe('steel',p,[q[0],y,q[1]],r,10,{open:1,c:[.50,.40,.33],tv:.2});p=[q[0],y,q[1]];const u=ort(s,a),h=hf(Math.min(s,s1));G.pipe('steel',[u[0],h-.34,u[1]],[u[0],y,u[1]],.025,4,{open:1,c:DK})}}
+  for(let k=0;k<9;k++){const s=-188+k*12.2;if(s>-80)break;let p=null;for(let i=0;i<=7;i++){const t=i/7,q=ort(s+t*11.6,2.4+Math.sin(k*2.1)*.6),b=[q[0],hf(s+t*11.6)-1.5-Math.sin(t*PI)*(.5+.5*((k*7)%3)),q[1]];if(p)G.pipe('steel',p,b,.022,4,{open:1,c:[.16,.15,.14]});p=b}}
+  // Plane zwischen Container und zwei Stangen
+  {const F=(e,k)=>(i,j)=>{const t=i/14,u=Math.min(j/8,1),s=lerp(-163.1,-157.9,t),a=lerp(-3.86,-1.55,u)+(j>8?.05*Math.sin(i*1.3):0),y=hf(s)+lerp(2.64,2.12,u)-.30*Math.sin(t*PI)*Math.sin(u*PI)-(j>8?(j-8)*.17*(1+.35*Math.sin(i*2.1)):0)+.03*Math.sin(i*1.7+j*2.3)-e,q=ort(s,a);return[q[0],y,q[1]]};G.grid('cloth',14,10,F(0),{c:[.74,.66,.50],tv:.3});G.grid('cloth',14,10,F(.012),{flip:1,c:[.50,.44,.34],tv:.3});
+   for(const s of[-163.0,-158.0]){const q=ort(s,-1.55),h=hf(s);G.pipe('steel',[q[0],h,q[1]],[q[0],h+2.16,q[1]],.030,7,{c:RU});W.addCol({x:q[0],z:q[1],c:1,s:0,hx:.06,hz:.06,y0:h-.2,y1:h+2.1,rd:1,sl:0});const e=ort(s+(s<-160?-1.2:1.2),-1.0);G.pipe('steel',[q[0],h+2.12,q[1]],[e[0],h+.02,e[1]],.007,3,{open:1,c:DK})}}
+  // Laternen am Gehweg, teils abgeknickt
+  for(const[s,w,n,rx]of[[-262,-1,'laterne',.05],[-240,1,'laterneb',0],[-212,-1,'laterne',-.07],[-188,1,'laterne',.03],[-166,1,'laterne',.10],[-127,-1,'laterne',-.04],[-104,1,'laterneb',0],[-86,-1,'laterne',.24]]){const[x,y,z]=auf(s,8.96*w,.21);auto.push([n,x,y,z,RY-w*PI/2,rx,0])}
+  // Hausrat und Ausrüstung: Fluchtgepäck am Bus, Lager an der Sperre, Stuhl an der Bruchkante
+  W.oben=[];const lg=(n,s,a,dreh=0,o={})=>{const[x,y,z]=auf(s,a,a*a>55?.21:0),p=Math.atan((hf(s+1)-hf(s-1))/2);W.oben.push([n,x,y,z,{eben:1,ry:RY+dreh,rx:-p*Math.cos(dreh),rz:p*Math.sin(dreh),t:.01,...o}])},platt={rx:-1.5708,rz:0,h:.05,t:0},roll={rx:0,rz:1.5708,h:.28,t:0};
+  for(const[n,s,a,r,o]of[['reifen',-268,-3.2,0,platt],['fass1',-259,-5.4,.6,roll],['karton',-254,2.2,.7],['muell',-247.5,-6.0,.3],['felge',-243,-1.8,0,platt],['koffer',-231.6,1.6,.8],['koffer',-230.1,2.3,2.2],['karton',-229.2,.9,1.1],['sack',-227.6,1.5,.4],['stiefel',-227.0,.6,2.9],['koffer',-218.6,1.7,1.9],['pstuhl',-216.9,.4,.5],['karton',-215.2,2.6,.2],['koffer',-213.2,-1.2,.3],['sofa',-203.4,5.6,-1.4],['muell',-201.2,6.2,1.2],['reifen',-197.2,4.9,0,platt],['reifen',-196.8,4.6,1,{...platt,h:.24}],['kanr',-186.9,1.6,1.1],['fass3',-179.0,6.3,0],['fass1',-178.3,5.8,1],['fass1',-176.6,6.1,.9,roll],['kang',-174.7,-2.0,.5],['felge',-170.3,-2.6,0,platt],
+     ['bett',-161.2,-2.7,.03],['kistem',-159.1,-3.0,1.5],['latern',-159.1,-3.0,.4,{h:.46}],['topf',-158.6,-2.3,.2],['konserve',-158.9,-1.9,1],['konserve',-158.5,-2.0,2.2],['stiefel',-160.4,-1.9,.9],['sack',-162.6,-3.3,.2],['kiste1',-156.9,-2.6,.6],['stuhl',-156.6,-.9,2.4],
+     ['kistem',-141.3,-3.3,.1],['ammo',-141.2,-4.6,.6],['ammo',-140.9,4.9,1.4],['kiste1',-141.5,5.6,.2],['maske',-140.7,-2.6,1.2],['spaten',-141.0,3.0,.4,{rx:1.5708,rz:0,h:.05,t:0}],['kanr',-142.4,6.4,.7],['konserve',-140.6,4.0,1],['tisch2',-143.4,-5.6,.1],['instr',-143.4,-5.6,.3,{h:.74}],['stuhl',-144.6,-5.2,.4],
+     ['reifen',-133.4,1.9,0,platt],['karton',-121.6,-3.4,.7],['koffer',-119.7,-2.1,1.4],['muell',-108.0,-5.9,.3],['felge',-105.4,1.0,0,platt],['fass1',-98.6,5.6,.4,roll],['kistem',-90.4,4.9,.6],['ammo',-89.6,4.3,1.7],
+     ['stuhl',-67.2,1.9,0],['latern',-67.4,2.7,.4],['konserve',-67.1,1.2,.7],['konserve',-67.6,1.0,2],['koffer',-69.4,3.6,.9]])lg(n,s,a,r,o);
+  // brennende Tonne an der Sperre
+  {const[x,y,z]=auf(-144.8,-2.4);W.oben.push(['fass3',x,y,z,{eben:1,ry:1,rx:0,t:.02}]);W.fires.push({x,y:y+.80,z,s:.30,h:1.5,tonne:1})}
+  // Schutt an Pfeilern, Ankern und unter der Lücke
+  const schutt=(s,a,r,n,h)=>{const[x,z]=ort(s,a);if(h)haufen(h,x,z,.8+R()*.5,.7+R()*.5);rubble(x,z,r,n,'conc')};for(const[s,a,r,n,h]of[[-232,-7.6,4,9,'h1'],[-229,6.6,5,12,'h0'],[-209,3,4,8],[-190,-7.4,4,9,'h1'],[-166,7.2,4,9,'h0'],[-249,-16.4,3,7,'h1'],[-268,19.4,3,8,'h1'],[-268.6,-11.4,2.4,6],[165,-1.5,5,10,'h1'],[188,6.4,5,14,'h2'],[193,-6,4,10,'h1'],[208,6,4,9,'h0'],[204,-9,4,9,'h1'],[-34,8,8,20,'h2'],[-24,-3,7,16,'h0'],[-2,2,8,18,'h2'],[18,-14,7,14,'h1'],[30,5,7,14,'h0'],[60,12,6,12,'h1']])schutt(s,a,r,n,h);
+  W.bruecke={hf,ort,yS,yN,par};return G.meshesA(MATS,{teil:12000})}

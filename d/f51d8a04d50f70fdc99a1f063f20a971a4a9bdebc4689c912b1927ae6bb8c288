@@ -1,0 +1,46 @@
+// Nachtapotheke und Sammlung: Preise je Schicht, An- und Verkauf, Rausch und Absturz, fremde Organe, Freikauf
+const R=Math.random,ri=(a,b)=>a+(R()*(b-a+1)|0),kl=(v,a,b)=>v<a?a:v>b?b:v;
+export const WAREN={
+ gras:{n:'Gras',b:16,l:[6,18],t:'Von deiner Plantage oder von der eines anderen.'},
+ koks:{n:'Kokain',b:64,l:[2,8],t:'Weiß, fein, gestreckt. Wie alles hier.'},
+ crystal:{n:'Crystal Meth',b:46,l:[3,10],t:'Aus der Waschküche unter Sohle 9.'},
+ hero:{n:'Heroin',b:58,l:[2,7],t:'Wer es nimmt, hört den Krieg nicht mehr. Und sonst auch nichts.'},
+ ana:{n:'Anabolika',b:34,l:[3,10],t:'Für Leute, die tragen, was Maschinen tragen sollten.'}};
+export const WID=Object.keys(WAREN);
+const LAGE=[['koks',1.9,'Razzia auf Sohle 3. Kokain ist knapp.'],['crystal',.5,'Die Waschküche läuft Tag und Nacht. Crystal ist fast geschenkt.'],['hero',1.8,'Zwei Kuriere sind nicht zurückgekommen. Heroin kostet heute mehr.'],['ana',1.7,'Das Direktorat hebt Träger aus. Alle wollen Anabolika.'],['gras',1.8,'Im Umspannwerk ist die Ernte verschimmelt. Gras ist gefragt.'],['ana',.5,'Eine Palette ist vom Laster gefallen. Anabolika zum halben Preis.'],['koks',.6,'Ein Frachter hat seine Ladung verloren. Kokain im Überfluss.'],['crystal',1.7,'Die Waschküche ist ausgebrannt. Crystal wird teuer.']];
+const ORTE=['Kalkgrund','Kühlwerk','Verladung','Frachter Ikarus','Tanklager','Funkstelle'];
+export const neuApo=()=>{const a={p:{},v:{},l:{},ev:null,lf:null,geld:0};for(const k of WID){a.p[k]=WAREN[k].b;a.v[k]=WAREN[k].b;a.l[k]=0}markt(a);return a};
+export const neuSamm=()=>({o:{},frei:[0,0,0],los:[0,0,0,0],zorn:0,da:0,g:0});
+// Eine Schicht vergeht: Preise wandern, zurueck zur Mitte, manchmal kippt der Markt
+export function markt(a){for(const k of WID){const w=WAREN[k];a.v[k]=a.p[k];a.p[k]=kl(a.p[k]+(w.b-a.p[k])*.38+w.b*(R()-.5)*.52,w.b*.5,w.b*1.8);a.l[k]=ri(...w.l)}a.ev=null;if(R()<.34){const e=LAGE[R()*LAGE.length|0];a.p[e[0]]=WAREN[e[0]].b*e[1]*(.92+R()*.16);a.ev=e[2];if(e[1]>1)a.l[e[0]]=Math.max(1,a.l[e[0]]>>1)}
+  if(!a.lf?.an){if(R()<.7){const w=WID[1+(R()*4|0)];a.lf={o:ORTE[R()*ORTE.length|0],w,n:ri(2,5),p:Math.round(WAREN[w].b*(1.9+R()*.7)),an:0}}else a.lf=null}}
+export const ek=(a,k)=>Math.max(1,Math.round(a.p[k])),vk=(a,k)=>Math.max(1,Math.round(a.p[k]*.80));
+export const nachKauf=(a,k)=>{a.p[k]*=1.03;a.l[k]--},nachVerkauf=(a,k)=>{a.p[k]*=.965;a.l[k]++};
+// Wirkung: erst ein Vorteil, dann der Absturz. tempo Laufen, wackel Zielen, aus Ausdauerverbrauch, schaden Treffer, kraft Tragen, schlag Nahkampf
+export const RAUSCH={
+ gras:{n:'Bekifft',t:80,tempo:.94,wackel:.55,sucht:3,nach:{},w:'Ruhige Hand, langsame Beine.'},
+ koks:{n:'Aufgedreht',t:45,tempo:1.16,aus:.35,wackel:1.15,sucht:14,nach:{n:'Herzrasen',t:60,tempo:.84,wackel:1.7,hp:-10},w:'Kurz schneller als alle anderen. Danach rast das Herz, und nichts geht mehr.'},
+ crystal:{n:'Hellwach',t:70,tempo:1.10,aus:0,sucht:18,nach:{n:'Ausgebrannt',t:90,tempo:.86,wackel:1.5,hp:-12},w:'Du wirst nicht müde. Der Körper zahlt es hinterher zurück.'},
+ hero:{n:'Weit weg',t:40,tempo:.78,schaden:.5,trueb:1,sucht:24,nach:{n:'Auf Entzug',t:80,tempo:.82,wackel:1.8,trueb:.5,hp:-18},w:'Schmerz spürst du kaum noch, die Welt auch nicht. Danach alles auf einmal.'},
+ ana:{n:'Vollgepumpt',t:240,kraft:1.35,schlag:1.6,sucht:6,nach:{hp:-20},w:'Du trägst mehr und schlägst härter. Die Leber merkt es sich.'}};
+// Fremde Teile vom Kurator: bleiben fuer immer
+export const TEILE=[
+ {id:'herz',n:'Zweites Herz',c:480,d:'Es schlägt schneller als deins. Nachts hörst du beide.',fx:'20 Leben mehr'},
+ {id:'lunge',n:'Lunge eines Tauchers',c:420,d:'Riecht nach Salz. Er war einmal am Meer.',fx:'Ausdauer hält 25 % länger'},
+ {id:'hand',n:'Ruhige Hand',c:520,d:'Sie hat ihr Leben lang Uhren repariert.',fx:'35 % weniger Streuung und Rückstoß'},
+ {id:'leber',n:'Leber eines Trinkers',c:360,d:'Kennt jedes Gift beim Vornamen.',fx:'Der Absturz nach Drogen dauert halb so lang'},
+ {id:'haut',n:'Haut, vierlagig',c:600,d:'Von wem, steht auf dem Zettel. Lies ihn nicht.',fx:'8 % weniger Schaden'},
+ {id:'auge',n:'Fremdes Auge',c:680,d:'Es sieht Dinge, bevor du hinschaust.',fx:'Der Kompass zeigt Maschinen im Umkreis von 45 Metern'}];
+export const GEFANGENE=[
+ {n:'Jaro',r:'Lokführer',c:380,d:'Hat einen Zug gefahren, einen richtigen.',fx:'bringt jede Schicht Schrott vom Gleis'},
+ {n:'Mila',r:'Sanitäterin',c:460,d:'Sitzt im hinteren Käfig und zählt leise.',fx:'packt dir jede Schicht einen Verband ein'},
+ {n:'Tomte',r:'Kartograf',c:420,d:'Kennt jeden Schacht, nur nicht den Weg aus dem Käfig.',fx:'findet jede Schicht etwas zu essen'}];
+export const GRUSS=['Willkommen in der Sammlung. Fass nichts an, was atmet.','Dein Herz geht unregelmäßig. Ich führe Ersatz.','Sie sind nicht gefangen. Sie sind aufbewahrt.','Schöne Hände. Ich merke sie vor.','Ich habe sechs Gesichter. Welches wäre dir angenehm?','Das Auge links oben kennt dich noch.','Alles hier hat einmal jemandem gehört. Das ist der Reiz daran.'];
+export const DANKE=['Halt still. Das Teil merkt, wenn man zögert.','Der Vorbesitzer braucht es nicht mehr. Er hat unterschrieben.','Es passt. Es passt immer.'];
+export const FREI=['Ein Verlust für die Sammlung. Ich schreibe ihn auf.','Nimm ihn mit. Sie kommen alle wieder.','Du zahlst für etwas, das dir nichts nützt. Interessant.'];
+// Laufender Zustand im Koerper
+export const RS={id:null,t:0,ph:0,tempo:1,wackel:1,aus:1,schaden:1,kraft:1,schlag:1,trueb:0,n:''};
+const setz=o=>{for(const k of['tempo','wackel','aus','schaden','kraft','schlag'])RS[k]=o?.[k]??1;RS.trueb=o?.trueb||0;RS.n=o?.n||''};
+export function nuechtern(){RS.id=null;RS.t=0;RS.ph=0;setz(null)}
+export function nimm(S,id){const r=RAUSCH[id];if(!r)return;S.sucht=Math.min(100,(S.sucht||0)+r.sucht*(RS.id==id?1.6:1));RS.id=id;RS.ph=1;RS.t=r.t;setz(r)}
+export function rauschSchritt(dt,S,wirk){if(!RS.id){const z=(S.sucht||0)>45;if(z!=(RS.ph==3)){RS.ph=z?3:0;setz(z?{n:'Entzug',tempo:.94,wackel:1.35}:null)}return}RS.t-=dt;if(RS.t>0)return;const r=RAUSCH[RS.id];if(RS.ph==1){const n=r.nach;wirk(n);if(n.t){RS.ph=2;RS.t=n.t*(S.samm?.o.leber?.5:1);setz(n);return}}nuechtern()}
