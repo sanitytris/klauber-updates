@@ -1,0 +1,81 @@
+// Titelbild und Pause im Stil der schwebenden Zeichen: Symbol, helle Linie, Name, Unterzeile.
+// Hängt sich nur an das vorhandene Menü an. index.html und game.js bleiben unverändert, Hintergrund und Knöpfe sind dieselben.
+// Neuer Menüpunkt: Eintrag in PUNKTE (nach id) oder in WORT (nach Beschriftung), sonst bekommt er das Zeichen "punkt".
+const SYM={
+ schacht:'<path d="M9 21h30v21H9zM9 21L24 9l15 12M24 3v6M19 21v21M29 21v21"/>',
+ regler:'<path d="M10 6v12M10 28v14M24 6v20M24 36v6M38 6v6M38 22v20"/><path class="f" d="M4 18h12v10H4zM18 26h12v10H18zM32 12h12v10H32z"/>',
+ tasten:'<path d="M17 6h14v14H17zM2 26h14v14H2zM17 26h14v14H17zM32 26h14v14H32z"/><path class="f" d="M24 9l4 6h-8zM24 37l4-6h-8zM6 33l6-4v8zM42 33l-6-4v8z"/>',
+ leute:'<path d="M5 41c0-9 5-14 12-14s12 5 12 14zM31 28c7-1 12 4 12 13h-8"/><path class="f" d="M10 16a7 7 0 1 0 14 0a7 7 0 1 0-14 0zM29 17a6 6 0 1 0 12 0a6 6 0 1 0-12 0z"/>',
+ neu:'<path d="M39 17A17 17 0 1 0 41 27"/><path class="f" d="M43 5v16H27z"/>',
+ weiter:'<path class="f" d="M12 6l28 18-28 18z"/>',
+ aus:'<path d="M15 11a17 17 0 1 0 18 0M24 4v19"/>',
+ bild:'<path d="M5 9h38v26H5zM16 43h16M24 35v8"/>',
+ fahne:'<path d="M11 44V5"/><path class="f" d="M13 6h26l-7 9 7 9H13z"/>',
+ punkt:'<path d="M24 6l18 18-18 18L6 24z"/><path class="f" d="M24 17l7 7-7 7-7-7z"/>'};
+const PUNKTE={go:['schacht','Runter ins Werk'],mo:['regler','Bild, Ton und Maus'],mk:['tasten','Tasten und Maus'],mv:['leute','Wer dahinter steckt'],mn:['neu','Spielstand löschen'],
+ p1:['regler','Bild, Ton und Maus'],p2:['tasten','Tasten und Maus'],p3:['fahne','Raid abbrechen'],p4:['bild','Spielstand bleibt']};
+const WORT=[[/^Weiterspielen/,'weiter','Zurück ins Spiel'],[/beenden/i,'aus','Spielstand bleibt'],[/Programm|Fenster/,'bild','Ohne Browser spielen'],[/Grafik/,'regler','Bessere Bildqualität'],[/Tattoo/i,'punkt','Eigene Motive'],[/Figur/i,'leute','Wer nach oben geht']];
+const bild=(n,f)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 52 52" fill="none" stroke="${f}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><style>.f{fill:${f};stroke:none}</style>${SYM[n]}</svg>`)}")`;
+const L='#men .bt',P='#pan .box:has(#p1) .mods',b=(s='')=>`${L}>button${s},${P}>button${s}`,E='#pan .box:has(.opt,.kb,.von)',ea='cubic-bezier(.2,.7,.2,1)';
+// Überschrift, Text und Symbole liegen auf EINER schrägen Fläche (.sch), dadurch laufen sie gleich schräg.
+// Stärke der Schräge: rotateY bei .sch, dazu perspective und perspective-origin bei #men
+const CSS=`
+#men{perspective:2100px;perspective-origin:30% -5%}
+#men .sch{--rx:0deg;--ry:0deg;width:fit-content;transform-origin:0 60%;transform:rotateY(calc(13deg + var(--ry))) rotateX(var(--rx));transition:transform .5s ${ea};animation:mwiege 9s ease-in-out infinite alternate}
+#men .sch:has(button:hover){animation-play-state:paused}
+#men h1{margin-left:-.052em}
+#men .sch>p{max-width:440px;font-size:20px;margin:16px 0 22px;text-shadow:0 1px 3px #000}
+${L}{gap:18px 6px;align-items:flex-start}
+${b()}{--g:68px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:158px;min-height:0;margin-top:28px;padding:0 4px 8px;border:0;background:none;color:#fff;font:700 21px/1.1 "Saira Condensed","Arial Narrow",sans-serif;letter-spacing:.05em;text-transform:uppercase;text-align:center;text-wrap:balance;text-shadow:0 1px 3px #000,0 0 14px #000d;transform-origin:50% 70%;transition:transform .28s ${ea},color .2s;animation:mrein .7s ${ea} backwards;animation-delay:calc(.2s + var(--n,0)*.08s)}
+${b('::before')}{content:"";pointer-events:none;transform-origin:50% 100%;width:100%;height:76px;margin-bottom:12px;padding-bottom:13px;box-sizing:content-box;background:var(--i) 50% 0/var(--g) var(--g) no-repeat,linear-gradient(90deg,#fff0,#fffc 25%,#fffc 75%,#fff0) 50% 100%/100% 2px no-repeat;filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 9px #000c);animation:mlinie .7s ease-out backwards;animation-delay:calc(.4s + var(--n,0)*.08s);transition:transform .28s ${ea}}
+${b('::after')}{content:attr(data-u);margin-top:5px;font-weight:500;font-size:16px;line-height:1.2;letter-spacing:0;text-transform:none;color:#e9dfcde0}
+${b('.g')}{--g:100px;width:auto;min-width:196px;margin-top:0;padding:0 0 8px;font-size:30px;white-space:nowrap}
+${b('.g::before')}{height:104px}
+${b('.g::after')}{font-size:18px}
+${b('.g::before')},${b(':hover:not(:disabled)::before')},${b(':focus-visible::before')}{background-image:var(--j),linear-gradient(90deg,#f4ab3a00,#f4ab3a 20%,#f4ab3a 80%,#f4ab3a00)}
+${b('.g:hover:not(:disabled)')},${b(':hover:not(:disabled)')},${b(':focus-visible')}{background:none;color:#ffd08a}
+${b(':hover:not(:disabled)::before')},${b(':focus-visible::before')}{transform:translateY(-3px) scale(1.12)}
+${b(':focus-visible')}{outline:2px solid #f4ab3a;outline-offset:4px}
+@keyframes mwiege{from{rotate:y -1.6deg;translate:0 -3px}to{rotate:y 1.6deg;translate:0 4px}}
+@keyframes mrein{from{opacity:0;transform:translate3d(-26px,14px,-160px)}to{opacity:1;transform:none}}
+@keyframes mlinie{from{background-size:var(--g) var(--g),0 2px}to{background-size:var(--g) var(--g),100% 2px}}
+#men h1,#men .sch>p{animation:mrein .8s ${ea} backwards}#men .sch>p{animation-delay:.12s}
+#pan:has(#p1){background:radial-gradient(ellipse at 50% 50%,#0b0907d9,#0b090799)}
+#pan .box:has(#p1){background:none;border:0;overflow:visible;max-width:96vw;perspective:1100px}
+${P}{width:auto!important;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px 6px;transform:rotateY(-9deg)}
+${P}>h2{flex:0 0 100%;text-align:center;font:400 64px/1 "Saira Stencil One","Saira Condensed",sans-serif}
+${P}>p{flex:0 0 100%;text-align:center;margin-bottom:18px;font-size:19px}
+/* Einstellungen, Steuerung, Mitwirkende */
+${E}{background:none;border:0;padding:0 14px 8px 0;max-width:min(1120px,92vw);transform:perspective(1500px) rotateY(4deg);transform-origin:0 50%;scrollbar-width:thin;scrollbar-color:#f4ab3a66 transparent}
+#pan:has(.opt,.kb,.von){background:linear-gradient(90deg,#0b0907f2,#0b0907b8 50%,#0b090730)}
+#pan .opt+p{max-width:760px}
+body:has(#men:not(.hide)):has(#pan:not(.hide)) #men .sch{visibility:hidden}
+body:has(#men:not(.hide)) #pan:has(.opt,.kb,.von){justify-items:start;padding-left:calc(7vw*var(--z,1))}
+${E} .hd{align-items:flex-end;margin-bottom:22px;padding-bottom:12px;background:linear-gradient(90deg,#f4ab3a 60%,#f4ab3a00) 0 100%/100% 3px no-repeat}
+${E} .hd h2{display:flex;align-items:center;gap:16px;font:400 56px/1 "Saira Stencil One","Saira Condensed",sans-serif;color:var(--tx);text-shadow:0 2px 12px #000}
+${E} .hd h2::before{content:"";width:62px;height:62px;background:var(--k) 50%/contain no-repeat;filter:drop-shadow(0 1px 3px #000)}
+#pan .box:has(.opt){--k:${bild('regler','#f4ab3a')}}#pan .box:has(.kb){--k:${bild('tasten','#f4ab3a')}}#pan .box:has(.von){--k:${bild('leute','#f4ab3a')}}
+${E} .hd button{background:none;border:0;border-bottom:2px solid #fffc;padding:8px 4px;min-height:0;font:700 19px/1.1 "Saira Condensed",sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#fff}${E} .hd button:hover{color:#f4ab3a;border-color:#f4ab3a}
+#pan .opt{grid-template-columns:210px 1fr;gap:9px 24px;width:min(760px,84vw)}
+#pan .opt>span,#pan .opt>label{font:700 18px/1.15 "Saira Condensed",sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#fff;text-shadow:0 1px 3px #000}
+#pan .opt .seg{gap:4px}#pan .opt .seg button{margin:0;background:none;border:0;border-bottom:2px solid #ffffff4d;padding:9px 6px 8px;min-height:0;font:600 18px/1.1 "Saira Condensed",sans-serif;color:#e9dfcdc4}
+#pan .opt .seg button:hover{color:#fff;border-color:#fff}#pan .opt .seg .on,#pan .opt .seg .on:hover,#pan .opt .seg .on:focus{background:linear-gradient(0deg,#f4ab3a3d,#f4ab3a00);color:#f4ab3a;border-color:#f4ab3a}
+#pan .opt input[type=range]{appearance:none;-webkit-appearance:none;background:none;height:28px;margin:0;cursor:pointer}
+#pan .opt input::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,#fffd,#ffffff59)}#pan .opt input::-moz-range-track{height:3px;background:#ffffffa0}
+#pan .opt input::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:24px;margin-top:-10.5px;background:#f4ab3a;border:0;border-radius:0;box-shadow:0 0 8px #000}#pan .opt input::-moz-range-thumb{width:13px;height:24px;background:#f4ab3a;border:0;border-radius:0}
+#pan .opt input:focus-visible{outline:2px solid #f4ab3a;outline-offset:2px}
+#pan .box .kb{gap:8px 18px}#pan .box .kb kbd{justify-self:end;margin:0;background:none;border:0;border-bottom:2px solid #f4ab3a;color:#f4ab3a;font:700 18px/1.2 "Saira Condensed",sans-serif;letter-spacing:.03em;padding:2px 4px;text-align:right}#pan .box .kb span{color:#fff}
+#pan .von dt{color:#f4ab3a;font-weight:600}#pan .von p,#pan .von dd{color:#e9dfcdd0}
+@media(max-height:620px){${b()}{--g:46px;margin-top:14px}${b('::before')}{height:52px}${b('.g')}{--g:62px;margin-top:0}${b('.g::before')}{height:66px}}
+@media(prefers-reduced-motion:reduce){#men .sch,#men h1,#men .sch>p,${b()},${b('::before')}{animation:none;transition:none}}
+`;
+function zeichne(k){const t=k.textContent.trim(),w=PUNKTE[k.id]||(WORT.find(q=>q[0].test(t))||[]).slice(1),n=w[0]||'punkt',u=k.id=='mn'&&/alles löschen/.test(t)?'Noch einmal drücken':k.id=='mn'&&/angelegt/.test(t)?'Alles auf Anfang':w[1]||'';
+ if(k.dataset.z!=n){k.dataset.z=n;k.style.setProperty('--i',bild(n,'#fff'));k.style.setProperty('--j',bild(n,'#f4ab3a'))}if(k.dataset.u!=u)k.dataset.u=u}
+export const ME={an:false,fehler:null};
+try{const men=document.getElementById('men'),pan=document.getElementById('pan');if(men&&pan){
+ const st=document.createElement('style');st.textContent=CSS;document.head.append(st);
+ const sch=document.createElement('div');sch.className='sch';sch.append(...men.children);men.append(sch);
+ const auf=()=>{for(const k of document.querySelectorAll(b())){zeichne(k);const n=[...k.parentNode.children].filter(q=>q.tagName=='BUTTON').indexOf(k);if(k.style.getPropertyValue('--n')!=n)k.style.setProperty('--n',n)}};auf();
+ new MutationObserver(auf).observe(men,{childList:true,subtree:true,characterData:true});new MutationObserver(auf).observe(pan,{childList:true});
+ // Mit der Maus dreht sich die ganze Fläche ein wenig mit
+ const ruhig=matchMedia('(prefers-reduced-motion:reduce)');addEventListener('pointermove',e=>{const z=!pan.classList.contains('hide')||men.classList.contains('hide')||e.target.closest?.('#men button')?null:sch;if(!z||ruhig.matches)return;z.style.setProperty('--ry',((e.clientX/innerWidth-.5)*10).toFixed(2)+'deg');z.style.setProperty('--rx',((.5-e.clientY/innerHeight)*7).toFixed(2)+'deg')},{passive:true});ME.an=true}}catch(e){ME.fehler=String(e);console.warn('Menü',e)}

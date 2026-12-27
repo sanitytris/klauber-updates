@@ -1,0 +1,14 @@
+// Sichtbares Lager: was in der Truhe liegt, steht auch in den Regalen
+import * as THREE from 'three';
+import {HA} from './halle.js';
+const V3=THREE.Vector3;let G=null,sig='';
+// n Teile (Geometrie + Lage) zu einem Netz verschmelzen
+function verschmelze(L){let nv=0,ni=0;for(const[g]of L){nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}const A={position:3,normal:3,color:3,aM:3},o={};for(const k in A)o[k]=new Float32Array(nv*3);const ix=new Uint32Array(ni),p=new V3,nm=new THREE.Matrix3;let v=0,q=0;
+  for(const[g,m]of L){const P=g.attributes.position,N=g.attributes.normal,C=g.attributes.color,M=g.attributes.aM,n=P.count;nm.getNormalMatrix(m);for(let i=0;i<n;i++){p.fromBufferAttribute(P,i).applyMatrix4(m);const j=(v+i)*3;o.position[j]=p.x;o.position[j+1]=p.y;o.position[j+2]=p.z;p.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();o.normal[j]=p.x;o.normal[j+1]=p.y;o.normal[j+2]=p.z;if(C){o.color[j]=C.getX(i);o.color[j+1]=C.getY(i);o.color[j+2]=C.getZ(i)}else o.color[j]=o.color[j+1]=o.color[j+2]=.5;if(M){o.aM[j]=M.getX(i);o.aM[j+1]=M.getY(i);o.aM[j+2]=M.getZ(i)}else o.aM[j]=1}if(g.index)for(let i=0;i<g.index.count;i++)ix[q++]=g.index.getX(i)+v;else for(let i=0;i<n;i++)ix[q++]=v+i;v+=n}
+  const r=new THREE.BufferGeometry;for(const k in A)r.setAttribute(k,new THREE.BufferAttribute(o[k],3));r.setIndex(new THREE.BufferAttribute(ix,1));return r}
+export function regale(items,stufe,IT,GEOI,mat){const R=HA.o?.regal;if(!R||!mat)return;const S=new Map;for(const i of items)if(GEOI[i.id])S.set(i.id,(S.get(i.id)||0)+(i.n||1));const L=[...S].sort((a,b)=>(IT[b[0]].gun?1e5:0)+IT[b[0]].v*b[1]-((IT[a[0]].gun?1e5:0)+IT[a[0]].v*a[1])),s=stufe+'|'+L.map(e=>e.join(':')).join();if(s==sig)return;sig=s;if(G){G.removeFromParent();G.geometry.dispose();G=null}
+  const B=R.filter(r=>r.l<=stufe),T=[];let b=0,x=0,z=0;const bx=new THREE.Box3,M=new THREE.Matrix4,Q=new THREE.Matrix4,sz=new V3,c=new V3;
+  const setz=(id,k)=>{const t=IT[id];bx.makeEmpty();for(const g of GEOI[id]){g.boundingBox||g.computeBoundingBox();bx.union(g.boundingBox)}bx.getSize(sz);bx.getCenter(c);let w,d,h,s;if(t.gun){s=Math.min(1,.80/sz.z);w=sz.z*s;d=sz.x*s;h=sz.y*s}else{s=Math.min(t.w*.155/sz.x,.42/sz.y,.34/sz.z);w=sz.x*s;d=sz.z*s;h=sz.y*s}
+    if(x+w>B[b].w-.02){b++;x=0;if(b>=B.length)return false}const p=B[b].p,q=Math.sin(b*7.3+x*31+k);M.makeTranslation(p[0]-B[b].w/2+.02+x+w/2,p[1]+(t.gun?d*.5+.012:.004),p[2]+q*.035);Q.makeRotationY(t.gun?Math.PI/2:q*.16);M.multiply(Q);if(t.gun)M.multiply(Q.makeRotationZ(Math.PI/2));M.multiply(Q.makeScale(s,s,s)).multiply(Q.makeTranslation(-c.x,t.gun?-c.y:-bx.min.y,-c.z));for(const g of GEOI[id])T.push([g,M.clone()]);x+=w+.028+Math.abs(q)*.02;return true};
+  aus:for(const[id,n]of L){const t=IT[id],k=t.st>1?Math.min(3,Math.ceil(n/t.st*1.6)):Math.min(3,n);for(let i=0;i<k;i++)if(!setz(id,i))break aus}
+  if(!T.length)return;G=new THREE.Mesh(verschmelze(T),mat);G.frustumCulled=false;HA.scene.add(G)}

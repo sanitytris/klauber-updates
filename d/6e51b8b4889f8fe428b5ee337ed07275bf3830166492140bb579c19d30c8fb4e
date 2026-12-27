@@ -1,0 +1,35 @@
+// Laden, Bruecke, Kaefige und Grube des Kurators: Spuren, Ware, Schrift an der Wand. Eigener Entwurf.
+import {rng,fbm,vn,lerp,clamp,ss} from './bau.js';
+import {GL} from './wohnen.js';
+import {BECKEN} from './grube.js';
+const GY=-4.6;
+// Bewegte Kaefige mit Menschen: [x, Boden ueber dem Steg, z, Drehung, Nummer]
+export const RUETTEL=[];
+// Buendel, die ueber der Plattform haengen: [x, Hoehe des Hakens, z, Drehung]
+export const WARE=[];
+// Werkzeug: Flecken und Spuren in der x-y-Ebene (Wand) oder flach am Boden
+export function spuren(K,q){const{B}=K,at=B.at.bind(B),q1=(a,b)=>a+(b-a)*q(),mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),BL=[.21,.024,.018],NAS=[.26,.028,.020];
+  // ---- Werkzeug: Flecken und Spuren in der x-y-Ebene (Wand) oder flach am Boden
+  const scheibe=(x,y,ra,rb,w=0,z=.0212,c=NAS)=>B.grid('gu',11,1,(i,j)=>{const a=i/11*6.2832,c=Math.cos(a)*ra*(1-j),d=Math.sin(a)*rb*(1-j);return[x+c*Math.cos(w)-d*Math.sin(w),y+c*Math.sin(w)+d*Math.cos(w),z]},{uv:[.03,.03],c,tv:.1,wrap:1,flip:1});
+  const abdruck=(x,y,w,s=1,z=.0212)=>at(x,y,z-.0212,0,0,w,()=>{scheibe(0,0,.036,.042);for(let i=0;i<4;i++){const f=i-1.5;scheibe(s*(f*.021),.068-.004*f*f,.0088,.020,-s*f*.07);scheibe(s*(f*.024),.106-.006*f*f,.0082,.015,-s*f*.09)}scheibe(-s*.050,.012,.010,.026,s*.8)});
+  const wisch=(x,y,dx,dy,b=.022,n=16,z=.0208)=>{const l=Math.hypot(dx,dy),nx=-dy/l,ny=dx/l;for(let f=0;f<4;f++){const o=(f-1.5)*b,sd=q()*40,la=q1(.7,1);B.grid('gu',n,1,(i,j)=>{const t=i/n*la,w=(j-.5)*.017*(1-.55*t)*(.55+.9*vn(i*.6+sd,2,4));return[x+dx*t+nx*(o+w)+.006*Math.sin(t*9+sd),y+dy*t+ny*(o+w),z]},{uv:[.03,.02],c:NAS.map(v=>v*q1(.8,1.2)),tv:0,flip:1,skip:i=>vn(i*.7+sd,7,2)<.05+.26*i/n})}};
+  const lauf=(x,y,l,z=.0206,b=.010)=>{const sd=q()*50;B.grid('gu',12,1,(i,j)=>{const t=i/12;return[x+(j-.5)*b*(1.1-.55*t+(t>.93?.7:0))+.007*Math.sin(t*7+sd)*l*2,y-t*l,z]},{uv:[.03,.01],c:NAS,tv:0,flip:1})};
+  const boden=(L,b,sd,y=GY+.0072,lu=.24)=>{const n=L.length*8,g=t=>{const u=t*(L.length-1),i=Math.min(L.length-2,u|0),f=u-i;return[lerp(L[i][0],L[i+1][0],f),lerp(L[i][1],L[i+1][1],f)]};B.grid('gu',n,3,(i,j)=>{const t=i/n,p=g(t),p2=g(Math.min(1,t+.02)),p1=g(Math.max(0,t-.02)),dx=p2[0]-p1[0],dz=p2[1]-p1[1],l=Math.hypot(dx,dz)||1,w=(j/3-.5)*b*(.25+1.5*vn(t*9+sd,j*.8,2))*Math.min(1,t*9+.1,(1-t)*9+.1);return[p[0]-dz/l*w,y,p[1]+dx/l*w]},{uv:[.12,.1],c:BL,tv:0,flip:0,skip:i=>vn(i*.55+sd,4.2,1)<lu})};
+  const sohle=(x,z,ry,s,a,y=GY+.0076)=>at(x,0,z,ry,()=>{const c=mix([.40,.36,.30],BL,a),sch=(u,v,ra,rb)=>B.grid('gu',10,1,(i,j)=>{const w=i/10*6.2832;return[s*(u+Math.cos(w)*ra*(1-j)),y,v+Math.sin(w)*rb*(1-j)]},{uv:[.05,.05],c,tv:0,wrap:1,flip:s>0?0:1});sch(0,-.075,.030,.040);sch(.012,.0,.020,.060);sch(0,.062,.040,.036);for(let i=0;i<5;i++)sch(-.030+i*.015,.110+(i==0?.004:-.004*i),i?.0068:.011,i?.0085:.013)});
+  // Mit dem Finger geschrieben: breite Striche, die nach unten auslaufen
+  const schrift=(t,x,y,hh,z=.021)=>{const k=hh/6;let p=x;for(const b of t){if(b==' '){p+=2.9*k;continue}const u='ÄÖÜ'.indexOf(b),c=u<0?b:'AOU'[u],w0=c=='I'?.4:4;if(u>=0)for(const s of[1.1,2.9])scheibe(p+s*k,y+7.1*k,.45*k,.42*k,0,z);for(const l of GL[c]||[])for(let e=1;e<l.length;e++){const[a,d]=l[e-1],[f,g]=l[e],n=Math.max(2,Math.round(Math.hypot(f-a,g-d)*1.6)),sd=q()*60,L=Math.hypot(f-a,g-d)||1,nx=-(g-d)/L,ny=(f-a)/L;B.grid('gu',n,1,(i,j)=>{const t=i/n*1.04-.02,w=(j-.5)*(.62+.42*vn(i*.7+sd,1,7))*k;return[p+(a+(f-a)*t+.10*Math.sin(t*5+sd))*k+nx*w,y+(d+(g-d)*t+.10*Math.cos(t*4+sd))*k+ny*w,z]},{uv:[.03,.03],c:NAS,tv:0,flip:1,skip:i=>vn(i*.8+sd,3,9)<.07});if(q()<.5)lauf(p+(d<g?a:f)*k,y+Math.min(d,g)*k+.004,q1(.06,.34),z-.0004,.009)}p+=(w0+1.8)*k}return p};
+  return{scheibe,abdruck,wisch,lauf,boden,sohle,schrift}}
+export function blut(K,h){const{B,out,kol,P,licht,satt,kette,DK,RO}=K,{M,buendel}=h,q=rng(4242),at=B.at.bind(B),q1=(a,b)=>a+(b-a)*q(),pick=a=>a[q()*a.length|0],mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),{scheibe,abdruck,wisch,lauf,boden,sohle,schrift}=spuren(K,q);
+  B.zone='b';M('samm',1,()=>{
+    // ================================================================ Bohlenbruecke: Schleifspur vom Umgang zum Tresen, Fussabdruecke, die umkehren
+    boden([[41.15,-41.2],[40.92,-43.4],[41.10,-45.6],[40.88,-47.9],[41.08,-50.0],[40.95,-51.7]],.34,3.3,GY+.0285,.20);boden([[41.0,-51.9],[41.4,-53.4],[42.2,-54.6],[42.45,-56.2],[42.40,-58.2],[42.62,-60.4],[42.72,-62.2]],.30,8.1,GY+.0205,.16);
+    {let z=-50.9,i=0;for(;z<-45.2;i++){sohle(40.98+(i%2?.12:-.12)+q1(-.03,.03),z,q1(-.12,.12),i%2?1:-1,.95-i*.03,GY+.0290);z+=q1(.34,.50)}boden([[41.0,-45.1],[40.9,-45.9],[41.1,-46.9],[41.0,-48.2]],.16,1.7,GY+.0292,.30)}
+    // ================================================================ Grube: Haende an den Kacheln, mit dem Finger geschrieben
+    at(0,0,BECKEN.z0-.048,0,()=>{schrift('ER NÄHT UNS ZU',41.35,GY+1.90,.31);for(let i=0;i<11;i++){const x=q1(41.1,47.6),y=GY+q1(.10,1.45);abdruck(x,y,q1(-.6,.6),q()<.5?1:-1);if(q()<.75)wisch(x,y-.05,q1(-.12,.12),-q1(.25,.9))}for(let i=0;i<7;i++){const x=q1(41.2,47.5);for(let k=0;k<5;k++)B.tube('gu',[[x+k*.034,GY+1.10+q1(-.01,.01),.020],[x+k*.034+q1(-.006,.006),GY+1.22+q1(-.012,.012),.020]],.0032,4,{lm:false,c:[.10,.08,.07]});if(q()<.7)B.tube('gu',[[x-.02,GY+1.12,.021],[x+.16,GY+1.20,.021]],.0032,4,{lm:false,c:[.10,.08,.07]})}});
+    at(47.944,0,-64.75,-Math.PI/2,()=>{abdruck(-.5,GY+1.15,.2,1);wisch(-.5,GY+1.08,.06,-.8,.024,20);abdruck(.35,GY+.95,-.3,-1);wisch(.35,GY+.90,-.05,-.55)});
+    // vom Sims in die Schneiderei
+    boden([[42.6,-63.0],[41.9,-63.12],[41.2,-62.95],[40.75,-63.05]],.24,9.3,GY+.0086,.16);
+    // Schoepfkelle, Sieb und Schuerze am Haken neben dem Werkzeugtisch
+    at(47.90,GY+1.62,-62.72,-Math.PI/2,()=>{B.box('hz',0,.05,0,.46,.05,.03,{b:0,lm:false,c:[.4,.3,.24]});for(const s of[1,-1])B.grid('ma',7,10,(a,b)=>{const u=a/7-.5,v=b/10;return[.02+u*(.30+.16*v),.03-v*1.02,.05+.03*Math.cos(u*3)+.018*Math.sin(u*14+v*3)*v+.003*s]},{uv:[.05,.1],tv:0,flip:s>0?1:0,cf:(a,b)=>mix([.70,.62,.50],[.32,.034,.024],clamp(ss(.35,.62,fbm(a*.5+2,b*.35,3,3)+.22*Math.exp(-(((b/10-.45)/.25)**2))),0,1)*.95)})});
+  });
+  B.zone='h'}

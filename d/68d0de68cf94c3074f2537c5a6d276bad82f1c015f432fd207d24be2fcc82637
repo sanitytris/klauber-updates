@@ -1,0 +1,153 @@
+// Menschen auf den Pritschen: Koerper, Haut, Augen, Hemd, Laken, Gurte. Formen aus einem gemeinfreien (CC0) Grundkoerper, Haltung, Stofffall und Haut selbst berechnet.
+// Kopf, Blick, Lider, Mund, Atem und Haende bewegen sich; beleuchtet wie die Bewohner, dazu Spiegel von Folie und Roehre.
+import * as THREE from 'three';
+import {hol,atem} from '../lad.js';
+import {HA,LICHT,lichtrichtung} from './halle.js';
+import {roh,bild,FI} from '../figur.js';
+import {TEX} from '../gfx.js';
+const V3=THREE.Vector3,Q4=THREE.Quaternion,M4=THREE.Matrix4,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,lp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
+export const MENSCH={alle:[],an:false,uLa:{value:1}};
+// ---------- Auspacken: Ebenen von Differenzen
+const E8=(d,o,n,c,T=Uint8Array)=>{const a=new T(n*c);for(let k=0;k<c;k++){let v=0,p=o+k*n;for(let i=0;i<n;i++){v=v+d[p+i]&255;a[i*c+k]=v}}return a};
+const E16=(d,o,n,c)=>{const a=new Uint16Array(n*c),h=n*c;for(let k=0;k<c;k++){let v=0,p=o+k*n;for(let i=0;i<n;i++){v=v+(d[p+i]<<8|d[p+h+i])&65535;a[i*c+k]=v}}return a};
+const IX=(d,o,n)=>{const a=new Uint32Array(n);let v=0;for(let i=0;i<n;i++){const z=d[o+i]<<8|d[o+n+i];v+=z>>>1^-(z&1);a[i]=v}return a};
+const ausmass=(q,lo,hi)=>{const p=new Float32Array(q.length);for(let i=0;i<q.length;i++){const k=i%3;p[i]=lo[k]+(hi[k]-lo[k])*q[i]/65535}return p};
+// Normalen, ueber gleiche Orte (UV-Naehte) gemittelt
+function norm(p,ix,q){const n=new Float32Array(p.length);for(let i=0;i<ix.length;i+=3){const a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3,ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;for(const k of[a,b,c]){n[k]+=x;n[k+1]+=y;n[k+2]+=z}}
+  const m=new Map;for(let i=0;i<q.length;i+=3){const k=q[i]*4294967296+q[i+1]*65536+q[i+2],o=m.get(k);if(o===undefined)m.set(k,i);else{n[o]+=n[i];n[o+1]+=n[i+1];n[o+2]+=n[i+2]}}for(let i=0;i<q.length;i+=3){const o=m.get(q[i]*4294967296+q[i+1]*65536+q[i+2]);if(o!==i){n[i]=n[o];n[i+1]=n[o+1];n[i+2]=n[o+2]}}
+  for(let i=0;i<n.length;i+=3){const l=Math.hypot(n[i],n[i+1],n[i+2])||1;n[i]/=l;n[i+1]/=l;n[i+2]/=l}return n}
+const packN=n=>{const a=new Int8Array(n.length/3*4);for(let i=0,j=0;i<n.length;i+=3,j+=4){a[j]=n[i]*127;a[j+1]=n[i+1]*127;a[j+2]=n[i+2]*127}return a};
+const vier=(a,b,c,d)=>{const n=a.length,o=new Uint8Array(n*4);for(let i=0;i<n;i++){o[i*4]=a[i];o[i*4+1]=b[i];o[i*4+2]=c[i];o[i*4+3]=d[i]}return o};
+// ---------- Bewegung in der Ecke
+const VB=`in vec3 position;in vec4 nrm;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;uniform mat4 uB[8];uniform vec4 uM;uniform vec2 uF;
+float atem(vec3 p){return smoothstep(.90,1.0,p.y)*exp(-pow((p.z+.30)/.20,2.))*smoothstep(.27,.12,abs(p.x));}`;
+const VH=VB+`in vec3 mA,mB,mC;in vec4 aI,aW;uniform vec3 uSc;
+mat4 kn(){float d=max(1.-aW.x-aW.y-aW.z,0.);return uB[int(aI.x+.5)]*(aW.x+d)+uB[int(aI.y+.5)]*aW.y+uB[int(aI.z+.5)]*aW.z;}
+vec3 form(){vec3 p=position;float a=p.z<-.45?uM.x:(p.x>0.?uF.x:uF.y);p+=mA*uSc.x*a+mB*uSc.y*uM.y+mC*uSc.z*uM.z;p.y+=uM.w*atem(position);return p;}`;
+const VZ=VB+`in vec4 aX;vec3 form(){vec3 p=position;p.y+=uM.w*atem(p);return p;}`;
+// ---------- Licht: Raumlicht, eigener Schatten, Spiegelbild der leuchtenden Folie und der Roehre
+const LM=`uniform sampler2DShadow tLs;uniform mat4 uLm;uniform vec3 uLd;uniform float uLa;uniform vec4 uRo;uniform vec3 uRf;
+uniform vec4 uGi,uBt;uniform vec3 uTo;
+// Gitterstaebe vor dem Licht: Ebene x=uGi.x, Abstand uGi.y, Versatz uGi.z
+float stab(vec3 p,vec3 l){if(uGi.w<.5||l.x<.03)return 1.;float t=(uGi.x-p.x)/l.x;if(t<0.)return 1.;float z=p.z+l.z*t,d=abs(fract((z-uGi.z)/uGi.y+.5)-.5)*uGi.y,s=.0030+t*.024;return mix(.18+.40*smoothstep(.15,.9,t),1.,smoothstep(.0095-s,.0095+s,d));}
+vec3 schat(vec3 p,vec3 n){float st=stab(p,uLd);if(uBt.x>.5)return vec3(st);vec4 q=uLm*vec4(p+n*.006+uLd*.005,1.);vec3 u=q.xyz*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.||u.z>1.)return vec3(st);float s=0.,w=0.,a=ign(gl_FragCoord.xy)*6.2832;for(int i=0;i<12;i++){float t=sqrt((float(i)+.5)/12.),b=a+float(i)*2.39996;vec2 o=vec2(cos(b),sin(b))*t;s+=textureLod(tLs,vec3(u.xy+o*.0085,u.z),0.);w+=textureLod(tLs,vec3(u.xy+o*.0195,u.z-.0006),0.);}s/=12.;w/=12.;return vec3(mix(s,w,.75),mix(s,w,.30),mix(s,w,.18))*st;}
+// gespiegelte Lichtflaechen: r Rauheit
+vec3 spieg(vec3 P,vec3 R,float r){vec3 c=vec3(0.);float g=max(reg(P).g,.25);if(R.x<-.01){float t=(P.x-35.42)/-R.x;vec3 h=P+R*t;vec2 q=vec2(h.z+62.75,h.y+4.6);float b=.9+r*t*1.15,b2=b*b;vec2 d=q-vec2(0.,1.72);float m=smoothstep(3.1+r*t,2.8-r*t*.4,q.y)*smoothstep(-r*t-.1,.15,q.y);c+=vec3(1.,.88,.64)*1.25*(.95/b2)*exp(-dot(d,d)/(b2*1.35))*m*uLa*g;}
+ vec3 A=vec3(uRo.x-.56,uRo.yz)-P,e=vec3(1.,0.,0.);float b=dot(e,R),d1=dot(A,e),d2=dot(A,R),k=1.-b*b,s=clamp((b*d2-d1)/max(k,1e-3),0.,1.12);vec3 q=A+e*s;float tl=max(dot(q,R),.01),d=length(q-R*tl);float a=.017/tl+r*r*.62,x=d/tl;if(dot(q,R)>0.)c+=uRf*uRo.w*g*exp(-x*x/(a*a))*min(.017/tl/a,1.);return c;}
+vec3 pn(vec3 P,vec3 N,vec2 m,vec2 uv){vec3 a=dFdx(P),b=dFdy(P);vec2 c=dFdx(uv),d=dFdy(uv);vec3 p=cross(b,N),q=cross(N,a);vec3 T=p*c.x+q*d.x,B=p*c.y+q*d.y;float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));return normalize(T*(m.x*k)+B*(m.y*k)+N*sqrt(max(1.-dot(m,m),.05)));}
+float ds(float nh,float r){float a=r*r,a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}`;
+const FKOPF=`precision highp float;precision highp int;`;
+const mk=(v,f,u,x={})=>new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:FKOPF+v,fragmentShader:f,uniforms:u,...x});
+const FHAUT=LICHT+LM+`uniform sampler2D tA,tN;uniform vec4 uHk;in vec3 vP,vN,vO;in vec2 vU;in vec3 vT;out vec4 o;
+void main(){vec3 Ng=normalize(vN),V=normalize(uCam-vP);float ao=vT.y,ty=vT.x;if(ty<.5&&!gl_FrontFacing)Ng=-Ng;else if(!gl_FrontFacing)Ng=-Ng;
+ if(ty>2.5){ // Wimpern
+  float u=vU.x*30.+sin(vU.x*70.)*.35,v=vU.y,h=fract(sin(floor(u)*91.7)*47.3),x=abs(fract(u)-.5-(v*v)*(h-.5)*1.3);if(v>.55+.45*h||x>mix(.17,.03,v))discard;vec3 L;vec4 D;vol(vP+Ng*.2,L,D);o=vec4(vec3(.018,.013,.010)*PI*L,3.);return;}
+ vec4 a;vec2 m=vec2(0.);float ho=1.;vec3 al;
+ if(ty<.5){a=texture(tA,vU);al=a.rgb;al=mix(vec3(dot(al,vec3(.3,.59,.11))),al,.80)*vec3(.97,1.,1.02)*uTo;vec3 q=texture(tN,vU).rgb;m=(q.xy*2.-1.)*1.0;ho=q.z*1.15;}
+ else if(ty<1.5){float z=vU.x*11.,g=abs(fract(z)-.5),n=fract(sin(floor(z)*17.3)*39.7);al=mix(vec3(.50,.40,.24),vec3(.60,.53,.38),n)*(1.-.75*smoothstep(.38,.49,g))*mix(.45,1.,smoothstep(.0,.35,vU.y));a=vec4(al,.8);ao*=.55;}
+ else{al=vec3(.36,.13,.11);a=vec4(al,.85);ao*=.45;}
+ if(uBt.y>0.&&ty<.5){ // Blut: unten getraenkt, darueber Laufspuren und verschmierte Schlieren; duenn laesst es die Haut durch
+  float n1=texture(tNoise,vO.xy*1.9+vO.z).r,n2=texture(tNoise,vO.zy*5.3+.3+uHk.x).g,n3=texture(tNoise,vec2((vO.x+vO.z*.7)*7.+uHk.x,vO.y*1.1)).b,k=smoothstep(uBt.z+.10,uBt.z-.08,vO.y+(n1-.5)*.34+(n2-.5)*.10+(n3-.5)*.34);
+  k=max(k,smoothstep(.60,.76,n3*.56+n1*.44)*(.35+.65*smoothstep(.38,.62,n2)))*uBt.y;al*=mix(vec3(1.),vec3(.66,.17,.125),smoothstep(.0,.55,k));al=mix(al,vec3(.120,.0080,.0056)*(.6+.8*n2),smoothstep(.42,.95,k));a.a=mix(a.a,1.,smoothstep(.3,.9,k));m*=1.-.5*k;}
+ vec3 N=ty<.5?pn(vP,Ng,m,vU):Ng;float oel=a.a,ro=mix(.66,.30,oel);
+ // feine Koernung unter der Aufloesung der Karte
+ vec3 L;vec4 D;vol(vP+Ng*.22,L,D);float dl_=length(D.xyz);vec3 Ld=uLd,sh=schat(vP,Ng);
+ vec3 K=L+CF*D.w*.6,aof=pow(vec3(ao),vec3(.72,1.,1.12));vec3 amb=PI*K*mix(.50,1.,.5+.5*N.y)*(1.-.60*dl_)*aof;
+ vec3 l0=normalize(D.xyz+Ld*.0001+1e-4);l0=normalize(mix(l0,Ld,.55));vec3 nr=normalize(mix(N,Ng,.72)),ng_=normalize(mix(N,Ng,.40)),nb=normalize(mix(N,Ng,.15));vec3 nl=vec3(dot(nr,l0),dot(ng_,l0),dot(nb,l0)),w=vec3(.36,.17,.11);vec3 wd=pow(clamp((nl+w)/(1.+w),0.,1.),vec3(1.35));
+ vec3 key=PI*K*dl_*2.9;vec3 E=amb+key*wd*mix(vec3(.13,.085,.075),vec3(1.),sh)*mix(vec3(1.),aof,.45);
+ // Ohren und Nasenfluegel leuchten im Gegenlicht
+ vec2 oh=vec2(vU.x-.302,min(abs(vU.y-.285),abs(vU.y-.700)));float du=ty<.5?smoothstep(.040,.018,length(oh)):0.;E+=key*vec3(.55,.09,.04)*du*clamp(-dot(Ng,l0)*.9+.2,0.,1.)*sh.r;
+ vec3 F0=vec3(.028),dif=al*E/PI*mix(1.,ho,.55);float nv=max(dot(N,V),.04);vec3 R=reflect(-V,N),h=normalize(l0+V);float nh=max(dot(N,h),0.),vh=max(dot(V,h),0.),f=.028+.972*pow(1.-vh,5.),n1=max(dot(N,l0),0.);
+ float g=.25/max(mix(n1*nv,1.,ro*.5),.06);vec3 sp=key*sh.g*n1*f*g*(ds(nh,ro)*.75+ds(nh,mix(.42,.16,oel))*(.12+.75*oel));
+ float fr=.028+.45*pow(1.-nv,5.);vec3 Lr;vec4 Dr;vol(vP+R*.9+Ng*.2,Lr,Dr);sp+=(Lr*max(1.+1.3*dot(Dr.xyz,R),.12)*.8*mix(1.,.35,ro)+spieg(vP,R,mix(.55,.20,oel))*(.35+1.1*oel))*fr*ao*ho*1.25;
+ o=vec4(dif+sp,3.);}`;
+// ---------- Stoff, Leder, Metall, Schlauch
+const FZEUG=LICHT+LM+`uniform sampler2D tCa,tCn,tCr;uniform vec4 uHk;in vec3 vP,vN,vO,vK;in vec4 vX;out vec4 o;
+vec4 tp(sampler2D t,vec3 p,vec3 w){return texture(t,p.zy)*w.x+texture(t,p.xz)*w.y+texture(t,p.xy)*w.z;}
+float kf(vec3 p,vec3 w){float a=texture(tNoise,p.zy*1.3).r*w.x+texture(tNoise,p.xz*1.3).r*w.y+texture(tNoise,p.xy*1.3).r*w.z,b=texture(tNoise,p.zy*2.9+.37).r*w.x+texture(tNoise,p.xz*2.9+.37).r*w.y+texture(tNoise,p.xy*2.9+.37).r*w.z;return (1.-abs(a*2.-1.))*.62+(1.-abs(b*2.-1.))*.34;}
+float ns(vec3 p,vec3 w){return texture(tNoise,p.zy).r*w.x+texture(tNoise,p.xz).r*w.y+texture(tNoise,p.xy).r*w.z;}
+void main(){vec3 Ng=normalize(vN);if(!gl_FrontFacing)Ng=-Ng;vec3 V=normalize(uCam-vP),w=pow(abs(normalize(vK)),vec3(4.));w/=(w.x+w.y+w.z);float ty=vX.x,ao=vX.y,A=vX.z,B=vX.w;vec3 p=vO+uHk.x*vec3(3.7,1.1,5.3);
+ float n0=ns(p*.9,w),n1=ns(p*2.3+.3,w),n2=ns(p*7.1,w),n3=ns(p*21.,w);vec3 al;float ro=.85,me=0.,h=0.;vec3 N=Ng,kv=vec3(0.);
+ bool sto=ty<2.5||ty>6.5&&ty<8.5;
+ if(sto){ // Stoff: Gewebe, Knitter, alte Raender, Durchgeblutetes
+  {float ks=ty<.5?.008:ty<1.5?(uBt.w>.5?.0070:.011):ty<2.5?.015:.012,e0=.0065;vec3 nk=normalize(vK),t1=normalize(cross(nk,abs(nk.y)>.8?vec3(1.,0.,0.):vec3(0.,1.,0.))),t2=cross(nk,t1);float k0=kf(p,w);vec2 gk=(vec2(kf(p+t1*e0,w),kf(p+t2*e0,w))-k0)*ks/e0;kv=clamp(gk.x,-.8,.8)*t1+clamp(gk.y,-.8,.8)*t2;}
+  vec3 gr=ty<.5?vec3(.50,.46,.36):ty<1.5?(uBt.w>.5?vec3(.42,.385,.31)*uTo:vec3(.36,.44,.43)):ty<2.5?(uBt.w>1.5?vec3(.53,.51,.45)*uTo:vec3(.53,.51,.45)):ty<7.5?vec3(.165,.152,.140)*uTo:vec3(.36,.27,.155);if(uBt.y>0.)A=max(A,uBt.y*1.05*smoothstep(uBt.z+.16,uBt.z-.10,(uBt.w>1.5?-vO.y:vO.y)+(n0-.5)*.5));if(ty<.5){float st=abs(fract(vO.x*26.)-.5);gr=mix(gr,vec3(.22,.27,.38),smoothstep(.10,.06,abs(st-.30))*.65);}
+  float ge=tp(tCr,p*31.,w).g;gr*=.80+.35*ge;gr*=mix(.80,1.08,n0);
+  // Schmutz und gelbe Schweissraender
+  float y=smoothstep(.40,.72,n0*.62+n1*.38),yr=smoothstep(.055,.0,abs(n0*.62+n1*.38-.56));gr=mix(gr,gr*vec3(.82,.72,.52),y*.42+yr*.36);gr*=mix(vec3(1.),vec3(.74,.68,.58),smoothstep(.54,.86,n1*.55+n2*.45)*.62);
+  // Saum
+  float sa=B*.05;h-=.0016*exp(-pow((sa-.017)/.0014,2.));gr*=1.-.35*exp(-pow((sa-.017)/.0016,2.));gr*=mix(.72,1.,smoothstep(.0,.004,sa));
+  // Blut: A = Naehe zur Quelle. Dunkler Rand, nasser Kern, helle Ausbluehung im Gewebe
+  float b=uBt.w>.5?A*1.3+(n0-.5)*.34+(ns(p*vec3(2.6,.40,2.6)+.7,w)-.5)*.58+(n2-.5)*.13:A*1.3+(n0-.5)*.62+(n1-.5)*.42+(n2-.5)*.16,fl=smoothstep(.40,.435,b),ra=smoothstep(.40,.44,b)*smoothstep(.60,.47,b),na=smoothstep(.70,1.0,b),bl=smoothstep(.30,.42,b)*(1.-fl);
+  vec3 bc=mix(vec3(.175,.022,.014),vec3(.080,.007,.005),smoothstep(.55,1.1,b));bc=mix(bc,vec3(.085,.016,.010),ra*.7);gr=mix(gr,gr*vec3(.80,.42,.33),bl*.75);gr=mix(gr,bc*(.75+.5*ge),fl*.96);
+  // Spritzer: feste Kruste
+  {vec3 q=p*vec3(17.,17.,17.);vec2 u=w.y>.4?q.xz:w.x>w.z?q.zy:q.xy,i=floor(u),f=fract(u)-.5;float z=h12(i+7.3),r=.05+.33*z*z*z,d=length((f-(vec2(h12(i+1.7),h12(i+4.1))-.5)*.5)*vec2(1.,.75+.5*h12(i+9.)));float s=smoothstep(r,r*.72,d)*step(.80-.34*clamp(A*1.6+.12,0.,1.),h12(i+3.3));gr=mix(gr,vec3(.105,.011,.008),s*.94);}
+  al=gr;ro=mix(.90,.26,na*.85);
+ }else if(ty<3.5){ // Leder: rissig, an den Kanten abgegriffen, Naht
+  float t=A*2.-1.,s=B*1.4;al=mix(vec3(.125,.062,.034),vec3(.060,.030,.018),n0)*(.65+.7*n1);float ka=smoothstep(.72,1.,abs(t));al=mix(al,vec3(.26,.165,.10),ka*.55*smoothstep(.3,.7,n2));float cr=smoothstep(.10,.0,abs(n1*.5+n2*.5-.5));al*=1.-.55*cr;h=n2*.0012-cr*.0016;float na_=exp(-pow((abs(t)-.80)/.045,2.))*step(.36,fract(s*95.));al=mix(al,vec3(.33,.27,.18),na_*.85);h+=na_*.0012;ro=mix(.38,.62,n2);float b=smoothstep(.60,.78,n0*.6+n1*.4+.10);al=mix(al,vec3(.055,.007,.005),b*.75);
+ }else if(ty>8.5){float t=fract(dot(vO,vec3(83.,97.,71.)));al=vec3(.34,.26,.145)*(.50+.75*t)*(.7+.6*n1);al=mix(al,vec3(.10,.012,.008),smoothstep(.55,.70,n0*.6+n1*.4)*.8);h=abs(t-.5)*.0012;
+ }else if(ty<4.5){al=vec3(.50,.47,.42)*(.55+.6*n2);float r=smoothstep(.45,.70,n1);al=mix(al,vec3(.16,.075,.035),r*.8);me=1.-r*.8;ro=mix(.28,.75,r);
+ }else{al=mix(vec3(.42,.40,.30),vec3(.30,.02,.015),step(.5,uHk.y));ro=.18;}
+ // Normale aus der Hoehe
+ {vec3 a=dFdx(vP),b=dFdy(vP);float hx=dFdx(h),hy=dFdy(h);vec3 r1=cross(b,Ng),r2=cross(Ng,a);float d=dot(a,r1);vec3 g=sign(d)*(hx*r1+hy*r2);N=normalize(abs(d)*Ng-g*1.0);N=normalize(N-kv);if(sto){float gk=ty>7.5?17.:uBt.w>.5?54.:31.;vec3 t=tp(tCn,p*gk,w).xyz*2.-1.;N=normalize(N+(abs(w.y)>.5?vec3(t.x,0.,t.y):w.x>w.z?vec3(0.,t.y,t.x):vec3(t.x,t.y,0.))*(ty>7.5?.30:uBt.w>.5?.055:.11));}}
+ vec3 L;vec4 D;vol(vP+Ng*.22,L,D);float dl_=length(D.xyz);vec3 sh=schat(vP,Ng),K=L+CF*D.w*.6;vec3 l0=normalize(mix(normalize(D.xyz+1e-4),uLd,.55));float nl=dot(N,l0),wr=sto?.28:.05;vec3 key=PI*K*dl_*2.9,E=PI*K*mix(.50,1.,.5+.5*N.y)*(1.-.60*dl_)*ao+key*pow(clamp((nl+wr)/(1.+wr),0.,1.),1.2)*mix(.09,1.,sh.g)*mix(1.,ao,.5);
+ vec3 F0=mix(vec3(.035),al,me);float nv=max(dot(N,V),.05);vec3 R=reflect(-V,N),H=normalize(l0+V);float nh=max(dot(N,H),0.),n1_=max(nl,0.),g=.25/max(mix(n1_*nv,1.,ro*.5),.06);vec3 sp=key*sh.g*n1_*F0*g*min(ds(nh,ro),24.);vec3 Lr;vec4 Dr;vol(vP+R*.9+Ng*.2,Lr,Dr);vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);sp+=(Lr*max(1.+1.3*dot(Dr.xyz,R),.12)+spieg(vP,R,ro)*1.6)*F*ao*(sto?mix(1.,.25,ro):1.);
+ if(sto)E+=PI*K*pow(1.-nv,3.)*.22*ao; // Flaum am Rand
+ o=vec4(al*(1.-me)*E/PI+sp,3.);}`;
+// ---------- Augen
+const FAUGE=LICHT+LM+`uniform vec4 uAu,uHk;uniform mat3 uAr[2];in vec3 vP,vN,vD;in float vS;out vec4 o;
+void main(){vec3 d=normalize(vD),Ng=normalize(vN),V=normalize(uCam-vP);mat3 M=vS<.5?uAr[0]:uAr[1];vec3 vl=V*M; // Blick in Augenkoordinaten
+ float r=length(d.xy),ir=.40;vec2 q=d.xy;float cor=smoothstep(.47,.40,r);
+ // Iris liegt tiefer als die Hornhaut: Brechung
+ vec3 re=refract(-vl,normalize(vec3(d.xy*1.25,d.z)),.75);vec2 qi=q+re.xy/max(-re.z,.3)*.16*cor;float ri=length(qi),an=atan(qi.y,qi.x);
+ float pu=uAu.w,fa=texture(tNoise,vec2(an*.95,ri*.55+uHk.x)).r,fb=texture(tNoise,vec2(an*2.9+.3,ri*.9)).g;vec3 ic=uAu.rgb*(.45+1.15*fa)*(.7+.6*fb);ic=mix(ic,ic*vec3(1.6,1.15,.6)+vec3(.02,.008,0.),smoothstep(pu+.10,pu+.02,ri)*.6);ic*=1.-.80*smoothstep(ir-.085,ir-.005,ri);ic*=smoothstep(pu-.012,pu+.014,ri);
+ float ad=0.;{float w=atan(d.y,d.x),n=texture(tNoise,vec2(w*1.1+uHk.x,r*.45)).r,m=texture(tNoise,vec2(w*3.1,r*1.2+uHk.x)).g;ad=smoothstep(.055,.0,abs(n-.5))*smoothstep(.42,.75,r)+.55*smoothstep(.05,.0,abs(m-.5))*smoothstep(.55,.85,r);}
+ vec3 sk=mix(vec3(.60,.545,.47),vec3(.52,.17,.13),clamp(ad*.75+.35*smoothstep(.55,.98,r)*uHk.z+.12,0.,1.));sk=mix(sk,vec3(.42,.40,.38),smoothstep(.50,.40,r)*.6);
+ vec3 al=mix(sk,ic,smoothstep(ir+.018,ir-.018,r));if(uHk.w>.5)al=mix(al,vec3(.40,.43,.46),smoothstep(ir+.01,ir-.07,ri)*.42+.35*exp(-pow((ri-ir+.03)/.022,2.)));
+ // Lider werfen Schatten auf den Augapfel
+ vec3 hd=vN;float lid=smoothstep(-.02,.44,.40-vP.y*0.+0.);vec3 L;vec4 D;vol(vP+Ng*.2,L,D);float dl_=length(D.xyz);vec3 l0=normalize(mix(normalize(D.xyz+1e-4),uLd,.55)),sh=schat(vP,Ng);vec3 K=L+CF*D.w*.6;float rd=smoothstep(.98,.45,r);vec3 E=PI*K*.62*(1.-.6*dl_)*mix(.30,1.,rd)+PI*K*dl_*2.6*clamp(dot(Ng,l0)*.75+.25,0.,1.)*mix(.15,1.,sh.g)*mix(.45,1.,rd);
+ vec3 Nc=normalize(M*normalize(vec3(d.xy*mix(1.,1.55,cor),d.z)));vec3 R=reflect(-V,Nc);float nv=max(dot(Nc,V),.03),f=.025+.975*pow(1.-nv,5.);vec3 Lr;vec4 Dr;vol(vP+R*.9+Ng*.2,Lr,Dr);vec3 h=normalize(l0+V);
+ vec3 sp=(Lr*max(1.+1.3*dot(Dr.xyz,R),.1)*1.2+spieg(vP,R,mix(.10,.02,cor))*4.5)*max(f,.045)+K*dl_*sh.g*f*ds(max(dot(Nc,h),0.),.12)*.35;
+ o=vec4(al*E/PI+sp,3.);}`;
+export const BT={E8,E16,IX,ausmass,norm,packN,mk,FHAUT,FZEUG,FAUGE,FKOPF};
+// ---------- Tiefe fuer den eigenen Schatten
+export async function ladeMenschen(r,half,sc){const B0=new URL('../fig/',import.meta.url),H=await(await hol(new URL('mensch.json',B0))).json(),d=await roh('mensch.png');const{LIEGEN}=await import('./op.js');
+  const kugel=BT.kugel=(()=>{const g=new THREE.SphereGeometry(1,40,28);g.rotateX(Math.PI/2);const p=g.attributes.position.array;for(let i=0;i<p.length;i+=3){const x=p[i],y=p[i+1],z=p[i+2],r=Math.hypot(x,y);if(z>0){const k=1+.085*ss(.46,.0,r);p[i]*=k;p[i+1]*=k;p[i+2]*=k}}return g})();
+  const AUG=[[.115,.150,.120,.115],[.090,.046,.020,.135],[.155,.205,.235,.095]];
+  let i=0;for(const k of Object.keys(H)){const h=H[k];let o=h.o;const P={};for(const[n,l]of h.teile){P[n]=o;o+=l}const n=h.n,m=h.n2,q=E16(d,P.p,n,3),p=ausmass(q,h.lo,h.hi),ix=IX(d,P.i,h.t),g=new THREE.BufferGeometry,A=(k,a,c,nm)=>g.setAttribute(k,new THREE.BufferAttribute(a,c,nm));
+    A('position',p,3);A('nrm',packN(norm(p,ix,q)),4,true);A('uv',E16(d,P.u,n,2),2,true);A('mA',E8(d,P.m0,n,3,Int8Array),3,true);A('mB',E8(d,P.m1,n,3,Int8Array),3,true);A('mC',E8(d,P.m2,n,3,Int8Array),3,true);const kk=E8(d,P.k,n,3),ww=E8(d,P.w,n,3),t=E8(d,P.t,n,1),a=E8(d,P.a,n,1),I=new Uint8Array(n*4),W=new Uint8Array(n*4);for(let j=0;j<n;j++){for(let c=0;c<3;c++){I[j*4+c]=kk[j*3+c];W[j*4+c]=ww[j*3+c]}I[j*4+3]=t[j];W[j*4+3]=a[j]}A('aI',I,4);A('aW',W,4,true);g.setIndex(new THREE.BufferAttribute(ix,1));
+    const q2=E16(d,P.q,m,3),p2=ausmass(q2,h.lo2,h.hi2),i2=IX(d,P.j,h.t2),z=new THREE.BufferGeometry;z.setAttribute('position',new THREE.BufferAttribute(p2,3));z.setAttribute('nrm',new THREE.BufferAttribute(packN(norm(p2,i2,q2)),4,true));z.setAttribute('aX',new THREE.BufferAttribute(E8(d,P.x,m,4),4));z.setIndex(new THREE.BufferAttribute(i2,1));
+    const[ta,tn]=await Promise.all([bild(r,`h${i}a.webp`,true,half),bild(r,`h${i}n.webp`,false,half)]);(BT.haut??=[])[i]=[ta,tn];const rt=FI.schatten(half>1?512:1024);r.setRenderTarget(rt);r.clear();r.setRenderTarget(null);
+    const uB=Array.from({length:8},()=>new M4),u={uGi:{value:new THREE.Vector4},uBt:{value:new THREE.Vector4},uTo:{value:new V3(1,1,1)},uRf:{value:new V3(.76,.94,1)},uB:{value:uB},uM:{value:new THREE.Vector4},uF:{value:new THREE.Vector2},uSc:{value:new V3(...h.sc)},tLs:{value:rt.depthTexture},uLm:{value:new M4},uLd:{value:new V3(-.5,.8,.1).normalize()},uLa:MENSCH.uLa,uRo:{value:new THREE.Vector4(38.5,-1.595,-62.6,9)},uHk:{value:new THREE.Vector4(i*1.37+.2,i==1?1:0,[.7,1.2,.55][i],i==2?1:0)}},all={...HA.un,...HA.fu,...u};
+    const mH=mk(VH+`in vec2 uv;out vec3 vP,vN,vO;out vec2 vU;out vec3 vT;void main(){mat4 S=kn();vec4 w=modelMatrix*(S*vec4(form(),1.));vP=w.xyz;vN=mat3(modelMatrix)*(mat3(S)*nrm.xyz);vO=position;vU=uv;vT=vec3(aI.w,aW.w,0.);gl_Position=projectionMatrix*viewMatrix*w;}`,FHAUT,{...all,tA:{value:ta},tN:{value:tn}},{side:THREE.DoubleSide}),
+      mZ=mk(VZ+`out vec3 vP,vN,vO,vK;out vec4 vX;void main(){vec4 w=modelMatrix*vec4(form(),1.);vP=w.xyz;vN=mat3(modelMatrix)*nrm.xyz;vK=nrm.xyz;vO=position;vX=vec4(aX.x,aX.yzw/255.);gl_Position=projectionMatrix*viewMatrix*w;}`,FZEUG,{...all,tCa:{value:TEX.cloth_a},tCn:{value:TEX.cloth_n},tCr:{value:TEX.cloth_r}},{side:THREE.DoubleSide}),
+      tH=mk(VH+`void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*(kn()*vec4(form(),1.));}`,FKOPF+'out vec4 o;void main(){o=vec4(1.);}',u,{side:THREE.DoubleSide,colorWrite:false}),tZ=mk(VZ+`void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(form(),1.);}`,FKOPF+'out vec4 o;void main(){o=vec4(1.);}',u,{side:THREE.DoubleSide,colorWrite:false});
+    const uAr=[new THREE.Matrix3,new THREE.Matrix3],ag=new THREE.InstancedBufferGeometry;ag.index=kugel.index;ag.setAttribute('position',kugel.attributes.position);ag.setAttribute('sei',new THREE.InstancedBufferAttribute(new Float32Array([0,1]),1));ag.instanceCount=2;const uAm=[new M4,new M4],mA=mk(`in vec3 position;in float sei;uniform mat4 viewMatrix,projectionMatrix;uniform mat4 uAm[2];uniform mat3 uAr[2];out vec3 vP,vN,vD;out float vS;void main(){mat4 M=sei<.5?uAm[0]:uAm[1];vec4 w=M*vec4(position,1.);vP=w.xyz;vD=position;vS=sei;vN=(sei<.5?uAr[0]:uAr[1])*normalize(position);gl_Position=projectionMatrix*viewMatrix*w;}`,FAUGE,{...all,uAm:{value:uAm},uAr:{value:uAr},uAu:{value:new THREE.Vector4(...AUG[i])}});
+    const[x,zz,ry,nr]=LIEGEN[i],gr=new THREE.Group;gr.position.set(x,-4.6,zz-.05);gr.rotation.y=ry;gr.updateMatrixWorld(true);const hm=new THREE.Mesh(g,mH),zm=new THREE.Mesh(z,mZ),am=new THREE.Mesh(ag,mA);for(const e of[hm,zm,am]){e.frustumCulled=false;e.matrixAutoUpdate=false;gr.add(e)}gr.visible=false;sc.add(gr);
+    MENSCH.alle.push({i,k,h,gr,hm,zm,am,u,uB,uAm,uAr,uAu:mA.uniforms.uAu.value,rt,tH,tZ,kopf:new Q4,ziel:new Q4,blick:new V3(0,1,0),bw:new V3,t:i*7.3,lid:0,lz:2+i,mund:0,angst:0,faust:[0,0],atem:0,neu:9,ld:new V3(-.5,.8,.1),nah:0,sac:0,sx:0,sy:0});i++}
+  camS=new THREE.OrthographicCamera(-1.18,1.18,1.18,-1.18,.1,8);MENSCH.an=true}
+let camS,runde=0;const _a=new V3,_b=new V3,_c=new V3,_d=new V3,_q=new Q4,_q1=new Q4,_q2=new Q4,_m=new M4,_m1=new M4,_n=new M4,_e=new THREE.Euler,_mi=new M4,eins=new V3(1,1,1),_sc=new THREE.Scene;_sc.matrixWorldAutoUpdate=false;
+const um=(M,q,o)=>{M.makeRotationFromQuaternion(q);_a.copy(o).applyQuaternion(q);M.setPosition(o.x-_a.x,o.y-_a.y,o.z-_a.z);return M};
+// bs: Bewohner-Eintraege op0..2; OPZ: Zustand des Schneiders
+export function menschSchritt(dt,cam,sp,bs,OPZ,da){if(!MENSCH.an)return;runde++;const c=cam.position;for(const m of MENSCH.alle){const b=bs[m.i],d=c.distanceTo(m.gr.position);m.gr.visible=!!(da&&b&&b.da)&&d<26&&c.y<2;if(!m.gr.visible)continue;m.d=d;m.t+=dt;const t=m.t,h=m.h,bei=OPZ.bei==m.i?OPZ.nah:0;b.furcht=(b.furcht||0)+(bei-(b.furcht||0))*Math.min(1,dt*2.4);const fu=b.furcht,k=Math.max(b.bl*(1-fu),0),reg=Math.min(1,.25+.6*k+1.2*fu);
+  // ---- Kopf: ruht, dreht sich zum Besucher, weicht der Maschine aus
+  _mi.copy(m.gr.matrixWorld).invert();const J=h.J,ko=_c.set(...J.kopf);_b.set(sp.x,sp.y+1.58,sp.z).applyMatrix4(_mi).sub(ko);const l=Math.max(_b.length(),.3);_b.multiplyScalar(1/l); // Richtung zum Spieler, Bettkoordinaten
+  const S0=OPZ.kopf?_d.set(...OPZ.kopf).applyMatrix4(_mi).sub(ko).normalize():_d.set(0,1,0);
+  let gi=Math.atan2(_b.x,Math.max(_b.y,.05))*k*.62,ni=cl(Math.atan2(_b.z,_b.y),-.2,1.1)*k*.42;gi+=.10*Math.sin(t*.23+m.i*2)+.05*Math.sin(t*.61+m.i);ni+=.05*Math.sin(t*.37+m.i*3);if(fu>.01){gi=lp(gi,(S0.x>0?-1:1)*(.60+.10*Math.sin(t*5.3)),fu);ni=lp(ni,.10+.05*Math.sin(t*7.1),fu)}const zit=fu*.012+k*.003;gi=cl(gi,-.95,.95)+zit*Math.sin(t*31);ni=cl(ni,-.12,.55)+zit*Math.sin(t*27+1);
+  _e.set(-0*ni,0,0);_q.setFromAxisAngle(_a.set(0,0,-1),gi);_q1.setFromAxisAngle(_a.set(1,0,0),-ni*0+ni*.0);_q2.setFromAxisAngle(_a.set(1,0,0),ni);m.ziel.copy(_q).multiply(_q2);m.kopf.slerp(m.ziel,Math.min(1,dt*(fu>.3?7:k>.2?3.2:1.3)));
+  const uB=m.uB,o1=_b.clone().set(...J.n1),o2=new V3(...J.n2),o3=new V3(...J.kopf);_q1.identity();const s1=new Q4().slerp(m.kopf,.24),s2=new Q4().slerp(m.kopf,.34),s3=new Q4().slerp(m.kopf,.42);uB[0].identity();um(uB[1],s1,o1);um(_m,s2,o2);uB[2].multiplyMatrices(uB[1],_m);um(_m,s3,o3);uB[3].multiplyMatrices(uB[2],_m);
+  // ---- Arme ziehen an den Fesseln, Finger krallen
+  for(const s of[0,1]){const v=s?-1:1,zi=Math.max(0,Math.sin(t*(1.1+2.2*fu)+v*1.7+m.i))**3*(.35*k+fu)+.0*k,tr=(.004*fu+.0012)*Math.sin(t*(23+v*3));_q.setFromAxisAngle(_a.set(0,1,0),v*(.030*zi+tr));_q1.setFromAxisAngle(_a.set(1,0,0),-.035*zi);_q.multiply(_q1);um(uB[4+s],_q,_d.set(...(s?J.uaR:J.uaL)));_q.setFromAxisAngle(_a.set(1,0,0),-.10*zi+tr*2);um(_m,_q,_d.set(...(s?J.hR:J.hL)));uB[6+s].multiplyMatrices(uB[4+s],_m);const f=cl(.10+.12*Math.sin(t*.7+v)+.55*zi+.75*fu*(.6+.4*Math.sin(t*3.1+v*2)),-.15,1.15);m.faust[s]+=(f-m.faust[s])*Math.min(1,dt*7)}
+  // ---- Atem, Lider, Mund, Angst
+  m.ap=(m.ap||0)+dt*(1.7+1.2*k+3.2*fu);const at=Math.sin(m.ap+.35*Math.sin(m.ap));m.atem=.0035+.0045*at*(1+.5*k+.9*fu);m.lz-=dt;if(m.lz<0){m.lz=lp(3.4,1.3,Math.max(k,fu))*(.5+Math.random());m.bz=.16}m.bz=Math.max(0,(m.bz||0)-dt);const zu=m.bz>0?Math.sin(Math.PI*cl(m.bz/.16)):0,mued=m.i==2?.30:m.i==0?.12:.04;const lid=Math.max(zu,mued*(1-reg)*(.6+.4*Math.sin(t*.19+m.i)));
+  const red=b.redet>0?.25+.55*Math.abs(Math.sin(t*9.3)*Math.sin(t*3.7+.5)):0,mu=red+.10*Math.max(0,at)*(.4+reg)+.40*fu*(.6+.4*Math.sin(t*2.3));m.mund+=(mu-m.mund)*Math.min(1,dt*(red?16:6));m.angst+=(cl(.10+.45*k+1.0*fu)-m.angst)*Math.min(1,dt*3);m.u.uM.value.set(lid,m.mund,m.angst,m.atem);m.u.uF.value.set(m.faust[0],m.faust[1]);
+  // ---- Augen: folgen genauer als der Kopf, springen in kleinen Rucken
+  m.sac-=dt;if(m.sac<0){m.sac=.25+Math.random()*(fu>.3?.35:1.6);m.sx=(Math.random()-.5)*.10*(1+fu);m.sy=(Math.random()-.5)*.07}const KW=_m1.multiplyMatrices(m.gr.matrixWorld,uB[3]),Rk=_n.set(h.rk[0],h.rk[1],h.rk[2],0,h.rk[3],h.rk[4],h.rk[5],0,h.rk[6],h.rk[7],h.rk[8],0,0,0,0,1);for(const s of[0,1]){const e=h.auge[s],w=_a.set(e[0],e[1],e[2]).applyMatrix4(KW).clone();const v=_b.set(0,0,1).transformDirection(Rk).transformDirection(KW).clone(); // Kopf-vorn in Welt
+   const oben=_d.set(0,1,0).transformDirection(Rk).transformDirection(KW).clone(),z=new V3(c.x,c.y,c.z).sub(w).normalize();if(fu>.05&&OPZ.kopf){z.lerp(new V3(...OPZ.kopf).sub(w).normalize(),cl(fu*1.2)).normalize()}const g=v.clone();const wi=z.dot(v);const kk=cl((wi-.45)/.2)*Math.max(k,fu);const zz=v.clone().addScaledVector(oben,.05*Math.sin(t*.4+m.i)).lerp(z,kk);const re=new V3().crossVectors(oben,v).normalize();zz.addScaledVector(re,m.sx).addScaledVector(oben,m.sy).normalize();m.bw.copy(zz);
+   // begrenzen auf 32 Grad
+   const co=zz.dot(v);if(co<.85){const p=zz.clone().addScaledVector(v,-co).normalize();zz.copy(v).multiplyScalar(.85).addScaledVector(p,.527)}const ax=new V3().crossVectors(oben,zz).normalize(),ay=new V3().crossVectors(zz,ax);m.uAr[s].set(ax.x,ay.x,zz.x,ax.y,ay.y,zz.y,ax.z,ay.z,zz.z);const r=e[3]*.985;m.uAm[s].set(ax.x*r,ay.x*r,zz.x*r,w.x,ax.y*r,ay.y*r,zz.y*r,w.y,ax.z*r,ay.z*r,zz.z*r,w.z,0,0,0,1)}
+  m.uAu.w=lp([.115,.135,.095][m.i],.20,fu);
+  if((m.neu+=dt)>1.5){m.neu=0;lichtrichtung(m.gr.position.x,m.gr.position.y+1.35,m.gr.position.z-.4,m.ld)}}}
+// Eigener Schatten: der naechste jedes Bild, die anderen reihum
+export function menschLicht(gfx){if(!MENSCH.an)return;const L=MENSCH.alle.filter(m=>m.gr.visible).sort((a,b)=>a.d-b.d);if(!L.length)return;const T=[L[0]];if(L.length>1)T.push(L[1+runde%(L.length-1)]);for(const m of T)schatten(gfx,m)}
+export function schatten(gfx,m){const u=m.u,c=camS,t=_a.copy(m.gr.position);t.y+=.95;t.z-=0;u.uLd.value.lerp(m.ld,.12).normalize();c.position.copy(t).addScaledVector(u.uLd.value,4);c.up.set(0,0,1);c.lookAt(t);c.updateMatrixWorld();c.updateProjectionMatrix();u.uLm.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);const r=gfx.r,ac=r.autoClear,hm=m.hm.material,zm=m.zm.material;m.hm.material=m.tH;m.zm.material=m.tZ;m.am.visible=false;const pa=m.gr.parent;_sc.children=[m.gr];r.autoClear=true;r.setRenderTarget(m.rt);r.clear();r.render(_sc,c);r.setRenderTarget(null);r.autoClear=ac;m.hm.material=hm;m.zm.material=zm;m.am.visible=true;_sc.children=[];m.gr.parent=pa}
