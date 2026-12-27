@@ -70,6 +70,8 @@ function passes(){
    if(L>900.)f*=mix(1.,mix(1.,mix(.30,.09,smoothstep(1450.,1950.,L)),smoothstep(900.,1300.,L)),smoothstep(.004,.062,d.y));
    // erste Karte: nur die Kronen der beiden Riesenblöcke ragen heraus, unten bleibt es dicht
    if(uRs.w>0.&&L>1150.)f*=mix(1.,.20,smoothstep(.05,.30,d.y));
+   // Landkreuzer am Hang: gegenüber der Sonne ist die Luft über dem Boden klarer
+   if(uRs.w>0.)f*=mix(1.,.16,smoothstep(.45,.85,-dot(normalize(d.xz+1e-5),normalize(uSun.xz)))*smoothstep(560.,780.,L)*smoothstep(.0,.11,d.y));
    
    float e=exp(-min(f,40.));vec3 Hc=A*.86+G*.80;if(uHi.w>.5){vec3 hd=normalize(vec3(d.x,max(d.y,.012)+.012,d.z)),q=vec3(-hd.z,0.,hd.x)*.055;vec4 k=(hiT(normalize(hd+q))+hiT(normalize(hd-q))+hiT(normalize(hd+vec3(0.,.05,0.)))+hiT(hd))*.25;vec3 c=(skyAmb(hd)+G)*(1.-k.a)+uSunC*k.r*k.r*4.*uHi.x+(uZen*.9+uHor*.30)*k.g*k.g*uHi.y*2.;Hc=mix(Hc,min(Hc,c*.96),.80*(1.-uStorm));}K+=T*(1.-e)*Hc;T*=e;}
   // Finsternis: vor der schwarzen Scheibe liegt kaum Dunst
@@ -151,7 +153,10 @@ export const KRATER=[[75.4,345.8,7.8],[10,394.3,7.4],[78.3,259,7.8],[5.7,486.9,5
 const zuf=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)},wel=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return(zuf(i,j)*(1-u)+zuf(i+1,j)*u)*(1-v)+(zuf(i,j+1)*(1-u)+zuf(i+1,j+1)*u)*v};
 // Erdwälle an den Wracks, eingetragen von kolosse.js: [x0,z0,x1,z1,Breite,Höhe]
 export const FORM=[];
-function gelaendeFormen(H){const stempel=(x,z,r,f)=>{const a=Math.max(1,Math.floor((x-r+HS)/CE)),b=Math.min(N1-2,Math.ceil((x+r+HS)/CE)),c=Math.max(1,Math.floor((z-r+HS)/CE)),d=Math.min(N1-2,Math.ceil((z+r+HS)/CE));for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){const X=i*CE-HS-x,Z=j*CE-HS-z,q=Math.hypot(X,Z);if(q<r)H[j*N1+i]+=f(q,Math.atan2(Z,X),i,j)}};
+// Erste Karte: gegenüber der Sonne steigt das Land an, erst sanft, draußen gleichmäßig bis zu den Riesenblöcken
+export const hang=(x,z)=>{const t=Math.min(860,x*-.34+z*.94-385);return t<=0?0:t<350?.0003*t*t:36.75+.21*(t-350)};
+function gelaendeFormen(H){for(let j=0;j<N1;j++)for(let i=0;i<N1;i++)H[j*N1+i]+=hang(i*CE-HS,j*CE-HS);
+  const stempel=(x,z,r,f)=>{const a=Math.max(1,Math.floor((x-r+HS)/CE)),b=Math.min(N1-2,Math.ceil((x+r+HS)/CE)),c=Math.max(1,Math.floor((z-r+HS)/CE)),d=Math.min(N1-2,Math.ceil((z+r+HS)/CE));for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){const X=i*CE-HS-x,Z=j*CE-HS-z,q=Math.hypot(X,Z);if(q<r)H[j*N1+i]+=f(q,Math.atan2(Z,X),i,j)}};
   for(const[x,z,r]of KRATER){if(r<2.3)continue;const t=.30*Math.pow(r,.86),w=.36*t;stempel(x,z,r*2.1,(q,a,i,j)=>{const e=r*(.90+.22*wel(a*1.6+9+x,x)),d=q/e;return(d<1?-t*Math.pow(1-d*d,1.25):0)+w*Math.exp(-(((d-1.08)/.30)**2))*(.55+.75*wel(a*2.2+x,z))*(d>2?0:1)+(d<1.9?(wel(i*.7,j*.7)-.5)*.10*Math.min(1,(1.9-d)*2):0)})}
   for(const[x0,z0,x1,z1,r,h]of FORM){const dx=x1-x0,dz=z1-z0,L=dx*dx+dz*dz,mx=(x0+x1)/2,mz=(z0+z1)/2,R=Math.sqrt(L)/2+r*1.9,T=[];stempel(mx,mz,R,(q,a,i,j)=>{const X=i*CE-HS,Z=j*CE-HS,t=Math.min(1,Math.max(0,((X-x0)*dx+(Z-z0)*dz)/L)),d=Math.hypot(X-x0-dx*t,Z-z0-dz*t)/r;return d>1.9?0:h*Math.exp(-d*d*1.9)*(.60+.75*wel(X*.17+x0,Z*.17))*Math.min(1,(1.9-d)*2)+(wel(i*.8,j*.8)-.5)*.10*Math.min(1,1.9-d)})}
   // Erde, die sich am Fuß der größten Pfähle aufgeschoben hat
