@@ -1,0 +1,29 @@
+// Plantage und Handel: Wuchs je Schicht, Ernte, Trocknen, Abpacken, Kundschaft, Lieferungen, Aufmerksamkeit
+const R=Math.random,ri=(a,b)=>a+(R()*(b-a+1)|0),klemm=(v,a,b)=>v<a?a:v>b?b:v;
+export const GRAS={schichten:[0,3,3,2],ernte:[0,6,18,40],mehr:[1,1.15,1.3,1.5],preis:16};
+// Kundschaft in der Base: [Name, was sie sagt, Menge von bis, Preisfaktor, Aufsehen, Falle in Prozent, ab Stufe]
+export const KUNDEN=[
+ ['Ede, der Träger','„Für mich und die Jungs am Gleis. Schreib es nicht auf.“',2,4,.85,3,0,1],
+ ['Nachtschicht vom Umspannwerk','„Zwölf Stunden neben dem Trafo. Was hast du da?“',4,8,1.0,8,0,1],
+ ['Zwei Klauber aus Schacht 4','„Wir tauschen nicht, wir zahlen. Bar.“',6,12,1.12,12,0,1],
+ ['Die Köchin von Sohle 6','„In die Suppe kommt es nicht. Vielleicht doch.“',3,6,1.05,5,0,1],
+ ['Schmuggler mit leerer Lore','„Ich nehme alles, aber ich brauche es jetzt.“',12,22,1.2,20,4,2],
+ ['Ein Überläufer vom Direktorat','„Keine Namen. Und dreh dich nicht um.“',10,18,1.55,30,18,2],
+ ['Der Mann mit dem Koffer','„Eine Palette. Der Preis ist mir gleich.“',24,38,1.4,38,9,3]];
+export const ZIELORTE=['Kalkgrund','Kühlwerk','Verladung','Frachter Ikarus','Tanklager','Funkstelle'];
+export const neu=()=>({w:0,tr:0,fert:0,h:0,kd:[],lf:null,ges:0,geld:0});
+export const reif=(g,st)=>st>0&&g.w>=GRAS.schichten[st];
+export const wuchs=(g,st)=>st<1?0:klemm(.40+.60*g.w/GRAS.schichten[st],.40,1);
+export function kundschaft(g,st){const L=KUNDEN.map((k,i)=>[k,i]).filter(([k])=>k[7]<=st),m=.85+R()*.4,z=Math.min(3,L.length);g.kd=[];while(g.kd.length<z){const[k,i]=L.splice(R()*L.length|0,1)[0];g.kd.push({i,n:ri(k[2],k[3]),p:Math.round(GRAS.preis*k[4]*m*(.92+R()*.16))})}
+  if(!g.lf?.an)g.lf=R()<.8?{o:ZIELORTE[R()*ZIELORTE.length|0],n:st>1?ri(8,16):ri(4,6),p:Math.round(GRAS.preis*(2+R()*.6)),an:0}:null}
+// Eine Schicht vergeht: gibt Meldungen zurueck
+export function schicht(S){const st=S.mod.gras||0,g=S.gras||(S.gras=neu()),M=[];if(st<1)return M;if(g.tr>0){g.fert+=g.tr;M.push(`${g.tr} Bündel sind trocken`);g.tr=0}if(!reif(g,st)){g.w++;if(reif(g,st))M.push('Die Pflanzen sind erntereif')}g.h=Math.max(0,g.h-14);kundschaft(g,st);return M}
+export const LAUT=h=>h<20?['Keiner redet darüber','var(--gn)']:h<45?['Es wird geflüstert','var(--ye)']:h<70?['Oben fragt jemand nach dir','var(--ye)']:['Das Direktorat sucht die Quelle','var(--rd)'];
+export const RISIKO=k=>k[6]>10?'Könnte eine Falle sein':k[5]>=20?'Fällt auf':k[5]>=8?'Spricht sich herum':'Unauffällig';
+// Freie Modelle Dritter (Lizenz CC BY 4.0, Remington CC0), im Spiel bearbeitet: vereinfacht, neu abgewickelt, verwittert
+export const VON=[
+ ['AK-47 Kalashnikov','Jeyhun1985'],['Ots 14 groza','Long Nguyễn'],['Ar15, free to use.','BlueOxel'],['Desert Eagle','ELIZION'],['G18','IVA'],['Remington Model 870','britdawgmasterfunk'],['Dragunov SVD','Vintar'],['M249 Machine Gun','Kendrick Russell'],['PKP pecheneg','chipmunkman'],['MP5 | PBR | High Poly','Stein Games'],['M24 Bounty Hunter Sniper Rifle','Naudaff3D'],['M1911 Handgun','SINNIK'],['Makarov Pistol Silencer','GameDev Nick'],['Kriss Vector Animated( Free)','BarcodeGames'],['P90 | Cat Attacc!!','Liam Moffitt'],['RPG-7','paolinorenzo'],['Grenade launcher - Milkor MGL','Valo'],['FPS Arms saiga animations remake (für die Saiga-12 umgebaut)','Cransh'],['Special Sniper Rifle VSS Vintorez (für die AS Val umgebaut, CC0)','ArmsMuseum'],
+ ['Merkava Mk4','arlassar'],['Low-Poly Browning M2E2','KaansArsenal'],['T-90M','minehffd'],['Abrams M1A2 SEPv3 (TUSK)','dannzjs'],['Medium Mech Striker','MSGDI'],['Bipedal Mech','nabonilo'],['Light Assault Mech','Lagst'],['S.W.A.T. Operator','Mateusz Woliński'],['Ukrainian Soldier (optimized for games)','Kovname'],['Minigun animated','DJMaesen'],['Biped robot','Willy Decarpentrie'],['Heavy VTOL gunship','Kai Xiang'],['Bomber Drone (concept)','Rzyas'],['Velocirra Vortex Muscle Car','ARDmation'],["Coupe '33 Hot Rod #3",'Daniel Zhabotinsky'],
+ ['Sawnoff animated (Arme)','DJMaesen'],['FPS AK-74m animations (Bewegungen)','Cransh'],['Animated FPS hands, rifle animation pack (Bewegungen)','Cransh'],['FPS pistol animations (Bewegungen)','Cransh'],['FPS animations sniper rifle (Bewegungen)','Cransh'],['FPS Arms remington (Bewegungen)','Cransh'],['LMG animated (Bewegungen)','DJMaesen']];
+// Klänge Dritter: Schüsse aus „The Free Firearm Sound Library“ (CC0), Einschläge von Kenney (CC0), Hülsen aus dem „Restrained Firearms Soundpack“ (CC BY 4.0)
+export const KLANG='Schüsse: The Free Firearm Sound Library von Ben Jaszczak und anderen (CC0). Einschläge: Kenney, Impact Sounds (CC0). Hülsen und Magazine: Restrained Firearms Soundpack / https://envalid.com (CC BY 4.0). Dazu eigens erzeugte Klänge und Musik.';

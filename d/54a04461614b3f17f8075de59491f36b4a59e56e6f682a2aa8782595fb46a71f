@@ -1,0 +1,36 @@
+// Einrichtung des Waffenbereichs zwischen Umbau-Tisch und Schießstand: Bohlenboden, Munitionsregal, Waffenkisten,
+// Bannergestell im Rücken, Schießscheiben an der Rückseite der Waffenwand. Eigener Entwurf.
+// Wird von umbautisch.js gebaut, ein Netz. Die vorberechneten Lichtdaten der Halle bleiben unberührt
+import * as THREE from 'three';
+import {nw,fin} from './models.js';
+const ST=[.55,.75,0],HO=[1.2,-.6,0],LA=[.9,.15,0],GU=[1.2,-.8,0],TU=[1.25,-.8,0],EI=[.27,.26,.25],DU=[.11,.11,.11],GELB=[1.0,.62,.12],OLIV=[.19,.21,.12],CREME=[1.05,.95,.76],ROT=[.46,.10,.055],RX={rx:Math.PI/2},RZ={rz:Math.PI/2};
+const REG={x:-10.62,z:1.30},KI={x:-10.35,z:-.55,r:1.25},BO={x:-11.05,z0:-.75,z1:2.95,h:3.15};
+const col=(x,z,hx,hz,y1,r=0)=>({x,z,c:Math.cos(r),s:Math.sin(r),hx,hz,y0:0,y1,rd:0,sl:0,m:'umbau:1'});
+// Zur Brücke hin (+X) bleibt alles offen, der Aufbau steht hinten an der Seite der Waffenwand
+export const PLATZCOL=[col(REG.x,REG.z,.24,.92,1.9),col(KI.x,KI.z,.72,.27,.78,KI.r),col(BO.x,BO.z0,.09,.09,3.2),col(BO.x,BO.z1,.09,.09,3.2)];
+export function bauePlatz(mat){const g=nw(57),R=g.R,q=(a,b)=>a+(b-a)*R(),ton=(c,f)=>c.map(v=>v*f);
+  // ---- Bohlenboden mit Stahlkante und Warnstreifen
+  {const x0=-9.45,x1=-5.14,z0=.34,n=29,b=.193;for(let i=0;i<n;i++){const s=x0+(x1-x0)*q(.35,.65),z=z0+b*(i+.5);for(const[a,e]of[[x0,s-.004],[s+.004,x1]])g.s(0,HO,ton([.50,.36,.22],q(.62,1.12))).B((a+e)/2,.013+q(-.002,.002),z,e-a,.024,b-.007,{b:.003,tv:.10});for(const x of[x0+.07,s-.06,s+.06,x1-.07])g.s(0,ST,DU).C(x,.027,z,.008,.008,.004,6,{b:0})}
+   const z1=z0+n*b;g.s(0,ST,EI);for(const z of[z0-.018,z1+.018])g.B((x0+x1)/2,.014,z,x1-x0+.07,.030,.034,{b:.003});for(const x of[x0-.018,x1+.018])g.B(x,.014,(z0+z1)/2,.034,.030,z1-z0,{b:.003});
+   for(let i=0;i<28;i++)g.s(0,LA,i%2?[.09,.085,.08]:ton(GELB,q(.7,1))).B(x1+.115,.005,z0+(i+.5)*(z1-z0)/28,.11,.008,(z1-z0)/28,{b:0})}
+  // ---- Munitionsregal, offen zur Mitte
+  // eigenes Netz: umbautisch.js blendet es aus, solange das Umbaufenster offen ist, sonst steht es genau hinter der Waffe
+  const rg=nw(58);{const g=rg;g.push(REG.x,0,REG.z,Math.PI/2);{const W=1.78,D=.42,Y=[.12,.58,1.02,1.44];g.s(0,ST,EI);for(const x of[-W/2,W/2])for(const z of[-D/2,D/2])g.B(x,.95,z,.042,1.90,.042,{b:.003});for(const y of Y)g.s(0,ST,EI).B(0,y,0,W,.022,D,{b:.002}).B(0,y-.018,D/2,W,.045,.012,{b:.002});g.s(0,ST,ton(EI,.8)).P([-W/2,.12,-D/2],[W/2,1.85,-D/2],.008,5).P([W/2,.12,-D/2],[-W/2,1.85,-D/2],.008,5);
+   const dose=(x,y,z,r=0,c=OLIV)=>{g.push(x,y,z,r);g.s(0,LA,c).B(0,.09,0,.16,.17,.28,{b:.006}).B(0,.182,0,.168,.022,.288,{b:.004});g.s(0,LA,ton(GELB,.8)).B(0,.10,.1415,.10,.030,.002,{b:0}).B(0,.055,.1415,.07,.014,.002,{b:0});g.s(0,ST,DU).P([0,.205,-.06],[0,.205,.06],.006,5).B(0,.13,.146,.05,.05,.010,{b:.002});g.pop()},kart=(x,y,z,w,h,d,c,r=0)=>g.s(0,HO,c).B(x,y+h/2,z,w,h,d,{b:.003,ry:r});
+   for(let i=0;i<8;i++)dose(-.77+i*.215,Y[0]+.011,.03+q(-.015,.015),q(-.06,.06),ton(OLIV,q(.8,1.25)));for(let i=0;i<3;i++)dose(-.70+i*.24,Y[0]+.205,.02,q(-.1,.1),ton(OLIV,q(.8,1.2)));
+   for(let i=0;i<5;i++)for(let k=0;k<(i%2?2:3);k++)kart(-.72+i*.20,Y[1]+.011+k*.082,.04+q(-.01,.01),.17,.078,.24,ton([[.62,.45,.27],[.50,.17,.10],[.30,.34,.26]][(i+k)%3],q(.8,1.1)),q(-.05,.05));
+   for(let i=0;i<9;i++)g.s(0,ST,[.13,.13,.13]).B(.36+i*.052,Y[1]+.011+.10,.05,.028,.20,.075,{b:.003,rx:-.10});
+   for(let i=0;i<3;i++){const x=-.62+i*.34;g.s(0,LA,ton(OLIV,.9+i*.15)).L(x,Y[2]+.075,.02,.135,{sy:.72}).C(x,Y[2]+.035,.02,.150,.140,.028,20,{b:.003})}
+   for(let r=0;r<3;r++)for(let i=0;i<9;i++)g.s(0,[.42,.75,0],[1.15,.78,.30]).C(.42+i*.045,Y[2]+.011+.045,-.05+r*.055,.0105,.010,.075,8,{b:0}).s(0,[.4,.6,0],[.62,.30,.16]).C(.42+i*.045,Y[2]+.011+.098,-.05+r*.055,.0095,.002,.032,8,{b:0});g.s(0,HO,[.46,.33,.20]).B(.60,Y[2]+.020,.005,.44,.018,.20,{b:.003});
+   for(let i=0;i<2;i++)dose(-.66+i*.24,Y[3]+.011,.02,q(-.1,.1),[.26,.25,.22]);kart(.02,Y[3]+.011,.03,.34,.19,.28,[.60,.45,.28],.06);kart(.05,Y[3]+.201,.03,.28,.12,.24,[.52,.38,.24],-.12);g.s(0,ST,[.30,.11,.06]).C(.42,Y[3]+.011+.13,.0,.075,.075,.26,20,{b:.006}).C(.60,Y[3]+.011+.11,.02,.06,.06,.22,20,{b:.006}).s(0,ST,DU).C(.42,Y[3]+.285,.0,.030,.030,.03,12,{b:.002}).C(.60,Y[3]+.245,.02,.024,.024,.03,12,{b:.002})}g.pop()}
+  // ---- Zwei lange Waffenkisten übereinander, die obere offen mit Holzwolle
+  const kiste=(y,offen,f)=>{const w=1.34,h=.33,d=.44,H=ton([.30,.29,.17],f);g.s(0,HO,H);if(!offen)g.B(0,y+h/2,0,w,h,d,{b:.006,tv:.12});else{for(const z of[-d/2+.011,d/2-.011])g.B(0,y+h/2,z,w,h,.022,{b:.004});for(const x of[-w/2+.011,w/2-.011])g.B(x,y+h/2,0,.022,h,d-.04,{b:.004});g.B(0,y+.05,0,w-.03,.02,d-.03,{b:.002});g.s(0,TU,[.58,.44,.22]);for(let i=0;i<70;i++){const x=q(-w/2+.06,w/2-.06),z=q(-d/2+.05,d/2-.05),a=q(0,6.28),l=q(.05,.12);g.U([[x,y+.20+q(0,.05),z],[x+Math.cos(a)*l*.5,y+.24+q(0,.07),z+Math.sin(a)*l*.5],[x+Math.cos(a)*l,y+.20+q(0,.05),z+Math.sin(a)*l]],.0035,3,4)}g.s(0,HO,H).B(0,y+h+.18,-d/2-.09,w,.024,d,{b:.005,rx:1.15})}
+   g.s(0,HO,ton(H,.75));for(const x of[-w*.36,w*.36])g.B(x,y+h/2,d/2+.010,.07,h,.022,{b:.003});g.s(0,LA,ton(CREME,.6)).B(0,y+h*.55,d/2+.0015,.34,.035,.003,{b:0}).B(0,y+h*.36,d/2+.0015,.22,.020,.003,{b:0});g.s(0,ST,DU);for(const x of[-.24,.24])g.B(x,y+h-.05,d/2+.012,.05,.07,.014,{b:.002});g.s(0,TU,[.40,.32,.20]);for(const s of[-1,1])g.U([[s*(w/2+.004),y+h*.62,-.09],[s*(w/2+.05),y+h*.42,-.05],[s*(w/2+.05),y+h*.42,.05],[s*(w/2+.004),y+h*.62,.09]],.010,6,8)};
+  g.push(KI.x,0,KI.z,KI.r);kiste(.02,0,1);g.push(.05,0,-.01,-.09);kiste(.36,1,1.12);g.pop();g.pop();
+  // ---- Bannergestell hinter Regal und Tisch, ohne Lampen
+  {const{x,z0,z1,h}=BO;for(const z of[z0,z1]){g.s(0,ST,EI).C(x,h/2,z,.040,.040,h,14,{b:.003}).B(x,.012,z,.26,.024,.26,{b:.004}).C(x,h+.02,z,.050,.03,.05,12);for(const t of[-1,1])g.P([x+t*.10,.02,z],[x,.40,z],.011,5)}
+   g.s(0,ST,EI).P([x,h-.06,z0-.14],[x,h-.06,z1+.14],.026,10);const n=3;for(let k=0;k<n;k++){const z=z0+(z1-z0)*(k+.5)/n,y=h-.10,X=x+.034;g.s(0,TU,ton(ROT,k==1?1:.82)).B(X,y-.62,z,.010,1.20,.78,{b:.002});g.s(0,TU,ton(ROT,.6)).B(X,y-.03,z,.024,.06,.80,{b:.004});for(let i=0;i<6;i++)g.s(0,TU,ton(ROT,.75)).B(X,y-1.25,z-.325+i*.13,.008,.12-(i%2)*.04,.10,{b:0});
+    g.s(0,TU,CREME);const zz=X+.0075,m=y-.60;if(k==1){g.T(zz,m,z,.215,.013,{u:32,v:5,...RZ});for(const s of[-1,1]){g.B(zz,m,z+s*.215,.004,.022,.19,{b:0});g.B(zz,m+s*.215,z,.004,.19,.022,{b:0})}g.B(zz,m,z,.005,.030,.030,{b:0})}else for(const t of[-.10,.10])g.B(zz,m+t,z,.004,.045,.62,{b:0})}}
+  // ---- Schießscheiben an der Rückseite der Waffenwand
+  for(const[z,y,s,a]of[[4.75,1.72,1.1,.03],[5.88,1.65,1.25,-.04],[7.0,1.76,1.05,.05]]){g.push(-10.485,y,z,-Math.PI/2);g.s(0,TU,ton(CREME,q(.75,.95))).B(0,0,0,.46*s,.62*s,.004,{b:0,rz:a});g.s(0,TU,[.10,.095,.09]).B(0,-.09*s,.003,.27*s,.27*s,.002,{b:0,rz:a}).C(0,.12*s,.003,.075*s,.075*s,.002,20,{b:0,...RX});g.s(0,TU,CREME);for(const k of[.045,.085])g.T(0,-.08*s,.005,k*s,.003,{u:22,v:4,...RX});g.s(0,ST,[.02,.02,.02]);for(let i=0;i<7;i++)g.C(q(-.09,.09),-.08+q(-.10,.12),.0052,.008,.008,.002,8,{b:0,...RX});for(const c of[-1,1])g.s(0,ST,[.55,.12,.08]).C(c*.20*s,.28*s,.004,.009,.009,.006,8,{b:0,...RX});g.pop()}
+  const m=new THREE.Mesh(fin(g),mat);m.name='Waffenplatz';m.frustumCulled=false;const r=new THREE.Mesh(fin(rg),mat);r.name='Munitionsregal';r.frustumCulled=false;m.add(r);return m}

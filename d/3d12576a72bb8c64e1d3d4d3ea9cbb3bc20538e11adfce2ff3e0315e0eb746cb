@@ -1,0 +1,37 @@
+// Große feste Netze der Base in räumliche Stücke ordnen: gezeichnet wird je Bild nur, was im Blick ist, und aus der Ferne ohne die
+// Dreiecke, die keinen Bildpunkt mehr treffen. Die Eckpunkte bleiben liegen, nur die Reihenfolge der Dreiecke ändert sich:
+// ein Puffer, ein Werkstoff, mehrere Bereiche (geometry.groups)
+import * as THREE from 'three';
+const HS=[.004,.008,.016,.032,.064,.128,.256],NK=HS.length+1;export const STK={L:[],stufe:.17,an:true};
+export function ordne(G,max=7000){if(G.stk)return G.stk;const P=G.attributes.position.array,I=G.index.array,n=I.length/3|0,C=new Float32Array(n*3),H=new Uint8Array(n),ix=new Uint32Array(n);
+  const vorb=()=>{for(let i=0;i<n;i++){const a=I[i*3]*3,b=I[i*3+1]*3,c=I[i*3+2]*3,ax=P[a],ay=P[a+1],az=P[a+2],bx=P[b],by=P[b+1],bz=P[b+2],cx=P[c],cy=P[c+1],cz=P[c+2],ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az,wx=cx-bx,wy=cy-by,wz=cz-bz,nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,h=Math.sqrt((nx*nx+ny*ny+nz*nz)/Math.max(1e-12,ux*ux+uy*uy+uz*uz,vx*vx+vy*vy+vz*vz,wx*wx+wy*wy+wz*wz));let k=0;while(k<NK-1&&h>=HS[k])k++;H[i]=k;C[i*3]=(ax+bx+cx)/3;C[i*3+1]=(ay+by+cy)/3;C[i*3+2]=(az+bz+cz)/3;ix[i]=i}};vorb();
+  const N=new I.constructor(I.length),L=[];let o=0;
+  // ein Stück ablegen: große Dreiecke zuerst; st[k] = Zahl der Dreiecke ab Größe k
+  const ab=(a,e)=>{const k=e-a,z=new Uint32Array(NK),an=new Uint32Array(NK),st=new Uint32Array(NK);for(let i=a;i<e;i++)z[H[ix[i]]]++;let s=0;for(let q=NK-1;q>=0;q--){an[q]=o+s;s+=z[q];st[q]=s}let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(let i=a;i<e;i++){const t=ix[i],w=an[H[t]]++*3;for(let j=0;j<3;j++){const v=I[t*3+j],p=v*3,x=P[p],y=P[p+1],u=P[p+2];N[w+j]=v;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(u<z0)z0=u;if(u>z1)z1=u}}L.push({o,st,x:(x0+x1)/2,y:(y0+y1)/2,z:(z0+z1)/2,r:Math.hypot(x1-x0,y1-y0,z1-z0)/2});o+=k};
+  const schnitt=(a,e)=>{const k=e-a;if(k<=max){ab(a,e);return-1}let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(let i=a;i<e;i++){const q=ix[i]*3,x=C[q],y=C[q+1],z=C[q+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z}const dx=x1-x0,dy=y1-y0,dz=z1-z0,D=Math.max(dx,dy,dz);if(D<2.5){ab(a,e);return-1}
+    const w=dx==D?0:dz==D?2:1,m=a+(k>>1);let l=a,r=e-1;while(l<r){const v=C[ix[(l+r)>>1]*3+w];let i=l,j=r;while(i<=j){while(C[ix[i]*3+w]<v)i++;while(C[ix[j]*3+w]>v)j--;if(i<=j){const t=ix[i];ix[i]=ix[j];ix[j]=t;i++;j--}}if(m<=j)r=j;else if(m>=i)l=i;else break}return m};
+  const rec=(a,e)=>{const m=schnitt(a,e);if(m<0)return;rec(a,m);rec(m,e)};rec(0,n);G.index.array.set(N);G.index.needsUpdate=true;G.stk=L;G.vorrat=[];G.groups=[{start:0,count:I.length,materialIndex:0}];STK.L.push(G);return L}
+// Netze anmelden: gleiche Bereiche für alle Netze, die sich die Geometrie teilen (Tiefenvorlauf und Bild)
+export function teile(...M){for(const m of M){ordne(m.geometry);if(!Array.isArray(m.material))m.material=[m.material];const G=m.geometry;if(!G.md)G.md={s:new Int32Array(G.stk.length),c:new Int32Array(G.stk.length),n:0,an:0};const v=m.onBeforeRender;m.onBeforeRender=function(r,...a){v.call(this,r,...a);if(G.md.an&&buendel(r.getContext()))MD=G.md}}}
+// Alle Bereiche eines Netzes in einem einzigen Aufruf zeichnen (WEBGL_multi_draw). Der nächste drawElements nimmt die Liste, die onBeforeRender hinterlegt hat
+let MD=null,EXT;function buendel(gl){if(EXT!==undefined)return EXT;EXT=self.__ohneBuendel?null:gl.getExtension('WEBGL_multi_draw');if(EXT){const de=gl.drawElements;gl.drawElements=function(m,n,t,o){const q=MD;if(!q)return de.call(gl,m,n,t,o);MD=null;if(q.n)EXT.multiDrawElementsWEBGL(m,q.c,0,t,q.s,0,q.n)}}STK.md=!!EXT;return EXT}
+// Lücken bis zu dieser Länge (in Eckennummern) werden mitgezeichnet, das spart Zeichenaufrufe
+const LUECKE=2700,_f=new THREE.Frustum,_m=new THREE.Matrix4,A=new Float64Array(20);
+// je Bild: E = Kamera, hoehe = Bildhöhe in Punkten
+export function sicht(cam,hoehe){if(!STK.an)return;hoehe=self.__H||hoehe;_f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const e=cam.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],g=2*Math.tan(cam.fov*Math.PI/360)/Math.max(200,hoehe)*STK.stufe,p=_f.planes;for(let i=0;i<5;i++){const q=p[i],n=q.normal;A[i*4]=n.x;A[i*4+1]=n.y;A[i*4+2]=n.z;A[i*4+3]=q.constant}
+  for(const G of STK.L){const L=G.stk,gr=G.groups,V=G.vorrat;let k=0,letzt=null;gr.length=0;for(let i=0;i<L.length;i++){const s=L[i],x=s.x,y=s.y,z=s.z,r=s.r;if(A[0]*x+A[1]*y+A[2]*z+A[3]<-r||A[4]*x+A[5]*y+A[6]*z+A[7]<-r||A[8]*x+A[9]*y+A[10]*z+A[11]<-r||A[12]*x+A[13]*y+A[14]*z+A[15]<-r||A[16]*x+A[17]*y+A[18]*z+A[19]<-r)continue;
+      const t=Math.max(0,Math.sqrt((x-cx)**2+(y-cy)**2+(z-cz)**2)-r)*g;let q=0;while(q<NK-1&&HS[q]<=t)q++;const c=s.st[q]*3;if(!c)continue;const a=s.o*3;if(letzt&&a-letzt.start-letzt.count<=LUECKE)letzt.count=a+c-letzt.start;else{letzt=V[k]||(V[k]={start:0,count:0,materialIndex:0});letzt.start=a;letzt.count=c;gr.push(letzt);k++}}
+    const q=G.md;if(q&&STK.md!==false){const b=G.index.array.BYTES_PER_ELEMENT;q.n=gr.length;for(let i=0;i<q.n;i++){q.s[i]=gr[i].start*b;q.c[i]=gr[i].count}q.an=1;if(q.n){gr.length=1;gr[0]=q.g||(q.g={start:0,count:G.index.count,materialIndex:0})}}}}
+// liegt eine Kugel im Blick des letzten Bildes?
+export const imBlick=(x,y,z,r)=>{for(let i=0;i<16;i+=4)if(A[i]*x+A[i+1]*y+A[i+2]*z+A[i+3]<-r)return false;return true};
+// alles zeigen, etwa für die einmalige Schattenkarte
+export const alles=()=>{for(const G of STK.L){if(G.md)G.md.an=0;G.groups.length=0;G.groups.push({start:0,count:G.index.count,materialIndex:0})}}
+// Instanznetze (Wandplatten des Kessels): je Bild nur die Stücke hochladen, die im Blick liegen. Teilen sich Netze die Matrizen
+// (Bild und Tiefenvorlauf), gelten sie gemeinsam. zu = weitere Werte je Stück, die mitwandern müssen
+const IN=[];
+export function instanzen(M,zu=[]){const m=M[0],n=m.count,g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere,a=m.instanceMatrix.array.slice(0,n*16),K=new Float32Array(n*4);
+  for(let i=0;i<n;i++){const o=i*16,c=s.center;for(let q=0;q<3;q++)K[i*4+q]=a[o+q]*c.x+a[o+4+q]*c.y+a[o+8+q]*c.z+a[o+12+q];K[i*4+3]=s.radius*Math.sqrt(Math.max(a[o]**2+a[o+1]**2+a[o+2]**2,a[o+4]**2+a[o+5]**2+a[o+6]**2,a[o+8]**2+a[o+9]**2+a[o+10]**2))*1.02+.05}
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);const Z=zu.map(b=>{b.setUsage(THREE.DynamicDrawUsage);return[b,b.array.slice(0,n*b.itemSize),b.itemSize]});IN.push({M,n,a,K,B:m.instanceMatrix,Z,da:new Uint8Array(n).fill(1)})}
+export function instSicht(){for(const q of IN){const{n,K,da}=q;let neu=false,k=0;for(let i=0;i<n;i++){const x=K[i*4],y=K[i*4+1],z=K[i*4+2],r=K[i*4+3],v=A[0]*x+A[1]*y+A[2]*z+A[3]<-r||A[4]*x+A[5]*y+A[6]*z+A[7]<-r||A[8]*x+A[9]*y+A[10]*z+A[11]<-r||A[12]*x+A[13]*y+A[14]*z+A[15]<-r?0:1;if(v!=da[i]){da[i]=v;neu=true}k+=v}
+    if(!neu)continue;const b=q.B.array,a=q.a;let j=0;for(let i=0;i<n;i++)if(da[i]){const o=i*16,w=j*16;for(let e=0;e<16;e++)b[w+e]=a[o+e];for(const[c,v,s]of q.Z)for(let e=0;e<s;e++)c.array[j*s+e]=v[i*s+e];j++}
+    for(const m of q.M)m.count=k;if(k){for(const[c,s]of[[q.B,16],...q.Z.map(z=>[z[0],z[2]])]){c.clearUpdateRanges();c.addUpdateRange(0,k*s);c.needsUpdate=true}}}}

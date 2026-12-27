@@ -1,0 +1,54 @@
+// Grimdark und Brutalismus: uebergrosse Betonportale mit gegossenen Ziffern, Panzertor und Tragschienen im Waffenlager, Blutbank in der Krankenbucht
+import {fbm,vn,lerp,clamp,rng} from './bau.js';
+import {BUCHT,LAMPE,BEUTEL,BANK} from './grimmdat.js';
+import {spuren} from './blut.js';
+const ROTL=[1,.13,.045],BET=[.74,.73,.71],BETD=[.52,.51,.50];
+// Ziffern aus Bloecken (3 breit, 5 hoch)
+const ZF={0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001011001111',4:'101101111001001',5:'111100111001111',6:'111100111101111',7:'111001010010010',8:'111101111101111',9:'111101111001111'};
+export function grimm(K,h){const{B,out,kol,P,licht,dreh,satt,birne,kette,rad,rebar,DK,GE,RO,WS}=K,{M,dek,pick,buendel}=h,at=B.at.bind(B),q=rng(6606),q1=(a,b)=>a+(b-a)*q();
+  const ziffern=(t,x,y,z,s,tief,o={})=>{let u=x;for(const c of t){const m=ZF[c];if(m)for(let r=0;r<5;r++){let a=-1;for(let k=0;k<=3;k++){const an=k<3&&m[r*3+k]=='1';if(an&&a<0)a=k;if(!an&&a>=0){const w=(k-a)*s;B.box(o.m||'bs',u+(a+k)/2*s,y-(r+.5)*s,z+tief/2,w-.012*0,s*1.002,tief,{b:.02,lm:false,g:.7,c:o.c||[.92,.90,.86],tv:.03,sk:'z-'});a=-1}}}u+=s*4}return u};
+  // Strebe: unten breit, nach oben in Stufen zurueckgesetzt, Kanten gebrochen
+  const strebe=(x,z,w,t,H,o={})=>{const L=[[0,H*.30,1.18,1.55],[H*.30,H*.62,1.0,1.18],[H*.62,H,.86,.84]];for(const[a,b,kw,kt]of L)B.box('bs',x,(a+b)/2,z+t*kt/2,w*kw,b-a,t*kt,{b:.07,q:1.1,c:BET,sk:'z-y-'});for(const[a,b,kw,kt]of L.slice(0,2))B.box('bs',x,b+.05,z+t*kt/2,w*kw+.10,.10,t*kt+.06,{b:.03,lm:false,g:1,c:BETD});kol(x,H/2,z+t*.75,w*1.1,H,t*1.5);
+    for(let k=0;k<3;k++)for(const s of[-1,1])B.cyl('st',x+s*w*.36,H*(.12+k*.09),z+t*1.55+.012,.045,.045,.03,8,{rx:Math.PI/2,b:0,lm:false,c:DK});if(o.nr)ziffern(o.nr,x-(o.nr.length*4-1)*.17/2,H*.585,z+t*1.18,.17,.05,{c:[1.05,1.02,.96]});
+    // senkrechte Rippen und Ablaufspuren
+    for(const s of[-.30,0,.30])B.box('bs',x+s*w,H*.80,z+t*.84+.05,.16,H*.32,.10,{b:.02,lm:false,g:1.2,c:BETD})};
+  const portal=(x0,x1,nr)=>{const z=-14.16,w=x1-x0,m=(x0+x1)/2,y0=6.35,y1=9.35;
+    B.box('bs',m,(y0+y1)/2,z+.62,w,y1-y0,1.24,{b:.09,q:1.1,c:BET,sk:'x-x+'});kol(m,(y0+y1)/2,z+.62,w,y1-y0,1.24);
+    // Kragstufen unter dem Sturz, Kassetten, Wulst
+    for(const s of[-1,1])for(let k=0;k<3;k++)B.box('bs',s<0?x0+1.2+.55*(2-k)*.5:x1-1.2-.55*(2-k)*.5,y0-.22-k*.44,z+.55,.6+.55*(2-k),.46,1.10,{b:.05,lm:false,g:.9,c:BETD});
+    B.box('bs',m,y0+.16,z+1.30,w,.32,.18,{b:.05,lm:false,g:1.4,c:BETD});B.box('bs',m,y1+.09,z+.66,w+.2,.18,1.50,{b:.04,q:.8,c:BET});
+    for(let i=0;i<Math.round(w/1.5);i++){const x=x0+.75+i*1.5;if(Math.abs(x-m)<2.5)continue;B.box('bs',x,y0+1.62,z+1.29,1.10,1.75,.14,{b:.05,lm:false,g:.9,c:BETD});B.box('sc',x,y0+1.62,z+1.36,.82,1.46,.04,{b:.02,lm:false,g:.9,c:[.42,.41,.40]})}
+    ziffern(nr,m-(nr.length*4-1)*.40/2,y1-.42,z+1.24,.40,.16,{c:[.98,.95,.90]});
+    for(let i=0;i<9;i++){const x=q1(x0+1,x1-1),y=y0+q1(-.02,.02);rebar([x,y,z+q1(.3,1.1)],[q1(-.3,.3),-1,q1(-.2,.4)],q1(.2,.7),{r:.011})}};
+  // ================================================================ PORTALE an Werkstatt und Waffenlager
+  B.zone='h';B.res=6;
+  portal(-7.2,7.2,'03');portal(8.8,23.2,'04');for(const[x,nr]of[[-8,''],[8,'3'],[24,'4']])strebe(x,-14.16,1.75,.95,11.4,{nr});
+  // ================================================================ WAFFENLAGER: Tragschienen, Panzertor, rote Lampen
+  {const y=BUCHT.ys+.09,x0=BUCHT.x0-.2,x1=BUCHT.x1+.2;for(const z of BUCHT.schienen){B.ibeam('st',[x0,y,z],[x1,y,z],.10,.15,{lm:false,g:1.4,c:[.60,.55,.52]});for(const x of[9.6,12.0,14.4,17.6,20.0,22.4])B.pipe('st',[x,y+.06,z],[x,7.5,z],.012,5,{lm:false,g:1,c:DK});for(const x of[x0+.05,x1-.05])B.box('st',x,y,z,.05,.30,.26,{b:.006,lm:false,c:DK})}
+    for(const x of[10.4,21.6])B.ibeam('st',[x,y+.20,-24.2],[x,y+.20,-15.9],.14,.20,{lm:false,g:1.2,c:[.56,.52,.50]});
+    // Lampenrohr
+    B.box('st',LAMPE.p[0],7.46,LAMPE.p[2],.30,.05,.30,{b:.006,lm:false,c:DK});B.pipe('st',[LAMPE.p[0],7.46,LAMPE.p[2]],[LAMPE.p[0],LAMPE.p[1]-.02,LAMPE.p[2]],.016,7,{lm:false,c:DK});B.tube('gu',[[LAMPE.p[0],LAMPE.p[1]+.02,LAMPE.p[2]],[LAMPE.p[0]+.10,7.2,LAMPE.p[2]+.1],[LAMPE.p[0]+.9,7.42,LAMPE.p[2]+.3],[21.6,7.38,-20.0]],.012,5,{lm:false,g:.5,c:DK});
+    // Kaefigleuchten an der Rueckwand und den Seiten: rotes Grundlicht, von hinten durch die Reihen
+    const kaefig=(x,yy,z,ry,I,k=1)=>at(x,yy,z,ry,()=>{B.cyl('st',0,0,.03,.085,.095,.06,14,{rx:Math.PI/2,b:.006,lm:false,c:DK});B.el=1;B.lathe('em',0,0,.06,[[0,.10],[.034,.088],[.052,.05],[.054,0]].reverse(),12,{rx:Math.PI/2,tv:0,lm:false,sm:1,c:[3.6*k,.20*k,.055*k]});B.el=0;for(let i=0;i<4;i++){const a=i*Math.PI/4;B.tube('st',[[Math.cos(a)*.074,Math.sin(a)*.074,.05],[Math.cos(a)*.070,Math.sin(a)*.070,.13],[0,0,.175],[-Math.cos(a)*.070,-Math.sin(a)*.070,.13],[-Math.cos(a)*.074,-Math.sin(a)*.074,.05]],.0045,5,{lm:false,g:.05,c:DK})}B.tube('st',Array.from({length:13},(_,i)=>[Math.cos(i/12*6.283)*.073,Math.sin(i/12*6.283)*.073,.10]),.0045,5,{st:1,lm:false,c:DK});licht(0,0,.24,[0,-.05,1],ROTL,I,{i:75,o:100,r:.07,s:.42})});
+    kaefig(10.2,4.95,-26.86,0,62);kaefig(15.6,5.10,-26.86,0,74);kaefig(21.4,4.95,-26.86,0,62);for(const z of[-24.2,-20.4,-16.6])for(const s of[-1,1])kaefig(16+s*7.80,z==-20.4?2.9:3.7,z,-s*Math.PI/2,z==-20.4?30:22);kaefig(16.0,5.6,-14.98,Math.PI,30);
+    // Panzertor, halb aufgeschoben: Doppelplatten mit Rippen, Riegelbolzen, Handrad, Laufschiene am Sturz
+    at(10.15,0,-13.62,0,()=>{const w=3.1,H=5.75,t=.34;B.box('mb',0,H/2+.06,0,w,H,t,{b:.03,q:1.2,s:1,c:[.70,.66,.62]});for(const yy of[.55,1.75,2.95,4.15,5.35])B.box('st',0,yy,t/2+.05,w-.10,.20,.12,{b:.015,lm:false,g:1,c:[.60,.55,.52]});for(const x of[-w/2+.16,w/2-.16])B.box('st',x,H/2+.06,t/2+.045,.22,H-.1,.11,{b:.012,lm:false,g:1.2,c:[.56,.52,.50]});
+      for(const yy of[.55,1.75,2.95,4.15,5.35])for(let i=0;i<9;i++)B.cyl('st',-w/2+.34+i*(w-.68)/8,yy,t/2+.12,.028,.028,.03,6,{rx:Math.PI/2,b:0,lm:false,c:DK});for(let i=0;i<5;i++){const yy=.85+i*1.02;B.cyl('kl',w/2+.10,yy,0,.075,.075,.34,14,{rz:Math.PI/2,b:.008,lm:false,c:[.9,.88,.84]});B.box('st',w/2-.10,yy,t/2+.10,.34,.26,.10,{b:.01,lm:false,c:DK})}
+      rad(.35,2.35,t/2+.36,.36,{c:RO});B.cyl('st',.35,2.35,t/2+.14,.20,.20,.16,20,{rx:Math.PI/2,b:.02,lm:false,c:DK});for(let i=0;i<5;i++)B.box('tu',-w/2+.35+i*.60,.30,t/2+.004,.24,.36,.004,{b:0,lm:false,rz:.6,c:[1.15,.80,.16]});ziffern('04',-1.18,4.0,t/2+.0,.155,.012,{m:'tu',c:[1.25,1.18,1.0]});
+      for(const x of[-1.1,1.1]){B.box('st',x,H+.22,0,.16,.5,.12,{b:.01,lm:false,c:DK});B.cyl('kl',x,H+.44,.10,.13,.13,.07,18,{rx:Math.PI/2,b:.01,lm:false})}});
+    B.box('st',16,6.10,-13.52,13.2,.14,.10,{b:.01,lm:false,g:1.4,c:[.60,.56,.53]});B.box('st',11.9,.035,-13.62,6.4,.05,.20,{b:0,lm:false,g:1.4,c:[.7,.66,.62]});
+    // Betonrippen an den Seitenwaenden
+    for(const x of[8.42,23.58])for(const z of[-25.4,-23.0,-18.2,-16.6]){B.box('bs',x,3.3,z,.46,6.6,.62,{b:.05,q:1,c:BETD,sk:'y-y+'})}}
+  // ================================================================ KRANKENBUCHT: Schienen mit Blutbeuteln, Sammelrohre, grosse Blutbank
+  {const y=BEUTEL.y;for(const z of BEUTEL.reihen){B.pipe('kl',[BEUTEL.x0-.15,y,z],[BEUTEL.x1+.15,y,z],.017,8,{lm:false,g:1,c:[.75,.75,.75]});for(let x=BEUTEL.x0+.4;x<BEUTEL.x1;x+=2.35)B.pipe('st',[x,y,z],[x,6.55,z],.009,5,{lm:false,g:1.2,c:DK});
+      // Sammelleitung darunter an der Decke entlang, je Reihe ein Rohr
+      B.pipe('ro',[BEUTEL.x0,y+.34,z+.20],[BEUTEL.x1+.1,y+.34,z+.20],.030,9,{lm:false,g:1,c:[.75,.35,.30]});B.tube('ro',[[BEUTEL.x1+.1,y+.34,z+.20],[BANK.x-.1,y+.40,z+.20],[BANK.x,y+.42,(z+BANK.z)/2],[BANK.x,y+.42,BANK.z],[BANK.x,BANK.h+.20,BANK.z]],.030,8,{lm:false,g:.3,c:[.72,.32,.28]})}
+    // Blutbank: Sockel, Ringe, Pumpe, Druckmesser (das Glas zeichnet beutel.js)
+    at(BANK.x,0,BANK.z,0,()=>{B.cyl('ma',0,.20,0,.62,.66,.40,28,{b:.03,q:1,c:[1.0,1.02,.95],s:1});B.cyl('kl',0,.43,0,.50,.50,.08,28,{b:.012,lm:false});for(const yy of[1.15,1.85])B.lathe('st',0,yy,0,[[BANK.r+.012,-.03],[BANK.r+.045,-.03],[BANK.r+.045,.03],[BANK.r+.012,.03]],28,{lm:false,c:[.62,.60,.58]});B.cyl('kl',0,BANK.h+.05,0,.50,.50,.10,28,{b:.012,lm:false});B.cyl('ma',0,BANK.h+.18,0,.30,.44,.18,24,{b:.02,lm:false,c:[.95,.97,.9]});for(let i=0;i<8;i++){const a=i/8*6.283;B.pipe('st',[Math.cos(a)*.47,.46,Math.sin(a)*.47],[Math.cos(a)*.47,BANK.h+.02,Math.sin(a)*.47],.012,6,{lm:false,c:[.8,.8,.8]})}
+      B.box('ma',.72,.30,.35,.42,.6,.36,{b:.03,lm:false,c:[.9,.92,.86]});B.cyl('st',.72,.70,.35,.13,.13,.22,16,{lm:false,b:.01,c:DK});B.tube('ro',[[.72,.80,.35],[.72,1.0,.30],[.50,1.02,.18],[.40,.70,.10]],.030,8,{lm:false,g:.1,c:[.6,.28,.24]});for(const[a,b]of[[.72,.98],[.60,1.2]]){B.cyl('kl',a,b,.52,.055,.055,.03,16,{rx:Math.PI/2,b:0,lm:false});B.cyl('tu',a,b,.538,.046,.046,.003,16,{rx:Math.PI/2,b:0,lm:false,c:[1.7,1.65,1.5]})}kol(0,1.1,0,1.2,2.2,1.2)});
+    // Roehrenlicht hinter den Reihen: kalt, tief, damit die Beutel durchleuchten
+    for(const[x,z]of[[-37.4,-26.72],[-34.6,-26.72],[-31.9,-26.72]])at(x,1.62,z,0,()=>{B.box('bl',0,0,-.05,.16,1.9,.07,{b:.01,lm:false,c:[.8,.82,.8]});B.el=1;B.pipe('em',[0,-.86,.02],[0,.86,.02],.019,7,{tv:0,lm:false,g:9,c:[.85,2.1,1.9]});B.el=0;for(const yy of[-.5,.5])licht(0,yy,.10,[0,0,1],[.55,1,.88],3.6,{i:70,o:95,r:.1,s:.3,gi:.5})});
+    // Tropfen und Lachen unter den Reihen
+    const S=spuren(K,q);for(const z of BEUTEL.reihen)for(let i=0;i<9;i++){const x=q1(BEUTEL.x0,BEUTEL.x1),n=2+(q()*5|0);for(let k=0;k<n;k++)B.lathe('tu',x+q1(-.16,.16),.006+k*.0004,z+q1(-.16,.16),[[0,.0006],[q1(.008,.05),0]].reverse(),9,{lm:false,tv:.1,c:[.30,.030,.022]})}
+    dek('kranken',-32,5.1,-26.88,0,3.0,.55)}
+  B.zone='h'}

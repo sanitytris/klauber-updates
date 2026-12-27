@@ -1,0 +1,88 @@
+// Baukasten fürs Tiefenkraftwerk: Flächen mit Texturmaß in Metern und eigener Lichtkarte
+import {ShapeUtils,Vector2} from 'three';
+export function rng(s){let a=s>>>0||1;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+export const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)};
+const h3=(x,y,z)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,1440662683)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
+export function vn(x,y,z=0){const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z);let u=x-i,v=y-j,w=z-k;u=u*u*(3-2*u);v=v*v*(3-2*v);w=w*w*(3-2*w);
+  return lerp(lerp(lerp(h3(i,j,k),h3(i+1,j,k),u),lerp(h3(i,j+1,k),h3(i+1,j+1,k),u),v),lerp(lerp(h3(i,j,k+1),h3(i+1,j,k+1),u),lerp(h3(i,j+1,k+1),h3(i+1,j+1,k+1),u),v),w)}
+export function fbm(x,y,z=0,o=4){let s=0,a=.5,t=0;for(let i=0;i<o;i++){s+=vn(x,y,z)*a;t+=a;a*=.5;x=x*2.03+17.1;y=y*2.03+9.7;z=z*2.03+5.3}return s/t}
+// 3x4-Matrizen [r00..r22,tx,ty,tz], spaltenweise
+const I=()=>[1,0,0,0,1,0,0,0,1,0,0,0];
+export const mul=(a,b)=>{const r=new Array(12);for(let c=0;c<3;c++)for(let i=0;i<3;i++)r[c*3+i]=a[i]*b[c*3]+a[3+i]*b[c*3+1]+a[6+i]*b[c*3+2];for(let i=0;i<3;i++)r[9+i]=a[i]*b[9]+a[3+i]*b[10]+a[6+i]*b[11]+a[9+i];return r};
+export const mat=(x,y,z,ry=0,rx=0,rz=0)=>{const cy=Math.cos(ry),sy=Math.sin(ry),cx=Math.cos(rx),sx=Math.sin(rx),cz=Math.cos(rz),sz=Math.sin(rz);
+  // R = Ry*Rx*Rz
+  return[cy*cz+sy*sx*sz,cx*sz,-sy*cz+cy*sx*sz,-cy*sz+sy*sx*cz,cx*cz,sy*sz+cy*sx*cz,sy*cx,-sx,cy*cx,x,y,z]};
+export const pt=(m,x,y,z)=>[m[0]*x+m[3]*y+m[6]*z+m[9],m[1]*x+m[4]*y+m[7]*z+m[10],m[2]*x+m[5]*y+m[8]*z+m[11]];
+export const dr=(m,x,y,z)=>[m[0]*x+m[3]*y+m[6]*z,m[1]*x+m[4]*y+m[7]*z,m[2]*x+m[5]*y+m[8]*z];
+export const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],len=a=>Math.hypot(a[0],a[1],a[2]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l]},crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+class F{constructor(n){this.a=new Float32Array(n);this.n=0}push(...v){const k=v.length;if(this.n+k>this.a.length){const b=new Float32Array(Math.max(this.a.length*2,this.n+k));b.set(this.a);this.a=b}for(let i=0;i<k;i++)this.a[this.n++]=v[i]}get v(){return this.a.subarray(0,this.n)}}
+const HC=[1,1,1];
+export class Bau{
+  constructor(){this.k=new Map();this.m=I();this.st=[];this.zone='h';this.col=HC;this.ch=[];this.R=rng(7);this.res=6;this.solid=null;this.nv=0;this.tv=.12;this.off=true}
+  at(x,y,z,ry,rx,rz,fn){if(typeof ry=='function'){fn=ry;ry=0}else if(typeof rx=='function'){fn=rx;rx=0}this.st.push(this.m);this.m=mul(this.m,mat(x,y,z,ry,rx,rz));fn(this);this.m=this.st.pop();return this}
+  buf(mt){const key=this.zone+'|'+mt;let b=this.k.get(key);if(!b)this.k.set(key,b={key,zone:this.zone,mat:mt,p:new F(3e4),n:new F(3e4),u:new F(2e4),l:new F(3e4),c:new F(4e4),i:[],v:0});return b}
+  vert(b,M,x,y,z,nx,ny,nz,u,v,ch,lu,lv,c,e){const p=pt(M,x,y,z),n=dr(M,nx,ny,nz);b.p.push(p[0],p[1],p[2]);b.n.push(n[0],n[1],n[2]);b.u.push(u,v);b.l.push(ch,lu,lv);b.c.push(c[0],c[1],c[2],this.el?(this.el>1?this.el:this.zone.startsWith('m:')&&!this.zone.endsWith(':0')?2:1):e);return b.v++}
+  chart(w,h,q=1){const r=this.res*q,cw=Math.max(2,Math.ceil(w*r)),chh=Math.max(2,Math.ceil(h*r));this.ch.push({w:cw+4,h:chh+4,x:0,y:0});return{id:this.ch.length-1,su:cw/w,sv:chh/h}}
+  tint(o){const k=o?.c||this.col,v=1+(this.R()-.5)*(o?.tv??this.tv);return[k[0]*v,k[1]*v,k[2]*v]}
+  // Viereck: a Ursprung, U und V Kantenvektoren; lm=true Lichtkarte, sonst Licht je Ecke mit Unterteilung
+  quad(b,M,a,U,V,n,c,o={}){const w=len(U),h=len(V);if(w<1e-5||h<1e-5)return;const s=dot(crs(U,V),n)<0,ou=o.u||0,ov=o.v||0,e=o.e||0;const lm=o.lm??(w*h>.4&&Math.min(w,h)>.34);
+    let nu=1,nv=1,ct=null;if(lm)ct=this.chart(w,h,o.q);else{const g=o.g||1.1;nu=Math.max(1,Math.min(200,Math.round(w/g)));nv=Math.max(1,Math.min(200,Math.round(h/g)))}
+    const id=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const s=i/nu,t=j/nv;id.push(this.vert(b,M,a[0]+U[0]*s+V[0]*t,a[1]+U[1]*s+V[1]*t,a[2]+U[2]*s+V[2]*t,n[0],n[1],n[2],ou+s*w,ov+t*h,ct?ct.id:-1,ct?2+s*w*ct.su:0,ct?2+t*h*ct.sv:0,c,e))}
+    for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const p=j*(nu+1)+i,q=p+1,r=p+nu+1,t=r+1;s?b.i.push(id[p],id[t],id[q],id[p],id[r],id[t]):b.i.push(id[p],id[q],id[t],id[p],id[t],id[r])}}
+  box(mt,x,y,z,w,h,d,o={}){let B=Math.min(o.b??Math.min(.04,Math.min(w,h,d)*.12),w*.45,h*.45,d*.45);if(B<.0045)B=0;const M=mul(this.m,mat(x,y,z,o.ry,o.rx,o.rz)),b=this.buf(mt),c=this.tint(o),H=[w/2,h/2,d/2],R=this.R,ou=o.uv?o.uv[0]:R()*40,ov=o.uv?o.uv[1]:R()*40,sk=o.sk||'';
+    const ax=[[0,1,2],[1,2,0],[2,0,1]];
+    for(let a=0;a<3;a++)for(const s of[-1,1]){if(sk.includes('xyz'[a]+(s>0?'+':'-')))continue;let ui=(a+1)%3,vi=(a+2)%3;if(a==0){ui=2;vi=1}else if(a==1){ui=0;vi=2}else{ui=0;vi=1}const n=[0,0,0];n[a]=s;const p=[0,0,0];p[a]=s*H[a];p[ui]=-(H[ui]-B);p[vi]=-(H[vi]-B);const U=[0,0,0],V=[0,0,0];U[ui]=2*(H[ui]-B);V[vi]=2*(H[vi]-B);
+      // lange Seite waagrecht liegender Balken: Textur mitdrehen
+      this.quad(b,M,p,U,V,n,c,{lm:o.lm,q:o.q,g:o.g,u:ou+(a==0?H[0]*2:0),v:ov})}
+    if(B>.004&&!o.nb){for(let a=0;a<3;a++){const u=(a+1)%3,v=(a+2)%3;for(const i of[-1,1])for(const j of[-1,1]){const n=[0,0,0];n[u]=i*.7071;n[v]=j*.7071;const p=[0,0,0];p[a]=-(H[a]-B);p[u]=i*H[u];p[v]=j*(H[v]-B);const U=[0,0,0],V=[0,0,0];U[a]=2*(H[a]-B);V[u]=-i*B;V[v]=j*B;this.quad(b,M,p,U,V,n,c,{lm:false,g:o.g,u:ou,v:ov,e:1})}}}
+    if(o.s&&this.solid)this.solid(M,w,h,d,o);return this}
+  // Betonbruchstück: unterteilter Kasten, Kanten abgeplatzt, Flächen uneben
+  klotz(mt,x,y,z,w,h,d,o={}){const S=this.m;this.m=mul(S,mat(x,y,z,o.ry,o.rx,o.rz));const sd=o.sd??this.R()*99,H=[w/2,h/2,d/2],st=o.st||Math.max(.09,Math.min(w,h,d)/2.6),am=o.am??Math.min(.16,Math.min(w,h,d)*.30),c=this.tint(o);
+    const f=p=>{const q=p.slice(),e=[0,1,2].map(i=>H[i]-Math.abs(p[i])),k=[...e].sort((a,b)=>a-b);const ed=k[1];const n=fbm(p[0]*2.1+sd,p[1]*2.1+sd*1.7,p[2]*2.1,3),n2=fbm(p[0]*6+sd,p[1]*6,p[2]*6+sd,2);const chip=am*Math.exp(-ed/(am*.9))*Math.max(0,n*2.1-.55)+(n2-.5)*am*.28;const l=len(p)||1;for(let i=0;i<3;i++){const g=e[i]<am*2?1:.25;q[i]-=Math.sign(p[i])*Math.min(H[i]*.6,chip*g*(.6+.8*Math.abs(p[i])/l))}return q};
+    for(let a=0;a<3;a++)for(const s of[-1,1]){let ui=(a+1)%3,vi=(a+2)%3;if(a==0){ui=2;vi=1}else if(a==1){ui=0;vi=2}else{ui=0;vi=1}const nu=Math.max(2,Math.min(26,Math.round(H[ui]*2/st))),nv=Math.max(2,Math.min(26,Math.round(H[vi]*2/st)));const X=[0,0,0],Y=[0,0,0],N=[0,0,0];X[ui]=1;Y[vi]=1;N[a]=s;const fl=dot(crs(Y,X),N)<0;
+      this.grid(mt,nu,nv,(i,j)=>{const p=[0,0,0];p[a]=s*H[a];p[ui]=(i/nu*2-1)*H[ui];p[vi]=(j/nv*2-1)*H[vi];return f(p)},{uv:[H[ui]*2/nu,H[vi]*2/nv],c,tv:0,flip:fl})}
+    this.m=S;if(o.s&&this.solid)this.solid(mul(S,mat(x,y,z,o.ry,o.rx,o.rz)),w*.94,h*.94,d*.94,o);return this}
+  // Mantelflächen: Profil [[r,y],...] um lokale Y-Achse gedreht
+  lathe(mt,x,y,z,prof,seg=16,o={}){if(o.in)prof=prof.slice().reverse();const M=o.M||mul(this.m,mat(x,y,z,o.ry,o.rx,o.rz)),b=this.buf(mt),c=this.tint(o),A=o.arc??Math.PI*2,a0=o.a0??0,ou=this.R()*40,ov=this.R()*40;let vv=0;
+    for(let q=0;q<prof.length-1;q++){const[ra,ya]=prof[q],[rb,yb]=prof[q+1],L=Math.hypot(rb-ra,yb-ya);if(L<1e-4)continue;const nr=(yb-ya)/L,ny=(ra-rb)/L,rm=Math.max(ra,rb),C=rm*A;
+      const lm=o.lm??(C*L>2.2&&L>.4&&rm>.24),ct=lm?this.chart(C,L,o.q):null,nv=lm?1:Math.max(1,Math.min(160,Math.round(L/(o.g||1.1))));const e=o.e?.[q]||0,s0=o.sm;
+      const n0=s0&&q>0?avg(prof,q-1,q):[nr,ny],n1=s0&&q<prof.length-2?avg(prof,q,q+1):[nr,ny];const id=[];
+      for(let j=0;j<=nv;j++)for(let i=0;i<=seg;i++){const t=j/nv,a=a0+A*i/seg,ca=Math.cos(a),sa=Math.sin(a),r=lerp(ra,rb,t),mr=lerp(n0[0],n1[0],t),my=lerp(n0[1],n1[1],t);id.push(this.vert(b,M,ca*r,lerp(ya,yb,t),sa*r,ca*mr,my,sa*mr,ou+i/seg*(o.uw||C),ov+vv+t*L,ct?ct.id:-1,ct?2+i/seg*C*ct.su:0,ct?2+t*L*ct.sv:0,c,e))}
+      for(let j=0;j<nv;j++)for(let i=0;i<seg;i++){const p=j*(seg+1)+i,q=p+1,r=p+seg+1,t=r+1;b.i.push(id[p],id[t],id[q],id[p],id[r],id[t])}vv+=L}
+    return this}
+  cyl(mt,x,y,z,r0,r1,h,seg=12,o={}){const M=o.M||mul(this.m,mat(x,y,z,o.ry,o.rx,o.rz)),bv=o.b??Math.min(.03,r0*.15,h*.15),p=[],e=[];if(!o.open){p.push([0,-h/2]);e.push(0)}if(bv>.003){p.push([r0-bv,-h/2],[r0,-h/2+bv],[r1,h/2-bv],[Math.max(0,r1-bv),h/2]);e.push(1,0,1)}else{p.push([r0,-h/2],[r1,h/2]);e.push(0)}if(!o.open){p.push([0,h/2]);e.push(0)}
+    this.lathe(mt,0,0,0,p,seg,{...o,M,e:o.open?e:[0,...e.slice(1)]});if(o.s&&this.solid)this.solid(M,Math.max(r0,r1)*2,h,Math.max(r0,r1)*2,{...o,round:1});return this}
+  // gerades Rohr zwischen zwei Punkten
+  pipe(mt,p,q,r,seg=8,o={}){const d=sub(q,p),L=len(d);if(L<1e-4)return this;const y=nrm(d),x=nrm(crs(Math.abs(y[1])>.95?[1,0,0]:[0,1,0],y)),z=crs(x,y);const M=mul(this.m,[...x,...y,...z,(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2]);
+    this.lathe(mt,0,0,0,o.cap?[[0,-L/2],[r,-L/2],[o.r1??r,L/2],[0,L/2]]:[[r,-L/2],[o.r1??r,L/2]],seg,{...o,M});return this}
+  // Schlauch/Rohr entlang Punkten (Catmull-Rom oder gerade)
+  tube(mt,P,r,seg=6,o={}){let Q=P;if(!o.st){Q=[];const n=P.length,g=k=>P[clamp(k,0,n-1)];for(let i=0;i<n-1;i++){const a=g(i-1),b=g(i),c=g(i+1),d=g(i+2),L=len(sub(c,b)),m=Math.max(2,Math.round(L/(o.g||Math.max(.35,r*2.2))));for(let k=0;k<m;k++){const t=k/m,t2=t*t,t3=t2*t;Q.push([0,1,2].map(e=>.5*((2*b[e])+(-a[e]+c[e])*t+(2*a[e]-5*b[e]+4*c[e]-d[e])*t2+(-a[e]+3*b[e]-3*c[e]+d[e])*t3)))}}Q.push(P[P.length-1])}
+    const b=this.buf(mt),M=this.m,c=this.tint(o),ou=this.R()*40,ov=this.R()*40,n=Q.length;let T=nrm(sub(Q[1],Q[0])),X=nrm(crs(Math.abs(T[1])>.95?[1,0,0]:[0,1,0],T));let vv=0;const C=(typeof r=='function'?r(.5):r)*Math.PI*2;let tot=0;for(let i=1;i<n;i++)tot+=len(sub(Q[i],Q[i-1]));const lm=o.lm??(r>.24),ct=lm?this.chart(C,tot,o.q):null;const id=[];
+    for(let i=0;i<n;i++){const t=nrm(sub(Q[Math.min(n-1,i+1)],Q[Math.max(0,i-1)]));let x=sub(X,t.map(e=>e*dot(X,t)));X=nrm(x);const Z=crs(X,t);if(i)vv+=len(sub(Q[i],Q[i-1]));const rr=typeof r=='function'?r(i/(n-1)):r;for(let j=0;j<=seg;j++){const a=j/seg*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),nn=[X[0]*ca+Z[0]*sa,X[1]*ca+Z[1]*sa,X[2]*ca+Z[2]*sa];id.push(this.vert(b,M,Q[i][0]+nn[0]*rr,Q[i][1]+nn[1]*rr,Q[i][2]+nn[2]*rr,nn[0],nn[1],nn[2],ou+j/seg*C,ov+vv,ct?ct.id:-1,ct?2+j/seg*C*ct.su:0,ct?2+vv*ct.sv:0,c,o.e||0))}}
+    for(let i=0;i<n-1;i++)for(let j=0;j<seg;j++){const p=i*(seg+1)+j,q=p+1,r=p+seg+1,t=r+1;b.i.push(id[p],id[t],id[q],id[p],id[r],id[t])}return this}
+  // Balken von p nach q, w breit, h hoch
+  beam(mt,p,q,w,h=w,o={}){const d=sub(q,p),L=len(d);if(L<1e-3)return this;const z=nrm(d),x=nrm(crs(Math.abs(z[1])>.98?[1,0,0]:[0,1,0],z)),y=crs(z,x);const S=this.m;this.m=mul(S,[...x,...y,...z,(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2]);this.box(mt,0,0,0,w,h,L,{b:Math.min(w,h)*.08,...o});this.m=S;return this}
+  // I-Träger
+  ibeam(mt,p,q,w,h,o={}){const d=sub(q,p),L=len(d);const z=nrm(d),x=nrm(crs(Math.abs(z[1])>.98?[1,0,0]:[0,1,0],z)),y=crs(z,x),S=this.m,t=o.t||Math.max(.02,w*.09);this.m=mul(S,[...x,...y,...z,(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2]);if(o.roll)this.m=mul(this.m,mat(0,0,0,0,0,o.roll));const c=this.tint(o),k={...o,c,tv:0,b:0,s:0};this.box(mt,0,h/2-t/2,0,w,t,L,k);this.box(mt,0,-h/2+t/2,0,w,t,L,k);this.box(mt,0,0,0,t*.8,h-2*t,L,k);if(o.s&&this.solid)this.solid(this.m,w,h,L,o);this.m=S;return this}
+  truss(mt,p,q,w,h,n,t=.12,o={}){const d=sub(q,p),L=len(d),z=nrm(d),x=nrm(crs(Math.abs(z[1])>.98?[1,0,0]:[0,1,0],z)),y=crs(z,x),S=this.m;this.m=mul(S,[...x,...y,...z,...p]);const A=(sx,sy,i)=>[sx*w/2,sy*h/2,L*i/n],g=t*.6,k={b:0,...o};
+    for(const sx of[-1,1])for(const sy of[-1,1])this.beam(mt,A(sx,sy,0),A(sx,sy,n),t,t,k);
+    for(let i=0;i<=n;i++){this.beam(mt,A(-1,1,i),A(1,1,i),g,g,k);this.beam(mt,A(-1,-1,i),A(1,-1,i),g,g,k);this.beam(mt,A(-1,-1,i),A(-1,1,i),g,g,k);this.beam(mt,A(1,-1,i),A(1,1,i),g,g,k);if(i<n){const f=i%2?1:-1;this.beam(mt,A(-1,f,i),A(-1,-f,i+1),g,g,k);this.beam(mt,A(1,f,i),A(1,-f,i+1),g,g,k)}}this.m=S;return this}
+  // Platte aus Umriss in XZ (Oberkante y, Dicke th nach unten)
+  slab(mt,P,H,y,th,o={}){const M=this.m,b=this.buf(mt),c=this.tint(o),all=[...P,...H.flat()],fc=ShapeUtils.triangulateShape(P.map(p=>new Vector2(p[0],p[1])),H.map(h=>h.map(p=>new Vector2(p[0],p[1]))));let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}
+    const side=(yy,ny,m2,q)=>{const B=m2?this.buf(m2):b,ct=this.chart(x1-x0,z1-z0,q),id=all.map(p=>this.vert(B,M,p[0],yy,p[1],0,ny,0,p[0],p[1],ct.id,2+(p[0]-x0)*ct.su,2+(p[1]-z0)*ct.sv,c,0));for(const[i,j,k]of fc){const A=all[i],Q=all[j],D=all[k],s=(Q[0]-A[0])*(D[1]-A[1])-(Q[1]-A[1])*(D[0]-A[0]);(s<0)==(ny>0)?B.i.push(id[i],id[j],id[k]):B.i.push(id[i],id[k],id[j])}};
+    if(!o.nt)side(y,1,null,o.q);if(!o.nu)side(y-th,-1,o.under,o.qu??(o.q||1)*.5);
+    if(!o.ne){const E=(r)=>{let A=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];A+=p[0]*q[1]-q[0]*p[1]}return A>0?1:-1};const go=(r,s)=>{const g=E(r)*s;let u=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length],dx=q[0]-p[0],dz=q[1]-p[1],l=Math.hypot(dx,dz);if(l<1e-4)continue;this.quad(o.edge?this.buf(o.edge):b,M,[p[0],y-th,p[1]],[dx,0,dz],[0,th,0],[dz/l*g,0,-dx/l*g],c,{u,v:0,lm:o.elm});u+=l}};go(P,1);H.forEach(h=>go(h,-1))}return this}
+  // freie Gitterfläche, weiche Normalen; lm:[Breite,Höhe] für Lichtkarte
+  grid(mt,nu,nv,fn,o={}){const M=this.m,b=this.buf(mt),c=this.tint(o),P=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++)P.push(fn(i,j));const g=(i,j)=>P[j*(nu+1)+i],W=o.wrap;const ct=o.lm?this.chart(o.lm[0],o.lm[1],o.q):null;const us=o.uv||(o.lm?[o.lm[0]/nu,o.lm[1]/nv]:[1,1]);const id=[],ou=o.o0??this.R()*40,ov=o.o1??this.R()*40;
+    for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const p=g(i,j);if(!p){id.push(-1);continue}const a=i<nu?g(i+1,j)||p:W?g(1,j):p,d=i>0?g(i-1,j)||p:W?g(nu-1,j):p,e=j<nv?g(i,j+1)||p:p,f=j>0?g(i,j-1)||p:p;let n=nrm(crs(sub(e,f),sub(a,d)));if(o.flip)n=n.map(v=>-v);const cc=o.cf?o.cf(i,j,p,n,c):c;const uv=o.uvf?o.uvf(i,j,p):o.tri?tri(p,n):[ou+i*us[0],ov+j*us[1]];id.push(this.vert(b,M,p[0],p[1],p[2],n[0],n[1],n[2],uv[0],uv[1],ct?ct.id:-1,ct?2+i/nu*o.lm[0]*ct.su:0,ct?2+j/nv*o.lm[1]*ct.sv:0,cc,o.e||0))}
+    for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){if(o.skip&&o.skip(i,j))continue;const p=id[j*(nu+1)+i],q=id[j*(nu+1)+i+1],r=id[(j+1)*(nu+1)+i],t=id[(j+1)*(nu+1)+i+1];if(p<0||q<0||r<0||t<0)continue;o.flip?b.i.push(p,q,t,p,t,r):b.i.push(p,t,q,p,r,t)}return this}
+  // Lichtkarten packen; liefert Größe
+  pack(W=2048){const C=this.ch.map((c,i)=>[c,i]).sort((a,b)=>b[0].h-a[0].h||b[0].w-a[0].w);
+    // Regale mit Resthöhen: einfacher Himmelslinien-Packer
+    const sky=[{x:0,y:0,w:W}];let H=0;for(const[c]of C){if(c.w>W)throw Error('Karte zu breit '+c.w);let best=null,by=1e9,bi=-1;for(let i=0;i<sky.length;i++){let x=sky[i].x;if(x+c.w>W)break;let y=0,w=c.w,k=i;while(w>0&&k<sky.length){y=Math.max(y,sky[k].y);w-=sky[k].w;k++}if(y<by){by=y;bi=i;best=x}}
+      c.x=best;c.y=by;H=Math.max(H,by+c.h);const nn={x:best,y:by+c.h,w:c.w};let i=bi;sky.splice(i,0,nn);i++;while(i<sky.length){const s=sky[i],p=sky[i-1];const ov=p.x+p.w-s.x;if(ov<=0)break;if(ov>=s.w){sky.splice(i,1)}else{s.x+=ov;s.w-=ov;break}}
+      for(let k=0;k<sky.length-1;k++)if(sky[k].y==sky[k+1].y){sky[k].w+=sky[k+1].w;sky.splice(k+1,1);k--}}
+    this.lw=W;this.lh=Math.ceil(H/4)*4;return[W,this.lh]}
+}
+function avg(p,a,b){const f=q=>{const dx=p[q+1][0]-p[q][0],dy=p[q+1][1]-p[q][1],l=Math.hypot(dx,dy)||1;return[dy/l,-dx/l]},u=f(a),v=f(b),x=u[0]+v[0],y=u[1]+v[1],l=Math.hypot(x,y)||1;return[x/l,y/l]}
+function tri(p,n){const a=n.map(Math.abs);return a[1]>a[0]&&a[1]>a[2]?[p[0],p[2]]:a[0]>a[2]?[p[2],p[1]]:[p[0],p[1]]}

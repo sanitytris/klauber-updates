@@ -1,0 +1,31 @@
+// Schatten der beiden Arbeitsstrahler an der Fahrzeuggrube und Halbschatten unter dem Wagen.
+// Der Boden kennt das Licht der Strahler aus der Vorberechnung; hier wird abgezogen, was der Wagen verdeckt.
+import * as THREE from 'three';
+import {SG,STAND,LAMPEN,ort} from './schrauberdat.js';
+const M4=THREE.Matrix4,V3=THREE.Vector3,f=v=>v.toFixed(4),vec=a=>`vec3(${a.map(f).join(',')})`;
+const [CX,CZ]=ort(STAND.u,STAND.v);
+// ein gemeinsames Schattenbild: links die rote Lampe des Waffenlagers, rechts übereinander die zwei Strahler
+export const uL={tWs:{value:null},uGm:{value:[new M4,new M4]},uGw:{value:new THREE.Vector4(0,2.4,.9,.34)}};
+{const l=new THREE.DepthTexture(1,1,THREE.UnsignedIntType);l.compareFunction=THREE.LessEqualCompare;l.minFilter=l.magFilter=THREE.LinearFilter;l.needsUpdate=true;uL.tWs.value=l} // Platzhalter, sonst verwirft WebGL alle Zeichenaufrufe mit Schattensampler
+let rt=null,neu=true;
+export function atlas(gfx){if(rt)return rt;const n=gfx.q.schatten===0?768:1280,z=new THREE.DepthTexture(n*2,n,THREE.UnsignedIntType);z.compareFunction=THREE.LessEqualCompare;z.minFilter=z.magFilter=THREE.LinearFilter;rt=new THREE.WebGLRenderTarget(n*2,n,{depthTexture:z,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});rt.n=n;rt.scissorTest=true;const r=gfx.r;rt.viewport.set(0,0,n*2,n);rt.scissor.set(0,0,n*2,n);r.setRenderTarget(rt);r.clear();r.setRenderTarget(null);uL.tWs.value=z;return rt}
+export const feld=(x,y,w,h)=>{rt.viewport.set(x,y,w,h);rt.scissor.set(x,y,w,h);return rt};
+export const WLGL=`uniform mat4 uGm[2];uniform vec4 uGw;
+bool gbox(vec3 p){return uGw.x>0.&&abs(p.x-(${f(CX)}))<9.&&abs(p.z-(${f(CZ)}))<7.&&p.y>-.6&&p.y<6.;}
+vec3 glamp(int i,vec3 p,vec3 n){vec3 q=(i==0?${vec(LAMPEN[0].p)}:${vec(LAMPEN[1].p)})-p;float r2=max(dot(q,q),.04);q*=inversesqrt(r2);float nl=dot(n,q);if(nl<=0.)return vec3(0.);float s=smoothstep(i==0?${f(LAMPEN[0].co)}:${f(LAMPEN[1].co)},i==0?${f(LAMPEN[0].ci)}:${f(LAMPEN[1].ci)},-dot(q,i==0?${vec(LAMPEN[0].d)}:${vec(LAMPEN[1].d)}));return(i==0?${vec(LAMPEN[0].c)}:${vec(LAMPEN[1].c)})*(s*nl/r2);}
+vec3 gpos(int i){return i==0?${vec(LAMPEN[0].p)}:${vec(LAMPEN[1].p)};}vec3 gfar(int i){return i==0?${vec(LAMPEN[0].c)}:${vec(LAMPEN[1].c)};}float gkeg(int i,vec3 q){return smoothstep(i==0?${f(LAMPEN[0].co)}:${f(LAMPEN[1].co)},i==0?${f(LAMPEN[0].ci)}:${f(LAMPEN[1].ci)},-dot(q,i==0?${vec(LAMPEN[0].d)}:${vec(LAMPEN[1].d)}));}
+vec3 gdir(int i,vec3 p){return normalize((i==0?${vec(LAMPEN[0].p)}:${vec(LAMPEN[1].p)})-p);}
+float gsch(int i,vec3 p,float w,float g){vec4 q=uGm[i]*vec4(p,1.);if(q.w<=.05)return 1.;vec3 u=q.xyz/q.w*.5+.5;if(u.x<.01||u.y<.01||u.x>.99||u.y>.99||u.z>=1.)return 1.;float s=0.;for(int k=0;k<6;k++){float t=sqrt((float(k)+.5)/6.),a=g+float(k)*2.39996;vec2 e=u.xy+vec2(cos(a),2.*sin(a))*t*w;s+=textureLod(tWs,vec3(.5+e.x*.5,(e.y+float(i))*.5,u.z),0.);}return s/6.;}
+float gform(vec2 a,float h){float x=sqrt(h*h+a.x*a.x),y=sqrt(h*h+a.y*a.y);return(a.x/x*atan(a.y/x)+a.y/y*atan(a.x/y))/6.2831853;}
+vec3 gwagen(vec3 P,vec3 N,vec3 E,float g){if(!gbox(P))return E;vec3 weg=vec3(0.);for(int i=0;i<2;i++){vec3 e=glamp(i,P,N);if(e.r+e.b>.01)weg+=e*(1.-gsch(i,P+N*.02,.0022,g));}E=max(E-weg,E*.07);
+ float h=uGw.w-P.y;if(h>.02&&N.y>.3){vec2 d=P.xz-vec2(${f(CX)},${f(CZ)});vec2 q=vec2(d.x*(${f(Math.cos(SG.r))})-d.y*(${f(Math.sin(SG.r))}),d.x*(${f(Math.sin(SG.r))})+d.y*(${f(Math.cos(SG.r))}));vec2 a=q-uGw.yz,b=q+uGw.yz;float F=gform(b,h)-gform(vec2(a.x,b.y),h)-gform(vec2(b.x,a.y),h)+gform(a,h);E*=1.-.86*clamp(F,0.,1.);}return E;}
+`;
+const cam=[0,1].map(()=>new THREE.PerspectiveCamera(30,2,.6,14)),mT=new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide}),sz=new THREE.Scene;sz.overrideMaterial=mT;sz.matrixWorldAutoUpdate=false;
+export const lichtNeu=()=>{neu=true};
+// Wagen als Gruppe; nur neu gezeichnet, wenn sich etwas geändert hat
+export function wagenSchatten(gfx,g,masse){if(!neu)return;neu=false;uL.uGw.value.x=g?1:0;const r=gfx.r,z=atlas(gfx),n=z.n,ac=r.autoClear;r.autoClear=false;const p=g?.parent,vis=g?.visible;
+  for(let i=0;i<2;i++){feld(n,i*n/2,n,n/2);r.setRenderTarget(z);r.clear();if(!g)continue;const L=LAMPEN[i],c=cam[i];c.position.set(...L.p);c.up.set(0,1,0);c.lookAt(CX+.2,.78,CZ);
+    // Öffnung so eng wie möglich um den Wagen legen
+    c.updateMatrixWorld();let mx=.1,my=.1;const v=new V3,vi=new M4().copy(c.matrixWorld).invert();for(const a of[-1,1])for(const b of[0,1])for(const d of[-1,1]){v.set(CX+a*(masse[0]+.25),b*masse[1],CZ+d*(masse[2]+.2)).applyMatrix4(vi);const w=Math.max(.6,-v.z);mx=Math.max(mx,Math.abs(v.x)/w);my=Math.max(my,Math.abs(v.y)/w)}my=Math.max(my,mx/2);c.fov=2*Math.atan(my)*180/Math.PI;c.aspect=2;c.updateProjectionMatrix();c.matrixWorldInverse.copy(vi);
+    uL.uGm.value[i].multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);g.visible=true;g.updateMatrixWorld(true);sz.add(g);r.render(sz,c);p?p.add(g):sz.remove(g);g.visible=vis}
+  r.setRenderTarget(null);r.autoClear=ac}

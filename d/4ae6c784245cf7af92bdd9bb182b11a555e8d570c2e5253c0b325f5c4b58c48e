@@ -1,0 +1,123 @@
+// Schwebende Zeichen bei Haendlern und Bereichen der Base. Sie stehen fest im Raum und drehen sich nicht zum Spieler.
+// Symbol, Name und Untersymbole liegen auf verschiedenen Tiefen, dadurch verschieben sie sich beim Vorbeigehen gegeneinander.
+// Ein Netz, ein Zeichenaufruf. Neues Zeichen: Eintrag in ZEICHEN, Symbol in SYM.
+import * as THREE from 'three';
+import {fx} from './gfx.js';
+import {HA} from './w/halle.js';
+// Garage und Schießstand kommen erst beim Laden dazu, damit sich die Reihenfolge der Module nicht verschiebt
+let GA={},SD={};
+const GR=1.68,PI=Math.PI,kl=(v,a=0,b=1)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=kl((x-a)/(b-a));return x*x*(3-2*x)};
+// Symbole auf einem Feld von 48 x 48: f = gefuellte Flaechen, l = Linien [Pfad, Breite], w = Aussparungen
+const SYM={
+ kiste:{l:[['M6 17h36v23H6zM6 17l5-8h26l5 8M6 28h15M27 28h15',3]],f:['M20 24h8v9h-8z']},
+ werkzeug:{l:[['M13 41L29 21M35 41L19 21',4.6],['M29 21c-2-6 1-12 8-12l-4 6 4 4 6-3c0 7-7 10-14 5',3]],f:['M7 14l9-8 9 8-3 3-3-2-5 6-4-4z']},
+ rohr:{l:[['M15 8h18v32H15zM11 14h26M11 34h26',3],['M20 21h8M20 27h8',2.6]]},
+ kreuz:{f:['M18 6h12v12h12v12H30v12H18V30H6V18h12z']},
+ bett:{l:[['M5 10v30M5 33h38v7M43 33v-7c0-4-3-6-7-6H20v13',3.4]],f:['M9 22a4 4 0 1 0 8 0a4 4 0 1 0-8 0z']},
+ blitz:{f:['M28 3L10 27h11l-3 18 20-26H26z']},
+ chip:{l:[['M13 13h22v22H13zM18 5v8M24 5v8M30 5v8M18 35v8M24 35v8M30 35v8M5 18h8M5 24h8M5 30h8M35 18h8M35 24h8M35 30h8',2.8]],f:['M20 20h8v8h-8z']},
+ tropfen:{l:[['M24 5c8 10 13 16 13 23a13 13 0 0 1-26 0c0-7 5-13 13-23z',3.2],['M17 28c0 5 3 8 7 8',2.6]]},
+ pilz:{f:['M5 24C5 13 13 7 24 7s19 6 19 17c0 2-2 3-4 3H9c-2 0-4-1-4-3z','M19 30h10l2 12H17z'],w:['M15 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0z','M27 15a4 4 0 1 0 8 0a4 4 0 1 0-8 0z']},
+ funk:{l:[['M24 20v24M16 44h16M15 11a13 13 0 0 0 0 17M33 11a13 13 0 0 1 0 17M9 6a21 21 0 0 0 0 27M39 6a21 21 0 0 1 0 27',3]],f:['M20 19a4 4 0 1 0 8 0a4 4 0 1 0-8 0z']},
+ blatt:{l:[['M10 42C14 34 20 27 30 19',3]],f:['M42 5C22 6 8 14 10 34c1 0 10-11 20-17-7 7-13 13-17 19 20 3 29-11 29-31z']},
+ kapsel:{l:[['M12 36a9 9 0 0 1 0-13L23 12a9 9 0 0 1 13 13L25 36a9 9 0 0 1-13 0z',3]],f:['M12 36a9 9 0 0 1 0-13l5.5-5.5 13 13L25 36a9 9 0 0 1-13 0z']},
+ herz:{l:[['M24 42C10 32 5 25 5 17a10 10 0 0 1 19-4 10 10 0 0 1 19 4c0 8-5 15-19 25z',3.2],['M7 24h9l4-8 6 14 4-6h11',2.6]]},
+ korb:{l:[['M10 18h28v24H10zM19 18v24M29 18v24M24 3v6M10 18L24 9l14 9',3]]},
+ hoch:{f:['M24 7l15 16h-9v18H18V23H9z']},
+ wagen:{l:[['M5 33v-8l6-2 6-9h15l7 9 4 2v8h-4M31 33H19M9 33H5',3]],f:['M9 34a5 5 0 1 0 10 0a5 5 0 1 0-10 0z','M29 34a5 5 0 1 0 10 0a5 5 0 1 0-10 0z']},
+ marken:{l:[['M8 14c0 7 24 7 24 0s-24-7-24 0v8c0 7 24 7 24 0v-8M16 30v4c0 7 24 7 24 0v-8c0-3-4-5-8-5M8 22v8c0 3 4 5 8 5',2.8]]},
+ kauf:{l:[['M4 8h6l5 22h21l5-15H12',3.2]],f:['M14 38a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0z','M29 38a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0z']},
+ zettel:{l:[['M11 5h20l7 7v31H11zM17 19h14M17 26h14M17 33h9',3]]},
+ kette:{l:[['M19 13a7 7 0 0 1 10 0l6 6a7 7 0 0 1-10 10l-3-3M29 35a7 7 0 0 1-10 0l-6-6a7 7 0 0 1 10-10l3 3',3.4]]},
+ schild:{l:[['M24 5l16 6v11c0 11-7 17-16 21C15 39 8 33 8 22V11z',3.2]]},
+ motor:{l:[['M9 18h6v-5h16v5h5l4 5h4v14h-4l-4 4H17l-4-5H9zM5 22v11M23 13V7M17 7h12',3.2]],f:['M27 21l-8 9h5l-2 7 8-9h-5z']},
+ reifen:{l:[['M6 24a18 18 0 1 0 36 0a18 18 0 1 0-36 0z',5.4],['M16 24a8 8 0 1 0 16 0a8 8 0 1 0-16 0zM24 16v-5M24 32v5M16 24h-5M32 24h5',2.8]]},
+ auspuff:{l:[['M4 30h9M13 24h17v12H13zM30 30h7',3.4],['M39 20c3-3-2-5 1-9M45 24c3-4-2-6 0-11',2.8]]},
+ turbo:{l:[['M24 24a4 4 0 0 1 8 0c0 7-9 11-15 6S12 12 24 10h19M24 38c9 0 17-6 17-16v-4',3.6]]},
+ lack:{l:[['M7 8h28v11H7zM35 13h7v11H24v6',3.2]],f:['M20 30h8v13h-8z']},
+ visier:{l:[['M11 24a13 13 0 1 0 26 0a13 13 0 1 0-26 0zM24 4v12M24 32v12M4 24h12M32 24h12',3.2]]},
+ muenze:{l:[['M24 5a19 19 0 1 0 .01 0zM19 15v18M19 15h7a4.4 4.4 0 0 1 0 8.8h-7M26 23.8h1a4.6 4.6 0 0 1 0 9.2h-8M21.5 11v4M26 11v4M21.5 33v4M26 33v4',3]]},
+ schirm:{l:[['M5 8h38v24H5zM24 32v8M14 41h20',3.2]],f:['M20 14l10 6-10 6z']},
+ plus:{l:[['M24 8v32M8 24h32',5]]}};
+// id: Station aus BASE.st oder eigener Ort mit p (Mitte) und a (Blickwinkel des Schilds, 0 = +Z). s = seitlich, v = vor, h = hoch, d = Drehung dazu
+// n Name, u Unterzeile, k Untersymbole [Symbol, Wort], wo = wann sichtbar
+const ohneFenster=()=>!document.getElementById('pan')?.classList.contains('wst'),wagenDa=()=>GA.an&&ohneFenster();
+export const ZEICHEN=[
+ {id:'apotheke',i:'kapsel',n:'Nachtapotheke',u:'Quint handelt mit allem',k:[['kauf','Kaufen'],['marken','Verkaufen']],s:.95,v:1.0,d:-.20},
+ {id:'kunde',p:[-41.75,0,-14.30],a:-1.95,i:'marken',n:'Nesko',u:'Zwischenhändler, kauft Gras',s:-.85,v:.15,d:.20,wo:m=>m.gras>=1},
+ {id:'sammlung',i:'herz',n:'Der Kurator',u:'Er führt Ersatz',k:[['plus','Organe'],['kette','Freikaufen']],s:1.9,v:.55,h:.15,d:-.24,rot:1},
+ {id:'post',i:'rohr',n:'Rohrpost',u:'Obersteigerin Grete',k:[['zettel','Aufträge'],['kauf','Einkauf']],v:.25},
+ {id:'waffen',p:[-10.45,0,5.90],a:PI/2,sil:['gk','aa','pkm','svd'],n:'Waffenwand',u:'Nehmen und am Stand testen',v:.62,h:.74,vorn:1,wo:()=>SD.da&&!SD.an},
+ // Rückseite des Schranks bekommt ihr eigenes Schild
+ {id:'waffen_r',p:[-10.45,0,5.90],a:-PI/2,sil:['gk','aa','pkm','svd'],n:'Waffenwand',u:'Nehmen und am Stand testen',v:.50,h:.74,vorn:1,wo:()=>SD.da&&!SD.an},
+ // Garage steht vor dem Schwenkkran (Säule bei x -30.3), größer und mit orangem Symbol
+ {id:'garage',p:[-29.2,0,-1.55],a:PI/2,g:2.05,auf:1,i:'wagen',n:'Garage',u:'Wagen bauen und reparieren',k:[['werkzeug','Umbauen'],['schild','Reparieren']],h:.36,wo:wagenDa},
+ // am Wagen selbst: Nase zeigt nach +X, klein = nur Symbol und Name
+ ...[['motor','motor','Motor',[-32.0,1.42,-2.0],PI/2-.18],['turbo','turbo','Lader',[-32.75,1.30,-3.62],PI-.35],['reifen','reifen','Reifen',[-32.55,.98,-.92],.42],['panzer','schild','Panzerung',[-34.35,1.34,-.98],.12],['auspuff','auspuff','Auspuff',[-36.3,1.02,-1.0],-.30],['lack','lack','Lack',[-34.6,1.34,-3.62],PI+.08]].map(([id,i,n,p,a])=>({id:'w_'+id,i,n,p,a,klein:.78,wo:wagenDa})),
+ {id:'umbau',p:[-7.85,0,-1.35],a:PI,auf:1,i:'werkzeug',n:'Umbau-Tisch',u:'Teile an die Waffe bauen',k:[['visier','Visier'],['plus','Teile']],v:.1,h:.74,wo:m=>m.umbau>0&&ohneFenster()},
+ {id:'lager',i:'kiste',n:'Lager',u:'Beute und Ausrüstung',v:.25},
+ {id:'werk',i:'werkzeug',n:'Werkbank',u:'Munition, Waffen, Verbände',v:.45,h:-.42},
+ {id:'kranken',i:'kreuz',n:'Krankenbucht',u:'Heilung zwischen den Schichten',v:.25},
+ {id:'quartier',i:'bett',n:'Quartier',u:'Ausruhen',v:.25},
+ {id:'strom',i:'blitz',n:'Generator',u:'Strom für die Base',v:.25},
+ {id:'rechner',i:'chip',n:'Rechenkern',u:'Findet Maschinen und Kisten',v:.25},
+ {id:'wasser',i:'tropfen',n:'Taukondensator',u:'Bewässert die Plantage',v:0},
+ {id:'pilz',i:'pilz',n:'Pilzzucht',u:'Heilende Kulturen',v:.25},
+ {id:'funk',i:'funk',n:'Funkraum',u:'Karte und Einsatzplanung',v:.25},
+ {id:'gras',i:'blatt',n:'Grasplantage',u:'Anbauen und ernten',v:.25},
+ {id:'lift',i:'hoch',n:'Förderkorb',u:'Nach oben zum Raid',v:1.95,h:2.58,g:1.9},
+ // Pult der Schlachtfeld-Wand (garage.js), links neben dem Förderkorb
+ {id:'btc',p:[26.9,0,4.1],a:-PI/2,auf:1,i:'muenze',n:'Bitcoin-Farm',u:'Schürft Marken, auch wenn du weg bist',k:[['chip','Karten'],['marken','Auszahlen']],h:.10},
+ // Ventilpult am Gelaender, der Tank steht dahinter im Becken
+ {id:'tank',p:[29.7,-4.56,-45.2],a:0,auf:1,i:'tropfen',n:'Wassertank',u:'Trinkwasser für die Bewohner',v:0,h:-.20},
+ {id:'schirm',p:[6.95,0,41.72],a:PI,i:'schirm',n:'Schlachtfeld-Wand',u:'Bilder von draußen',v:.3,h:.22}];
+export const SW={an:false,m:null,mods:{},fehler:null,L:[]};
+const SIL=['gk','m4','groza','hammer','schlot','niet','pist','adler','mg','pkm','svd','lang','aa','vektor','p90','val','saiga','barrett','rpg','m32'];
+// ---------- Blatt mit allen Symbolen und Schriften
+function blatt(bogen){const B=2048,cv=document.createElement('canvas'),c=cv.getContext('2d'),mi=f=>{c.font='600 60px '+f;return c.measureText('Werkbank mit Ersatzteilen').width};// ohne Saira Condensed sind die Ersatzschriften breiter und brauchen mehr Platz
+  const BH=mi('"Saira Condensed",monospace')==mi('monospace')?8192:4096;cv.width=B;cv.height=BH;let x=0,y=0,hz=0;const F={};
+  // weicher dunkler Hof hinter Weiss, damit es auch vor hellen Lampen lesbar bleibt
+  const feld=(k,w,h,mal)=>{if(F[k])return F[k];w=Math.ceil(w);h=Math.ceil(h);if(x+w>B){x=0;y+=hz;hz=0}if(y+h>BH)throw Error('Zeichenblatt voll');c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);c.lineCap='round';c.lineJoin='round';c.fillStyle=c.strokeStyle='#fff';mal();c.restore();F[k]=[x/B,1-(y+h)/BH,(x+w)/B,1-y/BH,w,h];x+=w;hz=Math.max(hz,h);return F[k]};
+  const hof=(o,r)=>{c.shadowColor=o?'rgba(0,0,0,.85)':'transparent';c.shadowBlur=o?r:0};
+  const sym=(n,g)=>feld('i:'+n+g,g,g,()=>{const s=SYM[n],r=g*.10,q=(g-2*r)/48,t=document.createElement('canvas');t.width=t.height=g;const z=t.getContext('2d');z.lineCap='round';z.lineJoin='round';z.fillStyle=z.strokeStyle='#fff';z.translate(r,r);z.scale(q,q);
+    for(const[p,b]of s.l||[]){z.lineWidth=b;z.stroke(new Path2D(p))}for(const p of s.f||[])z.fill(new Path2D(p));if(s.w){z.globalCompositeOperation='destination-out';for(const p of s.w)z.fill(new Path2D(p))}hof(1,g*.05);c.drawImage(t,0,0);hof(0)});
+  const text=(s,px,g,sp=0)=>{const f=`${g} ${px}px "Saira Condensed","Arial Narrow",sans-serif`;c.font=f;c.letterSpacing=sp+'px';const w=c.measureText(s).width+px*.7;return feld('t:'+s+px,w,px*1.5,()=>{c.font=f;c.letterSpacing=sp+'px';c.textBaseline='middle';hof(1,px*.16);c.fillText(s,px*.35,px*.77);hof(0)})};
+  const sil=n=>feld('s:'+n,400,176,()=>{const i=SIL.indexOf(n),W=bogen.width/2,H=bogen.height/10,q=Math.min(376/W,152/H);hof(1,9);c.drawImage(bogen,i%2*W,(i>>1)*H,W,H,200-W*q/2,88-H*q/2,W*q,H*q);hof(0)});
+  const strich=()=>feld('strich',256,12,()=>{const v=c.createLinearGradient(4,0,252,0);v.addColorStop(0,'#fff0');v.addColorStop(.25,'#fff');v.addColorStop(.75,'#fff');v.addColorStop(1,'#fff0');c.fillStyle=v;c.fillRect(0,4,256,4)});
+  return{cv,sym,text,sil,strich}}
+// ---------- Aufbau: st = Stationen der Base
+export async function ladeZeichen(st,lift,bogenUrl='ic/sil.webp'){if(SW.da)return;SW.da=1;try{
+  [{GA},{SD}]=await Promise.all([import('./garage.js'),import('./stand.js')]);
+  const bogen=new Image;bogen.src=new URL(bogenUrl,import.meta.url).href;
+  await Promise.all([bogen.decode(),...['600','700','500'].map(g=>Promise.race([document.fonts?.load(`${g} 40px "Saira Condensed"`),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}))]);
+  const T=blatt(bogen),P=[],N=[],U=[],Q=[],MI=[],K=[],I=[],WS=[1,.97,.92],GE=[1,.70,.26],RO=[1,.30,.20];
+  ZEICHEN.forEach(z=>{let p=z.p,a=z.a;if(!p){const s=z.id=='lift'?lift:st.find(s=>s.id==z.id);if(!s)return;p=[s.p.x,s.q.y,s.p.z];a=Math.atan2(s.q.x-s.p.x,s.q.z-s.p.z)}
+    const nr=SW.L.length,w=a+(z.d||0),V=[Math.sin(a),Math.cos(a)],R0=[Math.cos(a),-Math.sin(a)],D=[Math.sin(w),0,Math.cos(w)],X=[Math.cos(w),-Math.sin(w)];
+    const O=[p[0]+V[0]*(z.v||0)+R0[0]*(z.s||0),z.klein?p[1]:p[1]+2.27+(z.h||0),p[2]+V[1]*(z.v||0)+R0[1]*(z.s||0)],ak=z.rot?RO:GE;SW.L.push({z,O,D,e:0,t:0,b:1});
+    // Von hinten wird das Schild umgedreht (uS.w negativ), damit man es von beiden Seiten lesen kann; vorn:1 schaltet das ab
+    // Größe: GR. Ab 9 m wächst das Zeichen mit der Entfernung mit (uS.w), damit es von weitem lesbar bleibt
+    // art 0 Symbol (von weitem), 1 Schrift und Untersymbole (nah); nur 0 immer, 1 gebaut, 2 noch nicht gebaut
+    const q=(f,x,y,t,h,c,art,nur=0,k=1)=>{const G=z.klein||z.g||GR;x*=G;y*=G;h*=G;const b=h*f[4]/f[5],n=P.length/3;for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const u=x+i*b/2;P.push(O[0]+X[0]*u,O[1]+y+j*h/2,O[2]+X[1]*u);N.push(D[0]*t,D[2]*t);U.push(i<0?f[0]:f[2],j<0?f[1]:f[3]);Q.push(nr,art,nur);MI.push(O[0],O[1]+(z.klein?0:.27*G),O[2]);K.push(...c,k)}I.push(n,n+1,n+2,n,n+2,n+3);return b};
+    if(z.sil){[[-.50,.42],[.50,.42],[-.50,.17],[.50,.17]].forEach(([x,y],i)=>q(T.sil(z.sil[i]),x,y,i%3?.02:.10,.27,WS,0))}
+    else q(T.sym(z.i,232),0,.27,.0,.50,z.auf?ak:WS,0);
+    if(z.klein){q(T.text(z.n.toUpperCase(),46,'600',2),0,-.10,.10,.20,WS,1);return}
+    q(T.strich(),0,-.045,.05,.05,ak,1);q(T.text(z.n.toUpperCase(),84,'700',5),0,-.135,.09,.215,WS,1);
+    q(T.text(z.u,46,'500',1),0,-.262,.06,.112,WS,1,1,.80);q(T.text('Noch nicht gebaut',46,'500',1),0,-.262,.06,.112,ak,1,2);
+    (z.k||[]).forEach(([i,t],j)=>{const x=j?.62:-.62;q(T.sym(i,104),x,.25,.17,.20,ak,1);q(T.text(t,46,'600',1),x,.10,.17,.112,WS,1)});
+  });
+  const g=new THREE.BufferGeometry(),at=(n,a,s)=>g.setAttribute(n,new THREE.Float32BufferAttribute(a,s));at('position',P,3);at('vor',N,2);at('uv',U,2);at('q',Q,3);at('mi',MI,3);at('col',K,4);g.setIndex(I);
+  const tx=new THREE.CanvasTexture(T.cv);tx.colorSpace=THREE.NoColorSpace;tx.anisotropy=8;tx.minFilter=THREE.LinearMipmapLinearFilter;tx.premultiplyAlpha=true;
+  const n=SW.L.length,m=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,uniforms:{tZ:{value:tx},tD:HA.pu.tD,uNF:HA.pu.uNF,uTime:HA.un.uTime,uE:{value:1},uS:{value:SW.L.map(()=>new THREE.Vector4)}},
+    vertexShader:`precision highp float;in vec3 position,q,mi;in vec2 vor,uv;in vec4 col;uniform mat4 viewMatrix,projectionMatrix;uniform float uTime;uniform vec4 uS[${n}];out vec2 vU;out vec4 vC;out float vz;
+void main(){int i=int(q.x+.5);vec4 s=uS[i];float a=q.y<.5?s.x:s.y;if(q.z>.5)a*=q.z<1.5?s.z:1.-s.z;if(a<=.003){gl_Position=vec4(2.,2.,2.,1.);return;}
+ float se=sign(s.w),gr=abs(s.w);vec3 p=mi+(position-mi)*vec3(s.w,gr,s.w);p.xz+=se*vor*(q.y<.5?1.:.25+.75*s.y);p.y+=.012*sin(uTime*.9+q.x*2.1);vec4 v=viewMatrix*vec4(p,1.);vz=-v.z;vU=uv;vC=vec4(col.rgb,col.a*a);gl_Position=projectionMatrix*v;}`,
+    fragmentShader:`precision highp float;uniform sampler2D tZ,tD;uniform vec2 uNF;uniform float uE;in vec2 vU;in vec4 vC;in float vz;out vec4 o;
+float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
+void main(){float d=lin(texelFetch(tD,ivec2(gl_FragCoord.xy),0).r);float a=vC.a*smoothstep(-.02,.05,d-vz)*smoothstep(.45,1.0,vz);if(a<.004)discard;vec4 t=texture(tZ,vU);o=vec4(t.rgb*vC.rgb*uE*a,t.a*a);}`,
+    transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});
+  const M=SW.m=new THREE.Mesh(g,m);M.name='Schwebende Zeichen';M.frustumCulled=false;M.renderOrder=6;M.matrixAutoUpdate=false;M.visible=SW.an;fx.scene.add(M);
+  }catch(e){SW.fehler=String(e?.stack||e);console.warn('Schwebende Zeichen',SW.fehler)}}
+export function zeichenSicht(an){SW.an=an;if(SW.m)SW.m.visible=an}
+export function zeichenSchritt(dt,cam,hell=1){const M=SW.m;if(!M||!SW.an)return;const men=document.getElementById('men'),frei=!men||men.classList.contains('hide');const c=cam.position,S=M.material.uniforms.uS.value,k=Math.min(1,dt*5);M.material.uniforms.uE.value=.62/Math.max(.05,hell);let da=false;
+  SW.L.forEach((l,i)=>{const z=l.z,dx=c.x-l.O[0],dy=c.y-l.O[1],dz=c.z-l.O[2],d=Math.hypot(dx,dy,dz)||1,vorn=(dx*l.D[0]+dz*l.D[2])/d,an=frei&&Math.abs(dy)<4&&(!z.wo||z.wo(SW.mods)),beid=!z.klein&&!z.vorn,w=an?ss(.05,.35,beid?Math.abs(vorn):vorn):0,seite=beid&&vorn<0?-1:1;
+    l.e+=(w*ss(z.klein?11:23,z.klein?8:17,d)-l.e)*k;l.t+=(w*ss(z.klein?8:14,z.klein?6:10.5,d)-l.t)*k;const m=SW.mods[z.id];l.b=m==null||m>0?1:0;S[i].set(l.e*(l.b?1:.55),l.t,l.b,seite*(z.klein?1:kl(d/9,1,1.7)));if(l.e>.004)da=true});M.visible=da}

@@ -1,0 +1,84 @@
+// Schießstand über dem Schacht: hängende Stahlziele mit echtem Schwung, Flaschenbrett an der Winde, Waffenwand mit allen Waffen (eigener Entwurf)
+import * as THREE from 'three';
+import {C} from './ctx.js';
+import {puff} from './gfx.js';
+import {W} from './world.js';
+import {snd} from './snd.js';
+import {nw,fin} from './models.js';
+import {WM,WAF,ladeWaffe} from './waffen.js';
+import {fest,zielMat,dingMatFest} from './figur.js';
+import {HA} from './w/halle.js';
+import {RG} from './w/regung.js';
+import {SS,ZIELE,BRETT} from './w/schiessdat.js';
+import {stueck,einschuss,farbe} from './schuss.js';
+const V3=THREE.Vector3,R=Math.random,rnd=(a,b)=>a+R()*(b-a),clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,PI=Math.PI,RX={rx:PI/2},RZ={rz:PI/2};
+const FARB={weiss:[1.55,1.46,1.30],rot:[1.15,.20,.11],stahl:[.62,.60,.58],dunkel:[.30,.29,.28],rost:[.80,.44,.27]},LACK=[1.0,-.55,0],ST=[.72,.35,0];
+export const SD={da:false,an:false,id:'gk',it:{},schuss:0,treffer:0,letzt:null,ort:new V3(SS.x,0,SS.z+.55),fehler:null};
+let G=null,Z=[],B=null,WG=null,gfx_=null,half_=1,lade_=null;
+// ---------- Ziele
+const MANN=[[0,1.74],[.07,1.735],[.105,1.69],[.118,1.62],[.112,1.55],[.085,1.50],[.060,1.475],[.062,1.44],[.13,1.425],[.215,1.395],[.250,1.35],[.262,1.26],[.258,1.10],[.272,.98],[.266,.84],[.238,.80],[.222,.86],[.222,.98],[.204,1.10],[.196,1.22],[.180,1.20],[.168,1.04],[.172,.90],[.186,.80],[.180,.62],[.162,.48],[.158,.30],[.148,.12],[.172,.045],[.172,0],[.060,0],[.056,.10],[.060,.30],[.046,.52],[.022,.74],[0,.78]];
+const drinP=(L,x,y)=>{let c=false;for(let i=0,j=L.length-1;i<L.length;j=i++){const[a,b]=L[i],[d,e]=L[j];if(b>y!=e>y&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c};
+const MU=[...MANN,...MANN.slice(1,-1).reverse().map(([x,y])=>[-x,y])];
+function platte(L,d,col,am){const s=new THREE.Shape(L.map(([x,y])=>new THREE.Vector2(x,y))),g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:1});g.translate(0,0,-d/2);const n=g.attributes.position.count,c=new Float32Array(n*3),a=new Float32Array(n*3);for(let i=0;i<n;i++){const nz=Math.abs(g.attributes.normal.getZ(i)),k=nz>.8?col:FARB.stahl,m=nz>.8?am:ST;c.set(k,i*3);a.set(m,i*3)}g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setAttribute('aM',new THREE.BufferAttribute(a,3));g.deleteAttribute('uv');return g}
+const netz=(g,m)=>{const o=new THREE.Mesh(g,m);o.frustumCulled=false;return o};
+// Bleispritzer: kleine Scheiben auf dem Blech
+const NM=44,NS=9;
+function spuren(mat){const g=new THREE.BufferGeometry,n=NM*(1+NS*2),ix=[];for(const k of['position','normal','color','aM'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*3),3));for(let i=0;i<NM;i++){const o=i*(1+NS*2);for(let k=0;k<NS;k++){const a=o+1+k,b=o+1+(k+1)%NS;ix.push(o,b,a,a,b,b+NS,a,b+NS,a+NS)}}g.setIndex(ix);const o=netz(g,mat);o.kopf=0;return o}
+function spur(m,x,y,z,s,dunkel){const g=m.geometry,P=g.attributes.position,N=g.attributes.normal,F=g.attributes.color,A=g.attributes.aM,i=m.kopf;m.kopf=(i+1)%NM;const o=i*(1+NS*2),set=(k,a,b,c,h)=>{P.setXYZ(k,x+a,y+b,z+c);N.setXYZ(k,0,0,-1);F.setXYZ(k,h,h*.98,h*.95);A.setXYZ(k,.8,.25,0)};set(o,0,0,0,dunkel?.10:.22);for(let k=0;k<NS;k++){const a=k/NS*6.2832+i,r=s*rnd(.42,.60),q=s*rnd(.8,1.35);set(o+1+k,Math.cos(a)*r,Math.sin(a)*r,-.0003,dunkel?.5:2.1);set(o+1+NS+k,Math.cos(a)*q,Math.sin(a)*q,0,dunkel?.7:1.05)}P.needsUpdate=N.needsUpdate=F.needsUpdate=A.needsUpdate=true}
+const kette=(g,x,y0,y1)=>{const n=Math.max(2,Math.round((y0-y1)/.040));for(let i=0;i<n;i++){const y=y0-(i+.5)*(y0-y1)/n,q=i%2;g.U(Array.from({length:9},(_,k)=>{const w=k/8*6.2832,m=Math.sin(w)*.0125;return[x+(q?0:m),y+Math.cos(w)*.0245,q?m:0]}),.0038,4,8)}};
+function baueZiele(){const hw=nw(31);
+  for(const[i,t]of ZIELE.entries()){const gross=t.r>.5&&t.art=='rund',b=t.art=='mann'?.20:t.r*.72,g=nw(40+i),M=zielMat([t.x,t.y+.30,t.z-.62],[1,.78,.52].map(v=>v*(t.art=='mann'?3.4:t.r>.5?9:t.r>.3?3.6:2.2))),m=new THREE.Group;m.position.set(t.x,t.y,t.z);m.rotation.order='YXZ';const yc=-(t.k+(t.art=='mann'?0:t.r));
+    // Ketten und Schäkel
+    g.s(0,ST,FARB.stahl);for(const s of[-1,1]){const yu=t.art=='mann'?-(t.k+.33):yc+Math.sqrt(Math.max(0,t.r*t.r-b*b))*.90;kette(g,s*b,-.01,yu+.02);g.T(s*b,yu,0,.017,.0055,{u:10,v:5,rx:PI/2})}
+    if(t.art!='mann'){const f=(r,z,c,am=LACK)=>{g.s(0,am,c);t.art=='rund'?g.C(0,yc,z,r,r,.004,40,{...RX,b:0,tv:.03}):g.B(0,yc,z,r*2,r*2,.004,{b:0,tv:.03})};g.s(0,ST,FARB.stahl);t.art=='rund'?g.C(0,yc,0,t.r,t.r,gross?.03:.018,44,{...RX,b:.002}):g.B(0,yc,0,t.r*2,t.r*2,.018,{b:.002});for(const s of[-1,1]){const d=s*(gross?.0165:.0105);f(t.r*.975,d,FARB.weiss);f(t.r*.76,d+s*.0012,FARB.rot);f(t.r*.54,d+s*.0024,FARB.weiss);f(t.r*.25,d+s*.0036,FARB.rot)}}
+    const o=netz(fin(g),M);m.add(o);
+    if(t.art=='mann'){const p=netz(platte(MU,.012,FARB.rost,[1.05,-.35,0]),M);p.position.y=-(t.k+1.72);m.add(p);const r=nw(60+i);for(const[q,c]of[[.105,FARB.weiss],[.062,FARB.rot]])r.s(0,LACK,c).C(0,-(t.k+1.72)+1.17,-.0095-(q<.08?.001:0),q,q,.003,24,{...RX,b:0,tv:.02});r.s(0,LACK,FARB.weiss).C(0,-(t.k+1.72)+1.60,-.0095,.040,.040,.003,20,{...RX,b:0,tv:.02});m.add(netz(fin(r),M))}
+    const sp=spuren(M);m.add(sp);G.add(m);Z.push({t,m,sp,yc,th:0,tv:0,ph:0,pv:0,ruh:9,z0:t.art=='mann'?-.0125:-(gross?.0215:.0155),masse:t.art=='mann'?.42:Math.pow(.24/t.r,1.7),w2:9.8/(t.k+t.r*(t.art=='mann'?1:1))});
+    // feste Teile: Seil, Bügel, Lampenarm mit Schirm
+    const L=b+.16;hw.s(0,ST,FARB.dunkel).P([t.x-L,t.y,t.z],[t.x+L,t.y,t.z],.020,8).P([t.x,t.y+.02,t.z],[t.x,t.y+38,t.z],.0085,5).P([t.x-L*.8,t.y,t.z],[t.x,t.y+L*.9,t.z],.006,5).P([t.x+L*.8,t.y,t.z],[t.x,t.y+L*.9,t.z],.006,5).P([t.x,t.y+.04,t.z],[t.x,t.y+.36,t.z-.56],.012,6);hw.push(t.x,t.y+.33,t.z-.62,0,.62+(t.art=='mann'?-.25:0),0);hw.s(0,LACK,[.42,.48,.42]).C(0,.045,0,.10,.036,.10,18,{b:0,open:1}).C(0,.10,0,.036,.03,.05,12);hw.s(0,[1,0,1],[2.6,1.75,.95]).C(0,-.004,0,.078,.078,.004,16,{b:0});hw.pop()}
+  // Seile und Bügel des Flaschenbretts bleiben beim Brett, die Winde darüber
+  G.add(netz(fin(hw),dingMatFest()))}
+// ---------- Flaschen
+const FL=[{h:.245,r:.031,c:[.30,.095,.020]},{h:.300,r:.038,c:[.050,.165,.070]},{h:.265,r:.034,c:[.38,.47,.44]}],REIH=[0,1,2,0,1,0,2];
+function baueBrett(){const M=zielMat([BRETT.x,BRETT.y+1.05,BRETT.z-.52],[4.2,3.2,2.1]),g=nw(77),m=new THREE.Group,w=BRETT.w;m.position.set(BRETT.x,BRETT.y,BRETT.z);g.s(0,[1.25,-.6,0],[1.05,.72,.42]).B(0,-.018,0,w,.036,.20,{b:.004}).s(0,[1.25,-.6,0],[.90,.60,.34]).B(0,-.05,.0,.10,.03,.19,{b:0});g.s(0,ST,FARB.stahl);for(const s of[-1,1]){const x=s*(w/2-.10);for(const z of[-.08,.08])g.P([x,-.03,z],[x,.92,0],.0055,6);g.P([x,-.05,-.10],[x,-.05,.10],.010,6);g.P([x,.92,0],[x,26,0],.0075,5)}g.P([-w/2+.10,1.12,0],[w/2-.10,1.12,0],.017,8);for(const s of[-.62,.62]){g.P([s,1.12,0],[s,1.10,-.40],.010,6);g.push(s,1.08,-.46,0,.45,0);g.s(0,LACK,[.42,.48,.42]).C(0,.035,0,.082,.03,.08,16,{b:0,open:1});g.s(0,[1,0,1],[2.4,1.6,.85]).C(0,-.004,0,.062,.062,.004,14,{b:0});g.pop();g.s(0,ST,FARB.stahl)}m.add(netz(fin(g),M));
+  // Flaschen: ein Netz, jede lässt sich einzeln wegklappen
+  const f=nw(78),von=[];const nx=i=>-w/2+.34+i*(w-.68)/(BRETT.n-1);for(let i=0;i<BRETT.n;i++){const q=FL[REIH[i%7]],x=nx(i),a=f.k.size?[...f.k.values()][0].z:0;f.s(0,[.11,-1.2,.05],q.c);f.C(x,q.h*.30,0,q.r,q.r,q.h*.58,18,{b:.004,tv:.05}).C(x,q.h*.66,0,q.r*.98,q.r*.42,q.h*.15,18,{b:0,tv:.05}).C(x,q.h*.85,0,q.r*.40,q.r*.37,q.h*.26,14,{b:0,tv:.05}).s(0,[1.2,-.8,0],[1.5,1.38,1.12]).C(x,q.h*.30,0,q.r*1.012,q.r*1.012,q.h*.22,18,{b:0,open:1,tv:.02});von.push([a/3,[...f.k.values()][0].z/3,x,q])}
+  const fg=fin(f),fm=netz(fg,M);m.add(fm);const sp=spuren(M);sp.position.y=0;m.add(sp);G.add(m);B={m,fm,sp,von,ur:fg.attributes.position.array.slice(),da:von.map(()=>1),y:0,zu:'da',t:0,a:0,v:0,ruhe:0,x:nx};fg.attributes.position.setUsage(THREE.DynamicDrawUsage)}
+const flasche=(i,an)=>{const P=B.fm.geometry.attributes.position,[a,b]=B.von[i];if(an)P.array.set(B.ur.subarray(a*3,b*3),a*3);else P.array.fill(0,a*3,b*3);P.needsUpdate=true;B.da[i]=an?1:0};
+function scherben(i,p,d,dmg){const q=B.von[i][3],m=B.m.position,c=q.c;flasche(i,0);B.ruhe=0;for(let k=0;k<24;k++){const y=rnd(.02,q.h),s=rnd(.007,.021),v=new V3(d.x*rnd(.2,2.6)+rnd(-1.7,1.7),rnd(-.4,2.8),d.z*rnd(.4,4.2)+rnd(-1.2,1.4));stueck(new V3(m.x+B.von[i][2]+rnd(-.02,.02),m.y+B.y+y,m.z+rnd(-.02,.02)),v,[s,.0014,s*rnd(.7,1.7)],[c[0]*2.2+.05,c[1]*2.2+.05,c[2]*2.2+.05],[.14,-1.2,.10],6,9)}
+  const f=farbe(p,[.7,.75,.72],2);for(let k=0;k<5;k++)puff({x:p.x,y:p.y,z:p.z,vx:d.x*rnd(0,1.8)+rnd(-.7,.7),vy:rnd(0,.9),vz:d.z*rnd(0,1.8),s:.03,gs:.32,l:rnd(.3,.7),a:.20,d:3,c:f});snd.ort1('e_glas',[p.x,p.y,p.z],60,1.1,rnd(.92,1.1))}
+// ---------- Waffenwand
+const REIHEN=[['svd','lang'],['barrett','p90','hammer'],['pkm','mg'],['gk','m4','groza'],['rpg','val','niet','pist'],['saiga','vektor','schlot'],['aa','m32','adler']],WY=[2.72,2.43,2.10,1.78,1.49,1.19,.89];
+async function haenge(){if(lade_)return lade_;return lade_=(async()=>{WG={};const wd=new THREE.Group;G.add(wd);const hk=nw(90);for(const[r,L]of REIHEN.entries()){for(const id of L){try{await ladeWaffe(gfx_.r,id,half_)}catch(e){console.warn('Schießstand',id,String(e))}await new Promise(q=>setTimeout(q,30))}
+    const T=L.filter(id=>WAF[id]).map(id=>{const g=WAF[id].geo[0],b=g.boundingBox;return{id,g,b,l:b.max.z-b.min.z}}),sum=T.reduce((s,t)=>s+t.l,0),lu=(3.52-sum)/(T.length+1);let z=SS.wz-1.76+lu;for(const t of T){const m=netz(t.g,fest(WAF[t.id].mb));m.position.set(SS.wx+.045-t.b.min.x*0+(t.b.max.x-t.b.min.x)/2,WY[r]-(t.b.max.y+t.b.min.y)/2,z-t.b.min.z);wd.add(m);WG[t.id]=m;for(const k of[.26,.70]){const zz=z+t.l*k;hk.s(0,ST,FARB.stahl).P([SS.wx,WY[r]-.045,zz],[SS.wx+.085,WY[r]-.045,zz],.0055,6).P([SS.wx+.085,WY[r]-.045,zz],[SS.wx+.092,WY[r]-.015,zz],.0055,6)}z+=t.l+lu}}
+  wd.add(netz(fin(hk),dingMatFest()));if(gfx_.warm)await gfx_.warm(HA.scene,[wd]).catch(()=>{});SD.waffen=1})()}
+export function ladeStand(gfx,half=1){if(SD.da)return;gfx_=gfx;half_=half;try{G=new THREE.Group;G.name='Schießstand';baueZiele();baueBrett();HA.scene.add(G);
+    // Die unsichtbare Wand an der Bruchkante hält Leute auf, keine Kugeln
+    for(const c of W.kante||[])c.ghost=1;SD.da=true}catch(e){SD.fehler=String(e?.stack||e);console.warn('Schießstand',SD.fehler)}}
+export const geister=cols=>{W.kante=cols.filter(c=>Math.abs(c.hz-.15)<.001&&c.y0<.2&&c.y1>3.5&&c.y1<4.6&&c.z>5.5&&c.z<12.5&&c.x>-14.6&&c.x<10.5);for(const c of W.kante)c.ghost=1};
+export const wandWaffe=id=>{if(WG)for(const k in WG)WG[k].visible=k!=id};
+// ---------- Treffer
+const _m=new THREE.Matrix4,_o=new V3,_d=new V3,_n=new V3,_p=new V3;
+export function standTreffer(o,d,max){let best=max,hit=null;
+  for(const z of Z){z.m.updateMatrixWorld();_m.copy(z.m.matrixWorld).invert();_o.copy(o).applyMatrix4(_m);_d.copy(d).transformDirection(_m);if(Math.abs(_d.z)<1e-4)continue;const t=-_o.z/_d.z;if(t<=0||t>=best)continue;const x=_o.x+_d.x*t,y=_o.y+_d.y*t,k=z.t;let ok=false,kopf=false;if(k.art=='rund')ok=Math.hypot(x,y-z.yc)<k.r;else if(k.art=='eck')ok=Math.abs(x)<k.r&&Math.abs(y-z.yc)<k.r;else{const u=y+k.k+1.72;ok=u>0&&u<1.75&&drinP(MU,x,u);kopf=ok&&u>1.47}if(!ok)continue;best=t;hit={k:'ziel',z,x,y,s:Math.sign(_d.z),kopf}}
+  if(B.zu=='da'){const m=B.m.position,y0=m.y+B.y;for(let i=0;i<B.von.length;i++){if(!B.da[i])continue;const[, ,bx,q]=B.von[i],cx=m.x+bx-o.x,cz=m.z-o.z,A=d.x*d.x+d.z*d.z;if(A<1e-6)continue;const t=(cx*d.x+cz*d.z)/A;if(t<=0||t>=best+.05)continue;const px=d.x*t-cx,pz=d.z*t-cz,y=o.y+d.y*t-y0;if(px*px+pz*pz<(q.r+.004)**2&&y>0&&y<q.h&&t<best){best=t;hit={k:'flasche',i}}}
+    // Brett selbst
+    const t=(m.z-.10-o.z)/d.z;if(t>0&&t<best){const x=o.x+d.x*t-m.x,y=o.y+d.y*t-y0;if(Math.abs(x)<BRETT.w/2&&y<0&&y>-.036){best=t;hit={k:'brett',x,y}}}}
+  if(!hit)return null;hit.t=best;hit.p=o.clone().addScaledVector(d,best);return hit}
+export function standWirkung(h,d,dmg){const p=h.p;_n.copy(d).multiplyScalar(-1).normalize();
+  if(h.k=='ziel'){const z=h.z,J=dmg*.105*z.masse;z.tv+=J*h.y*Math.abs(d.z)*h.s*(z.t.art=='mann'?.40:1);z.pv-=J*h.x*2.2*h.s*(z.t.art=='mann'?.6:1);z.ruh=0;spur(z.sp,h.x,h.y,h.s>0?z.z0:-z.z0,clamp(.017+dmg*.00020,.019,.044));einschuss(p,_n,'stahl');const r=z.t.art=='mann'?.80:clamp(1.28-(z.t.r-.24)*.85,.6,1.3);snd.ort1('e_stahl',[p.x,p.y,p.z],190,clamp(.62+dmg*.006,.62,1.25),r*rnd(.97,1.03),0,1e9,.35);return z.t.art=='mann'?h.kopf?'kopf':'mann':'ziel'}
+  if(h.k=='flasche'){scherben(h.i,p,d,dmg);B.v+=d.z*.25;return'flasche'}
+  einschuss(p,_n,'holz');snd.ort1('e_holz',[p.x,p.y,p.z],50,.9);B.v+=d.z*dmg*.012;spur(B.sp,h.x,h.y,-.1015,.007,1);return'brett'}
+// ---------- je Bild
+export function standSchritt(dt,cam){if(!G)return;const c=cam.position,q=Math.hypot(c.x-SS.x,c.z-SS.z),sicht=c.z>-14&&c.y>-6&&c.y<30&&q<80;G.visible=sicht;if(!sicht)return;if(q<34&&!lade_)haenge();
+  const h=Math.min(dt,.05);for(const z of Z){z.ruh+=h;if(z.ruh<14){const n=Math.max(1,Math.ceil(h/.01)),e=h/n;for(let i=0;i<n;i++){z.tv+=(-z.w2*Math.sin(z.th)-z.tv*.42)*e;z.th+=z.tv*e;if(Math.abs(z.th)>1.45){z.th=Math.sign(z.th)*1.45;z.tv*=-.3}z.pv+=(-26*z.ph-z.pv*1.1)*e;z.ph=clamp(z.ph+z.pv*e,-1.2,1.2)}}const w=Math.sin(C.t*.6+z.t.x)*.010+Math.sin(C.t*.23+z.t.z)*.008;z.m.rotation.set(z.th+w,z.ph+w*.8,0)}
+  // Flaschenbrett: sind alle weg oder ist lange nichts passiert, fährt es hoch und kommt voll zurück
+  if(B){B.t+=h;B.ruhe+=h;const weg=B.da.filter(x=>!x).length;if(B.zu=='da'&&weg&&(weg==B.da.length&&B.ruhe>1.1||B.ruhe>9)){B.zu='hoch';B.t=0;winde()}else if(B.zu=='hoch'){B.y=9*Math.pow(clamp(B.t/2.4),2);if(B.t<2.4)windeLauf(3.1*B.t);if(B.t>2.5){for(let i=0;i<B.da.length;i++)flasche(i,1);B.zu='runter';B.t=0;winde()}}else if(B.zu=='runter'){const k=clamp(B.t/2.8);B.y=9*Math.pow(1-k,2);if(k<1)windeLauf(6.4*(1-k));if(k>=1){windeHalt();B.y=0;B.zu='da';B.ruhe=0;B.v+=.12}}
+    B.v+=(-7.5*B.a-B.v*.9)*h;B.a+=B.v*h;B.m.position.y=BRETT.y+B.y;B.m.rotation.x=-B.a*.35+Math.sin(C.t*.7)*.006;B.m.position.z=BRETT.z+B.a*.25}}
+// Winde des Flaschenbretts: nur echte Aufnahmen. Schalter und Ruck beim Anfahren, Seilzug und Kette laufen mit der Bewegung, Stahl schlägt beim Halt
+const WO={x:BRETT.x,y:3.5,z:BRETT.z},WP=[WO.x,WO.y,WO.z];
+const winde=()=>{snd.ort1('x_schalt',WP,30,1.1,.9);snd.ort1('x_kette',WP,34,.42,1.35,.08,5200,.3)};
+const windeLauf=v=>{const k=.35+.65*Math.min(1,v/6);snd.dauer('winde1','l_korb',WO,1.0*k,1.05+.22*k,5,36,9000);snd.dauer('winde2','l_kettel',WO,.34*k,1.2+.3*k,5,36,6500)};
+const windeHalt=()=>{snd.ort1('stahl',WP,34,.55,1.5,0,6000,.35);snd.ort1('klirr',WP,26,.5,1.25,.05)};
+export const imStand=p=>Math.hypot(p.x-SD.ort.x,(p.z-SD.ort.z)*1.1)<4.5&&p.y>-1&&p.y<2;
+export const standPos=SS;
