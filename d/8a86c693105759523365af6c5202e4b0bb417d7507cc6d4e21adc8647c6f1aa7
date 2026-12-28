@@ -1,0 +1,83 @@
+// Autoaufzug in der Halle: steht genau hinter dem Heck des Wagens, Tor zum Wagen hin. Vier Gittermasten bis unter die Decke, darueber der Schacht nach oben,
+// schwere Plattform mit Gegengewicht, Hubgitter zur Werkstatt, Schaltpult daneben. Laeuft auf Knopfdruck leer hoch und wieder herunter.
+import * as THREE from 'three';
+import {HA} from './w/halle.js';
+import {W} from './world.js';
+import {SG,ort} from './w/schrauberdat.js';
+import {AUF_U,AUF_AN} from './w/barort.js';
+import {GA,neuB,netzB,lichter,scheinM,BK} from './garage.js';
+const V3=THREE.Vector3,PI=Math.PI;
+export const AUF={g:null,z:'unten',y:0,v:0,tor:1,t:0,cols:[],laut:0};
+const [MX,MZ]=ort(AUF_U,0),HL=3.1,HB=1.85,ML=3.42,MB=2.2,OB=47,DECK=25;
+const we=(u,y,v)=>{const p=ort(AUF_U-u,-v);return[p[0],y,p[1]]};
+const PULT=[-4.0,2.28];
+const MONO='"Saira Stencil One","Saira Condensed","Arial Narrow",sans-serif';
+const VS=`precision highp float;in vec3 position;in vec2 uv;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;out vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}`;
+const FS=`precision highp float;uniform sampler2D tV;uniform float uE;in vec2 vU;out vec4 o;void main(){vec3 c=pow(texture(tV,vU).rgb,vec3(2.2));o=vec4((c*7.+.004)*uE,1.0625);}`;
+let uE={value:1},cx=null,tx=null,li=null,lc=null,sch=null,pl=null,gg=null,tor=null,dreh=null,seil=null,anz='';
+function schild(t2){if(anz==t2)return;anz=t2;const x=cx;x.fillStyle='#060404';x.fillRect(0,0,1024,192);x.textAlign='center';x.fillStyle='#ffb02a';x.font=`400 98px ${MONO}`;x.fillText('AUTOAUFZUG',512,92,980);x.fillStyle=t2=='FREI'?'#3dff7a':'#ff3a1e';x.font=`400 62px ${MONO}`;x.fillText(t2=='FREI'?'BEREIT   4,5 T':t2,512,166,980);tx.needsUpdate=true}
+export function bauAufzug(BASE){const G=AUF.g=new THREE.Group;G.name='Autoaufzug';G.position.set(MX,0,MZ);G.rotation.y=SG.r+PI;
+ li=lichter([{p:we(-ML-.9,3.5,0),c:[13,7.4,3.2],r:10},{p:we(0,9.5,0),c:[70,84,94],r:18},{p:we(-ML-.3,4.7,-MB),c:[13,3.4,.3],r:10},{p:we(-ML-.3,4.7,MB),c:[13,3.4,.3],r:10},{p:we(0,2.6,0),c:[7.5,8.6,9.2],r:9},{p:we(0,19,0),c:[80,98,112],r:19}]);lc=li.uLc.value.map(v=>v.clone());
+ const R=i=>{const v=Math.sin(i*53.9+4.7)*43758.5;return v-Math.floor(v)},GELB=[1.45,.86,.16],MA=[1,.92,.84],DU=[.42,.40,.38];
+ const mk=()=>{const P=neuB(),B=P.B;return{P,B,b:(m,x,y,z,w,h,d,c=[1,1,1],o={})=>B.box(m,x,y,z,w,h,d,{...BK,c,...o}),r:(m,a,q,r,c=MA,n=8)=>B.pipe(m,a,q,r,n,{...BK,c}),em:(x,y,z,w,h,d,c,e)=>B.box('em',x,y,z,w,h,d,{...BK,b:0,tv:0,e:1,c:c.map(v=>v*e)})}},f=y=>y>DECK?Math.exp((DECK-y)/16):1,k3=(c,y)=>c.map(v=>v*f(y));
+ {const{P,B,b,r,em}=mk();
+  // vier Gittermasten: Eckwinkel und Diagonalen, unten mit Fussplatte und Prellbock
+  for(const u of[-1,1])for(const v of[-1,1]){const x=u*ML,z=v*MB;b('rb',x,.03,z,.86,.06,.86,DU);for(const a of[-.3,.3])for(const q of[-.3,.3])B.cyl('st',x+a,.085,z+q,.03,.03,.07,6,{...BK,c:DU});
+   for(let y=.06;y<OB;y+=4){const y1=Math.min(OB,y+4),c=k3(MA,y);for(const a of[-.17,.17])for(const q of[-.17,.17])B.beam('ro',[x+a,y,z+q],[x+a,y1,z+q],.065,.065,{...BK,c})}
+   for(let i=0;i<OB/.72-1;i++){const y=.3+i*.72,s=i%2?1:-1,c=k3([.9,.82,.75],y);if(y>30&&i%2)continue;for(const e of[-.17,.17]){B.beam('ro',[x-.17*s,y,z+e],[x+.17*s,y+.72,z+e],.030,.030,{...BK,b:0,c});B.beam('ro',[x+e,y,z-.17*s],[x+e,y+.72,z+.17*s],.030,.030,{...BK,b:0,c})}}
+   // Warnfarbe unten, Fuehrungsschiene innen
+   for(let i=0;i<7;i++)b('ma',x,.32+i*.30,z,.43,.15,.43,i%2?[.10,.10,.10]:GELB);for(let y=.1;y<OB;y+=5)b('kl',x-u*.27,y+2.5,z-v*.1,.10,5,.07,k3([.75,.72,.68],y));B.cyl('gu',x-u*.62,.24,z-v*.55,.13,.13,.34,14,{...BK,c:[.12,.12,.12]});b('ma',x-u*.62,.05,z-v*.55,.42,.05,.42,GELB)}
+  // Ringe um den Schacht, alle paar Meter; Rueckseite und Seiten mit Streckgitter
+  for(const y of[2.95,6.8,10.6,14.4,18.2,22,24.7,29,34,39,44]){const c=k3(MA,y),h=y<3?.26:.20;for(const v of[-1,1])B.ibeam('ro',[-ML,y,v*MB],[ML,y,v*MB],.16,h,{...BK,c});for(const u of[-1,1])B.ibeam('ro',[u*ML,y,-MB],[u*ML,y,MB],.16,h,{...BK,c});if(y>20)continue;for(const v of[-1,1]){r('ro',[-ML+.2,y+.12,v*MB],[ML-.2,y+3.7,v*MB],.030);r('ro',[ML-.2,y+.12,v*MB],[-ML+.2,y+3.7,v*MB],.030)}r('ro',[ML,y+.12,-MB+.2],[ML,y+3.7,MB-.2],.030);r('ro',[ML,y+.12,MB-.2],[ML,y+3.7,-MB+.2],.030)}
+  for(const v of[-1,1]){b('gi',0,1.52,v*(MB+.02),ML*2-.5,2.7,.04,[1.1,1.0,.9]);for(let i=0;i<4;i++)r('ro',[-ML+.25+i*2.12,.1,v*(MB+.03)],[-ML+.25+i*2.12,2.9,v*(MB+.03)],.035);r('ma',[-ML+.2,1.1,v*(MB+.05)],[ML-.2,1.1,v*(MB+.05)],.035,GELB);b('ma',0,.14,v*(MB+.03),ML*2-.5,.26,.05,GELB);for(let i=0;i<10;i++)b('ma',-2.75+i*.61,.14,v*(MB+.035),.20,.262,.055,[.10,.10,.10],{rz:.0})}
+  b('gi',ML+.02,1.52,0,.04,2.7,MB*2-.5,[1.1,1.0,.9]);for(const v of[-.7,.7])r('ro',[ML+.03,.1,v],[ML+.03,2.9,v],.035);
+  // Fahrspur von der Werkstatt her: Riffelbleche und Auffahrkeil
+  for(const v of[-.96,.96]){for(let i=0;i<2;i++)b('rb',-ML-.75-i*1.1,.026+i*.003,v,1.06,.034,.62,[1.05,1,.94]);b('rb',-ML-.02,.075,v,.62,.03,.74,[1.1,1.0,.9],{rz:.19})}
+  for(let i=0;i<11;i++)b('ma',-ML-.36,.012,-1.95+i*.39,.24,.012,.2,i%2?[.10,.10,.10]:GELB);
+  // Grube: dunkle Platte mit Federpuffern, sichtbar, wenn die Plattform oben ist
+  b('pl',0,.018,0,HL*2+.1,.02,HB*2+.1,[.35,.32,.30]);for(const u of[-1.6,1.6]){B.cyl('gu',u,.05,0,.34,.34,.06,18,{...BK,c:[.12,.12,.12]});b('rb',u,.022,0,.9,.02,.9,DU)}for(let i=0;i<9;i++)b('ro',-2.8+i*.7,.026,0,.06,.02,HB*2,[.8,.7,.6]);
+  // Torkopf: Kasten mit Leuchtschrift, Warnleuchten, Arbeitslampen
+  b('pl',-ML-.30,3.72,0,.44,1.06,4.5,[.95,.88,.78]);for(const v of[-1,1]){b('ro',-ML-.28,3.72,v*2.28,.52,1.16,.08);b('ma',-ML-.53,3.12,v*1.5,.02,.12,1.4,GELB);B.cyl('gu',-ML-.3,4.32,v*MB,.13,.15,.14,16,{...BK,c:[.14,.14,.14]});b('gu',-ML-.62,3.10,v*.95,.26,.10,.70,[.2,.2,.2]);em(-ML-.62,3.045,v*.95,.18,.015,.60,[1,.62,.30],4.5)}
+  // Rollen und Winde unter der Decke, Motor am Mast
+  for(const v of[-1,1])for(const u of[-1,1])B.cyl('kl',u*(HL-.35),24.2,v*(HB-.1),.42,.42,.10,24,{...BK,rx:PI/2,c:[.5,.48,.45]});b('ro',0,24.25,-HB+.1,6.2,.20,.3);b('ro',0,24.25,HB-.1,6.2,.20,.3);
+  b('kl',ML+.62,.62,-1.1,.9,.9,1.1,[.42,.50,.46]);B.cyl('kl',ML+.62,.72,.05,.34,.34,1.0,22,{...BK,rx:PI/2,c:[.36,.42,.40]});for(let i=0;i<9;i++)B.cyl('pl',ML+.62,.72,-.32+i*.09,.37,.37,.03,22,{...BK,rx:PI/2,c:[.7,.7,.7]});b('ro',ML+.62,.09,-.4,1.15,.18,2.5);B.cyl('ro',ML+.62,.95,1.05,.56,.56,.50,26,{...BK,rx:PI/2,c:[.8,.74,.68]});for(let i=0;i<12;i++)B.cyl('kl',ML+.62,.95,.84+i*.038,.585,.585,.018,26,{...BK,rx:PI/2,c:[.34,.31,.28]});for(const a of[-.1,.1])r('kl',[ML+.62+a-.5,1.0,1.05],[ML+.2,24.2,HB-.1+a],.016,[.35,.33,.30],6);
+  // Kabel am Mast hoch, Schaltkasten
+  for(let i=0;i<4;i++)B.tube('gu',[[ML+.24,.6,-MB+.1+i*.05],[ML+.24,8,-MB+.12+i*.05],[ML+.22,16+i,-MB+.1+i*.06],[ML+.24,25,-MB+.1+i*.05]],.017,5,{...BK,st:1,c:[.12,.11,.11]});
+  // Schacht ueber der Decke: Betonplatten, die nach oben dunkel werden, ganz oben graues Tageslicht durch einen Rost
+  for(let y=24.9;y<OB-.1;y+=2.75)for(const[n,qx,at,sg]of[[3,1,-MB-.62,1],[3,1,MB+.62,-1],[2,0,-ML-.62,1],[2,0,ML+.62,-1]]){const L=qx?ML*2+1.2:MB*2+1.2,w=L/n;for(let i=0;i<n;i++){const u=-L/2+(i+.5)*w,t=(.62+.3*R(y*7+i+at*3)),c=k3([t,t*.97,t*.92],y);qx?b(R(y+i)<.5?'bs':'pu',u,y+1.37,at-sg*.12,w-.03,2.72,.3,c,{b:.012}):b(R(y+i+9)<.5?'bs':'pu',at-sg*.12,y+1.37,u,.3,2.72,w-.03,c,{b:.012})}}
+  for(let i=0;i<4;i++){const y=27.5+i*4.6;em(-ML-.40,y,-1.2,.06,.10,.7,[1,.34,.08],1.5*f(y));em(ML+.40,y,1.2,.06,.10,.7,[1,.34,.08],1.5*f(y))}
+  em(0,OB+.1,0,ML*2+1,.02,MB*2+1,[.62,.80,.95],1.7);for(let i=0;i<15;i++)b('ro',-3.6+i*.52,OB-.25,0,.07,.16,5.2,[.05,.05,.05]);for(let i=0;i<4;i++)b('ro',0,OB-.32,-1.8+i*1.2,7.8,.22,.09,[.05,.05,.05]);
+  // Pult mit Hebel
+  const[pu,pv]=PULT;b('ro',pu,.03,pv,.5,.05,.42);b('pl',pu,.55,pv,.24,1.05,.24,[.9,.85,.75]);b('ma',pu,1.16,pv,.46,.34,.34,GELB,{rz:.0});b('pl',pu-.235,1.17,pv,.02,.27,.28,[.3,.3,.3]);em(pu-.25,1.24,pv-.07,.015,.05,.05,[.15,1,.35],2.2);em(pu-.25,1.24,pv+.07,.015,.05,.05,[1,.10,.04],2.2);B.cyl('gu',pu-.27,1.11,pv,.045,.045,.06,14,{...BK,rz:PI/2,c:[.9,.10,.05]});B.tube('gu',[[pu+.1,.3,pv],[pu+.35,.02,pv+.05],[-ML-.1,.03,MB+.3],[-ML-.1,.5,MB+.22]],.022,6,{...BK,st:1,c:[.12,.12,.12]});
+  netzB(P,li,G)}
+ // ---- Plattform
+ {const{P,B,b,r,em}=mk();pl=new THREE.Group;b('rb',0,.10,0,HL*2,.06,HB*2,[1.0,.96,.90]);for(const v of[-.96,.96])b('rb',0,.137,v,HL*2-.1,.018,.62,[1.25,1.18,1.08]);for(const v of[-1,1]){b('ro',0,.05,v*(HB-.06),HL*2,.16,.12);b('ma',0,.16,v*(HB-.05),HL*2,.07,.10,GELB);for(let i=0;i<11;i++)b('ma',-2.85+i*.57,.161,v*(HB-.05),.20,.072,.104,[.10,.10,.10]);
+   for(let i=0;i<5;i++)r('ma',[-2.7+i*1.35,.18,v*(HB-.05)],[-2.7+i*1.35,1.15,v*(HB-.05)],.026,GELB);for(const h of[.66,1.15])r('ma',[-2.7,h,v*(HB-.05)],[2.7,h,v*(HB-.05)],.028,GELB);for(const u of[-1,1]){b('kl',u*(HL-.35),.45,v*(HB-.1),.30,.62,.16,[.45,.43,.40]);B.cyl('kl',u*(HL+.0),.60,v*(HB+.02),.11,.11,.09,14,{...BK,rx:PI/2,c:[.6,.6,.6]})}em(-HL+.02,.12,v*1.45,.02,.05,.24,[1,.35,.05],2)}
+  for(const v of[-.96,.96])b('ma',HL-.55,.22,v,.22,.18,.62,[1.3,.32,.12]);for(const u of[-1.9,0,1.9])b('ro',u,.0,0,.12,.14,HB*2-.2);r('ma',[HL-.12,.18,-HB+.1],[HL-.12,1.15,-HB+.1],.026,GELB);r('ma',[HL-.12,.18,HB-.1],[HL-.12,1.15,HB-.1],.026,GELB);for(const h of[.66,1.15])r('ma',[HL-.12,h,-HB+.1],[HL-.12,h,HB-.1],.028,GELB);netzB(P,li,pl);G.add(pl)}
+ // ---- Gegengewicht, laeuft gegenlaeufig an der Rueckseite
+ {const{P,b}=mk();gg=new THREE.Group;for(let i=0;i<6;i++)b('st',0,.25+i*.36,0,.34,.34,1.5,[.5+.1*(i%2),.46,.42]);for(const v of[-.82,.82])b('ro',0,1.15,v,.30,2.5,.10);b('ma',-.0,2.45,0,.36,.14,1.7,GELB);netzB(P,li,gg);gg.position.x=ML-.24+.62;G.add(gg)}
+ // ---- Hubgitter zur Werkstatt
+ {const{P,B,b,r}=mk();tor=new THREE.Group;const w=MB*2-.5;b('gi',0,1.35,0,.035,2.5,w,[1.3,1.1,.8]);for(const h of[.10,1.35,2.60])b('ma',0,h,0,.09,.12,w,GELB);for(const v of[-1,-.33,.33,1])b('ma',0,1.35,v*(w/2-.05),.08,2.6,.09,GELB);for(let i=0;i<8;i++)b('ma',-.05,.10,-1.65+i*.47,.012,.121,.18,[.10,.10,.10]);b('pz',-.055,1.72,0,.012,.42,1.15,[1.7,.25,.15]);netzB(P,li,tor);tor.position.x=-ML-.02;G.add(tor)}
+ // ---- Tragseile (nur Laenge aendert sich)
+ {const q=new THREE.CylinderGeometry(.020,.020,1,6,1,true);q.translate(0,.5,0);const m=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:`precision highp float;uniform float uE;in vec2 vU;out vec4 o;void main(){o=vec4(vec3(.020,.018,.016)*uE*(.5+.5*abs(vU.x*2.-1.)),1.0625);}`,uniforms:{uE}});seil=[];for(const u of[-1,1])for(const v of[-1,1])for(const a of[-.05,.05]){const s=new THREE.Mesh(q,m);s.position.set(u*(HL-.35)+a,0,v*(HB-.1));G.add(s);seil.push(s)}}
+ // ---- Leuchtschrift und Warnleuchten
+ const c=document.createElement('canvas');c.width=1024;c.height=192;cx=c.getContext('2d');tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.NoColorSpace;const s=new THREE.Mesh(new THREE.PlaneGeometry(4.1,.77),new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:FS,uniforms:{uE,tV:{value:tx}}}));s.position.set(-ML-.525,3.74,0);s.rotation.y=-PI/2;G.add(s);schild('FREI');Promise.race([document.fonts?.load(`40px ${MONO}`),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(()=>{anz='';schild('FREI')});
+ dreh=[];for(const v of[-1,1]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.095,.11,.20,16),new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:`precision highp float;uniform float uE,uTime,uA;in vec2 vU;out vec4 o;void main(){float a=fract(vU.x-uTime*1.1);float k=pow(max(0.,1.-abs(a-.5)*3.),2.);o=vec4(vec3(1.,.30,.02)*uE*mix(.10,.35+9.*k,uA),1.0625);}`,uniforms:{uE,uTime:HA.un.uTime,uA:{value:0}}}));m.position.set(-ML-.3,4.48,v*MB);G.add(m);dreh.push(m)}
+ HA.scene.add(G);G.updateMatrixWorld(true);sch=scheinM(li,G,[MX,3.2,MZ],[17,7.4,15],.62);AUF.li=li;
+ // ---- Kollision
+ if(W.addCol){const k=[W.cols,W.grid];W.cols=BASE.cols;W.grid=BASE.grid;const ad=(u,v,hx,hz,y0,y1)=>{const p=we(u,0,v);const c=W.addCol({x:p[0],z:p[2],c:Math.cos(SG.r),s:Math.sin(SG.r),hx,hz,y0,y1,rd:0,sl:0});return c};
+  for(const v of[-1,1])ad(0,v*(MB+.02),ML+.2,.10,-1,4);ad(ML+.02,0,.10,MB,-1,4);for(const v of[-1,1])ad(-ML,v*MB,.24,.24,-1,4);ad(ML+.62,-.15,.55,1.55,-1,1.5);ad(PULT[0],PULT[1],.24,.24,-1,1.5);ad(0,0,HL,HB,-1,.13);AUF.zu=ad(-ML,0,.12,MB,-999,-998);W.cols=k[0];W.grid=k[1]}}
+const imKorb=p=>{if(!p)return false;const a=p.x-MX,b=p.z-MZ,c=Math.cos(SG.r),s=Math.sin(SG.r),u=a*c-b*s,v=a*s+b*c;return Math.abs(u)<ML+.35&&Math.abs(v)<MB&&p.y<3};
+const ton=(n,y=1.5,r=40,v=1,h=1)=>GA.X?.snd()?.ort1?.(n,we(0,y,0),r,v,h);
+function los(){if(AUF.z!='unten')return;if(imKorb(AUF.sp)){GA.X.log('Erst runter von der Plattform.');return}AUF.z='zu';AUF.t=0;ton('horn',3,60,.9,1.15);ton('gitter',2)}
+export const ziele=()=>AUF.g&&AUF.z=='unten'?[{p:we(PULT[0],1.2,PULT[1]),r:2.6,n:'Autoaufzug nach oben schicken',act:los}]:[];
+export function aufzugSchritt(dt,cam,BASE,sp,exp){if(!AUF_AN)return;if(!AUF.g){if(!BASE?.st.length||!BASE.grid)return;bauAufzug(BASE)}const c=cam.position,an=c.y>-4&&c.z<34&&c.z>-32&&Math.hypot(c.x-MX,c.z-MZ)<85;AUF.g.visible=an;sch.visible=an&&Math.hypot(c.x-MX,c.z-MZ)<48;AUF.sp=sp;const A=AUF;A.t+=dt;
+ // Ablauf: Gitter zu, hoch, oben warten, herunter, Gitter auf
+ const H=36,V=3.4;if(A.z=='zu'){A.tor=Math.max(0,A.tor-dt/1.9);if(A.tor==0&&A.t>2.3){if(imKorb(sp)){A.z='auf';A.t=0}else{A.z='hoch';A.t=0;ton('stopp',1);ton('start',1)}}}
+ else if(A.z=='hoch'||A.z=='runter'){const s=A.z=='hoch'?1:-1,rest=s>0?H-A.y:A.y;A.v=Math.min(A.v+dt*.9,V,Math.sqrt(2*.9*rest)+.08);A.y=Math.max(0,Math.min(H,A.y+s*A.v*dt));if((A.laut-=dt)<0){A.laut=.55+Math.random()*.5;ton(['schleif','rohr','hammer','stahl'][Math.random()*4|0],1+A.y*.7,46,.34,.6+Math.random()*.25)}if(rest<.02){A.v=0;A.t=0;ton('stopp',A.y,60,1,.9);if(s>0){A.z='oben';A.y=H;GA.X?.log('Der Aufzug ist oben. Das Tor zur Straße ist noch verriegelt.')}else{A.z='auf';A.y=0;ton('gitter',2)}}}
+ else if(A.z=='oben'){if(A.t>4){A.z='runter';A.t=0;ton('horn',3,60,.6,1.15)}}
+ else if(A.z=='auf'){A.tor=Math.min(1,A.tor+dt/1.9);if(A.tor==1){A.z='unten';A.t=0;ton('stahl',2.6,30,.8,.8)}}
+ if(A.zu){const z=A.tor<.75;A.zu.y0=z?-1:-999;A.zu.y1=z?4:-998}if(!an)return;
+ pl.position.y=A.y;gg.position.y=H*.62*(1-A.y/H)+.3;const e=A.tor*A.tor*(3-2*A.tor);tor.position.y=.06+e*2.92;tor.visible=e<.999||1;for(const s of seil){s.position.y=A.y+.7;s.scale.y=Math.max(.1,24.2-A.y-.7)}
+ const F=A.z!='unten',E=1/Math.max(.05,exp),t=HA.un.uTime.value;uE.value=E;schild(!F?'FREI':A.z=='hoch'?'FÄHRT AUF':A.z=='runter'?'FÄHRT AB':A.z=='oben'?'OBEN':'ACHTUNG TOR');for(const m of dreh)m.material.uniforms.uA.value=F?1:0;
+ const L=li.uLc.value,ro=F?Math.pow(.5+.5*Math.sin(t*6.9),3)*1.6:.10,r2=F?Math.pow(.5+.5*Math.sin(t*6.9+1.6),3)*1.6:.10;L[2].copy(lc[2]).multiplyScalar(ro);L[3].copy(lc[3]).multiplyScalar(r2);L[1].copy(lc[1]).multiplyScalar(A.y>9&&A.y<30?.35:1);const q=we(0,A.y+2.4,0);li.uLi.value[4].set(q[0],q[1]+.2,q[2],9)}

@@ -15,4 +15,10 @@ export const LOCH_B=(()=>{const a=welt(-.12,-.60,-.4),b=welt(LX+.12,VO+.42,LZ+.1
 export const TOR_B=(()=>{const a=welt(BR.x-BR.b/2-.06,.03,-3.1),b=welt(BR.x+BR.b/2+.06,BR.h+.05,-.3);return[[0,1,2].map(i=>Math.min(a[i],b[i])),[0,1,2].map(i=>Math.max(a[i],b[i]))]})();
 // Vorplatz am Tor: hier raeumt die Halle Faesser, Trommel und Kisten weg
 export const VOR_B=(()=>{const a=welt(3.65,.014,-6.7),b=welt(7.6,3.2,-2.4);return[[0,1,2].map(i=>Math.min(a[i],b[i])),[0,1,2].map(i=>Math.max(a[i],b[i]))]})();
+// Weitere Aufraeumarbeiten in der fertigen Halle, in Weltmassen: abgeschnittener Rohrstumpf ueber dem Tor, lose Bretter am Pfeiler,
+// Faesser am Fuss der Treppe zum Wasser und der Schacht im Wasserraum (garage.js, bauWasser)
+export const SCHACHT={x0:12.55,x1:31.95,z0:-65.45,z1:-42.3,u:-72,o:36};
+// Autoaufzug (aufzug.js): Abstand seiner Mitte vom Wagenstand; negativ = hinter dem Heck; darueber wird die Decke aufgeschnitten, unten kommen lose Sachen weg
+export const AUF_U=-9.4,AUF_AN=0; // 0 = Aufzug noch aus, bis der Autobereich umgezogen ist
+export const WEG_B=[...(AUF_AN?[[[-46.95,17.5,-4.6],[-38.75,60,1.15]],[[-47.6,.012,-4.7],[-39.2,3.2,1.25]]]:[]),[[-20.3,3.55,12.6],[-17.5,6.4,14.76]],[[-18.9,1.02,10.6],[-17.36,6.4,14.3]],[[33.1,-4.57,-39.0],[35.4,-3.4,-37.6]],[[SCHACHT.x0,SCHACHT.u,SCHACHT.z0],[SCHACHT.x1,6.7,SCHACHT.z1]]];
 export const BARLOCH=`if(all(greaterThan(vP,vec3(${LOCH_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${LOCH_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;`;
