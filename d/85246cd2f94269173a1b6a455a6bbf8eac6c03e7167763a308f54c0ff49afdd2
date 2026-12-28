@@ -43,7 +43,7 @@ const cors=def=>def.map(([a,b,c])=>[Q().setFromUnitVectors(V(b[0]-a[0],b[1]-a[1]
 const DL=[2,4,6,8].map(i=>{const a=DOG.j[i],b=DOG.j[i+1],c=[b[0],.05,b[2]+.02];return{i,l1:Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),l2:Math.hypot(b[0]-c[0],b[1]-c[1],b[2]-c[2]),c:cors([[a,b,c]])[0],x:a[0]*1.15,z:c[2]}});
 let uid=0;const ZS={v:0,ri:0,tw:0,pit:0,ziel:0,hock:0,hit:0,rec:0,kopf:1,hun:0,boden:null,bn:0},FALL={tot:0,tot2:Math.PI};
 // Aussehen der Soldaten je Seite: 0 Europa, 3 Russland. Nur Geladenes, sonst das alte Modell
-export const SEITE={0:{sA:['eA','eA','eD'],sB:['eB'],sC:['eC']},3:{sA:['rA','rA','rC'],sB:['rB'],sC:['rD']}};
+export const SEITE={0:{sA:['eE','eE','eA','eD'],sB:['eB'],sC:['eC']},3:{sA:['rE','rE','rA','rC'],sB:['rB'],sC:['rD']}};
 const modell=(n,f)=>{const L=(SEITE[f==3?3:0][n]||[]).filter(k=>MA.typ[k]);return L.length?L[Math.random()*L.length|0]:n};
 export class Unit{
  constructor(type,x,z,yaw=0,f,mod){const t=this.t=TY[type];this.type=type;this.id=uid++;this.f=f??t.f;this.hp=t.hp;this.pos=V(x,W.hAt(x,z),z);this.yaw=yaw;this.vel=V();this.ph=R()*6;this.sp=0;this.aim=0;this.pit=0;this.cr=0;this.rec=0;this.aware=0;this.tgt=null;this.nt=R()*.4;this.cd=rnd(.5,2.5);this.bn=0;this.br=0;this.goal=null;this.stk=0;this.dt_=0;this.dead=0;this.hit=0;this.last=V();this.lastT=-99;this.dodge=0;this.tw=0;this.ls=[1,1,1,1];
