@@ -1,5 +1,5 @@
 // Der Kessel: ein endloser Schacht um das Werk, von der Maschine durchwachsen (eigener Entwurf)
-import {BARLOCH} from './barort.js';
+import {BARLOCH,LOCH_B} from './barort.js';
 import * as THREE from 'three';
 import {steig} from './steig.js';
 import {bruecke,BR,LOCH,BLAMP} from './kesselbahn.js';
@@ -228,7 +228,7 @@ void main(){float s=position.x;vec3 p=kv(s),q=kv(min(s+.02,1.02))-kv(s-.02);vec3
   bruecke({inst,fest,THREE,LM});G.werk={geos,mat,mEm,mats};
   for(const[p,c,q]of VL)LM(p,c,q);
   for(let y=-60,i=0;y<1000;y+=54.8,i++)if(Math.abs(y)>9)LM([12+(i%2?2.7:-2.7),y,LZ],[1,.13,.05],y>300?1.3:.7,i%3?0:1);
-  G.auf=[[-100*D2,5.4,-60,120,.021],[35*D2,5.6,-90,210,.013],[-32*D2,5.2,-30,160,.017],[150*D2,5.6,-60,240,.011]].map(([a,d,y0,y1,f],i)=>{const b=new Bau();b.box('bl',0,0,0,4.2,4.6,3.6,{...O,c:[.4,.4,.42]});b.box('em',0,.5,1.83,3.2,1.1,.04,{...O,tv:0,c:i%2?[1.6,2.1,2.6]:[2.6,1.6,.8]});const g=new THREE.Group();for(const[s,q]of geos(b)){const m=new THREE.Mesh(q,s=='em'?mEm(0):mat(s,0));m.frustumCulled=false;g.add(m)}const p=pw(a,0,K.r-d);g.position.set(p[0],0,p[2]);g.rotation.y=-a-Math.PI/2;G.gruppe.add(g);const la={p:[p[0],0,p[2]],c:i%2?[.62,.85,1]:[1,.66,.34],s:2.4,b:0};G.lampen.push(la);return{g,la,y0,y1,f,ph:i*.31}});
+  G.auf=[[-100*D2,5.4,-60,120,.021],[35*D2,5.6,-90,210,.013],[-32*D2,5.2,-30,160,.017],[150*D2,5.6,-60,240,.011]].filter(([a,d])=>{/* keiner faehrt durch die Bar */const p=pw(a,0,K.r-d);return!(p[0]>LOCH_B[0][0]-4&&p[0]<LOCH_B[1][0]+4&&p[2]>LOCH_B[0][2]-4&&p[2]<LOCH_B[1][2]+4)}).map(([a,d,y0,y1,f],i)=>{const b=new Bau();b.box('bl',0,0,0,4.2,4.6,3.6,{...O,c:[.4,.4,.42]});b.box('em',0,.5,1.83,3.2,1.1,.04,{...O,tv:0,c:i%2?[1.6,2.1,2.6]:[2.6,1.6,.8]});const g=new THREE.Group();for(const[s,q]of geos(b)){const m=new THREE.Mesh(q,s=='em'?mEm(0):mat(s,0));m.frustumCulled=false;g.add(m)}const p=pw(a,0,K.r-d);g.position.set(p[0],0,p[2]);g.rotation.y=-a-Math.PI/2;G.gruppe.add(g);const la={p:[p[0],0,p[2]],c:i%2?[.62,.85,1]:[1,.66,.34],s:2.4,b:0};G.lampen.push(la);return{g,la,y0,y1,f,ph:i*.31}});
   // ---------- Dampfschwaden: grosse weiche Wolken
   {const q=new THREE.PlaneGeometry(1,1),L=[];const sw=(p,v,s0,s1,l,a)=>L.push([...p,l,...v,a,s0,s1,R(),R()]);
    for(const v of VENT){if(v.haube)continue;const m=Math.sqrt(v.R/12.1);for(let i=0;i<(v.tief?2:3);i++)sw([v.p[0]+v.d[0]*3,v.y-v.R*lo(.35,.95),v.p[2]+v.d[2]*3],[v.d[0]*lo(1,2.6),lo(-.2,.4),v.d[2]*lo(1,2.6)],lo(4,8),lo(24,42)*m,lo(18,30),lo(.12,.24))}

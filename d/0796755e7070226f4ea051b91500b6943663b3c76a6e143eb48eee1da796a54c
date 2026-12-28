@@ -8,9 +8,11 @@ export const LX=26,LZ=14.2,HI=3.9,VO=6.2,GLAS=8.2;
 export const RO={x:12.0,z:8.95,r:2.95};
 // Eingang: Durchgang durch die dicke Hallenwand (z von z0 bis 0) zur Tuer in der Rueckwand
 export const BR={x:5.6,b:1.8,z0:-2.35,h:2.72};
-export const TI={hocker:[-1.88,-1.62,-1.36,-1.10,-.84,-.58,-.32,-.06,.20,.46,.72,.98,1.24,1.50,1.76],rh:5.22,n:[{x:1.95,z:13.05},{x:5.75,z:13.05},{x:18.75,z:13.05},{x:22.75,z:13.05}],karten:{x:20.4,z:5.0},rund:{x:23.6,z:7.6},stuehle:[[0,1.06],[2.1,1.06],[4.2,1.06]],box:{x:18.0,z:.42},fenster:[8.8,9.9,11.0,13.0,14.1,15.2]};
+export const TI={hocker:[-1.88,-1.62,-1.36,-1.10,-.84,-.58,-.32,-.06,.20,.46,.72,.98,1.24,1.50,1.76],rh:5.22,n:[{x:1.95,z:13.05},{x:5.75,z:13.05},{x:18.75,z:13.05},{x:22.75,z:13.05}],/* Blackjack: halbrunder Tisch, z0 = gerade Seite (Juno), r = Halbmesser; Sitze als Winkel auf dem Bogen */karten:{x:20.4,z:5.25,z0:5.66,r:.98,h:.78,sitze:[-1.02,0,1.02],rs:1.36},runde:[{x:23.6,z:7.6},{x:20.5,z:9.3},{x:24.25,z:10.45},{x:24.1,z:4.45}],stuehle:[[0,1.06],[2.1,1.06],[4.2,1.06]],box:{x:18.0,z:.42},fenster:[8.8,9.9,11.0,13.0,14.1,15.2]};
 // Loch in der Schachtwand: in diesem Kasten zeichnet der Schacht nichts (Text fuer die Shader, vP = Ort in der Welt)
 export const LOCH_B=(()=>{const a=welt(-.12,-.60,-.4),b=welt(LX+.12,VO+.42,LZ+.12);return[[0,1,2].map(i=>Math.min(a[i],b[i])),[0,1,2].map(i=>Math.max(a[i],b[i]))]})();
 // Durchgang durch die Hallenwand: hier wird die Halle ausgeschnitten
 export const TOR_B=(()=>{const a=welt(BR.x-BR.b/2-.06,.03,-3.1),b=welt(BR.x+BR.b/2+.06,BR.h+.05,-.3);return[[0,1,2].map(i=>Math.min(a[i],b[i])),[0,1,2].map(i=>Math.max(a[i],b[i]))]})();
+// Vorplatz am Tor: hier raeumt die Halle Faesser, Trommel und Kisten weg
+export const VOR_B=(()=>{const a=welt(3.65,.014,-6.7),b=welt(7.6,3.2,-2.4);return[[0,1,2].map(i=>Math.min(a[i],b[i])),[0,1,2].map(i=>Math.max(a[i],b[i]))]})();
 export const BARLOCH=`if(all(greaterThan(vP,vec3(${LOCH_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${LOCH_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;`;

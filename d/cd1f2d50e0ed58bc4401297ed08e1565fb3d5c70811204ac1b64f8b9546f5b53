@@ -1,0 +1,32 @@
+// Blackjack-Tisch: die Karten liegen wirklich auf dem Filz. Werden vom Schlitten gezogen, fliegen an ihren Platz und drehen sich um
+import * as THREE from 'three';
+import {ORT,TI} from './w/barort.js';
+import {snd} from './snd.js';
+const PI=Math.PI,CW=128,CH=184,K={g:null,m:[],q:[],tx:null,E:1,z:null};
+export const KARTEN=K;
+const FARBE=['♠','♥','♦','♣'],WERT=['2','3','4','5','6','7','8','9','10','B','D','K','A'];
+function atlas(){const c=document.createElement('canvas');c.width=CW*13;c.height=CH*5;const x=c.getContext('2d'),ecke=(u,v)=>{x.beginPath();x.roundRect(u+3,v+3,CW-6,CH-6,11)};
+ for(let f=0;f<4;f++)for(let w=0;w<13;w++){const u=w*CW,v=f*CH,r=f==1||f==2;ecke(u,v);x.fillStyle='#e6dcc2';x.fill();x.save();x.clip();for(let i=0;i<14;i++){x.fillStyle=`rgba(90,60,25,${.02+.05*Math.abs(Math.sin(i*7.3+w+f*5))})`;x.beginPath();x.arc(u+CW*Math.abs(Math.sin(i*3.1+w)),v+CH*Math.abs(Math.sin(i*5.7+f)),8+22*Math.abs(Math.sin(i+w)),0,7);x.fill()}x.restore();x.fillStyle=r?'#a21d0e':'#17120e';x.textAlign='center';x.textBaseline='middle';x.font='700 62px "Saira Condensed","Arial Narrow",sans-serif';x.fillText(WERT[w],u+34,v+40);x.font='92px "DejaVu Sans","Segoe UI Symbol","Apple Symbols",sans-serif';x.fillText(FARBE[f]+'\uFE0E',u+CW*.56,v+CH*.66)}
+ {const v=4*CH;ecke(0,v);x.fillStyle='#5e1810';x.fill();x.save();x.clip();x.strokeStyle='#a8482c';x.lineWidth=3;for(let i=-12;i<24;i++){x.beginPath();x.moveTo(i*16,v);x.lineTo(i*16+CH,v+CH);x.moveTo(i*16,v);x.lineTo(i*16-CH,v+CH);x.stroke()}x.restore();x.lineWidth=5;x.strokeStyle='#d8b27c';x.beginPath();x.roundRect(12,v+12,CW-24,CH-24,8);x.stroke()}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;return t}
+const VS=`precision highp float;in vec3 position;in vec2 uv;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;uniform vec2 uZ;out vec2 vU;void main(){vU=(uv+uZ)/vec2(13.,5.);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}`,FS=`precision highp float;uniform sampler2D tB;uniform float uE;in vec2 vU;out vec4 o;void main(){vec4 t=texture(tB,vU);if(t.a<.5)discard;o=vec4(pow(t.rgb,vec3(2.2))*uE*vec3(1.,.86,.62),1.0625);}`;
+export function baueKarten(G){K.g=G;K.m.length=0;K.q.length=0;K.tx=atlas();for(let i=0;i<14;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.112,.161),new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:FS,uniforms:{tB:{value:K.tx},uE:{value:1},uZ:{value:new THREE.Vector2}},side:THREE.DoubleSide}));m.rotation.order='YXZ';m.rotation.set(-PI/2,PI,0);m.visible=false;G.add(m);K.m.push({m,an:0})}}
+const zelle=(q,auf)=>auf?[q.k[0],4-q.k[1]]:[0,0];
+// seite 0 = Spieler, 1 = Juno; k=[Wert,Farbe]; auf=0 bleibt verdeckt
+export function gib(seite,nr,k,auf=1){const q=K.m[seite*7+nr];if(!q)return;Object.assign(q,{an:1,k,auf,seite,nr,t:0,da:0,off:0,dreh:-1});K.q.push(q);K.n=[0,1].map(s=>K.m.filter(c=>c.an&&c.seite==s).length)}
+export function auf(){for(const q of K.m)if(q.an&&!q.auf){q.auf=1;K.q.push({wende:q})}}
+export function leer(){for(const q of K.m){q.an=0;q.m.visible=false}K.q.length=0;K.z=null;einsatz(0)}
+export function dann(f){K.z=f}
+export function einsatz(c,dop=0){(K.chips||[]).forEach((q,i)=>q.visible=c>0&&(i%4==[20,50,100,250].indexOf(c))&&(i<4||!!dop))}
+const we=x=>x*x*(3-2*x);
+export function kartenSchritt(dt,E){if(!K.g)return;const T=TI.karten;K.w=(K.w||0)-dt;if(K.q.length&&K.w<=0){const q=K.q.shift();if(q.wende)q.wende.dreh=0;else{q.da=1;q.t=0;q.m.visible=true}K.w=.27;snd.ui?.('klick')}
+ let ruhe=!K.q.length;for(const q of K.m){if(!q.an||!q.da)continue;q.t=Math.min(1,q.t+dt/.34);const u=we(q.t),n=K.n[q.seite],zx=T.x+(q.nr-(n-1)/2)*.122+(q.seite?.04:0),zz=T.z0-(q.seite?.27:.61);q.x=q.x==null||q.t<.05?zx:q.x+(zx-q.x)*Math.min(1,dt*9);const ax=T.x+.62,az=T.z0-.20,y=T.h+.012+q.nr*.0012;q.m.position.set(ax+(q.x-ax)*u,y+.07*Math.sin(u*PI),az+(zz-az)*u);q.m.rotation.z=(1-u)*1.5+(Math.sin(q.nr*5.1+q.seite*2)*.05);
+  // umdrehen: nach dem Hinlegen, oder spaeter die verdeckte Karte
+  if(q.t>=1&&q.auf&&q.dreh<0&&!K.q.some(c=>c.wende==q))q.dreh=0;if(q.dreh>=0&&q.dreh<1)q.dreh=Math.min(1,q.dreh+dt/.26);const d=Math.max(0,q.dreh),c=Math.cos(d*PI);q.m.scale.x=ORT.sp*Math.max(.02,Math.abs(c));q.m.position.y+=.05*Math.sin(d*PI);q.m.material.uniforms.uZ.value.set(...zelle(q,d>.5));q.m.material.uniforms.uE.value=E*.52;if(q.t<1||q.auf&&q.dreh<1)ruhe=false}
+ if(ruhe&&K.z){const f=K.z;K.z=null;f()}}
+
+// Ton der Bar: Stimmengewirr, Glaeser und Raum als Schleife
+let raum=null,laedt=0;
+// innen: 1 = in der Bar, ent: Abstand zur Tuer fuer das leise Gemurmel davor
+export function tonSchritt(innen,ent){const A=snd.auf?.context;if(!A)return; if((innen||ent<14)&&!raum&&!laedt){laedt=1;fetch(new URL('kl/bar_raum.webm',import.meta.url)).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>A.decodeAudioData(b)).then(b=>{const s=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain();s.buffer=b;s.loop=true;/* Rand des Tonformats ueberspringen, damit die Schleife nicht knackt */s.loopStart=.02;s.loopEnd=b.duration-.02;f.type='lowpass';f.frequency.value=500;g.gain.value=0;s.connect(f);f.connect(g);g.connect(snd.auf);s.start(0,b.duration*.3);raum={s,f,g,z:-1}}).catch(e=>console.warn('Bar-Ton',String(e)))}
+ if(raum){const z=innen?.85:Math.max(0,1-ent/12)**2*.45,r=Math.round(z*40)/40;if(r!=raum.z){raum.z=r;raum.g.gain.setTargetAtTime(r,A.currentTime,.35);raum.f.frequency.setTargetAtTime(innen?9000:520,A.currentTime,.25)}}}
