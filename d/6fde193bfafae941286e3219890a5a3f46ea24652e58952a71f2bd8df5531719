@@ -144,7 +144,7 @@ const TEIL={
  // Hände: greifen um Griff und Vorderbügel (im Raum der Waffe)
  hand(b,s,o){const[x,y,z]=o,q=(X,Y,Z,w,h,d,c={})=>b.auf(x,y,z).q(X*s,Y,Z,w,h,d,{b:.035,...c});q(.30,.02,-.06,.22,.72,.62,{tx:.9});q(.44,.02,-.06,.10,.5,.44);for(let i=0;i<4;i++){const Y=.27-i*.185;q(.18,Y,.33,.34,.155,.16);q(-.08,Y,.34,.30,.15,.14);q(-.25,Y,.18,.13,.145,.30)}q(.16,.40,.02,.17,.17,.46,{rx:.2});q(-.02,.44,.22,.34,.15,.16);b.auf().dreh([x+s*.30,y+.02,z-.30],[x+s*.36,y,z-.62],[[.20,0],[.27,.3,'kante'],[.27,.7],[.22,1,'schwarz']],14)}};
 ST.kupfer=[351,371];
-const WG=1.36;const GRR=[0,-.12,.02],GRL=[0,-.40,2.55],HAN=[GRR,GRL].map((g,i)=>V(g[0]+(i?.35:-.35),g[1],g[2]-.58)),MUEND=V(0,.58,7.8),AUSW=V(-.45,.75,.55);
+const WG=1.36;const GRR=[0,-.12,.02],GRL=[0,-.40,2.91],HAN=[GRR,GRL].map((g,i)=>V(g[0]+(i?.35:-.35),g[1],g[2]-.58)),MUEND=V(0,.58,7.8),AUSW=V(-.45,.75,.55);
 const DICK={werfer:[1.12,1.12,1.12],gabel:[1.12,1.12,1.12],aL:[2.15,1.09,2.0],aR:[2.15,1.09,2.0],vL:[2.05,1.11,1.92],vR:[2.05,1.11,1.92],pL:[1.72,1.52,1.78]};
 const LISTE={ruecken:TEIL.ruecken,stand:TEIL.stand,werfer:TEIL.werfer,gabel:TEIL.gabel,heckmg:TEIL.heckmg,kappen:TEIL.kappen,laeufe:TEIL.laeufe,aL:b=>TEIL.arm(b,1),aR:b=>TEIL.arm(b,-1),vL:b=>TEIL.unterarm(b,1),vR:b=>TEIL.unterarm(b,-1),pL:TEIL.schuppeL,waffe:TEIL.waffe,hR:b=>TEIL.hand(b,-1,GRR),hL:b=>TEIL.hand(b,1,GRL)};
 // Rumpf der Kathedrale mit dem flachen Turm, ohne Raketenkästen, Bühnen, Dachkäfig und Brustgitter. Zerlegt das Netz in Einzelteile
