@@ -52,7 +52,7 @@ export function fzWeg(n){const T=FZ.typ[n];if(!T)return;for(const k in T.geo)for
 export const ladeFz=(r,namen,prog=()=>{},half=1)=>reihe(namen.filter(n=>!FZ.typ[n]),n=>daten1(n,half),async(n,d)=>{FZ.typ[n]=await lade1(r,n,d,half)},prog);
 // Dateien eines Pakets, fürs Laden im Voraus
 export const fzDateien=n=>FZ.typ[n]?[]:[...packListe(B0),...['.png','_a.webp','_n.webp'].map(x=>auf(n+x))];
-const teil=(T,k)=>{const m=new THREE.Mesh(T.geo[k][0],T.mat);m.castShadow=m.receiveShadow=true;m.k=k;return m},viele=(T,k,n)=>{const m=new THREE.InstancedMesh(T.geo[k][0],T.mat,n);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.k=k;return m};
+const teil=(T,k)=>{const m=new THREE.Mesh(T.geo[k][0],T.fmat||T.mat);m.castShadow=m.receiveShadow=true;m.k=k;return m},viele=(T,k,n)=>{const m=new THREE.InstancedMesh(T.geo[k][0],T.fmat||T.mat,n);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.k=k;return m};
 const _m=new THREE.Matrix4,_q=new THREE.Quaternion,_q2=new THREE.Quaternion,_p=new V3,_s=new V3(1,1,1),_e=new THREE.Euler,_e3=new V3,_a=new V3,_b=new V3,_d=new V3,XA=new V3(1,0,0),YA=new V3(0,1,0);
 // Kettenbahn: Ort und Neigung nach Weglänge
 function bahn(H,s,o){const P=H.pfad,n=P.length,L=H.laenge*3;s=(s%L+L)%L;const f=s/L*n,i=Math.floor(f)%n,j=(i+1)%n,t=f-Math.floor(f),a=P[i],b=P[j];let d=b[2]-a[2];if(d>PI)d-=2*PI;if(d<-PI)d+=2*PI;o[0]=(a[0]+(b[0]-a[0])*t)*3;o[1]=(a[1]+(b[1]-a[1])*t)*3;o[2]=a[2]+d*t;return o}
