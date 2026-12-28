@@ -75,7 +75,7 @@ export async function ruinenBau(world,gfx,half=1){await ruinenLaden(gfx,half);co
     await atem();const f=new THREE.InstancedMesh(sicht[2].geometry,mt,k);for(let i=0;i<k;i++)f.instanceMatrix.array.set(S.subarray(i*NF,i*NF+16),i*16);f.castShadow=true;f.frustumCulled=false;f.visible=false;f.matrixAutoUpdate=false;f.instanceMatrix.needsUpdate=true;g.add(f);far.push(f);
     RU.T[n]={S,K,k,sicht,sch,A,f,lage:d.lage}}
   // einzelne Brocken fürs Kleinzeug um den Spieler: Netz mit festen Stückwerten
-  RU.los=(n,st,cap)=>{const t=RU.T[n];if(!t)return null;const G=new THREE.BufferGeometry(),q=t.sicht[st].geometry;for(const a of['position','normal','uv'])G.setAttribute(a,q.attributes[a]);G.setIndex(q.index);const f=(a,v)=>{const b=new Float32Array(cap*v.length);for(let i=0;i<cap;i++)b.set(v,i*v.length);G.setAttribute(a,new THREE.InstancedBufferAttribute(b,v.length))};f('iA',[3,1,.5,0]);f('iB',[1,.98,.94,0]);f('iC',[0,.37,-1e3,0]);f('aL',[t.lage]);return[G,mt]};
+  RU.los=(n,st,cap,o={})=>{const t=RU.T[n];if(!t)return null;const G=new THREE.BufferGeometry(),q=t.sicht[st].geometry;for(const a of['position','normal','uv'])G.setAttribute(a,q.attributes[a]);G.setIndex(q.index);const f=(a,v)=>{const b=new Float32Array(cap*v.length);for(let i=0;i<cap;i++)b.set(v,i*v.length);G.setAttribute(a,new THREE.InstancedBufferAttribute(b,v.length))};f('iA',o.iA||[3,1,.5,0]);f('iB',[1,.98,.94,0]);f('iC',[0,.37,-1e3,0]);f('aL',[t.lage]);return[G,mt]};
   RU.fern=far;RU.plan={};RU.an=true;lx=1e9;st=''}
 const ART_=n=>art(n);
 let lx=1e9,lz=0,st='';

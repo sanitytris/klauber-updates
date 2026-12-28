@@ -1,3 +1,6 @@
+import * as THREE from 'three';
+import {RU} from './ruinen.js';
+import {rng,mat4,clamp,lerp} from './geo.js';
 // Titelbild und Pause im Stil der schwebenden Zeichen: Symbol, helle Linie, Name, Unterzeile.
 // Hängt sich nur an das vorhandene Menü an. index.html und game.js bleiben unverändert, Hintergrund und Knöpfe sind dieselben.
 // Neuer Menüpunkt: Eintrag in PUNKTE (nach id) oder in WORT (nach Beschriftung), sonst bekommt er das Zeichen "punkt".
@@ -20,7 +23,7 @@ const L='#men .bt',P='#pan .box:has(#p1) .mods',b=(s='')=>`${L}>button${s},${P}>
 // Überschrift, Text und Symbole liegen auf EINER schrägen Fläche (.sch), dadurch laufen sie gleich schräg.
 // Stärke der Schräge: rotateY bei .sch, dazu perspective und perspective-origin bei #men
 const CSS=`
-#men{perspective:2100px;perspective-origin:30% -5%}
+#men{perspective:107vh;perspective-origin:50% 53%}
 #men .sch{--rx:0deg;--ry:0deg;width:fit-content;transform-origin:0 60%;transform:rotateY(calc(13deg + var(--ry))) rotateX(var(--rx));transition:transform .5s ${ea};animation:mwiege 9s ease-in-out infinite alternate}
 #men .sch:has(button:hover){animation-play-state:paused}
 #men h1{margin-left:-.052em}
@@ -46,8 +49,9 @@ ${P}{width:auto!important;display:flex;flex-wrap:wrap;justify-content:center;ali
 ${P}>h2{flex:0 0 100%;text-align:center;font:400 64px/1 "Saira Stencil One","Saira Condensed",sans-serif}
 ${P}>p{flex:0 0 100%;text-align:center;margin-bottom:18px;font-size:19px}
 /* Einstellungen, Steuerung, Mitwirkende */
-${E}{background:none;border:0;padding:0 14px 8px 0;max-width:min(1120px,92vw);transform:perspective(1500px) rotateY(4deg);transform-origin:0 50%;scrollbar-width:thin;scrollbar-color:#f4ab3a66 transparent}
+${E}{background:none;border:0;padding:0 14px 8px 0;max-width:min(1120px,92vw);transform:perspective(1500px) rotateY(8deg);transform-origin:0 50%;scrollbar-width:thin;scrollbar-color:#f4ab3a66 transparent}
 #pan:has(.opt,.kb,.von){background:linear-gradient(90deg,#0b0907f2,#0b0907b8 50%,#0b090730)}
+body:has(#men:not(.hide)) #pan:has(.opt,.kb,.von){background:linear-gradient(90deg,#0b0907e6,#0b0907b0 45%,#0b090700 78%)}#men:not(.hide):has(~#pan){transition:background .5s}body:has(#pan:not(.hide)) #men{background:none}
 #pan .opt+p{max-width:760px}
 body:has(#men:not(.hide)):has(#pan:not(.hide)) #men .sch{visibility:hidden}
 body:has(#men:not(.hide)) #pan:has(.opt,.kb,.von){justify-items:start;padding-left:calc(7vw*var(--z,1))}
@@ -66,7 +70,20 @@ ${E} .hd button{background:none;border:0;border-bottom:2px solid #fffc;padding:8
 #pan .opt input:focus-visible{outline:2px solid #f4ab3a;outline-offset:2px}
 #pan .box .kb{gap:8px 18px}#pan .box .kb kbd{justify-self:end;margin:0;background:none;border:0;border-bottom:2px solid #f4ab3a;color:#f4ab3a;font:700 18px/1.2 "Saira Condensed",sans-serif;letter-spacing:.03em;padding:2px 4px;text-align:right}#pan .box .kb span{color:#fff}
 #pan .von dt{color:#f4ab3a;font-weight:600}#pan .von p,#pan .von dd{color:#e9dfcdd0}
-@media(max-height:620px){${b()}{--g:46px;margin-top:14px}${b('::before')}{height:52px}${b('.g')}{--g:62px;margin-top:0}${b('.g::before')}{height:66px}}
+/* Titelbild: schmale Liste links, die Mitte gehört der Schlacht */
+#men{padding:0 0 9vh 5vw;background:linear-gradient(90deg,#0b0907c4,#0b090738 26%,transparent 44%)}
+#men h1{font-size:clamp(54px,6.2vw,104px)}
+#men .sch>p{max-width:290px;font-size:16px;line-height:1.35;margin:10px 0 20px;color:#e9dfcdc8}
+#men .sch>p:empty{display:none}#men h1{margin-bottom:22px}
+${L}{flex-direction:column;flex-wrap:nowrap;gap:2px;width:290px}
+${L}>button,${L}>button.g{--g:28px;flex-direction:row;align-items:center;width:100%;min-width:0;margin:0;padding:7px 0;font-size:22px;letter-spacing:.06em;text-align:left;white-space:nowrap;background:none;border-bottom:1px solid #ffffff24}
+${L}>button.g{font-size:27px;--g:34px;border-color:#f4ab3a}
+${L}>button::before,${L}>button.g::before{flex:none;width:34px;height:var(--g);margin:0 14px 0 0;padding:0;background:var(--i) 50%/var(--g) var(--g) no-repeat;animation:none}
+${L}>button.g::before,${L}>button:hover:not(:disabled)::before,${L}>button:focus-visible::before{background:var(--j) 50%/var(--g) var(--g) no-repeat;transform:none}
+${L}>button::after,${L}>button.g::after{margin:0 0 0 auto;padding-left:14px;font-size:14px;opacity:0;transition:opacity .25s}
+${L}>button:hover::after,${L}>button:focus-visible::after{opacity:1}
+${L}>button:hover:not(:disabled),${L}>button:focus-visible{transform:translateX(12px);border-color:#f4ab3a}
+@media(max-height:620px){${P}>button{--g:46px;margin-top:14px}${P}>button::before{height:52px}${P}>button.g{--g:62px;margin-top:0}${P}>button.g::before{height:66px}${L}>button,${L}>button.g{padding:3px 0}}
 @media(prefers-reduced-motion:reduce){#men .sch,#men h1,#men .sch>p,${b()},${b('::before')}{animation:none;transition:none}}
 `;
 function zeichne(k){const t=k.textContent.trim(),w=PUNKTE[k.id]||(WORT.find(q=>q[0].test(t))||[]).slice(1),n=w[0]||'punkt',u=k.id=='mn'&&/alles löschen/.test(t)?'Noch einmal drücken':k.id=='mn'&&/angelegt/.test(t)?'Alles auf Anfang':w[1]||'';
@@ -79,3 +96,49 @@ try{const men=document.getElementById('men'),pan=document.getElementById('pan');
  new MutationObserver(auf).observe(men,{childList:true,subtree:true,characterData:true});new MutationObserver(auf).observe(pan,{childList:true});
  // Mit der Maus dreht sich die ganze Fläche ein wenig mit
  const ruhig=matchMedia('(prefers-reduced-motion:reduce)');addEventListener('pointermove',e=>{const z=!pan.classList.contains('hide')||men.classList.contains('hide')||e.target.closest?.('#men button')?null:sch;if(!z||ruhig.matches)return;z.style.setProperty('--ry',((e.clientX/innerWidth-.5)*10).toFixed(2)+'deg');z.style.setProperty('--rx',((.5-e.clientY/innerHeight)*7).toFixed(2)+'deg')},{passive:true});ME.an=true}}catch(e){ME.fehler=String(e);console.warn('Menü',e)}
+
+// ---------- Titelszene: Der Klauber steht oben in einem zerschossenen Turm über dem Schlachtfeld, jeder Menüpunkt hat seine eigene Kamera.
+// Ort je Karte: Fußpunkt x, z, Blickrichtung (Drehung um y, 0 = +z) und Höhe über Grund
+const ORT={kalk:[72,352,3.02,20],sperre:null,hochwerk:null,anfang:[-46,238,2.95,16]};
+// Kameras im Maß des Turms: [rechts, hoch, vorn] von ihm aus, Blickpunkt, Bildwinkel
+// Die Schrift liegt auf einer Fläche, die 13 Grad (Fenster: 8 Grad) nach rechts in die Tiefe kippt. Die Kameras sind um denselben Winkel gegen
+// die Achsen des Turms gedreht: Menü, Turmkante und seine Schultern laufen so auf denselben Fluchtpunkt zu
+// [Ort rechts, hoch, vorn], Blickachse (0 vorn, 1 nach hinten, 2 nach links), Neigung in Grad, Bildwinkel, Schräge
+const SICHT={start:[[-1.62,1.52,-1.95],0,2.2,50,13],opt:[[.70,1.60,1.70],1,-2,40,8],hilfe:[[1.95,1.46,-1.28],2,-3,40,8],von:[[-6.5,8.6,-19],0,-11,46,13],los:[[-.75,1.70,-.9],0,-3,62,4]};
+for(const k in SICHT){const S=SICHT[k],r=Math.PI/180,w=[0,Math.PI,-Math.PI/2][S[1]]+S[4]*r,n=S[2]*r;S[1]=[S[0][0]+Math.sin(w)*30,S[0][1]+Math.tan(n)*30,S[0][2]+Math.cos(w)*30];S.splice(2,1)}
+export const TI={an:false,karte:'',g:null,fig:null,p:null,feuer:null,los:0,t:0,m:[0,0],mz:[0,0],sicht:SICHT,ort:ORT};
+const v3=()=>new THREE.Vector3,ka=v3(),kb=v3();let kf=50,frisch=1;
+const ort=(o,z)=>z.set(TI.p.x-Math.cos(TI.p.a)*o[0]+Math.sin(TI.p.a)*o[2],TI.p.y+o[1],TI.p.z+Math.sin(TI.p.a)*o[0]+Math.cos(TI.p.a)*o[2]);
+addEventListener('pointermove',e=>{TI.mz=[e.clientX/innerWidth-.5,e.clientY/innerHeight-.5]},{passive:true});
+// Der Turm aus den Bauteilen der Ruinen, 2 x 2 Felder zu 4,2 m. Örtlich: x nach links von ihm aus, z nach vorn, er steht im Ursprung
+function turm(W){const{x,y,z,a,h}=TI.p,T=mat4(x,y,z,a),g=new THREE.Group,L={},r=rng(41),pi=Math.PI;
+ const setz=(n,X,Y,Z,ry=0,o={})=>{(L[n]||(L[n]=[])).push([T.clone().multiply(mat4(X,Y,Z,ry,o.rx||0,o.rz||0)),o])},X0=-4.2,Z0=-6.0,G=3.52,N=Math.ceil(h/G)+1;
+ for(let e=0;e<N;e++){const Y=-e*G,oben=e==0;// Decken: vorn abgebrochen
+  setz('d0',X0,Y,Z0);setz(oben?'d0':'d0l',X0+4.2,Y,Z0);setz(oben?'d1':r()<.5?'d1':'d2',X0,Y,Z0+4.2,0);if(oben||r()<.8)setz(oben?'d0':'d3',X0+4.2,Y,Z0+4.2);
+  if(oben)continue;const Yw=Y,w=['f0','f1','f2','f3','w1','t1','r1','r3'],ein=()=>w[r()*w.length|0],c=[.80,.74,.66];
+  for(const i of[0,1]){setz(ein(),X0+4.2*i+4.2,Yw,Z0,pi,{c,ru:r()});setz(ein(),X0,Yw,Z0+4.2*i,-pi/2,{c,ru:r()});setz(ein(),X0+8.4,Yw,Z0+4.2*i+4.2,pi/2,{c,ru:r()});if(r()<.62)setz(ein(),X0+4.2*i,Yw,Z0+8.4,0,{c,ru:.4+r()*.6})}
+  for(const i of[0,1,2])for(const j of[0,1,2])if(i!=1||j!=1)setz('s'+(r()<.5?0:1),X0+4.2*i,Yw,Z0+4.2*j)}
+ // Dachgeschoss: Mauerreste rechts, links und hinten, vorn offen
+ const c=[.78,.72,.64];setz('f1',X0+8.4,0,Z0+4.2,pi/2,{c,ru:.8,fi:0});setz('r1',X0+8.4,0,Z0+8.4,pi/2,{c,ru:.5});setz('r2',X0,0,Z0,-pi/2,{c,ru:.3});setz('r2',X0,0,Z0+4.2,-pi/2,{c});setz('r2',X0+4.2,0,Z0,pi,{c});setz('r0',X0+8.4,0,Z0,pi,{c,ru:.4});
+ setz('st',X0+.05,0,Z0+8.2,.6);setz('s1',X0+8.4,0,Z0);setz('st',X0+4.2,0,Z0+.1,2.2);setz('b0',X0+4.3,.62,Z0+.6,-1.1,{rz:-.30});
+ setz('h1',2.9,-.05,-4.6,.7);setz('h1',-3.1,-.25,-4.2,2.4);for(let i=0;i<34;i++){const q=['c0','c1','c2','c3','c4'][r()*5|0],X=(r()-.5)*7.6,Z=Z0+.5+r()*7.4;if(Math.hypot(X,Z)<.8)continue;setz(q,X,.05,Z,r()*6.28,{rx:(r()-.5)*.3,k:1})}
+ setz('h2',-3.5,-h-.2,3.8,.4);setz('h2',3.8,-h-.2,1.0,2.1);setz('h0',5.5,-h-.1,-5,1.2);
+ for(const n in L){const l=L[n],lose=/^[ch]/.test(n),decke=n[0]=='d',P=l.length,q=RU.los?.(n,0,P,{iA:[decke?2:lose?3:/^[sb]/.test(n)?1:0,.95,.62,1]});if(!q)continue;const m=new THREE.InstancedMesh(q[0],q[1],P);l.forEach(([M,o],i)=>{m.setMatrixAt(i,M);const B=q[0].attributes.iB.array,C_=q[0].attributes.iC.array;B.set(o.c||[.92,.88,.82],i*4);B[i*4+3]=o.ru||0;C_[i*4]=o.fi??2;C_[i*4+1]=(i*.37+.13)%1});m.castShadow=m.receiveShadow=true;m.frustumCulled=false;q[0].boundingSphere=new THREE.Sphere(new THREE.Vector3,6);m.boundingSphere=new THREE.Sphere(new THREE.Vector3(x,y-10,z),40);g.add(m)}
+ return g}
+TI.kann=k=>!!ORT[k]&&RU.an;
+TI.auf=(world,W,k)=>{TI.zu(W);const[x,z,a,h]=ORT[k],y=W.hAt(x,z)+h;TI.p={x,z,a,h,y};TI.g=turm(W);world.add(TI.g);TI.fig={x,y:y+.012,z,gy:a-.10};
+ const f=ort([1.7,.06,-2.0],v3());TI.feuer={x:f.x,y:f.y,z:f.z,s:.62,h:1.3};W.fires.push(TI.feuer);W.fv=(W.fv||0)+1;TI.karte=k;TI.an=true;TI.weg=[];
+ // Freie Sicht auf die Schlacht: Große Brände in der Blickrichtung gehen aus, nur die zwei fernsten rauchen weiter
+ const vor=W.fires.map(q=>{const dx=q.x-x,dz=q.z-z,v=dx*Math.sin(a)+dz*Math.cos(a),s=-dx*Math.cos(a)+dz*Math.sin(a);return[q,v,s]}).filter(([q,v,s])=>q!=TI.feuer&&q.s>.5&&v>-25&&v<420&&s>-30-v*.62&&s<30+v*.80).sort((p,q)=>q[1]-p[1]);
+ TI.weg=vor.slice(2).map(q=>q[0]);W.fires.splice(0,W.fires.length,...W.fires.filter(q=>!TI.weg.includes(q)));TI.los=0;TI.t=0;frisch=1};
+TI.zu=W=>{if(TI.g){TI.g.removeFromParent();TI.g.traverse(o=>{if(o.isInstancedMesh){o.dispose();const q=o.geometry;q.index=null;for(const n of['position','normal','uv'])q.deleteAttribute(n);q.dispose()}});TI.g=null}const i=W.fires.indexOf(TI.feuer);if(i>=0){W.fires.splice(i,1);W.fv=(W.fv||0)+1}if(TI.weg?.length){W.fires.push(...TI.weg);W.fv=(W.fv||0)+1}TI.weg=[];TI.feuer=null;TI.an=false;TI.fig=null};
+// frische Wracks brennen im Titelbild nur klein, damit ihr Rauch nichts verdeckt
+TI.klein=W=>{for(const f of W.fires)if(f.dyn&&f.s>.55){f.s=.55;f.oel=0}};
+const _p=v3(),_z=v3(),_r=v3();
+// s: welches Fenster offen ist. Die Kamera gleitet weich hinüber und atmet dabei ein wenig, die Maus verschiebt sie leicht
+TI.kamera=(dt,cam,s,ruck=0)=>{TI.t+=dt;const S=SICHT[TI.los?'los':s]||SICHT.start,q=frisch?1:1-Math.exp(-dt*(TI.los?1.7:2.3));ort(S[0],_p);ort(S[1],_z);ka.lerp(_p,q);kb.lerp(_z,q);kf+=(S[2]-kf)*q;frisch=0;
+ TI.m[0]+=(TI.mz[0]-TI.m[0])*Math.min(1,dt*2.5);TI.m[1]+=(TI.mz[1]-TI.m[1])*Math.min(1,dt*2.5);const t=TI.t,w=s=='von'?6:1;
+ cam.position.copy(ka);cam.up.set(0,1,0);cam.lookAt(kb);_r.set(1,0,0).applyQuaternion(cam.quaternion);
+ cam.position.addScaledVector(_r,(TI.m[0]*.42+Math.sin(t*.23)*.09)*w);cam.position.y+=(-TI.m[1]*.20+Math.sin(t*.31+1)*.045)*w;if(TI.los)cam.position.addScaledVector(_z.copy(kb).sub(ka).normalize(),(TI.los+=dt)**2.4*1.1);
+ cam.lookAt(_z.copy(kb).addScaledVector(_r,TI.m[0]*1.1));cam.rotateZ(Math.sin(t*.27)*.004+Math.sin(t*41)*ruck*.004);cam.rotateX(Math.sin(t*37)*ruck*.004);
+ if(Math.abs(cam.fov-kf)>.01){cam.fov=kf;cam.updateProjectionMatrix()}cam.updateMatrixWorld()};
