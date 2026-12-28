@@ -1,9 +1,0 @@
-// Ort der Bar und feste Plaetze darin (eigene Masse). Zum Versetzen nur ORT aendern: Mitte der Ecke hinten links und Drehung
-export const ORT={p:[25.2,0,16.9],ry:0};
-export const welt=(x,y,z)=>{const c=Math.cos(ORT.ry),s=Math.sin(ORT.ry);return[ORT.p[0]+x*c+z*s,ORT.p[1]+y,ORT.p[2]-x*s+z*c]};
-export const RO={x:5.1,z:7.8,r:2.32};
-export const BR={x0:-11.55,x1:.0,z:3.7,b:1.6};
-export const TI={z:3.7,b:1.6,hocker:[-1.55,-1.22,-.90,-.58,-.26,.06,.38,.72,1.04],n1:{x:10.3,z:9.85},n2:{x:14.0,z:9.85},karten:{x:11.6,z:3.3},stuehle:[[0,1.06],[2.1,1.06],[4.2,1.06]],box:{x:9.3,z:.42}};
-// Loch in der Schachtwand: in diesem Kasten zeichnet der Schacht nichts (Text fuer die Shader, vP = Ort in der Welt)
-export const LOCH_B=(()=>{const a=welt(-.12,-.60,-.4),b=welt(16.12,5.02,11.10);return[[0,1,2].map(i=>Math.min(a[i],b[i])),[0,1,2].map(i=>Math.max(a[i],b[i]))]})();
-export const BARLOCH=`if(all(greaterThan(vP,vec3(${LOCH_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${LOCH_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;`;
