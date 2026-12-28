@@ -44,9 +44,9 @@ function ohneSchild(T){for(const G of T.geo.rumpf){const P=G.attributes.position
   const Y=new X.constructor(n-weg.size*3);let o=0;for(let i=0;i<n;i+=3)if(!weg.has(i)){Y[o++]=X[i];Y[o++]=X[i+1];Y[o++]=X[i+2]}G.setIndex(new THREE.BufferAttribute(Y,1))}}
 // Turm ohne den Gitterkäfig oben: alle Einzelteile weglassen, die bis an den Käfig reichen oder frei darunter hängen. Eigener Eintrag „turm“,
 // das volle Netz bleibt für den Kopf des Panzer-Mechs erhalten. [Oberkante ab, frei hängend ab, seitliche Stäbe: außerhalb von x, über y]
-const KAEF={t90:[1.27,.93,1.3,.6],merkava:[1.44,1.22,1.7,.7],abrams:[1.42,1.24,9,9]};
+const KAEF={t90:[1.27,.93,1.3,.6],merkava:[1.44,1.22,1.7,.7]};
 // einzelne Teile, die am Käfig hingen (Lampen, Halteplättchen): [|x| von, bis, y von, bis, z von, bis, höchstens Dreiecke, bei durchgehenden Teilen Mindestbreite]
-const KWEG={t90:[[.90,1.43,.75,1.11,.47,.86,110]],merkava:[[.70,1.39,1.05,1.40,1.04,1.36,110],[.7,1.6,.85,1.25,-1.7,1.4,50]],abrams:[[1.0,1.2,1.0,1.06,-3,1,50]]};
+const KWEG={t90:[[.90,1.43,.75,1.11,.47,.86,110]],merkava:[[.70,1.39,1.05,1.40,1.04,1.36,110],[.7,1.6,.85,1.25,-1.7,1.4,50]]};
 function ohneKaefig(T,[oben,frei,sx,sy],weg=[]){T.geo.turm=T.geo.tur.map(g=>{const P=g.attributes.position,X=g.index.array,N=P.count,par=new Uint32Array(N).map((_,i)=>i),f=a=>{while(par[a]!=a)a=par[a]=par[par[a]];return a},H=new Map;for(let i=0;i<N;i++){const q=Math.round(P.getX(i)*500)+','+Math.round(P.getY(i)*500)+','+Math.round(P.getZ(i)*500),v=H.get(q);if(v==null)H.set(q,i);else par[f(i)]=f(v)}for(let i=0;i<X.length;i+=3){par[f(X[i])]=f(X[i+1]);par[f(X[i+1])]=f(X[i+2])}
   const lo=new Float32Array(N).fill(1e9),hi=new Float32Array(N).fill(-1e9),in_=new Float32Array(N).fill(1e9);for(const v of X){const r=f(v),y=P.getY(v);in_[r]=Math.min(in_[r],Math.abs(P.getX(v)));if(y<lo[r])lo[r]=y;if(y>hi[r])hi[r]=y}// was danach nirgends mehr anliegt (Lampen, Kettenglieder vom Käfig), fällt auch weg: von den größten Teilen aus über Berührung weitergehen
   const K=new Map;for(const v of X){const r=f(v);if(!(hi[r]<oben&&lo[r]<frei&&!(in_[r]>sx&&lo[r]>sy)))continue;let b=K.get(r);if(!b)K.set(r,b=[9,9,9,-9,-9,-9]);const p=[P.getX(v),P.getY(v),P.getZ(v)];for(let j=0;j<3;j++){if(p[j]<b[j])b[j]=p[j];if(p[j]>b[j+3])b[j+3]=p[j]}}
@@ -80,7 +80,7 @@ export class Panzer{
 }
 // ---------- Echte Kampfpanzer mit Zusatzpanzerung: Wanne, Turm, Rohr, Laufrollen, Trieb- und Umlenkrad, Kette aus einzelnen Gliedern
 // Dach-MG auf dem Käfig: Drehkranz mit Schild, darin M2 (Westen) oder Kord (Osten). Ort des Drehpunkts im Turm
-const DM={t90:['kord',-.52,1.06,.02],merkava:['m2',-.55,1.40,-.25],abrams:['m2',-.50,1.31,-.15]};
+const DM={t90:['kord',-.52,1.06,.02],merkava:['m2',-.55,1.40,-.25],abrams:['m2',-.524,1.50,-.545]};
 export class Kampfpanzer{
   constructor(typ){const T=this.T=FZ.typ[typ],H=T.H;this.typ=typ;this.m=new THREE.Group;this.rumpf=teil(T,'rumpf');this.tur=new THREE.Group;this.tur.position.set(...H.tur);this.tur.add(this.tm=teil(T,T.geo.turm?'turm':'tur'));this.rohr=teil(T,'rohr');this.rz=H.rohr[2]-H.tur[2];this.rohr.position.set(0,H.rohr[1]-H.tur[1],this.rz);this.tur.add(this.rohr);this.N=H.glieder;this.nr=H.rz.length;this.kette=viele(T,'glied',this.N*2);this.rad=viele(T,'rad',this.nr*2);this.trieb=viele(T,'trieb',2);this.um=viele(T,'umlenk',2);this.m.add(this.rumpf,this.tur,this.kette,this.rad,this.trieb,this.um);this.alle=[this.rumpf,this.tm,this.rohr,this.kette,this.rad,this.trieb,this.um];this.mz=[H.mz[1],H.mz[2]];this.st=0;this.wl=Math.random();this.wr=Math.random();this.rollen(0,0,true);
     const D=FZ.typ.dmg,q=DM[typ];if(D&&q){const g=this.dg=new THREE.Group;g.position.set(q[1],q[2],q[3]);this.ds=teil(D,'sockel');this.dw=teil(D,q[0]);g.add(this.ds,this.dw);this.tur.add(g);this.dz=D.H.mz[q[0]];this.dost=q[0]=='kord'}}
