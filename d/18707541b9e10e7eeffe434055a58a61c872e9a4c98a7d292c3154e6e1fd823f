@@ -1,5 +1,5 @@
 // Zielzeichen: fein, je Waffenart anders. Die Öffnung folgt der wirklichen Streuung
-const ART_={schlot:'klammer',aa:'klammer',hammer:'mp',gk:'gewehr',groza:'gewehr',m4:'gewehr',mg:'klammer',pkm:'klammer',svd:'praez',lang:'praez',pist:'pistole',niet:'pistole',adler:'pistole',vektor:'mp',p90:'mp',val:'gewehr',saiga:'klammer',barrett:'praez',rpg:'klammer',m32:'klammer',lp:'punkt'};
+const ART_={schlot:'klammer',aa:'klammer',hammer:'mp',gk:'gewehr',groza:'gewehr',m4:'gewehr',mg:'klammer',pkm:'klammer',svd:'praez',lang:'praez',pist:'pistole',fn:'pistole',niet:'pistole',adler:'pistole',vektor:'mp',p90:'mp',val:'gewehr',saiga:'klammer',barrett:'praez',rpg:'klammer',m32:'klammer',lp:'punkt'};
 export const artVon=id=>ART_[id]||'gewehr';
 const S=220;let cv,cx,dp=1,ms=1,hh=0,alt='';
 // Größe richtet sich nach der Bildhöhe, bleibt aber auch auf großen Schirmen fein

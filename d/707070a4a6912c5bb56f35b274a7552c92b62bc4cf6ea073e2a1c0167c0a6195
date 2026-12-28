@@ -72,7 +72,7 @@ export const ZEICHEN=[
  {id:'tank',p:[29.7,-4.56,-45.2],a:0,auf:1,i:'tropfen',n:'Wassertank',u:'Trinkwasser für die Bewohner',v:0,h:-.20},
  {id:'schirm',p:[6.95,0,41.72],a:PI,i:'schirm',n:'Schlachtfeld-Wand',u:'Bilder von draußen',v:.3,h:.22}];
 export const SW={an:false,m:null,mods:{},fehler:null,L:[]};
-const SIL=['gk','m4','groza','hammer','schlot','niet','pist','adler','mg','pkm','svd','lang','aa','vektor','p90','val','saiga','barrett','rpg','m32'];
+const SIL=['gk','m4','groza','hammer','schlot','niet','pist','adler','mg','pkm','svd','lang','aa','vektor','p90','val','saiga','barrett','rpg','m32','fn'];
 // ---------- Blatt mit allen Symbolen und Schriften
 function blatt(bogen){const B=2048,cv=document.createElement('canvas'),c=cv.getContext('2d'),mi=f=>{c.font='600 60px '+f;return c.measureText('Werkbank mit Ersatzteilen').width};// ohne Saira Condensed sind die Ersatzschriften breiter und brauchen mehr Platz
   const BH=mi('"Saira Condensed",monospace')==mi('monospace')?8192:4096;cv.width=B;cv.height=BH;let x=0,y=0,hz=0;const F={};
@@ -82,7 +82,7 @@ function blatt(bogen){const B=2048,cv=document.createElement('canvas'),c=cv.getC
   const sym=(n,g)=>feld('i:'+n+g,g,g,()=>{const s=SYM[n],r=g*.10,q=(g-2*r)/48,t=document.createElement('canvas');t.width=t.height=g;const z=t.getContext('2d');z.lineCap='round';z.lineJoin='round';z.fillStyle=z.strokeStyle='#fff';z.translate(r,r);z.scale(q,q);
     for(const[p,b]of s.l||[]){z.lineWidth=b;z.stroke(new Path2D(p))}for(const p of s.f||[])z.fill(new Path2D(p));if(s.w){z.globalCompositeOperation='destination-out';for(const p of s.w)z.fill(new Path2D(p))}hof(1,g*.05);c.drawImage(t,0,0);hof(0)});
   const text=(s,px,g,sp=0)=>{const f=`${g} ${px}px "Saira Condensed","Arial Narrow",sans-serif`;c.font=f;c.letterSpacing=sp+'px';const w=c.measureText(s).width+px*.7;return feld('t:'+s+px,w,px*1.5,()=>{c.font=f;c.letterSpacing=sp+'px';c.textBaseline='middle';hof(1,px*.16);c.fillText(s,px*.35,px*.77);hof(0)})};
-  const sil=n=>feld('s:'+n,400,176,()=>{const i=SIL.indexOf(n),W=bogen.width/2,H=bogen.height/10,q=Math.min(376/W,152/H);hof(1,9);c.drawImage(bogen,i%2*W,(i>>1)*H,W,H,200-W*q/2,88-H*q/2,W*q,H*q);hof(0)});
+  const sil=n=>feld('s:'+n,400,176,()=>{const i=SIL.indexOf(n),W=bogen.width/2,H=bogen.height/Math.ceil(SIL.length/2),q=Math.min(376/W,152/H);hof(1,9);c.drawImage(bogen,i%2*W,(i>>1)*H,W,H,200-W*q/2,88-H*q/2,W*q,H*q);hof(0)});
   const strich=()=>feld('strich',256,12,()=>{const v=c.createLinearGradient(4,0,252,0);v.addColorStop(0,'#fff0');v.addColorStop(.25,'#fff');v.addColorStop(.75,'#fff');v.addColorStop(1,'#fff0');c.fillStyle=v;c.fillRect(0,4,256,4)});
   return{cv,sym,text,sil,strich}}
 // ---------- Aufbau: st = Stationen der Base

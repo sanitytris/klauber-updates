@@ -11,6 +11,7 @@ const B0=new URL('fz/',import.meta.url),auf=u=>new URL(u,B0).href;
 export const WM={
  niet:{n:'w_colt',r:[-.015,-.066],m:[.050,.107],v:[.0722,-.060,.0697,.099],e:-.50,pi:1},
  pist:{n:'w_glock',r:[-.006,-.062],m:[.0577,.101],v:[.0786,-.072,.0784,.088],e:-.50,pi:1},
+ fn:{n:'w_fn',r:[-.006,-.062],m:[.0586,.1015],v:[.0806,-.088,.0806,.0905],e:-.50,pi:1},
  adler:{n:'w_deagle',r:[-.020,-.078],m:[.0526,.136],v:[.0776,-.083,.0776,.124],e:-.53,pi:1},
  hammer:{n:'w_mp5',x:[-.0005,0],r:[-.0525,-.065],l:[.0265,.205],m:[.0496,.345],v:[.1376,.05,.1376,.3],e:-.155,lp:1},
  gk:{n:'w_ak',x:[.0129,0],r:[-.018,-.196],l:[.058,.135],m:[.078,.440],v:[.1264,.055,.1246,.415],e:-.315},
@@ -30,7 +31,7 @@ export const WM={
  rpg:{n:'w_rpg',r:[-.070,.085],l:[.010,.240],m:[.045,.300],v:[.1105,-.060,.1116,.270],e:-.22,sx:-.0313},
  m32:{n:'w_m32',r:[-.058,-.172],l:[-.080,.270],m:[.055,.390],v:[.1759,.037,.1759,.2],e:-.22,lp:1}};
 // Schalldaempfer zum Aufschrauben: welche Waffen ihn tragen und wie dick er dort sitzt
-export const DAEMPF={niet:1,pist:1,hammer:1,m4:1.06};
+export const DAEMPF={niet:1,pist:1,fn:.96,hammer:1,m4:1.06};
 export const WAF={};
 const lauft={};
 const holeT=async(r,n,half)=>{const[H,nb,a,b]=await Promise.all([beschr(B0,n),roh(auf(n+'.png')),bildDaten(auf(n+'_a.webp'),half),bildDaten(auf(n+'_n.webp'),half)]),m=await zusatz(H,nb),ta=bildAuf(r,a,1,half,m,0),tn=bildAuf(r,b,0,half,m,1);m?.close();return[H,nb,ta,tn]};

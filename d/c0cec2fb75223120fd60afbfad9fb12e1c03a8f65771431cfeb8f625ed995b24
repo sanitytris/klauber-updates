@@ -31,7 +31,7 @@ export const LACK={ohne:{n:'Werkszustand'},schwarz:{n:'Mattschwarz',k:1,a:[.018,
 // Was an welche Waffe passt. oz Ort des Visiers, gz des Teils am Vorderschaft (vor der linken Hand), oh Zusatzhöhe, dk Visier sitzt auf dem Deckel
 const G4=['vgriff','stopp','laser','bein'],M3=['komp','bremse','feuer'];
 export const PASST={
- niet:{optik:['mini'],muend:M3,griff:['laser'],mag:['lang'],oz:.030,gz:-.108},pist:{optik:['mini'],muend:M3,griff:['laser'],mag:['lang'],oz:.026,gz:-.102},adler:{optik:['mini'],griff:['laser'],mag:['lang'],oz:.010,gz:-.125},
+ niet:{optik:['mini'],muend:M3,griff:['laser'],mag:['lang'],oz:.030,gz:-.108},pist:{optik:['mini'],muend:M3,griff:['laser'],mag:['lang'],oz:.026,gz:-.102},fn:{optik:['mini'],muend:M3,griff:['laser'],mag:['lang'],oz:.026,gz:-.102},adler:{optik:['mini'],griff:['laser'],mag:['lang'],oz:.010,gz:-.125},
  hammer:{oz:-.025,optik:['lupe'],muend:M3,griff:['laser','stopp'],mag:['lang'],schaft:['polster'],gz:-.305},gk:{optik:['punkt','zf'],muend:M3,griff:G4,mag:['lang'],schaft:['polster'],oz:-.055,gz:-.375},m4:{oz:-.065,optik:['lupe'],muend:M3,griff:G4,mag:['lang'],schaft:['polster'],gz:-.420},
  groza:{optik:['punkt','zf'],muend:M3,griff:['laser'],mag:['lang'],schaft:['polster'],oz:-.020,gz:-.110},schlot:{optik:['punkt'],muend:['choke'],griff:['laser'],oz:-.100,gz:-.520},aa:{optik:['punkt'],muend:['choke'],griff:['vgriff','stopp','laser'],schaft:['polster'],oz:-.110,gz:-.400},
  svd:{muend:M3,griff:['stopp','laser','bein'],mag:['lang'],schaft:['polster'],gz:-.500},lang:{muend:M3,griff:['stopp','laser','bein'],mag:['lang'],schaft:['polster','backe'],gz:-.500,bz:.200},

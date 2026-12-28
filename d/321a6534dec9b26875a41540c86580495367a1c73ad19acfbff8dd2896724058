@@ -16,8 +16,8 @@ export const ORT={x:-7.85,z:-1.35,a:0},
  SA=Math.sin(ORT.a),CA=Math.cos(ORT.a),dreh=(x,z)=>[ORT.x+x*CA+z*SA,ORT.z-x*SA+z*CA];
 export const UT={X:null,css:'',da:false,an:false,gfx:null,fehler:null,B:{umbau:1},auf(){},zu(){},schritt(){}};
 export const TISCHCOL=[{x:ORT.x,z:ORT.z,c:CA,s:SA,hx:.92,hz:.40,y0:0,y1:.94,rd:0,sl:0,m:'umbau:1'},...PLATZCOL];
-const ALLE=['niet','pist','adler','hammer','vektor','p90','gk','m4','groza','val','schlot','saiga','aa','svd','lang','barrett','mg','pkm','rpg','m32'];
-const SCHUSS={niet:8,pist:17,adler:7,hammer:30,gk:30,m4:30,groza:30,schlot:7,aa:20,svd:10,lang:5,mg:100,pkm:100,vektor:30,p90:50,val:20,saiga:8,barrett:10,rpg:1,m32:6};
+const ALLE=['niet','pist','fn','adler','hammer','vektor','p90','gk','m4','groza','val','schlot','saiga','aa','svd','lang','barrett','mg','pkm','rpg','m32'];
+const SCHUSS={niet:8,pist:17,fn:20,adler:7,hammer:30,gk:30,m4:30,groza:30,schlot:7,aa:20,svd:10,lang:5,mg:100,pkm:100,vektor:30,p90:50,val:20,saiga:8,barrett:10,rpg:1,m32:6};
 // ---------- Der Tisch: Stahlgestell, abgewetzte Platte, Schraubstock, Lampe, Kleinteile
 export function baueTisch(gfx){UT.gfx=gfx;if(UT.da)return;try{const g=nw(83),ST=[.55,.75,0],RO=[1.05,-.3,0],HO=[1.25,-.6,0],GU=[1.2,-.8,0],EI=[.30,.29,.28],DU=[.12,.12,.12],HZ=[.62,.40,.22];
   g.push(ORT.x,0,ORT.z,PI+ORT.a);

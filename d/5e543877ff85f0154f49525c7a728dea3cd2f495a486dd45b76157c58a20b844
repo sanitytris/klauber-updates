@@ -11,6 +11,8 @@ export function ladeArme(r,half=1){return lauf||=(async()=>{const[a,nb,g,gb,ta,t
   const V={position:new THREE.BufferAttribute(P,3),normal:new THREE.BufferAttribute(N,3),uv:new THREE.BufferAttribute(U,2),skinIndex:new THREE.BufferAttribute(f('k',Uint8Array),4),skinWeight:new THREE.BufferAttribute(f('w',Uint8Array),4,true),aG:new THREE.BufferAttribute(new Float32Array(n),1)},I=f('i',Uint16Array),t=a.teile,bau=(x,y)=>{const g=new THREE.BufferGeometry;for(const k in V)g.setAttribute(k,V[k]);g.setIndex(new THREE.BufferAttribute(I.subarray(x*3,y*3),1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3,3);return g};geo=bau(0,t[0]+t[1]+t[2]+t[3]);geoH=bau(0,t[0]+t[1]);ST=kleidStoff(ta,tn);
   // Bewegungen: Zeitdifferenzen aufsummieren, niedere und hohe Bytes getrennt abgelegt
   G=AR.G=g;D=new Int16Array(g.n);for(let i=0;i<g.n;i++)D[i]=gb[i]|gb[i+g.n]<<8;const auf_=(o,n,c)=>{for(let k=0;k<c;k++){let s=0;for(let i=0;i<n;i++){const j=o+k*n+i;s=(s+D[j])<<16>>16;D[j]=s}}};for(const w in g.w)for(const c in g.w[w]){const C=g.w[w][c];for(const k in C)if(Array.isArray(C[k])&&C[k].length==3&&k!='ev')auf_(C[k][0],C.n,C[k][1])}
+  // FN 57: Griff und Magazin sitzen genau wie bei der Glock, deshalb dieselben Handbewegungen
+  if(g.w.pist&&!g.w.fn)g.w.fn=g.w.pist;
   AR.da=true})().catch(e=>{lauf=null;console.warn('Arme',e);throw e})}
 export const griffDa=id=>AR.da&&!!G.w[id];
 export const ablauf=(id,c)=>AR.da&&G.w[id]?.[c]||null;
