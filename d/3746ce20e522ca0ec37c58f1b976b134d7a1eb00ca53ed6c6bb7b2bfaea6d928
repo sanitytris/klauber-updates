@@ -1,0 +1,92 @@
+// Handwaffen nach echten Vorbildern: freie Modelle (Namen in WAFFEN_VON), Griffpunkte, Werkstoff draussen und im Werk
+import * as THREE from 'three';
+import {beschr,zusatz} from './lad.js';
+import {roh,bildDaten,bildAuf,waffenStoff} from './figur.js';
+import {nw,fin,hand,mFig,mUnit} from './models.js';
+import {Arme,griffDa,AR} from './arme.js';
+import {rueste,lackAn} from './anbau.js';
+const B0=new URL('fz/',import.meta.url),auf=u=>new URL(u,B0).href;
+// Punkte im Modell (Hoehe y, nach vorn z): x Mittelebene [bei z = 0, Schraege je m], r Griff rechts, l Griff links, m Muendung
+// v Visierlinie [Kimme y, z, Korn y, z]: das Modell wird so gedreht, dass sie waagrecht liegt; e Auge beim Blick durchs Visier; pi Pistole; lp Leuchtpunkt
+export const WM={
+ niet:{n:'w_colt',r:[-.015,-.066],m:[.050,.107],v:[.0722,-.060,.0697,.099],e:-.50,pi:1},
+ pist:{n:'w_glock',r:[-.006,-.062],m:[.0577,.101],v:[.0786,-.072,.0784,.088],e:-.50,pi:1},
+ fn:{n:'w_fn',r:[-.006,-.062],m:[.0586,.1015],v:[.0806,-.088,.0806,.0905],e:-.50,pi:1},
+ adler:{n:'w_deagle',r:[-.020,-.078],m:[.0526,.136],v:[.0776,-.083,.0776,.124],e:-.53,pi:1},
+ hammer:{n:'w_mp5',x:[-.0005,0],r:[-.0525,-.065],l:[.0265,.205],m:[.0496,.345],v:[.1376,.05,.1376,.3],e:-.155,lp:1},
+ gk:{n:'w_ak',x:[.0129,0],r:[-.018,-.196],l:[.058,.135],m:[.078,.440],v:[.1264,.055,.1246,.415],e:-.315},
+ m4:{n:'w_ar15',r:[-.030,-.146],l:[.060,.185],m:[.0868,.4934],v:[.1420,.015,.1420,.3],e:-.175,lp:1},
+ scar:{n:'w_scar',r:[-.030,-.146],l:[.052,.170],m:[.0735,.5245],v:[.1595,-.156,.1595,.257],e:-.33},
+ groza:{n:'w_groza',x:[.0088,0],r:[-.036,.084],l:[.020,.196],m:[.036,.305],v:[.1412,.010,.1410,.198],e:-.215},
+ schlot:{n:'w_flinte',x:[-.0128,0],r:[-.036,-.362],l:[-.020,.084],m:[.077,.395],v:[.0968,-.20,.0952,.384],e:-.60},
+ aa:{n:'w_aa12',r:[-.098,-.186],l:[-.020,.168],m:[0,.482],v:[.1163,-.1824,.1163,.2821],e:-.285},
+ svd:{n:'w_svd',x:[.0054,0],r:[-.050,-.356],l:[-.002,.080],m:[.010,.613],s:.083},
+ lang:{n:'w_m24',x:[.0136,0],r:[-.052,-.325],l:[-.014,.100],m:[.030,.560],s:.080},
+ mg:{n:'w_mg',r:[-.092,-.216],l:[-.032,.140],m:[.045,.520],v:[.1212,-.277,.1125,.39],e:-.43},
+ pkm:{n:'w_pkm',x:[-.0010,.0234],r:[-.020,-.255],l:[.016,.130],m:[.040,.585],v:[.1306,-.150,.0958,.532],e:-.42},
+ vektor:{n:'w_vektor',x:[-.0014,0],r:[.012,-.080],l:[-.030,.250],m:[.091,.355],v:[.1501,.012,.1501,.3],e:-.175,lp:1},
+ p90:{n:'w_p90',r:[-.067,.030],l:[-.070,.135],m:[.002,.253],v:[.0941,.053,.0960,.168],e:-.16},
+ val:{n:'w_val',r:[-.072,-.150],l:[0,.075],m:[.018,.447],v:[.0515,.1227,.0510,.437],e:-.20},
+ saiga:{n:'w_saiga',r:[-.100,-.252],l:[0,.100],m:[0,.390],v:[.0911,-.150,.0911,.2],e:-.40,lp:1},
+ barrett:{n:'w_barrett',r:[-.112,-.062],l:[-.020,.335],m:[0,1.067],s:.076},
+ rpg:{n:'w_rpg',r:[-.070,.085],l:[.010,.240],m:[.045,.300],v:[.1105,-.060,.1116,.270],e:-.22,sx:-.0313},
+ m32:{n:'w_m32',r:[-.058,-.172],l:[-.080,.270],m:[.055,.390],v:[.1759,.037,.1759,.2],e:-.22,lp:1}};
+// Neue Modelle von Fab und Sketchfab nur im Programm; der Browser-Link hat dafür keinen Platz und zeigt das alte AR-15
+if(self.__browser)WM.scar={...WM.m4};else{Object.assign(WM.m4,{n:'w_m4',l:[.055,.185],m:[.0795,.3855],v:[.1428,.015,.1428,.3]});Object.assign(WM.pist,{n:'w_g17',m:[.0637,.0914],v:[.0779,-.073,.0779,.0815]})}
+// Schalldaempfer zum Aufschrauben: welche Waffen ihn tragen und wie dick er dort sitzt
+export const DAEMPF={niet:1,pist:1,fn:.96,hammer:1,m4:1.06,scar:1.12};
+export const WAF={};
+const lauft={};
+const holeT=async(r,n,half)=>{const[H,nb,a,b]=await Promise.all([beschr(B0,n),roh(auf(n+'.png')),bildDaten(auf(n+'_a.webp'),half),bildDaten(auf(n+'_n.webp'),half)]),m=await zusatz(H,nb),ta=bildAuf(r,a,1,half,m,0),tn=bildAuf(r,b,0,half,m,1);m?.close();return[H,nb,ta,tn]};
+// f rechnet Ort und Normale um: f(x,y,z,nx,ny,nz) -> [x,y,z,nx,ny,nz]
+function lies(H,nb,f){const b=nb.buffer.slice(nb.byteOffset,nb.byteOffset+nb.length),g=H.g.teil,p=new Int16Array(b,g.p,g.v*3),q=new Int8Array(b,g.n,g.v*3),P=new Float32Array(g.v*3),N=new Int8Array(g.v*4),k=g.s/32767;for(let i=0;i<g.v;i++){const a=i*3,o=f(p[a]*k,p[a+1]*k,p[a+2]*k,q[a],q[a+1],q[a+2]);P[a]=o[0];P[a+1]=o[1];P[a+2]=o[2];N[i*4]=o[3];N[i*4+1]=o[4];N[i*4+2]=o[5]}
+  const A={position:new THREE.BufferAttribute(P,3),normal:new THREE.BufferAttribute(N,4,true),uv:new THREE.BufferAttribute(new Uint16Array(b,g.u,g.v*2).slice(),2,true)},X=g.w?Uint32Array:Uint16Array;return g.l.map(([o,z])=>{const G=new THREE.BufferGeometry();for(const a in A)G.setAttribute(a,A[a]);G.setIndex(new THREE.BufferAttribute(new X(b.slice(o,o+z*X.BYTES_PER_ELEMENT)),1));G.computeBoundingSphere();G.computeBoundingBox();return G}).map((G,i)=>{if(g.t){const ix=G.index.array,z=g.t.z[i];let p=0;G.teile=['koerper',...g.t.n].map((n,k)=>{const q=new THREE.BufferGeometry();for(const a in A)q.setAttribute(a,A[a]);q.setIndex(new THREE.BufferAttribute(ix.subarray(p*3,(p+z[k])*3),1));p+=z[k];q.boundingSphere=G.boundingSphere;q.boundingBox=G.boundingBox;return[n,q]})}return G})}
+export function ladeWaffe(r,id,half=1){const w=WM[id];if(!w)return Promise.reject(Error('Waffe '+id));if(WAF[id])return Promise.resolve(WAF[id]);return lauft[id]||=(async()=>{const[H,nb,ta,tn]=await holeT(r,w.n,half);
+  // Modell zeigt nach +z, im Spiel zeigt der Lauf nach -z; Nullpunkt knapp ueber und vor der Hand. Visierlinie waagrecht, Lauf in der Mittelebene
+  const v=w.v,kn=v?Math.atan2(v[0]-v[2],v[3]-v[1]):0,xs=w.x||[0,0],gi=Math.atan(xs[1]),cg=Math.cos(gi),sg=Math.sin(gi),cn=Math.cos(kn),sn=Math.sin(kn),x0=xs[0]+xs[1]*w.r[1],um=(y,z,x=0)=>{y-=w.r[0];z-=w.r[1];return[x,y*cn+z*sn-.048,-(z*cn-y*sn)+.034]};
+  const geo=lies(H,nb,(X,Y,Z,a,b,c)=>{X-=x0;Y-=w.r[0];Z-=w.r[1];const x=X*cg-Z*sg,z=Z*cg+X*sg,n=a*cg-c*sg,m=c*cg+a*sg;return[-x,Y*cn+z*sn-.048,-(z*cn-Y*sn)+.034,-n,b*cn+m*sn,-(m*cn-b*sn)]});
+  return WAF[id]=lackAn({id,geo,...waffenStoff(ta,tn),griff:um(w.r[0],w.r[1]),links:w.l?um(w.l[0],w.l[1],-.004):null,pi:w.pi||0,lp:w.lp||0,mz:um(w.m[0],w.m[1]),sight:v?um(v[0],v[1])[1]:w.s-w.r[0]-.048,ae:w.e!=null?um(0,w.e)[2]:null,sx:w.sx||0})})().catch(e=>{delete lauft[id];throw e})}
+// Schalldaempfer: ein Teil fuer alle, sitzt vor der Muendung
+let DT=null,dl=null;export const ladeDaempfer=(r,half=1)=>dl||=holeT(r,'w_sd',half).then(([H,nb,ta,tn])=>DT={geo:lies(H,nb,(x,y,z,a,b,c)=>[-x,y,-z,-a,b,-c]),...waffenStoff(ta,tn)}).catch(e=>{dl=null;throw e});
+export function daempfer(G,id,an){const T=WAF[id];if(!G||!T)return;an=an&&DT&&DAEMPF[id];if(an&&!G.sd){const m=G.sd=netz(DT),k=DAEMPF[id];m.scale.set(k,k,1);m.position.set(0,T.mz[1],T.mz[2]-.071);G.g.add(m)}if(G.sd)G.sd.visible=!!an;G.mz=an?[T.mz[0],T.mz[1],T.mz[2]-.150]:T.mz;rueste(G,id,T,!!an)}
+export const daempferDa=()=>!!DT;
+// Schrotpatrone und 40-mm-Granate (Achse z, Boden hinten) in den Spielfarben der Hülsen, je Ecke Farbe und Werkstoff
+const PT={};
+// Umriss von hinten (+z) nach vorn: [z, Halbmesser, Farbe, Werkstoff]; gleiche z oder Farbwechsel ergeben Kanten
+const UMR={schrot:()=>{const ro=[.62,.045,.03],me=[1.25,.86,.34],mr=[.75,-.3,0],mm=[.42,.75,0];return[[.0282,.0108,me,mm],[.0262,.0108,me,mm],[.0262,.0098,me,mm],[.0150,.0098,me,mm],[.0150,.0095,ro,mr],[-.0262,.0095,ro,mr],[-.0282,.0084,[.42,.03,.02],mr]]},
+ granate:()=>{const hu=[.50,.47,.40],ol=[.17,.18,.085],go=[1.05,.66,.18],mh=[.42,.75,0],mo=[.62,.05,0],mg=[.40,.65,0];return[[.0495,.0204,hu,mh],[.0468,.0204,hu,mh],[.0462,.0192,hu,mh],[.0445,.0192,hu,mh],[.0438,.0200,ol,mo],[.0040,.0200,ol,mo],[.0032,.0192,ol,mo],[.0010,.0192,ol,mo],[.0004,.0197,ol,mo],[-.0190,.0197,ol,mo],[-.0195,.0188,go,mg],[-.0290,.0182,go,mg],[-.0375,.0152,go,mg],[-.0440,.0104,go,mg],[-.0480,.0050,go,mg],[-.0495,.0012,go,mg]]}};
+const patrone=art=>{art=art==='m32'?'granate':'schrot';if(!PT[art]){const U=UMR[art](),P=[],N=[],C=[],M=[],I=[],n=art=='granate'?22:14,k=(z,r,s,f,m)=>{const o=P.length/3;P.push(0,0,z);N.push(0,0,s);C.push(...f);M.push(...m);for(let i=0;i<=n;i++){const a=i/n*6.28318;P.push(Math.cos(a)*r,Math.sin(a)*r,z);N.push(0,0,s);C.push(...f);M.push(...m)}for(let i=0;i<n;i++)s>0?I.push(o,o+1+i,o+2+i):I.push(o,o+2+i,o+1+i)};
+  for(let q=0;q<U.length-1;q++){const[z1,r1,f1,m1]=U[q],[z0,r0]=U[q+1],o=P.length/3,l=Math.hypot(z1-z0,r1-r0);if(l<1e-6)continue;const nz=(r0-r1)/l,nr=(z1-z0)/l;for(let i=0;i<=n;i++){const a=i/n*6.28318,c=Math.cos(a),s=Math.sin(a);P.push(c*r0,s*r0,z0,c*r1,s*r1,z1);N.push(c*nr,s*nr,nz,c*nr,s*nr,nz);const G=U[q+1][2]!==f1&&Math.abs(z1-z0)<.0008?U[q+1]:U[q];for(let k=0;k<2;k++){C.push(...G[2]);M.push(...G[3])}}for(let i=0;i<n;i++){const k=o+i*2;I.push(k,k+2,k+1,k+1,k+2,k+3)}}
+  const A=U[0],B=U[U.length-1];k(A[0],A[1],1,A[2],A[3]);k(B[0],B[1],-1,B[2],B[3]);if(art=='granate')k(A[0]+.0004,.0062,1,[1.05,.62,.20],[.35,.7,0]);
+  const g=PT[art]=new THREE.BufferGeometry;for(const[a,b]of[['position',P],['normal',N],['color',C],['aM',M]])g.setAttribute(a,new THREE.BufferAttribute(new Float32Array(b),3));g.setIndex(I);g.computeBoundingSphere()}const o=new THREE.Mesh(PT[art],mUnit);o.userData.mw=mUnit;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.visible=false;o.name='mag2';return o};
+// Patronengurt: Bahn (x,y) vom Kasten in den Zuführer, Patronenboden bei z; rückt je Schuss um eine Teilung vor
+const GURT={mg:{w:[[-.030,.012],[-.0470,.030],[-.0535,.052],[-.0520,.076],[-.0420,.0930],[-.0260,.1008],[-.0080,.1012],[.0060,.1012]],z:-.1175,l:.0574,h:.0450,s:.0360,r:.0048,k:.0032,b:.00285,p:.0127},
+ pkm:{w:[[.066,-.030],[.0790,-.008],[.0810,.018],[.0790,.046],[.0700,.0690],[.0520,.0835],[.0280,.0872],[.0060,.0872]],z:-.1400,l:.0770,h:.0535,s:.0400,r:.0068,k:.0043,b:.0039,p:.0172}};
+function gurt(id){const G=GURT[id];if(!G)return null;const C=new THREE.CatmullRomCurve3(G.w.map(p=>new THREE.Vector3(p[0],p[1],0)),false,'centripetal'),L=C.getLength(),n=Math.floor(L/G.p),S=8,ME=[1.25,.86,.34],KU=[.92,.42,.22],ST=[.34,.33,.31],LE=[1.15,.24,.05],mm=[.42,.75,0],ms=[.55,.8,0];
+  // Umriss einer Patrone vom Boden (z=0) zur Spitze: z, Halbmesser, Farbe
+  const o=G.l-G.h,U=[[0,G.r*.92,ME],[.0009,G.r,ME],[G.s,G.r*.955,ME],[G.s+(G.h-G.s)*.42,G.k,ME],[G.h,G.k,ME],[G.h,G.b,KU],[G.h+o*.38,G.b*.94,KU],[G.h+o*.74,G.b*.56,0],[G.l,G.b*.08,0]],RI=[G.s*.22,G.s*.40,G.s*.66,G.s*.84],N=n+1,P=[],F=[],A=[],M=[],I=[],Q=[];
+  for(let k=0;k<N;k++){const sp=k%5==0?LE:KU,q=(a,r,z,na,nz,f,m)=>{P.push(0,0,0);A.push(0,0,0);Q.push([k,Math.cos(a)*r,Math.sin(a)*r,z,Math.cos(a)*na,Math.sin(a)*na,nz]);F.push(...f);M.push(...m)};
+    let o0=P.length/3;for(let i=0;i<=S;i++)q(i/S*6.28318,i?U[0][1]:0,0,0,1,ME,mm);for(let i=1;i<=S;i++)I.push(o0,o0+i,o0+(i%S)+1);
+    for(let u=0;u<U.length-1;u++){const[z0,r0,f0]=U[u],[z1,r1,f1]=U[u+1],l=Math.hypot(z1-z0,r1-r0),na=(z1-z0)/l,nz=(r1-r0)/l;o0=P.length/3;for(let i=0;i<=S;i++){const a=i/S*6.28318;q(a,r0,-z0,na,nz,f0||sp,mm);q(a,r1,-z1,na,nz,f1||sp,mm)}for(let i=0;i<S;i++){const v=o0+i*2;I.push(v,v+1,v+2,v+1,v+3,v+2)}}
+    // Gurtglied: zwei Schellen um die Hülse und die Brücke zur nächsten Patrone
+    for(let h=0;h<2;h++){const z0=RI[h*2],z1=RI[h*2+1],r=G.r+.0007;o0=P.length/3;for(let i=0;i<=S;i++){const a=i/S*6.28318;q(a,r,-z0,1,0,ST,ms);q(a,r,-z1,1,0,ST,ms)}for(let i=0;i<S;i++){const v=o0+i*2;I.push(v,v+1,v+2,v+1,v+3,v+2)}
+      o0=P.length/3;for(const[x,y]of[[G.r*.55,G.r*.80],[G.p-G.r*.55,G.r*.80]])for(const z of[z0,z1]){P.push(0,0,0);A.push(0,0,0);Q.push([k,x,y,-z,0,1,0]);F.push(...ST);M.push(...ms)}I.push(o0,o0+2,o0+1,o0+1,o0+2,o0+3,o0,o0+1,o0+2,o0+1,o0+3,o0+2)}}
+  const g=new THREE.BufferGeometry;for(const[a,b]of[['position',P],['normal',A],['color',F],['aM',M]])g.setAttribute(a,new THREE.BufferAttribute(new Float32Array(b),3));g.setIndex(I);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.04,-.16),.2);
+  const m=new THREE.Mesh(g,mUnit),p=g.attributes.position,w=g.attributes.normal,a=new THREE.Vector3,t=new THREE.Vector3,O=[];m.userData.mw=mUnit;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.name='gurt';
+  m.userData.rueck=ph=>{if(m.userData.ph===ph)return;m.userData.ph=ph;const f=((ph%5)+5)%5;for(let k=0;k<N;k++){let s=((k+f)%N)*G.p/L;const u=Math.min(1,s);C.getPointAt(u,a);C.getTangentAt(u,t);O[k]=[a.x,a.y,t.x,t.y]}Q.forEach(([k,x,y,z,nx,ny,nz],i)=>{const[ox,oy,c,s]=O[k];p.setXYZ(i,ox+c*x-s*y,oy+s*x+c*y,G.z+z);w.setXYZ(i,c*nx-s*ny,s*nx+c*ny,nz)});p.needsUpdate=w.needsUpdate=true};m.userData.rueck(0);return m}
+export const granate=()=>{const o=patrone('m32');o.visible=true;return o};
+// Trommel des Granatwerfers: sechs Kammern mit Rand, Granatböden je nach Füllung (zwölf Plätze, damit jeder Bereich am Stück liegt)
+const TR={m32:{a:[-.0012,.0130],r:.0564,w:330,z:-.0981}};let TG=null;
+function kammern(id,tr){const T=TR[id];if(!T||!tr)return null;if(!TG){const bau=(U,n,N)=>{const P=[],Nn=[],Cc=[],M=[],I=[];for(let j=0;j<N;j++){const w=(T.w+60*j)*Math.PI/180,x=T.a[0]+T.r*Math.cos(w),y=T.a[1]+T.r*Math.sin(w);for(const[z0,r0,z1,r1,f,m]of U){const o=P.length/3,l=Math.hypot(z1-z0,r1-r0),nr=-(z1-z0)/l,nz=(r1-r0)/l;for(let i=0;i<=n;i++){const a=i/n*6.28318,c=Math.cos(a),s=Math.sin(a);P.push(x+c*r0,y+s*r0,T.z+z0,x+c*r1,y+s*r1,T.z+z1);for(let k=0;k<2;k++){Nn.push(c*nr,s*nr,nz);Cc.push(...f);M.push(...m)}}for(let i=0;i<n;i++){const k=o+i*2;I.push(k,k+1,k+2,k+1,k+3,k+2)}}}const g=new THREE.BufferGeometry;for(const[a,b]of[['position',P],['normal',Nn],['color',Cc],['aM',M]])g.setAttribute(a,new THREE.BufferAttribute(new Float32Array(b),3));g.setIndex(I);g.computeBoundingSphere();return g},ST=[.36,.35,.33],DU=[.012,.011,.010],AL=[.50,.47,.40],ms=[.42,.8,0],md=[.95,0,0],mh=[.40,.78,0];
+  TG=[bau([[.0002,.0001,.0002,.0206,DU,md],[.0002,.0206,.0009,.0208,ST,ms],[.0009,.0208,.0009,.0228,ST,ms],[.0009,.0228,.0001,.0232,ST,ms]],22,6),bau([[.0012,.0001,.0012,.0030,[.9,.5,.16],ms],[.0010,.0030,.0010,.0064,[1.05,.62,.20],ms],[.0010,.0064,.0016,.0070,AL,mh],[.0016,.0070,.0016,.0196,AL,mh],[.0016,.0196,.0009,.0204,AL,mh]],22,12)]}
+  const mk_=g=>{const o=new THREE.Mesh(g,mUnit);o.userData.mw=mUnit;o.castShadow=false;o.receiveShadow=true;o.frustumCulled=false;tr.add(o);return o};mk_(TG[0]);const b=mk_(TG[1].clone());b.name='boden';b.userData.tr=TG[1].index.count/12;return b}
+// Waffe als ein Netz; mit beweglichen Teilen (Magazin, Verschluss, Abzug), wenn das Modell sie hat
+const mk=(T,g)=>{const o=new THREE.Mesh(g,T.mw);o.userData.mw=T.mw;o.userData.mb=T.mb;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;return o};
+const netz=(T,st=0)=>{const g0=T.geo[st];if(g0.teile){const o=mk(T,g0.teile[0][1]),t=o.userData.teile={};for(const[n,g]of g0.teile.slice(1)){const q=t[n]=mk(T,g);q.name=n;o.add(q);if(n=='mag'){const z=t.mag2=mk(T,g);z.name='mag2';z.visible=false;o.add(z)}}return o}const o=new THREE.Mesh(g0,T.mw);o.userData.mw=T.mw;o.userData.mb=T.mb;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;return o};
+// bewegliche Teile nach einer Haltung aus arme.js stellen (leer: Ruhelage). ab: Abzug gedrückt, vs: Verschlussweg beim Schuss (m)
+export function stelle(g,h,ab=0,vs=0,gp=null){const t=g?.userData.teile;if(!t)return;const m=(q,d)=>{if(!q)return;if(!d){q.position.set(0,0,0);q.quaternion.set(0,0,0,1);q.visible=q.name!='mag2';return}q.position.set(...d.p);q.quaternion.set(...d.q);q.visible=!!d.an};m(t.mag,h?.m?.[0]||null);m(t.mag2,h?.m?.[1]||null);if(t.bolt){t.bolt.position.z=Math.max(h?.b||0,vs);const A=h?.W?.ba;if(A){const r=h.r||0,c=Math.cos(r),n=Math.sin(r);t.bolt.rotation.z=r;t.bolt.position.x=A[0]-A[0]*c+A[1]*n;t.bolt.position.y=A[1]-A[0]*n-A[1]*c}}if(t.boden){const n=Math.max(0,Math.min(6,g.userData.n??6)),k=h?.C?.ks,a=k==null?1:h.t>=k?0:1,u=t.boden.userData.tr;if(t.boden.userData.z!==n*10+a){t.boden.userData.z=n*10+a;t.boden.geometry.setDrawRange(a*u,n*u);t.boden.visible=n>0}}const Z=h?.W?.dz||t.dz;if(Z){const d=h?.d||0,c=Math.cos(d),n=Math.sin(d),A=h?.W?.ta||t.ta,w=d+(h?.tw||0)+(gp||0)*1.0471976,e=Math.cos(w),f=Math.sin(w),x=A[0]-Z[0],y=A[1]-Z[1];if(t.deckel){t.deckel.rotation.z=d;t.deckel.position.set(Z[0]-Z[0]*c+Z[1]*n,Z[1]-Z[0]*n-Z[1]*c,0)}if(t.trommel){t.trommel.rotation.z=w;t.trommel.position.set(Z[0]+x*c-y*n-(A[0]*e-A[1]*f),Z[1]+x*n+y*c-(A[0]*f+A[1]*e),0)}}else if(t.deckel){const K=h?.W?.dk,d=h?.d||0;if(K){const c=Math.cos(d),n=Math.sin(d);t.deckel.rotation.x=d;t.deckel.position.y=K[0]-K[0]*c+K[1]*n;t.deckel.position.z=K[1]-K[0]*n-K[1]*c}}if(t.spann)t.spann.position.z=h?.s||0;if(t.gurt){const V=h?.C?.gu;t.gurt.visible=gp!==-1&&(!V||h.t<V[0]||h.t>=V[1]);if(gp!=null&&gp>=0)t.gurt.userData.rueck(gp)}if(t.abzug)t.abzug.position.z=ab*.004}
+// fuer die Figur: Gruppe mit Griffpunkten
+const mitGurt=(id,nz)=>{const tt=nz.userData.teile;if(TR[id]&&tt?.trommel&&!tt.boden)tt.boden=kammern(id,tt.trommel);if(GURT[id]&&nz.userData.teile&&!nz.userData.teile.gurt)nz.add(nz.userData.teile.gurt=gurt(id))};
+export function waffenGruppe(id,st=0){const T=WAF[id];if(!T)return null;const g=new THREE.Group(),nz=netz(T,st);g.add(nz);let ar=null;if(st==0&&griffDa(id)){if(AR.G.w[id].pat&&nz.userData.teile)nz.add(nz.userData.teile.mag2=patrone(AR.G.w[id].pat));mitGurt(id,nz);ar=new Arme(1);ar.m.visible=false;g.add(ar.m)}const W={g,nz,ar,id,griff:T.griff,links:T.links,pi:T.pi,mz:T.mz};if(st)rueste(W,id,T);return W}
+// fuer die Ich-Sicht: Waffe mit Haenden
+export function waffenSicht(id){const T=WAF[id];if(!T)return null;const q=new THREE.Group(),nz=netz(T);q.add(nz);let h,ar=null;if(griffDa(id)){if(AR.G.w[id].pat&&nz.userData.teile)nz.add(nz.userData.teile.mag2=patrone(AR.G.w[id].pat));mitGurt(id,nz);ar=new Arme;h=ar.m;h.receiveShadow=true;q.add(h)}else{const g=nw(71);hand(g,.002,T.griff[1]-.014,T.griff[2]+.024,0,.12,0);if(T.links)hand(g,T.links[0],T.links[1]-.010,T.links[2],0,0,0,1);h=new THREE.Mesh(fin(g),mFig);h.receiveShadow=true;h.frustumCulled=false;q.add(h)}return{g:q,nz,ar,hd:h,mag:null,mz:T.mz,sight:T.sight,ae:T.ae,lp:T.lp,sx:T.sx||0}}
