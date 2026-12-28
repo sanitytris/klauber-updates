@@ -23,7 +23,7 @@ const L='#men .bt',P='#pan .box:has(#p1) .mods',b=(s='')=>`${L}>button${s},${P}>
 // Überschrift, Text und Symbole liegen auf EINER schrägen Fläche (.sch), dadurch laufen sie gleich schräg.
 // Stärke der Schräge: rotateY bei .sch, dazu perspective und perspective-origin bei #men
 const CSS=`
-#men{perspective:107vh;perspective-origin:50% 53%}
+#men{perspective:calc(107*var(--vh));perspective-origin:50% 53%}
 #men .sch{--rx:0deg;--ry:0deg;width:fit-content;transform-origin:0 60%;transform:rotateY(calc(13deg + var(--ry))) rotateX(var(--rx));transition:transform .5s ${ea};animation:mwiege 9s ease-in-out infinite alternate}
 #men .sch:has(button:hover){animation-play-state:paused}
 #men h1{margin-left:-.052em}
@@ -71,12 +71,13 @@ ${E} .hd button{background:none;border:0;border-bottom:2px solid #fffc;padding:8
 #pan .box .kb{gap:8px 18px}#pan .box .kb kbd{justify-self:end;margin:0;background:none;border:0;border-bottom:2px solid #f4ab3a;color:#f4ab3a;font:700 18px/1.2 "Saira Condensed",sans-serif;letter-spacing:.03em;padding:2px 4px;text-align:right}#pan .box .kb span{color:#fff}
 #pan .von dt{color:#f4ab3a;font-weight:600}#pan .von p,#pan .von dd{color:#e9dfcdd0}
 /* Titelbild und Pause: große Schrift, senkrechter Streifen links sagt, wo man ist, der gewählte Punkt liegt auf einem Balken */
-#men{padding:0 0 11vh 5.6vw;background:radial-gradient(58vw 50vh at 50% 2%,#ffc15e4d,#ff8f2e24 46%,transparent 74%),radial-gradient(120vw 105vh at 56% 42%,transparent 56%,#0a0604b8),linear-gradient(90deg,#0a0604a8,#0a060440 30%,transparent 50%)}
-body.titel:has(#men:not(.hide)) #c{filter:sepia(.26) saturate(1.24) brightness(1.2) hue-rotate(6deg)}
-#men h1{font-size:clamp(30px,5.4vh,60px);letter-spacing:.05em;margin:0 0 .42em;color:#f3e6cf;text-shadow:0 2px 14px #000c}
+/* #men und .box werden mit --z vergrößert. Maße nach Bildschirmhöhe deshalb nur über --vh und --vw, sonst zählt die Vergrößerung doppelt */
+:root{--vh:calc(1vh/var(--z,1));--vw:calc(1vw/var(--z,1))}
+#men{padding:0 0 calc(11*var(--vh)) calc(5.6*var(--vw));background:linear-gradient(90deg,#0b0907c4,#0b090738 26%,transparent 44%)}
+#men h1{font-size:clamp(30px,calc(5.4*var(--vh)),60px);letter-spacing:.05em;margin:0 0 .42em;color:#f3e6cf;text-shadow:0 2px 14px #000c}
 #men .sch{transform:rotateY(calc(13deg + var(--ry))) rotateX(var(--rx)) rotateZ(-2.6deg)}
 #men .sch>p{max-width:420px;font-size:17px;line-height:1.35;margin:-6px 0 16px;color:#e9dfcdc8}#men .sch>p:empty{display:none}
-${L},${P}{position:relative;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:0;width:auto!important;padding:0 0 .5em 2.12em;font-size:clamp(34px,7.7vh,92px)}
+${L},${P}{position:relative;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:0;width:auto!important;padding:0 0 .5em 2.12em;font-size:clamp(34px,calc(7.1*var(--vh)),92px)}
 ${L}::before,${P}::before{content:"Hauptmenü";position:absolute;left:0;top:-.06em;bottom:-.62em;width:2.42em;box-sizing:border-box;padding:.62em 0 0 .98em;writing-mode:vertical-rl;font:600 .74em/1.36em "Saira Condensed","Arial Narrow",sans-serif;letter-spacing:.09em;text-transform:uppercase;white-space:nowrap;color:#f3e6cf;text-shadow:none;background:linear-gradient(90deg,#0d0906e6 .80em,#f4a13a .80em,#f4a13a .85em,#0d0906e6 .85em);clip-path:polygon(0 0,100% 0,100% 100%,.80em 100%,0 calc(100% - .55em));animation:mstreif .6s ${ea} backwards}
 ${P}::before{content:"Pause"}
 ${b()},${b('.g')}{--g:0px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;width:auto;min-width:0;height:1.16em;margin:0;padding:0 .30em 0 .24em;border:0;background:none;color:#f6ecdb;font:600 1em/1 "Saira Condensed","Arial Narrow",sans-serif;letter-spacing:.045em;text-align:left;white-space:nowrap;text-shadow:0 .03em .10em #000d,0 0 .5em #0009;transition:color .12s,background-color .12s,padding .22s ${ea}}
@@ -85,8 +86,8 @@ ${b('::before')},${b('.g::before')}{order:2;content:"";flex:none;width:.30em;hei
 ${L}:not(:has(button:hover,button:focus-visible))>button.g,${P}:not(:has(button:hover,button:focus-visible))>button.g,${b(':hover:not(:disabled)')},${b(':focus-visible')}{color:#1c1006;text-shadow:none;outline:none;transform:none;padding-left:.36em;background:linear-gradient(#0000 .05em,#1c100659 .05em .075em,#0000 .075em calc(100% - .075em),#1c100659 calc(100% - .075em) calc(100% - .05em),#0000 calc(100% - .05em)),linear-gradient(90deg,#f7a83e,#f08f26);box-shadow:0 .05em .5em #0007;min-width:7.6em;clip-path:polygon(0 0,100% 0,100% calc(100% - .26em),calc(100% - .26em) 100%,0 100%)}
 ${L}:not(:has(button:hover,button:focus-visible))>button.g::before,${P}:not(:has(button:hover,button:focus-visible))>button.g::before,${b(':hover:not(:disabled)::before')},${b(':focus-visible::before')}{margin-left:auto;opacity:1;transform:none;background:#fff3dd}
 @keyframes mstreif{from{opacity:0;clip-path:polygon(0 0,100% 0,100% 0,.80em 0,0 0)}to{opacity:1}}
-#pan:has(#p1){justify-items:start;padding-left:calc(5.6vw*var(--z,1));background:linear-gradient(90deg,#0a0604e0,#0a060480 45%,#0a060433)}
-#pan .box:has(#p1){perspective:107vh;perspective-origin:60vw 50%}
+#pan:has(#p1){justify-items:start;padding-left:5.6vw;background:linear-gradient(90deg,#0a0604e0,#0a060480 45%,#0a060433)}
+#pan .box:has(#p1){perspective:calc(107*var(--vh));perspective-origin:calc(60*var(--vw)) 50%}
 ${P}{transform:rotateY(13deg) rotateZ(-2.6deg);transform-origin:0 60%}
 ${P}>h2{display:none}${P}>p{order:9;max-width:15em;margin:1em 0 0 .3em;text-align:left;font-size:19px;color:#e9dfcdc8}
 ${E} .hd h2{padding:.08em .5em .06em .3em;font:600 52px/1.1 "Saira Condensed","Arial Narrow",sans-serif;letter-spacing:.045em;text-transform:uppercase;color:#1c1006;text-shadow:none;background:linear-gradient(90deg,#f7a83e,#f08f26);clip-path:polygon(0 0,100% 0,100% calc(100% - .26em),calc(100% - .26em) 100%,0 100%)}
