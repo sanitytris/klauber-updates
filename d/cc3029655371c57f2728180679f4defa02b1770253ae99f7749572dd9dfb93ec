@@ -1,0 +1,45 @@
+// Verdeckte Teile weglassen: fragt die Grafikkarte, ob von einem Teil auch nur ein Bildpunkt zu sehen war.
+// Nur dort eingeschaltet, wo die Kamera fast steht (Hauptmenü). Was zu sehen ist, ändert sich nicht:
+// Versteckte Teile werden immer wieder nachgeprüft und dabei mitgezeichnet, tauchen also sofort auf.
+import * as THREE from 'three';
+const JE=48,RUHE=3;/* Fragen je Bild, so oft hintereinander unsichtbar bis zum Weglassen */
+export const VD={an:false,weg:0,ges:0,fragen:0,schatten:0,schattenWeg:0,sx:1e9,sz:0,sd:0};
+let K=new WeakMap,off=[],frei=[],n=0,je=0,gl=null;const P=new THREE.Vector3,D=new THREE.Vector3,d=new THREE.Vector3;let lage=0;
+// ---- Schatten: Was sich nicht bewegt, wird einmal gerechnet und danach nur noch kopiert, neu gezeichnet werden nur bewegte Teile
+const SC={ok:0,rt:null,H:new WeakMap,L:0,n:0,id:0,ruhe:0,k:'',bau:0,ge:0,kopiert:0,aus:0};
+const wert=(o,g)=>{const e=o.matrixWorld.elements;return e[0]*3.1+e[1]*5.3+e[2]*7.7+e[4]*11.9+e[5]*13.1+e[6]*17.3+e[8]*19.7+e[10]*23.9+e[12]*29.3+e[13]*31.1+e[14]*37.7+g.id*.0173+g.drawRange.start*.31+(g.drawRange.count==1/0?0:g.drawRange.count*.0137)+(o.isInstancedMesh?o.count*.77+o.instanceMatrix.version*1.31:0)};
+const kopie=(r,von,nach)=>{const gl=r.getContext(),a=r.properties.get(von).__webglFramebuffer,b=r.properties.get(nach).__webglFramebuffer,w=von.width,h=von.height;r.state.bindFramebuffer(gl.READ_FRAMEBUFFER,a);r.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER,b);gl.disable(gl.SCISSOR_TEST);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);r.state.bindFramebuffer(gl.READ_FRAMEBUFFER,null)};
+const schattenWeg=()=>{SC.ok=0;SC.rt?.dispose();SC.rt=null;SC.H=new WeakMap;SC.ruhe=0;SC.k=''};
+// gibt true zurück, wenn dieses Teil im Schattenbild schon steht oder jetzt nicht dran ist
+function schattenTeil(r,sun,c,g,o,gr){const m=c.matrixWorldInverse.elements,k=m[12].toFixed(3)+m[13].toFixed(3)+m[14].toFixed(3)+m[0].toFixed(5)+m[2].toFixed(5)+sun.shadow.mapSize.x;if(k!=SC.k){SC.k=k;SC.ok=0;SC.ruhe=0}
+  if(!SC.ge){SC.ge=1;SC.n=0;SC.neu=0;if(SC.ok&&!SC.bau)kopie(r,SC.rt,sun.shadow.map)}
+  if(o.isSkinnedMesh)return!!SC.bau;const K=gr||o,w=wert(o,g);let e=SC.H.get(K);if(!e)SC.H.set(K,e={w,n:0,b:0,id:0});
+  if(SC.bau){if(e.w==w&&e.n>=3&&e.b<=0){e.id=SC.id;SC.L++;return false}return true}
+  if(e.w!=w){if(SC.ok&&e.id==SC.id)SC.ok=-1;e.w=w;e.n=0;e.id=0;e.b=120}else{e.n++;e.b--}
+  if(SC.ok&&e.id==SC.id){SC.n++;VD.schattenWeg++;return true}return false}
+const leer=()=>{K=new WeakMap;for(const e of off)frei.push(e.q);off=[]};
+// Im Titelbild bleibt der Ausschnitt des Schattenbilds stehen, solange die Kamera nur atmet
+export const sonneFest=(p,S)=>{if(!VD.an){VD.sx=1e9;return false}const d=S.x*7+S.y*11+S.z*13;if(Math.hypot(p.x-VD.sx,p.z-VD.sz)<6&&Math.abs(d-VD.sd)<.02)return true;VD.sx=p.x;VD.sz=p.z;VD.sd=d;return false};
+export function verdeckt(r,cam,sun,los){
+  if(!VD.an){if(gl){schattenWeg();leer();for(const q of frei)gl.deleteQuery(q);frei=[];gl=null}return los()}
+  gl=r.getContext();n++;je=0;VD.weg=VD.ges=VD.fragen=0;const sm=r.shadowMap,neu=(sm.autoUpdate||sm.needsUpdate)&&sun.castShadow;if(neu){VD.schatten=VD.schattenWeg=0}SC.ge=0;
+  // Kamera hat sich bewegt: alte Antworten gelten nicht mehr sicher, also schneller nachprüfen; großer Schwenk: alles zeigen
+  cam.getWorldDirection(d);const s=cam.position.distanceTo(P),w=1-d.dot(D);if(s>.9||w>.004){leer();lage++;P.copy(cam.position);D.copy(d)}else if(s>.12||w>.00006){lage++;P.copy(cam.position);D.copy(d)}
+  const rest=[];for(const e of off){if(gl.getQueryParameter(e.q,gl.QUERY_RESULT_AVAILABLE)){if(gl.getQueryParameter(e.q,gl.QUERY_RESULT))e.s.z=0;else e.s.z++;e.s.o=0;frei.push(e.q)}else rest.push(e)}off=rest;
+  const alt=r.renderBufferDirect;
+  r.renderBufferDirect=function(c,sc,g,m,o,gr){
+    if(sc===null&&c===sun.shadow.camera&&!SC.aus){if(schattenTeil(r,sun,c,g,o,gr))return;VD.schatten++;return alt.call(r,c,sc,g,m,o,gr)}
+    if(SC.bau)return;
+    if(c!==cam||m.transparent||!m.depthTest||!m.depthWrite||o.isPoints||o.isSprite)return alt.call(r,c,sc,g,m,o,gr);
+    VD.ges++;const k=gr||o;let e=K.get(k);if(!e)K.set(k,e={z:0,o:0,t:(n+(VD.ges*7)%24),l:lage});
+    const weg=e.z>=RUHE;
+    if(!e.o&&je<JE&&(n>=e.t||weg&&e.l!=lage)){je++;VD.fragen++;const q=frei.pop()||gl.createQuery();gl.beginQuery(gl.ANY_SAMPLES_PASSED,q);alt.call(r,c,sc,g,m,o,gr);gl.endQuery(gl.ANY_SAMPLES_PASSED);e.o=1;e.l=lage;e.t=n+(e.z?weg?14:2:30);off.push({q,s:e});return}
+    if(weg&&e.l==lage){VD.weg++;return}
+    alt.call(r,c,sc,g,m,o,gr)};
+  try{
+    if(neu&&!SC.aus&&!SC.ok&&sun.shadow.map&&++SC.ruhe>12){// festen Teil einmal allein zeichnen und aufheben
+      const M=sun.shadow.map;if(SC.rt&&SC.rt.width!=M.width){SC.rt.dispose();SC.rt=null}if(!SC.rt){SC.rt=new THREE.WebGLRenderTarget(M.width,M.height,{minFilter:M.texture.minFilter,magFilter:M.texture.magFilter});r.initRenderTarget(SC.rt)}
+      SC.id++;SC.L=0;SC.bau=1;try{los()}finally{SC.bau=0;SC.ge=0}const rt=r.getRenderTarget();while(gl.getError());kopie(r,M,SC.rt);r.setRenderTarget(null);r.setRenderTarget(rt);if(gl.getError())SC.aus=1;else SC.ok=1;SC.ruhe=-60;VD.schatten=0;sm.needsUpdate=true}
+    los();
+    if(neu&&SC.ok&&(SC.ok<0||SC.n!=SC.L)){SC.ok=0;sm.needsUpdate=true;SC.ge=0;VD.bruch=(VD.bruch||0)+1}
+  }finally{r.renderBufferDirect=alt;SC.bau=0}}

@@ -1,5 +1,6 @@
 // Grafikkern: Texturen, Materialien, Himmel, Schatten, Nebel, Partikel, Nachbearbeitung
 import * as THREE from 'three';
+import {verdeckt,sonneFest,VD} from './verdeckt.js';
 import {hol,atem} from './lad.js';
 export const V3=THREE.Vector3;
 export const U={ // gemeinsame Uniforms
@@ -378,7 +379,7 @@ export class Gfx{
     scene.overrideMaterial=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,colorWrite:false});this.r.setRenderTarget(this.farRT);this.r.clear();this.r.render(scene,c);scene.overrideMaterial=ov;vis.forEach(([o,v])=>o.visible=v);this.fernBild?.(false);this.sun.castShadow=sh;
     U.uFarM.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);U.uFar.value=this.farRT.depthTexture;U.uFarOn.value=1;this.r.setRenderTarget(null);
   }
-  aimSun(p,dist=200){const s=this.sun,d=U.uSun.value;const T=132/this.q.shadow;const z=d.clone(),x=new V3(0,1,0).cross(z);if(x.lengthSq()<1e-4)x.set(1,0,0);x.normalize();const y=z.clone().cross(x);
+  aimSun(p,dist=200){if(sonneFest(p,U.uSun.value))return;const s=this.sun,d=U.uSun.value;const T=132/this.q.shadow;const z=d.clone(),x=new V3(0,1,0).cross(z);if(x.lengthSq()<1e-4)x.set(1,0,0);x.normalize();const y=z.clone().cross(x);
     const a=Math.round(p.dot(x)/T)*T,b=Math.round(p.dot(y)/T)*T,c=p.dot(z);const q=x.multiplyScalar(a).add(y.multiplyScalar(b)).add(z.multiplyScalar(c));s.target.position.copy(q);s.position.copy(q).addScaledVector(d,dist);s.target.updateMatrixWorld();s.updateMatrixWorld();U.uNearC.value.copy(p)}
   // Programme im Hintergrund uebersetzen, damit die Grafikkarte beim ersten Bild nicht stehen bleibt
   // Der Auftrag geht sofort raus, gewartet wird im Hintergrund: Der Aufrufer kann derweil weiterbauen. Das Ziel wird nur für den Auftrag umgestellt
@@ -405,7 +406,7 @@ export class Gfx{
   zt(n){const t=performance.now(),q=this._zt??={n:null,t,c:{},g:{},L:[],i:0,z:null};if(q.n)q.c[q.n]=(q.c[q.n]??0)+(t-q.t);if(!n){const E=q.e??={};for(const k in q.c){E[k]=E[k]==null?q.c[k]:E[k]+(q.c[k]-E[k])*.05;q.c[k]=0}}q.n=n;q.t=t;
     const Z=this._z;if(!Z?.x)return;const gl=this.r.getContext();if(q.an){gl.endQuery(Z.x.TIME_ELAPSED_EXT);q.an=0;q.wart=1}if(n&&q.soll==n&&!q.wart&&!Z.l){q.q=gl.createQuery();gl.beginQuery(Z.x.TIME_ELAPSED_EXT,q.q);q.an=1}
     if(n&&this._gz&&!q.L.includes(n))q.L.push(n);if(!n){this._gz=0;if(q.wart&&gl.getQueryParameter(q.q,gl.QUERY_RESULT_AVAILABLE)){const v=gl.getQueryParameter(q.q,gl.QUERY_RESULT)/1e6;if(v<500)q.g[q.soll]=q.g[q.soll]==null?v:q.g[q.soll]+(v-q.g[q.soll])*.3;gl.deleteQuery(q.q);q.wart=0;q.soll=null}if(!q.wart&&!q.soll&&q.L.length&&++q.i%3==0)q.soll=q.L[(q.i/3|0)%q.L.length]}}
-  zeiten(){const q=this._zt||{},f=o=>Object.entries(o||{}).filter(e=>e[1]>.05).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v.toFixed(1)).join('  ');return['Prozessor im Einzelnen: '+f(q.e),'Grafikkarte im Einzelnen: '+f(q.g),...(this._lt||[])]}
+  zeiten(){const q=this._zt||{},f=o=>Object.entries(o||{}).filter(e=>e[1]>.05).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v.toFixed(1)).join('  ');return['Prozessor im Einzelnen: '+f(q.e),'Grafikkarte im Einzelnen: '+f(q.g),...(VD.an?[`Weggelassen: verdeckt ${VD.weg} von ${VD.ges}, Schatten fest ${VD.schattenWeg}, neu ${VD.schatten}, Neuaufbau ${VD.bruch||0}`]:[]),...(this._lt||[])]}
   // Lupe (nur bei offener Anzeige F9): welches Objekt kostet wie viele Aufrufe und wie viel Prozessorzeit
   lupe(scene,cam){const r=this.r,q=this._lz??={n:0,K:new Map,ob:0,vor:0,weg:0,wegt:0};q.n++;q.alt=r.renderBufferDirect;q.t0=performance.now();q.erst=0;if(q.n==1){scene.traverse(()=>q.ob++);let v=0;scene.traverseVisible(()=>v++);q.si=v}
     const F=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)),S=new THREE.Sphere;q.N??=new Map;
@@ -417,7 +418,7 @@ export class Gfx{
   bild(scene,cam){this.zt('vorbereiten');U.uPw.value=2*Math.tan(cam.fov*Math.PI/360)/(this.H||1080);
     const r=this.r;r.info.reset();cam.updateMatrixWorld();if(this.innen&&this.innenAn&&U.uIn.value>.5)this.innen.vor(this,cam);else if(this.aussen&&U.uIn.value<.5)this.aussen.vor(this,cam);this.zt('szene');r.setRenderTarget(this.main);r.clear();
     // Sonnenschatten draußen nur in jedem zweiten Bild neu, außer nach einem Sprung der Kamera
-    const sm=r.shadowMap,q=cam.position,sl=this._sl??={x:0,z:0,n:0};if(U.uIn.value<.5&&this.sun.shadow.map){sm.autoUpdate=false;if(sl.n=!sl.n||Math.abs(q.x-sl.x)+Math.abs(q.z-sl.z)>3?1:0){sm.needsUpdate=true;sl.x=q.x;sl.z=q.z}}if(this._lu>0)this.lupe(scene,cam);r.render(scene,cam);sm.autoUpdate=true;if(this._lz)this.lupeZu();
+    const sm=r.shadowMap,q=cam.position,sl=this._sl??={x:0,z:0,n:0};if(U.uIn.value<.5&&this.sun.shadow.map){sm.autoUpdate=false;if(sl.n=!sl.n||Math.abs(q.x-sl.x)+Math.abs(q.z-sl.z)>3?1:0){sm.needsUpdate=true;sl.x=q.x;sl.z=q.z}}if(this._lu>0)this.lupe(scene,cam);verdeckt(r,cam,this.sun,()=>r.render(scene,cam));sm.autoUpdate=true;if(this._lz)this.lupeZu();
     this.zt('nebel');const D=this.main.depthTexture;if(this.innen&&U.uIn.value>.5&&this.innenAn)this.innen.render(this,scene,cam);else if(this.aussen&&U.uIn.value<.5)this.aussen.render(this,scene,cam);else{
     const h=this.half.uniforms;h.tD.value=D;h.tNear.value=this.sun.shadow.map?.texture||null;h.uNearM.value=this.sun.shadow.matrix;h.uVP.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);h.uIVP.value.copy(h.uVP.value).invert();h.uCam.value.setFromMatrixPosition(cam.matrixWorld);h.uPx.value.set(1/this.hrt.width,1/this.hrt.height);h.uNF.value.set(cam.near,cam.far);h.uProj.value=cam.projectionMatrix.elements[5]*.5;h.uFrame.value++;h.uStepN.value=this.q.steps;h.uFar.value=U.uFar.value;h.uFarM.value=U.uFarM.value;h.uFarOn.value=U.uFarOn.value;
     this.blit(this.half,this.hrt);const c=this.comp.uniforms;c.tC.value=this.main.texture;c.tD.value=D;c.tH.value=this.hrt.texture;c.uHx.value.copy(h.uPx.value);c.uAO.value=this.q.ao;this.blit(this.comp,this.crt)}
