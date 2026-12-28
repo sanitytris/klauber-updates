@@ -1,0 +1,52 @@
+// Die Leute in der Bar „Letzte Schicht“ (bar.js): Haltungen auf dem Skelett der Bewohner, Plaetze in Massen der Bar
+import {ORT,welt,RO,TI} from './barort.js';
+const PI=Math.PI,pol=(r,a)=>[RO.x+Math.sin(a)*r,RO.z-Math.cos(a)*r];
+// Erst einschalten, wenn die Haltungen geprueft sind
+const DA=0;
+export function barLeute({dreh,hand,handY,ort,qm,qa,lp,ss,cl,LEDER,HAUT,KLEID,KNOPF,HOSE,KNIE,STIEF,HAND,GURT,TUCH}){
+ // Sitzen: Becken um t tiefer, Ruecken um r nach hinten gekippt (+ = nach vorn), Knie k gebeugt, Beine u gespreizt
+ const sitz=(f,t,r=0,k=1.5,u=.10,v=0)=>{const q=new Float32Array(4);qm(q,0,new Float32Array(qa(1,0,0,r)),0,f.Q,0);f.L.set(q,0);f.P[1]-=t;f.P[2]+=v;f.fk();for(const s of['l','r']){const w=s=='l'?1:-1;dreh(f,'thigh_'+s,[1,0,0],-1.57-r);dreh(f,'thigh_'+s,[0,1,0],w*u);dreh(f,'calf_'+s,[1,0,0],k);dreh(f,'foot_'+s,[1,0,0],1.57-k)}};
+ const an=(x,z,by,y=0)=>{const p=welt(x,y,z);return{x:p[0],y:p[1],z:p[2],by:by+ORT.ry}};
+ // Zug an der Zigarette: 0 Hand unten, 1 am Mund
+ const zug=(t,d,a=.16,b=.34)=>{const u=(t%d)/d;return ss(0,a,u)*(1-ss(b,b+a,u))};
+ // Schluck aus dem Glas
+ const kopf=(f,x,y=0,z=0)=>{if(x)dreh(f,'neck_01',[1,0,0],x);if(y)dreh(f,'neck_01',[0,1,0],y);if(z)dreh(f,'neck_01',[0,0,1],z)};
+ const hocker=a=>pol(4.50,a),th=(x,z,nx,nz)=>Math.atan2(nx-x,nz-z);
+ const L=[];
+ // ---- Korvin: hinten in der Nische, raucht, das Glas steht immer in Griffweite
+ L.push({id:'korvin',n:'Korvin',rolle:'Vermittler',...an(TI.n2.x+.98,TI.n2.z-.06,-PI/2),hy:1.0,bar:1,rauch:1,
+  teile:[[KLEID,[.34,.29,.26,.62]],[HOSE,[.30,.28,.27,.75]],[KNIE,LEDER],[STIEF,[.34,.28,.24,.45]],[HAND,[.30,.22,.17,.50]],[KNOPF],[TUCH,[.62,.10,.08,.85]]],extra:[[['k_haut']],[['f_muetze'],[.26,.23,.22,.80]]],
+  halt(f,b){const t=b.t,z=zug(t,11.5),g=zug(t+6.2,23,.10,.22)*(1-z),r=b.reden_?1:0;b.zieht=z;b.trinkt=g;sitz(f,.405,-.20,1.42,.16);dreh(f,'spine_01',[1,0,0],.05+.02*Math.sin(t*.8));dreh(f,'spine_03',[1,0,0],.10+.10*g);kopf(f,.14-.16*z-.20*g-.10*b.bl,.05*Math.sin(t*.23));
+   // rechts am Glas auf dem Tisch, links die Zigarette
+   const gl=[lp(-.16,-.02,g),lp(.825,1.245,g),lp(.50,.235,g)];b.glas=[gl[0],gl[1]-.045,gl[2],g*1.05];hand(f,'r',[gl[0]-.012,gl[1]-.005,gl[2]-.02],[lp(.42,.75,g),lp(-.05,.30,g),lp(.90,.55,g)],[lp(.80,.35,g),lp(-.10,-.3,g),lp(-.45,-.85,g)],[-.92,-.55,-.1],.42);
+   const m=ort(f,'head'),c=[lp(.30,m[0]+.022,z),lp(.90+.012*Math.sin(t*1.7),m[1]+.022,z),lp(.36,m[2]+.150,z)];hand(f,'l',[c[0]+.02*z,c[1]-.02*z,c[2]],[lp(-.35,-.62,z),lp(.35,.72,z),lp(.86,.10,z)],[lp(-.75,-.25,z),lp(-.55,-.05,z),lp(-.1,-.95,z)],[.90,-.60,-.05],.0);b.zig=[c,[lp(-.25,.10,z),lp(.62,.06,z),lp(.70,1,z)]]},
+  reden:['Setz dich. Ich drehe den Hals ungern.','Der Rauch hilft. Man sieht dann weniger.','Ich zahle für Ergebnisse. Für Geschichten zahlt die Wirtin.']});
+ // ---- Wirtin hinter der Theke: poliert ein Glas, die linke Hand ist aus Stahl
+ {const a=-.12,[x,z]=pol(2.98,a);L.push({id:'wirtin',n:'Rosa',rolle:'Wirtin',...an(x,z,PI-a),weit:4.6,bar:1,fest:1,
+  teile:[[KLEID,[.52,.40,.34,.80]],[HOSE,[.36,.34,.34,.8]],[KNIE,LEDER],[STIEF,[.42,.36,.32,.6]],[['handschuh_l','stulpe_l'],[1.5,1.45,1.35,.22]],[['handschuh_r','stulpe_r'],HAUT]],extra:[[['a_haut']],[['k_tuch','k_knoten'],[.80,.16,.12,.85]],[['k_schurz','k_nackenband','k_bund','k_ende','k_schleife'],[.42,.36,.30,.75]]],
+  blick(b){return b.by+.30*Math.sin(b.t*.17)},
+  halt(f,b){const t=b.t,w=t*2.6,s=1-.7*b.bl;dreh(f,'spine_01',[1,0,0],.06);kopf(f,.24*s,.10*Math.sin(t*.3));const m=[.02,1.16+.015*Math.sin(t*.7),.33];b.glas=[m[0],m[1]-.02,m[2],.35];hand(f,'l',[m[0]+.045,m[1]-.015,m[2]],[-.80,.25,.55],[-.55,-.1,-.80],[.92,-.45,-.15],.45);hand(f,'r',[m[0]-.03+.018*Math.cos(w)*s,m[1]+.055+.012*Math.sin(w)*s,m[2]+.022*Math.sin(w)*s],[.72,-.45,.50],[.35,-.70,-.55],[-.92,-.35,-.1],.2)},
+  reden:['Was darf es sein? Es gibt fünf Sachen, und drei davon sind Schnaps.','Das Glas da oben mit dem roten Faden, das war mein Mann. Nicht anstarren.','Korvin sitzt hinten. Er sitzt immer hinten.']})}
+ // ---- der alte Soldat: zwei Glaeser, eins bleibt voll
+ {const a=TI.hocker[8],[x,z]=hocker(a);L.push({id:'halvard',n:'Halvard',rolle:'Panzerfahrer, im Ruhestand',...an(x,z,PI+PI-a),hy:1.15,bar:1,fest:1,
+  teile:[[KLEID,[.46,.50,.40,.82]],[HOSE,[.42,.42,.36,.8]],[KNIE,LEDER],[STIEF,[.44,.38,.32,.6]],[HAND,[.40,.32,.26,.7]],[GURT,[.6,.5,.4,.5]],[KNOPF]],extra:[[['f_haut']],[['f_muetze'],[.34,.38,.30,.85]]],
+  halt(f,b){const t=b.t,g=zug(t,19,.12,.26);b.trinkt=g;sitz(f,.045,.02,1.12,.14);dreh(f,'spine_01',[1,0,0],.30-.16*g);dreh(f,'spine_03',[1,0,0],.18-.10*g);kopf(f,.26-.50*g-.30*b.bl);const gl=[lp(-.10,-.03,g),lp(1.175,1.53,g),lp(.46,.25,g)];b.glas=[gl[0],gl[1]-.045,gl[2],g*1.0];hand(f,'r',[gl[0]-.01,gl[1],gl[2]-.02],[lp(.40,.7,g),lp(-.05,.3,g),.85],[lp(.8,.3,g),-.1,lp(-.45,-.8,g)],[-.90,-.60,0],.42);hand(f,'l',[.20,1.150,.40],[-.55,-.05,.83],[-.05,-1,-.05],[.88,-.62,0],.1)},
+  reden:['Das zweite ist für Mirko. Er kommt noch.','Vierzig Tonnen Stahl um dich herum, und du hörst trotzdem jeden Regentropfen.','Einen Mech schießt man nicht um. Man nimmt ihm die Knie.','Prost, Mirko.']})}
+ // ---- Kartenspielerin
+ {const[w,s]=TI.stuehle[0],x=TI.karten.x+Math.sin(w)*s,z=TI.karten.z+Math.cos(w)*s;L.push({id:'juno',n:'Juno',rolle:'Mischt die Karten',...an(x,z+.02,PI),hy:1.0,bar:1,
+  teile:[[KLEID,[.30,.24,.36,.62]],[HOSE,[.28,.27,.30,.8]],[KNIE,LEDER],[STIEF,[.36,.30,.28,.5]],[HAND,HAUT],[KNOPF]],extra:[[['a_haut']],[['k_tuch','k_knoten'],[.24,.20,.30,.85]],[['k_halstuch'],[.95,.55,.16,.85]]],
+  halt(f,b){const t=b.t,k=Math.max(0,Math.sin(t*1.9))*(1-b.bl*.6),g=Math.floor(t/4.1)%3;sitz(f,.415,-.03,1.50,.12);dreh(f,'spine_01',[1,0,0],.12);kopf(f,.20-.12*b.bl,(g-1)*.18);hand(f,'l',[.09,.845,.38],[-.75,.10,.65],[-.30,-.55,-.78],[.88,-.55,0],.30);b.karte=[[-.03,.86+.05*k,.42+.10*k],[(g-1)*.35,-.05,1]];hand(f,'r',[-.05+(g-1)*.10*k,.845+.05*k,.40+.13*k],[.55+(g-1)*.3,-.12,.80],[.30,-.85,-.35],[-.88,-.55,0],.12)},
+  reden:['Setz dich oder steh im Licht, aber nicht beides.','Ich betrüge nicht. Ich muss nicht.','Der Letzte auf deinem Stuhl hat sein Bein verloren. Beim Spiel, nicht oben.']})}
+ // ---- Bedienung mit Tablett, geht zwischen Theke und Nischen
+ {const W=[[1.7,2.05],[4.6,1.75],[8.0,2.2],[9.35,5.0],[9.6,7.3],[12.2,7.9]].map(([x,z])=>{const p=welt(x,0,z);return[p[0],p[2]]});L.push({id:'bedienung',n:'Tilla',rolle:'Bedienung',...an(1.7,2.05,0),x:W[0][0],z:W[0][1],weg:W,bar:1,tablett:1,
+  teile:[[KLEID,[.56,.52,.48,.80]],[HOSE,[.26,.25,.27,.8]],[KNIE,LEDER],[STIEF,[.40,.34,.30,.6]],[HAND,HAUT]],extra:[[['a_haut','a_mund']],[['a_haube'],[.34,.10,.08,.85]],[['k_schurz','k_nackenband','k_bund','k_ende','k_schleife'],[.62,.58,.50,.75]]],
+  halt(f,b){const h=ort(f,'spine_03');b.brett=[.30,h[1]+.06,.26];hand(f,'l',[.30,h[1]+.045,.26],[-.35,.05,.93],[0,.98,-.1],[.75,-.90,-.35],.0)},
+  reden:['Vorsicht, heiß. Also, stark.','Wenn Korvin dich ruft, geh hin. Wenn er dich nicht ruft, geh trotzdem nicht hin.','Achtzehn Tische hatten wir mal. Jetzt haben wir Aussicht.']})}
+ // ---- Gaeste
+ const gast=(id,n,rolle,ort_,tief,tint,extra,o,reden)=>L.push({id,n,rolle,...ort_,hy:o.hy||1.0,bar:1,fest:1,sn:384,rauch:o.rauch,teile:[[KLEID,tint[0]],[HOSE,tint[1]],[KNIE,LEDER],[STIEF,[.44,.38,.34,.6]],[HAND,o.haut?HAUT:[.42,.34,.28,.7]],...(o.mehr||[])],extra,
+  halt(f,b){const t=b.t+o.p,g=zug(t,o.d,.11,.24),z=o.rauch?zug(t+5,13):0;b.trinkt=g;sitz(f,tief,o.r,o.k||1.46,.13);dreh(f,'spine_01',[1,0,0],o.v-.10*g+.02*Math.sin(t*.7));kopf(f,.10-.34*g-.1*b.bl+(o.n||0),o.y*(.6+.4*Math.sin(t*.31)),.05*Math.sin(t*.43));const H=o.h,gl=[lp(-.13,-.02,g),lp(H+.065,H+.485,g),lp(o.w,.24,g)];b.glas=[gl[0],gl[1]-.045,gl[2],g*1.05];hand(f,'r',[gl[0]-.012,gl[1]-.004,gl[2]-.02],[lp(.42,.75,g),lp(-.05,.3,g),lp(.9,.55,g)],[lp(.8,.35,g),lp(-.1,-.3,g),lp(-.45,-.85,g)],[-.92,-.55,-.1],.42);
+   if(o.rauch){const m=ort(f,'head'),c=[lp(.26,m[0]+.022,z),lp(H+.13,m[1]+.022,z),lp(.36,m[2]+.150,z)];b.zieht=z;hand(f,'l',c,[lp(-.35,-.62,z),lp(.35,.72,z),lp(.86,.10,z)],[lp(-.75,-.25,z),lp(-.55,-.05,z),lp(-.1,-.95,z)],[.90,-.60,-.05],.0);b.zig=[c,[lp(-.25,.10,z),lp(.62,.06,z),lp(.70,1,z)]]}else{const ge=Math.max(0,Math.sin(t*.9))*ss(.2,.8,Math.sin(t*.21));hand(f,'l',[.19,H+.03+.12*ge,o.w-.06+.05*ge],[-.55+.5*ge,.35*ge,.83],[-.05-.3*ge,-1+.7*ge,-.05],[.88,-.62,0],.12)}},reden});
+ gast('gast1','Bolle','Lokheizer',an(TI.n1.x-.98,TI.n1.z-.20,PI/2),.405,[[.50,.40,.34,.82],[.36,.34,.34,.8]],[[['k_haut']],[['f_muetze'],[.44,.30,.22,.85]]],{p:3,d:17,r:-.10,v:.10,h:.76,w:.50,y:-.10,haut:1},['Zweimal am Tag rauscht der Zug vorbei. Dann halten alle ihr Glas fest.','Ich sag dir was. Nichts. Prost.']);
+ gast('gast2','Senta','Kranführerin',an(TI.n1.x+.98,TI.n1.z+.12,-PI/2),.405,[[.44,.52,.56,.80],[.42,.40,.36,.8]],[[['a_haut']],[['k_tuch','k_knoten'],[.62,.52,.26,.85]]],{p:9,d:21,r:-.06,v:.12,h:.76,w:.50,y:.14,rauch:1},['Siehst du den am Haken da draußen? Den habe ich hochgezogen. Sechs Stunden.','Von hier oben sieht der Krieg fast ordentlich aus.']);
+ {const a=TI.hocker[1],[x,z]=hocker(a);gast('gast3','Wim','Nachtschicht',an(x,z,PI+PI-a),.045,[[.62,.54,.40,.82],[.44,.42,.40,.8]],[[['f_haut','f_brille']],[['k_halstuch'],[.30,.42,.50,.85]]],{p:14,d:15,r:.02,v:.24,h:1.12,w:.46,y:.20,k:1.12,hy:1.15},['Frag Rosa nach dem Glas mit dem roten Faden. Nein. Frag lieber nicht.','Oben am Tanklager liegt noch was. Keiner geht hin. Rate mal, warum.'])}
+ return DA?L:[]}

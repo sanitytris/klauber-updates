@@ -13,6 +13,7 @@ import {RG,einschlag} from './w/regung.js';
 import {NETZ} from './w/netz.js';
 import {OPZ,SATZ} from './w/schneider.js';
 export {OPZ,SATZ};
+import {barPlatz,sperreAuf} from './w/barschnitt.js';
 import {ladeLeute,ladeGefangene,gefangenenDateien,leuteStufen,leuteSchritt,leuteLicht,leuteZiele,rede,LEUTECOL,LEUTE,waffeFuer} from './w/leute.js';
 import {UT,ORT,TISCHCOL,baueTisch} from './umbautisch.js';
 export {ladeLeute,ladeGefangene,gefangenenDateien,leuteSchritt,leuteLicht,LEUTE,waffeFuer};
@@ -22,7 +23,7 @@ export {ziele as leuteZiele,reden as rede};
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 import {SW,ladeZeichen,zeichenSicht,zeichenSchritt} from './schwebe.js';
 export const BASE={scene:HA.scene,st:[],lift:V(12,1.4,43.7),korb:V(12,.07,43.95),spawn:[12,.07,39.6,0],cols:[],grid:null,y:0,RG};
-export async function buildBase(gfx,prog,opt){const o=await ladeHalle(gfx,prog,opt),k=[W.cols,W.grid];W.cols=[];W.grid=k[1].map(()=>null);for(const c of[...o.cols,...LEUTECOL,...TISCHCOL])W.addCol({...c});BASE.cols=W.cols;BASE.grid=W.grid;W.cols=k[0];W.grid=k[1];
+export async function buildBase(gfx,prog,opt){const o=await ladeHalle(gfx,prog,opt),k=[W.cols,W.grid];try{barPlatz(HA.scene);sperreAuf(o.cols)}catch(e){console.warn('Bar-Platz',e)}W.cols=[];W.grid=k[1].map(()=>null);for(const c of[...o.cols,...LEUTECOL,...TISCHCOL])W.addCol({...c});BASE.cols=W.cols;BASE.grid=W.grid;W.cols=k[0];W.grid=k[1];
   BASE.st=o.st.filter(s=>s.id&&s.id!='lift').map(s=>({id:s.id,n:s.n,fest:s.fest,p:V(...s.p),q:V(...s.q)}));const l=o.st.find(s=>s.id=='lift');if(l)BASE.lift=V(...l.p);ladeZeichen(BASE.st,l&&{p:V(...l.p),q:V(...l.q)})}
 // Klangquellen aus der Anlage ableiten
 export {einschlag,NETZ};

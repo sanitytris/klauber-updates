@@ -6,6 +6,7 @@ import {Figur,FI,figInfo,STUFEN,ausStuecken,roh,bild,qm,qim,qv,cl,lp,ss,qa,n3} f
 import {RG,ARC} from './regung.js';
 import {NETZ} from './netz.js';
 import {HAENGER} from './grube.js';
+import {barLeute} from './barleute.js';
 import {LIEGEN,SITZ} from './op.js';
 import {OPZ} from './schneider.js';
 import {MENSCH,ladeMenschen,menschSchritt,menschLicht} from './mensch.js';
@@ -178,6 +179,7 @@ const BEW=[
   halt(f,b){bn(b);const t=b.t,s=b.nt=(b.nt??1)+((b.bl>.3?0:1)-(b.nt??1))*.06,wi=.075*Math.sin(t*1.25);{const q=new Float32Array(4);qm(q,0,new Float32Array(qa(1,0,0,.05+wi)),0,f.Q,0);f.L.set(q,0);f.P[1]-=.375;f.fk()}for(const x of['l','r']){const v=x=='l'?1:-1,tr=x=='r'?.10*Math.sin(t*7.4)*s:0;dreh(f,'thigh_'+x,[1,0,0],-1.60-wi-.05);dreh(f,'calf_'+x,[1,0,0],1.52);dreh(f,'foot_'+x,[1,0,0],.10+tr)}dreh(f,'spine_01',[1,0,0],.12);dreh(f,'spine_03',[1,0,0],.10);dreh(f,'neck_01',[1,0,0],-.10-.16*(1-s));{const ru=Math.floor(t*1.3),k=(Math.sin(ru*5.7)*731.3)%1;b.zk=(b.zk||0)+(k*.30*(1-s)-(b.zk||0))*.4;dreh(f,'neck_01',[0,0,1],b.zk)}
    const zi=.004*Math.sin(t*15.1)*s,vo=.05*((t*.5)%1)*s;hand(f,'l',[.115,.905+zi,.44+vo],[-.42,-.20,.88],[-.10,-.98,-.18],[.85,-.45,-.2],.0);hand(f,'r',[-.17,.905-zi,.40+vo],[.46,-.20,.86],[.10,-.98,-.18],[-.85,-.45,-.2],.0)},
   reden:['Ich war der Schneider. Vorher.','Er hat mir zugesehen, drei Jahre lang. Dann hat er mich genäht.','Das Gesicht hinten ist für den Besuch. Vorne ist nichts mehr, was man zeigt.','Miss dich nicht mit ihm. Er misst dich schon.','Der Stoff? Frag nicht nach dem Stoff.']}];
+BEW.push(...barLeute({dreh,hand,handY,ort,qm,qa,lp,ss,cl,LEDER,HAUT,KLEID,KNOPF,HOSE,KNIE,STIEF,HAND,GURT,TUCH}).map(b=>({st:'apo:1',sn:448,...b})));
 const bn=b=>{if(!b.bn&&FI.B)b.bn={kopf:FI.B.head,hl:FI.B.hand_l,hr:FI.B.hand_r,ul:FI.B.lowerarm_l,ur:FI.B.lowerarm_r,J:FI.J}};
 const PROBE=[0,0,0];
 // ---------- Träger: hin mit Kiste, zurück ohne
@@ -187,14 +189,14 @@ function laufe(b,dt,sp){const W=b.weg;b.k??=0;b.ri??=1;b.warte=(b.warte??2)-dt;b
   const vx=dx/l*b.v,vz=dz/l*b.v;b.x+=vx*dt;b.z+=vz*dt;return[vx,vz]}
 // Bei einem Einschlag ziehen alle den Kopf ein, danach schauen sie nach oben
 const DU={t:99,k:0};RG.folge.push(k=>{if(k>.4){DU.t=0;DU.k=Math.min(1,k)}});
-let rund=0;const NP=Array.from({length:32},()=>new THREE.Vector4),NL=Array.from({length:32},()=>new THREE.Vector4);
+let rund=0;const NP=Array.from({length:48},()=>new THREE.Vector4),NL=Array.from({length:48},()=>new THREE.Vector4);
 export const waffeFuer=(id,w)=>{const b=BEW.find(q=>q.id==id);if(b?.f&&w)b.f.setzWaffe(w)};
 export function leuteStufen(m){LEUTE.mod=m;for(const b of BEW){if(b.gef!=null){b.los=!!LEUTE.frei?.[b.gef];Object.assign(b,b.los?b.frei:b.haft)}const[i,l]=b.st.split(':');b.da=(m[i]||0)>=+l&&!(b.haeng!=null&&LEUTE.los?.[b.haeng])&&!(b.op!=null&&OPZ.frei[b.op])}OPZ.leute=LEUTE}
 const _r=new V3,_s=new V3,_m=new THREE.Matrix4,_f=new THREE.Frustum,_k=new THREE.Sphere;
 export function leuteSchritt(dt,cam,sp){if(!LEUTE.an||dt<=0)return;const c=cam.position,N=NP,L=NL;LEUTE.spieler.copy(sp);HA.spieler=LEUTE.spieler;_f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));rund++;DU.t+=dt;let i=0;const S=[];
   // Naht wandert langsam am Rad entlang
   BOGEN.w+=dt*.012*RG.schweiss;const w=2.688+.10*Math.sin(BOGEN.w*6);BOGEN.p[0]=BOGEN.m[0]+Math.cos(w)*BOGEN.r;BOGEN.p[2]=BOGEN.m[1]+Math.sin(w)*BOGEN.r;
-  for(const b of BEW){const f=b.f;if(!f)continue;const d=Math.hypot(b.x-c.x,b.y+1-c.y,b.z-c.z),an=b.da&&d<75&&(b.y<-3?c.z<-28:c.z>-39);_k.center.set(b.x,b.y+1,b.z);_k.radius=1.5;const drin=an&&_f.intersectsSphere(_k),zu=an&&(drin||d<3.5);f.m.visible=zu&&!f.stumm;if(f.waffe)f.waffe.g.visible=zu;if(b.km)b.km.visible=zu&&(b.last||0)>.45;if(zu&&b.netze){const k=d<5.5?0:d<15?1:2;if(k!=b.lod){b.lod=k;for(const[m,G]of b.netze)m.geometry=G[k]}}N[i].w=0;if(!an){i++;if(b.weg&&b.da)laufe(b,dt,sp);continue}
+  for(const b of BEW){const f=b.f;if(!f)continue;const d=Math.hypot(b.x-c.x,b.y+1-c.y,b.z-c.z),an=b.da&&d<(b.bar?42:75)&&(b.y<-3?c.z<-28:c.z>-39);_k.center.set(b.x,b.y+1,b.z);_k.radius=1.5;const drin=an&&_f.intersectsSphere(_k),zu=an&&(drin||d<3.5);f.m.visible=zu&&!f.stumm;if(f.waffe)f.waffe.g.visible=zu;if(b.km)b.km.visible=zu&&(b.last||0)>.45;if(zu&&b.netze){const k=d<5.5?0:d<15?1:2;if(k!=b.lod){b.lod=k;for(const[m,G]of b.netze)m.geometry=G[k]}}N[i].w=0;if(!an){i++;if(b.weg&&b.da)laufe(b,dt,sp);continue}
     b.t+=dt;b.redet=Math.max(0,(b.redet||0)-dt);const ds=Math.hypot(sp.x-b.x,sp.z-b.z),nah=ds<(!b.los&&b.weit||3.2)&&Math.abs(sp.y-b.y)<2.6;
     // Aufschauen, wenn der Spieler kommt
     const wi=Math.atan2(sp.x-b.x,sp.z-b.z),wr=a=>a-Math.round(a/6.2831853)*6.2831853,off=wr(wi-f.beinY),sieht=nah&&(f.stumm||Math.abs(off)<1.75)||b.redet>0;b.gr=(b.gr||0)+(sieht?dt:-dt);b.gr=cl(b.gr,0,6);const bz=b.redet>0?1:sieht&&b.gr>.5&&b.gr<4.6?.9:0;b.bl+=(bz-b.bl)*Math.min(1,dt*(bz>b.bl?3.2:1.8));

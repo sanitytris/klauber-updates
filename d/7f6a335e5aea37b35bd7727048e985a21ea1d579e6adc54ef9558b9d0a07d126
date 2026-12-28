@@ -1,4 +1,5 @@
 // Der Kessel: ein endloser Schacht um das Werk, von der Maschine durchwachsen (eigener Entwurf)
+import {BARLOCH} from './barort.js';
 import * as THREE from 'three';
 import {steig} from './steig.js';
 import {bruecke,BR,LOCH,BLAMP} from './kesselbahn.js';
@@ -34,7 +35,7 @@ for(let l=2;l<20;l++)for(let k=8;k<29;k++){let n=0,h=0;for(const u of[-.4,0,.4])
 // Tunnel der Kesselbahn
 for(const q of LOCH){frei.add(q.join(','));tiefF.add(q.join(','))}
 // Wandteile, die in das Rohr ragen, schneidet die Grafikkarte weg
-export const SCHNITT=`{vec3 q=vP-vec3(${HAUBE.p.map(v=>v.toFixed(3)).join(',')});float t=dot(q,vec3(${HAUBE.d.map(v=>v.toFixed(5)).join(',')}));if(t<34.&&t>-${(HAUBE.tief+4).toFixed(1)}&&length(q-vec3(${HAUBE.d.map(v=>v.toFixed(5)).join(',')})*t)<${(HAUBE.R+1.0).toFixed(2)})discard;}`;
+export const SCHNITT=`${BARLOCH}{vec3 q=vP-vec3(${HAUBE.p.map(v=>v.toFixed(3)).join(',')});float t=dot(q,vec3(${HAUBE.d.map(v=>v.toFixed(5)).join(',')}));if(t<34.&&t>-${(HAUBE.tief+4).toFixed(1)}&&length(q-vec3(${HAUBE.d.map(v=>v.toFixed(5)).join(',')})*t)<${(HAUBE.R+1.0).toFixed(2)})discard;}`;
 // Schacht statt Halle: neben und hinter dem Werk gehoert alles zum Kessel
 export const KGL=`const vec3 KC=vec3(2.,0.,167.5);const float KR=150.,KS=${(Math.PI*2/72).toFixed(8)},KH=13.7,KY=-14.2;
 float hk(ivec2 c,int s){uint h=uint(c.x+s*131)*374761393u+uint(c.y+997)*668265263u;h=(h^(h>>13u))*1274126177u;h^=h>>16u;return float(h&0xFFFFFFu)/16777216.;}
