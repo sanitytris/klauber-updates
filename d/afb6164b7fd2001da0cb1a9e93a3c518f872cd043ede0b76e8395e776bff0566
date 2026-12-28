@@ -1,7 +1,6 @@
 // Schwebende Zeichen bei Haendlern und Bereichen der Base. Sie stehen fest im Raum und drehen sich nicht zum Spieler.
 // Symbol, Name und Untersymbole liegen auf verschiedenen Tiefen, dadurch verschieben sie sich beim Vorbeigehen gegeneinander.
 // Ein Netz, ein Zeichenaufruf. Neues Zeichen: Eintrag in ZEICHEN, Symbol in SYM.
-import {um} from './w/schrauberdat.js';
 import * as THREE from 'three';
 import {fx} from './gfx.js';
 import {HA} from './w/halle.js';
@@ -52,9 +51,9 @@ export const ZEICHEN=[
  // Rückseite des Schranks bekommt ihr eigenes Schild
  {id:'waffen_r',p:[-10.45,0,5.90],a:-PI/2,sil:['gk','aa','pkm','svd'],n:'Waffenwand',u:'Nehmen und am Stand testen',v:.50,h:.74,vorn:1,wo:()=>SD.da&&!SD.an},
  // Garage: Schild auf der Seite zum Steg, größer und mit orangem Symbol
- {id:'garage',p:[23.7,0,-9.05],a:-PI/2,g:2.05,auf:1,i:'wagen',n:'Garage',u:'Wagen bauen und reparieren',k:[['werkzeug','Umbauen'],['schild','Reparieren']],h:.36,wo:wagenDa},
- // am Wagen selbst (Masse am alten Platz, um() rechnet auf den neuen), klein = nur Symbol und Name
- ...[['motor','motor','Motor',[-32.0,1.42,-2.0],PI/2-.18],['turbo','turbo','Lader',[-32.75,1.30,-3.62],PI-.35],['reifen','reifen','Reifen',[-32.55,.98,-.92],.42],['panzer','schild','Panzerung',[-34.35,1.34,-.98],.12],['auspuff','auspuff','Auspuff',[-36.3,1.02,-1.0],-.30],['lack','lack','Lack',[-34.6,1.34,-3.62],PI+.08]].map(([id,i,n,p,a])=>({id:'w_'+id,i,n,p:(([x,z])=>[x,p[1],z])(um(p[0],p[2])),a:a+PI,klein:.78,wo:wagenDa})),
+ {id:'garage',p:[-29.2,0,-1.55],a:PI/2,g:2.05,auf:1,i:'wagen',n:'Garage',u:'Wagen bauen und reparieren',k:[['werkzeug','Umbauen'],['schild','Reparieren']],h:.36,wo:wagenDa},
+ // am Wagen selbst : Nase zeigt nach +X, klein = nur Symbol und Name
+ ...[['motor','motor','Motor',[-32.0,1.42,-2.0],PI/2-.18],['turbo','turbo','Lader',[-32.75,1.30,-3.62],PI-.35],['reifen','reifen','Reifen',[-32.55,.98,-.92],.42],['panzer','schild','Panzerung',[-34.35,1.34,-.98],.12],['auspuff','auspuff','Auspuff',[-36.3,1.02,-1.0],-.30],['lack','lack','Lack',[-34.6,1.34,-3.62],PI+.08]].map(([id,i,n,p,a])=>({id:'w_'+id,i,n,p,a,klein:.78,wo:wagenDa})),
  {id:'umbau',p:[-7.85,0,-1.35],a:PI,auf:1,i:'werkzeug',n:'Umbau-Tisch',u:'Teile an die Waffe bauen',k:[['visier','Visier'],['plus','Teile']],v:.1,h:.74,wo:m=>m.umbau>0&&ohneFenster()},
  {id:'lager',i:'kiste',n:'Lager',u:'Beute und Ausrüstung',v:.25},
  {id:'werk',i:'werkzeug',n:'Werkbank',u:'Munition, Waffen, Verbände',v:.45,h:-.42},

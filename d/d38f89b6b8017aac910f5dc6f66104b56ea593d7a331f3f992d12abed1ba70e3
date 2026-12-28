@@ -18,8 +18,19 @@ export const VOR_B=(()=>{const a=welt(3.65,.014,-6.7),b=welt(7.6,3.2,-2.4);retur
 // Weitere Aufraeumarbeiten in der fertigen Halle, in Weltmassen: abgeschnittener Rohrstumpf ueber dem Tor, lose Bretter am Pfeiler,
 // Faesser am Fuss der Treppe zum Wasser und der Schacht im Wasserraum (garage.js, bauWasser)
 export const SCHACHT={x0:12.55,x1:31.95,z0:-65.45,z1:-42.3,u:-72,o:36};
-// Autoaufzug (aufzug.js): Abstand seiner Mitte vom Wagenstand; negativ = hinter dem Heck; darueber wird die Decke aufgeschnitten, unten kommen lose Sachen weg
-export const BUCHT={x0:32.6,x1:43,z0:-12.52,z1:-2.42};
-export const AUF_U=-9.4,AUF_AN=1;
-export const WEG_B=[[[-20.3,3.55,12.6],[-17.5,6.4,14.76]],[[-18.9,1.02,10.6],[-17.36,6.4,14.3]],[[33.1,-4.57,-39.0],[35.4,-3.4,-37.6]],[[SCHACHT.x0,SCHACHT.u,SCHACHT.z0],[SCHACHT.x1,6.7,SCHACHT.z1]]];
+// Autoaufzug (aufzug.js) in der Ostwand: Mitte, Groesse; davor die Bucht im Schutt
+export const AUF={x:43.9,z:-7.5,k:1.2},BUCHT={x0:32.6,x1:41,z0:-12.52,z1:-2.42};
+// Umzuege beim Laden (barschnitt.js): o = Mitte alt, a = Drehung alt, h = Ausdehnung laengs/quer [u0,u1,v0,v1], y = Hoehe, t/b = Mitte und Drehung neu; m = nur diese Ausbaustufe
+const PI=Math.PI;
+export const APO={n:'Nachtapotheke',m:'apo',o:[-47.1,-5.65],a:0,h:[-4.75,3.2,-3.15,3.15],y:5.6,t:[4,.3],b:PI/2};
+export const ZUEGE=[{n:'Container',o:[22.6,1.9],a:PI/12,h:[-4.7,4.7,-2.7,2.7],y:6.9,t:[35,-11],b:PI},
+ {n:'Maschinensatz Mitte',o:[-15.7,5.5],a:PI/6,h:[-4.95,4.95,-1.75,1.1],y:2.9,t:[-50.2,-3.5],b:PI/2},
+ {n:'Maschinensatz an der Bar',o:[-26.3,12.3],a:PI-.035,h:[-4.95,4.95,-1.75,1.1],y:2.9,t:[33.7,-4.25],b:PI},
+ {n:'Kabeltrommel',o:[-20.6,9.6],a:0,h:[-1,1,-1,1],y:1.5,t:[-28.6,12.6],b:.7}];
+export const ziehe=(Z,x,z)=>{const w=Z.b-Z.a,c=Math.cos(w),s=Math.sin(w),dx=x-Z.o[0],dz=z-Z.o[1];return[Z.t[0]+dx*c+dz*s,Z.t[1]-dx*s+dz*c]};
+// Text fuer den Hallenshader: das vorberechnete Licht zieht mit um und muss mitgedreht werden
+export const ZUG_GL=[APO,...ZUEGE].map(Z=>{const f=v=>v.toFixed(4),c=Math.cos(Z.b),s=Math.sin(Z.b),w=Z.b-Z.a;return`q=vP.xz-vec2(${f(Z.t[0])},${f(Z.t[1])});q=vec2(q.x*${f(c)}-q.y*(${f(s)}),q.x*${f(s)}+q.y*(${f(c)}));if(q.x>${f(Z.h[0])}&&q.x<${f(Z.h[1])}&&q.y>${f(Z.h[2])}&&q.y<${f(Z.h[3])})D.xz=vec2(D.x*(${f(Math.cos(w))})+D.z*(${f(Math.sin(w))}),D.z*(${f(Math.cos(w))})-D.x*(${f(Math.sin(w))}));`}).join('');
+// Nische neben dem Schacht: hier stand die Wand, die den Blick von der Treppe versperrt hat
+export const NISCHE={x1:35.6,z0:-56};
+export const WEG_B=[[[-20.3,3.55,12.6],[-17.5,6.4,14.76]],[[-18.9,1.02,10.6],[-17.36,6.4,14.3]],[[33.1,-4.57,-39.0],[35.4,-3.4,-37.6]],[[SCHACHT.x0,SCHACHT.u,SCHACHT.z0],[SCHACHT.x1,6.7,SCHACHT.z1]],[[SCHACHT.x1-.01,SCHACHT.u,NISCHE.z0],[NISCHE.x1+.35,6.7,SCHACHT.z1+.35]]];
 export const BARLOCH=`if(all(greaterThan(vP,vec3(${LOCH_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${LOCH_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;`;
