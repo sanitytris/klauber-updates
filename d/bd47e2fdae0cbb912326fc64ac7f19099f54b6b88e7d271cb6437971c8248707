@@ -32,7 +32,7 @@ export const WM={
  rpg:{n:'w_rpg',r:[-.070,.085],l:[.010,.240],m:[.045,.300],v:[.1105,-.060,.1116,.270],e:-.22,sx:-.0313},
  m32:{n:'w_m32',r:[-.058,-.172],l:[-.080,.270],m:[.055,.390],v:[.1759,.037,.1759,.2],e:-.22,lp:1}};
 // Neue Modelle von Fab und Sketchfab nur im Programm; der Browser-Link hat dafür keinen Platz und zeigt das alte AR-15
-if(self.__browser)WM.scar={...WM.m4};else{Object.assign(WM.m4,{n:'w_m4',l:[.055,.185],m:[.0795,.3855],v:[.1428,.015,.1428,.3]});Object.assign(WM.pist,{n:'w_g17',m:[.0637,.0914],v:[.0779,-.073,.0779,.0815]})}
+if(self.__browser)WM.scar={...WM.m4};else{Object.assign(WM.pist,{n:'w_g17',m:[.0637,.0914],v:[.0779,-.073,.0779,.0815]})}
 // Schalldaempfer zum Aufschrauben: welche Waffen ihn tragen und wie dick er dort sitzt
 export const DAEMPF={niet:1,pist:1,fn:.96,hammer:1,m4:1.06,scar:1.12};
 export const WAF={};
