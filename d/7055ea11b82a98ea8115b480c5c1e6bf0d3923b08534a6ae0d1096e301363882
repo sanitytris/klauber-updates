@@ -14,6 +14,7 @@ import {RAUCH,NEBEL,uRauch} from './dunst.js';
 import {RG,regung} from './regung.js';
 import {bauZeug,ladeWaffen,WGL,uW} from './zeug.js';
 import {WLGL} from './wagenlicht.js';
+import {NACH} from './schrauberdat.js';
 import {bauBeutel} from './beutel.js';
 import {NETZ,baue as netzBau,stell as netzStell,schritt as netzSchritt,wert as netzWert,RX0,RZ0,RWX,RWZ} from './netz.js';
 const V3=THREE.Vector3;
@@ -193,6 +194,7 @@ vec3 an=abs(Ng);vec2 wp=an.y>.7?WP.xz:vec2(an.x>an.z?WP.z:WP.x,WP.y);float g1=te
 #ifdef LM
   if(vL.x>=0.){e0=dl(textureLod(tL1,vL,0.).rgb);vec3 l2=textureLod(tL2,vL,0.).rgb;ff=vec2(dl(l2.x),dl(l2.y));z0=vec4(dl(textureLod(tL4,vL,0.).rgb),dl(l2.z));D=textureLod(tL3,vL,0.).rgb*2.-1.;}
 #endif
+  if(vP.y<5.6&&vP.x>${NACH[0].toFixed(3)}&&vP.x<${NACH[1].toFixed(3)}&&vP.z>${NACH[2].toFixed(3)}&&vP.z<${NACH[3].toFixed(3)})D.xz=-D.xz; // umgezogener Autobereich: Licht mitgedreht
   vec3 g=reg(vP);E=e0*g.r*(1.+1.1*smoothstep(19.,30.,vP.z))+z0.rgb*g.g+z0.a*g.b*CR+ff.x*fan(vP)*CF+ff.y*uFeu*CH;}
  E=gwagen(vP,Ng,E,ign(gl_FragCoord.xy)*6.2832);
 #endif

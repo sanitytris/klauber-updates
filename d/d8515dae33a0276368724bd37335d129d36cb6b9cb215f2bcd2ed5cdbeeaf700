@@ -1,0 +1,20 @@
+// Lage der Fahrzeuggrube. Gebaut und beleuchtet wird sie am alten Platz vor dem Ventilator (SGA), beim Laden zieht sie um (umzug in barschnitt.js):
+// jetzt rechts hinten, wo vorher der grosse Schutthaufen lag (Bucht mit Spundwaenden in aufzug.js). Der Wagen zeigt mit der Nase nach Westen, der Autoaufzug steht hinter ihm
+const PI=Math.PI,bau=g=>(u,v)=>[g.x+u*Math.cos(g.r)+v*Math.sin(g.r),g.z-u*Math.sin(g.r)+v*Math.cos(g.r)];
+export const SGA={x:-33.5,z:-2.3,r:.06};
+export const SG={x:28,z:-8.3,r:SGA.r+PI};
+export const um=(x,z)=>[SG.x-(x-SGA.x),SG.z-(z-SGA.z)];
+export const ortA=bau(SGA),ort=bau(SG);
+// Was umzieht, und der Platz, der dafuer frei wird (x0,x1,z0,z1)
+export const VON=[-41.5,-27.1,-8.2,1.86];
+export const NACH=(()=>{const a=um(VON[0],VON[2]),b=um(VON[1],VON[3]);return[b[0],a[0],b[1],a[1]]})();
+// Stand des Wagens auf den Fahrblechen (u laengs, v quer, y Hoehe), Blickrichtung wie der Gierwinkel im Spiel
+export const STAND={u:-.75,v:0,y:.052,yaw:PI/2+SG.r};
+// Ablage fuer Teile, die dir gehoeren, aber gerade nicht am Wagen sind: [x, y, z, Drehung]
+export const MOTORBOCKA=[[-34.55,.47,.86,PI],[-33.35,.47,.86,PI],[-32.15,.47,.86,PI]];
+export const FRONTPLATZA=[[-37.7,.12,-7.35,0],[-34.85,.12,-7.35,0],[-31.85,.12,-7.35,0]];
+const RADA=[[-28.95,.03,-5.35],[-28.05,.03,-5.75],[-28.75,.03,-6.3]],mit=L=>L.map(([x,y,z,r])=>{const q=um(x,z);return r==null?[q[0],y,q[1]]:[q[0],y,q[1],r+PI]});
+export const MOTORBOCK=mit(MOTORBOCKA),FRONTPLATZ=mit(FRONTPLATZA),RADPLATZ=mit(RADA);
+// Arbeitslampen, die der Wagen zusaetzlich zum berechneten Licht direkt sieht: Ort, Richtung, Farbe*Staerke, cos innen, cos aussen
+const lampen=ort=>{const L=[],f=(x,y,z,zx,zy,zz,c,I,i,o)=>{const d=[zx-x,zy-y,zz-z],l=Math.hypot(...d);L.push({p:[x,y,z],d:d.map(v=>v/l),c:c.map(v=>v*I),ci:Math.cos(i*PI/180),co:Math.cos(o*PI/180)})},a=ort(5.35,2.75),b=ort(-5.0,-2.9),m=ort(.6,0),n=ort(-1.4,0);f(a[0],1.62,a[1],m[0],.75,m[1],[1,.70,.38],88,24,58);f(b[0],1.62,b[1],n[0],.80,n[1],[.58,.80,1],64,24,58);return L};
+export const LAMPENA=lampen(ortA),LAMPEN=lampen(ort);

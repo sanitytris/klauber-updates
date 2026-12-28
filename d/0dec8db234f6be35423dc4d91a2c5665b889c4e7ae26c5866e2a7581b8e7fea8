@@ -32,7 +32,7 @@ void main(){vec3 Ng=normalize(vN);if(!gl_FrontFacing)Ng=-Ng;vec3 V=normalize(uCa
 let fs=null;export function werkStoff(n,la,ab=1){const T=FZ.typ[n];return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:fs??=FS(),uniforms:{...HA.un,...la,tA:{value:T.ta},tN:{value:T.tn},uHe:{value:HELL[n]||2},uAb:{value:ab}},side:THREE.FrontSide})}
 // ---------- Stand
 const [CX,CZ]=ort(STAND.u,STAND.v);
-export const GA={an:false,w:null,g:null,ort:new V3(CX,STAND.y,CZ),fehler:null};
+export const GA={an:false,w:null,g:null,platz:new V3(CX,STAND.y,CZ),fehler:null};
 let S_=null,lager=null,abl=[],lst=9;
 // eine andere Karosserie nachladen, falls sie noch fehlt
 export const daK=k=>!!FZ.typ['au_'+k];let gfx_=null,holt=null;export const holeK=k=>holt??=ladeWagen(gfx_.r,k,()=>{},gfx_.halb_||1).finally(()=>{holt=null});

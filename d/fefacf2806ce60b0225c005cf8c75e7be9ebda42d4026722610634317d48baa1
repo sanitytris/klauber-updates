@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {HA} from './w/halle.js';
 import {W} from './world.js';
 import {SG,ort} from './w/schrauberdat.js';
-import {AUF_U,AUF_AN} from './w/barort.js';
+import {AUF_U,AUF_AN,BUCHT} from './w/barort.js';
 import {GA,neuB,netzB,lichter,scheinM,BK} from './garage.js';
 const V3=THREE.Vector3,PI=Math.PI;
 export const AUF={g:null,z:'unten',y:0,v:0,tor:1,t:0,cols:[],laut:0};
@@ -17,7 +17,7 @@ const FS=`precision highp float;uniform sampler2D tV;uniform float uE;in vec2 vU
 let uE={value:1},cx=null,tx=null,li=null,lc=null,sch=null,pl=null,gg=null,tor=null,dreh=null,seil=null,anz='';
 function schild(t2){if(anz==t2)return;anz=t2;const x=cx;x.fillStyle='#060404';x.fillRect(0,0,1024,192);x.textAlign='center';x.fillStyle='#ffb02a';x.font=`400 98px ${MONO}`;x.fillText('AUTOAUFZUG',512,92,980);x.fillStyle=t2=='FREI'?'#3dff7a':'#ff3a1e';x.font=`400 62px ${MONO}`;x.fillText(t2=='FREI'?'BEREIT   4,5 T':t2,512,166,980);tx.needsUpdate=true}
 export function bauAufzug(BASE){const G=AUF.g=new THREE.Group;G.name='Autoaufzug';G.position.set(MX,0,MZ);G.rotation.y=SG.r+PI;
- li=lichter([{p:we(-ML-.9,3.5,0),c:[13,7.4,3.2],r:10},{p:we(0,9.5,0),c:[70,84,94],r:18},{p:we(-ML-.3,4.7,-MB),c:[13,3.4,.3],r:10},{p:we(-ML-.3,4.7,MB),c:[13,3.4,.3],r:10},{p:we(0,2.6,0),c:[7.5,8.6,9.2],r:9},{p:we(0,19,0),c:[80,98,112],r:19}]);lc=li.uLc.value.map(v=>v.clone());
+ li=lichter([{p:we(-ML-.9,3.5,0),c:[13,7.4,3.2],r:10},{p:we(0,9.5,0),c:[70,84,94],r:18},{p:we(-ML-.3,4.7,-MB),c:[13,3.4,.3],r:10},{p:we(-ML-.3,4.7,MB),c:[13,3.4,.3],r:10},{p:we(0,2.6,0),c:[7.5,8.6,9.2],r:9},{p:we(0,19,0),c:[80,98,112],r:19},{p:[35.4,4.3,BUCHT.z0+1.0],c:[15,8.6,3.8],r:12},{p:[35.4,4.3,BUCHT.z1-1.0],c:[15,8.6,3.8],r:12}]);lc=li.uLc.value.map(v=>v.clone());
  const R=i=>{const v=Math.sin(i*53.9+4.7)*43758.5;return v-Math.floor(v)},GELB=[1.45,.86,.16],MA=[1,.92,.84],DU=[.42,.40,.38];
  const mk=()=>{const P=neuB(),B=P.B;return{P,B,b:(m,x,y,z,w,h,d,c=[1,1,1],o={})=>B.box(m,x,y,z,w,h,d,{...BK,c,...o}),r:(m,a,q,r,c=MA,n=8)=>B.pipe(m,a,q,r,n,{...BK,c}),em:(x,y,z,w,h,d,c,e)=>B.box('em',x,y,z,w,h,d,{...BK,b:0,tv:0,e:1,c:c.map(v=>v*e)})}},f=y=>y>DECK?Math.exp((DECK-y)/16):1,k3=(c,y)=>c.map(v=>v*f(y));
  {const{P,B,b,r,em}=mk();
@@ -50,6 +50,18 @@ export function bauAufzug(BASE){const G=AUF.g=new THREE.Group;G.name='Autoaufzug
   // Pult mit Hebel
   const[pu,pv]=PULT;b('ro',pu,.03,pv,.5,.05,.42);b('pl',pu,.55,pv,.24,1.05,.24,[.9,.85,.75]);b('ma',pu,1.16,pv,.46,.34,.34,GELB,{rz:.0});b('pl',pu-.235,1.17,pv,.02,.27,.28,[.3,.3,.3]);em(pu-.25,1.24,pv-.07,.015,.05,.05,[.15,1,.35],2.2);em(pu-.25,1.24,pv+.07,.015,.05,.05,[1,.10,.04],2.2);B.cyl('gu',pu-.27,1.11,pv,.045,.045,.06,14,{...BK,rz:PI/2,c:[.9,.10,.05]});B.tube('gu',[[pu+.1,.3,pv],[pu+.35,.02,pv+.05],[-ML-.1,.03,MB+.3],[-ML-.1,.5,MB+.22]],.022,6,{...BK,st:1,c:[.12,.12,.12]});
   netzB(P,li,G)}
+ // ---- Bucht im Schutt: Spundwaende halten den Haufen zurueck, Traeger und Gurte davor, Betonboden
+ {const{P,B,b,r,em}=mk(),{x0,x1,z0,z1}=BUCHT,H=[[33,2.2],[33.8,2.6],[35.4,4.8],[37,7.6],[38.6,10.2],[40.2,12.9],[41.8,14.8],[43.4,15.6]],hoch=(x,k)=>{let i=0;while(i<H.length-2&&H[i+1][0]<x)i++;const[a,h]=H[i],[c,j]=H[i+1];return Math.max(1.9,(h+(j-h)*(x-a)/(c-a))*k)};let id=0;
+  for(const[z,s,k]of[[z0,1,.82],[z1,-1,1]])for(let x=x0+.3;x<x1;x+=.62){id++;const h=hoch(x,k)+.5*R(id),t=.62+.4*R(id*3),v=id%2?.13:0;b('ro',x,h/2,z-s*(.05+v),.44,h,.05,[t,t*.92,t*.85]);b('ro',x+.31,h/2-.1,z-s*.115,.05,h-.2,.20,[t*.8,t*.72,t*.66])}
+  for(let z=z0;z<z1;z+=.62){id++;const h=15.4+.7*R(id),t=.6+.35*R(id*3),v=id%2?.13:0;b('ro',x1+.05+v,h/2,z+.3,.05,h,.44,[t,t*.92,t*.85]);b('ro',x1+.115,h/2-.1,z+.61,.20,h-.2,.05,[t*.8,t*.72,t*.66])}
+  for(const[z,s,k]of[[z0,1,.82],[z1,-1,1]]){for(let x=34.4;x<x1;x+=2.8){const h=hoch(x,k)+.3;B.ibeam('ro',[x,0,z+s*.16],[x,h,z+s*.16],.24,.26,{...BK,c:MA});b('rb',x,.03,z+s*.2,.5,.05,.5,DU)}for(const y of[1.3,4.1,7.6,11.2]){let a=x0+.2;while(a<x1&&hoch(a,k)<y+.4)a+=.2;if(x1-a>1.2)B.ibeam('ro',[a,y,z+s*.12],[x1,y,z+s*.12],.18,.22,{...BK,c:MA})}
+   // Bauleuchte und Kabel
+   b('pl',35.4,4.45,z+s*.42,.62,.16,.34,[.9,.85,.75]);b('ro',35.4,4.6,z+s*.2,.08,.08,.5);em(35.4,4.36,z+s*.46,.5,.02,.24,[1,.66,.32],5);B.tube('gu',[[35.4,4.5,z+s*.2],[37.4,3.7,z+s*.22],[40,4.0,z+s*.24],[42.8,3.6,z+s*.24]],.018,5,{...BK,st:1,c:[.12,.11,.11]})}
+  for(const y of[1.3,5,9,13])B.ibeam('ro',[x1-.1,y,z0],[x1-.1,y,z1],.2,.24,{...BK,c:MA});
+  for(let i=0;i<4;i++)for(let j=0;j<5;j++)b(R(i*7+j)<.5?'bs':'pu',36.9+i*1.75,-.10,z0+1.01+j*2.02,1.73,.212,2.0,[.55+.2*R(i+j*3),.53+.2*R(i+j*3),.50+.18*R(i+j*3)],{b:.01});
+  // Schuttreste am Fuss
+  for(let i=0;i<34;i++){const n=i%2,x=x0+.8+R(i*3)*9,z=n?z0+.25+R(i+9)*.45:z1-.25-R(i+9)*.45,g=.10+.28*R(i*5);b(R(i)<.6?'bs':'pu',x,g*.3,z,g*1.6,g,g*1.2,[.6,.58,.55],{ry:R(i+2)*3,rz:R(i+4)*.8,b:.03})}
+  const BG=new THREE.Group;netzB(P,li,BG);HA.scene.add(BG);BG.updateMatrixWorld(true);AUF.bucht=BG}
  // ---- Plattform
  {const{P,B,b,r,em}=mk();pl=new THREE.Group;b('rb',0,.10,0,HL*2,.06,HB*2,[1.0,.96,.90]);for(const v of[-.96,.96])b('rb',0,.137,v,HL*2-.1,.018,.62,[1.25,1.18,1.08]);for(const v of[-1,1]){b('ro',0,.05,v*(HB-.06),HL*2,.16,.12);b('ma',0,.16,v*(HB-.05),HL*2,.07,.10,GELB);for(let i=0;i<11;i++)b('ma',-2.85+i*.57,.161,v*(HB-.05),.20,.072,.104,[.10,.10,.10]);
    for(let i=0;i<5;i++)r('ma',[-2.7+i*1.35,.18,v*(HB-.05)],[-2.7+i*1.35,1.15,v*(HB-.05)],.026,GELB);for(const h of[.66,1.15])r('ma',[-2.7,h,v*(HB-.05)],[2.7,h,v*(HB-.05)],.028,GELB);for(const u of[-1,1]){b('kl',u*(HL-.35),.45,v*(HB-.1),.30,.62,.16,[.45,.43,.40]);B.cyl('kl',u*(HL+.0),.60,v*(HB+.02),.11,.11,.09,14,{...BK,rx:PI/2,c:[.6,.6,.6]})}em(-HL+.02,.12,v*1.45,.02,.05,.24,[1,.35,.05],2)}
@@ -66,12 +78,12 @@ export function bauAufzug(BASE){const G=AUF.g=new THREE.Group;G.name='Autoaufzug
  HA.scene.add(G);G.updateMatrixWorld(true);sch=scheinM(li,G,[MX,3.2,MZ],[17,7.4,15],.62);AUF.li=li;
  // ---- Kollision
  if(W.addCol){const k=[W.cols,W.grid];W.cols=BASE.cols;W.grid=BASE.grid;const ad=(u,v,hx,hz,y0,y1)=>{const p=we(u,0,v);const c=W.addCol({x:p[0],z:p[2],c:Math.cos(SG.r),s:Math.sin(SG.r),hx,hz,y0,y1,rd:0,sl:0});return c};
-  for(const v of[-1,1])ad(0,v*(MB+.02),ML+.2,.10,-1,4);ad(ML+.02,0,.10,MB,-1,4);for(const v of[-1,1])ad(-ML,v*MB,.24,.24,-1,4);ad(ML+.62,-.15,.55,1.55,-1,1.5);ad(PULT[0],PULT[1],.24,.24,-1,1.5);ad(0,0,HL,HB,-1,.13);AUF.zu=ad(-ML,0,.12,MB,-999,-998);W.cols=k[0];W.grid=k[1]}}
+  for(const v of[-1,1])ad(0,v*(MB+.02),ML+.2,.10,-1,4);ad(ML+.02,0,.10,MB,-1,4);for(const v of[-1,1])ad(-ML,v*MB,.24,.24,-1,4);ad(ML+.62,-.15,.55,1.55,-1,1.5);ad(PULT[0],PULT[1],.24,.24,-1,1.5);ad(0,0,HL,HB,-1,.13);{const{x0,x1,z0,z1}=BUCHT,k=(x,z,hx,hz,y0,y1)=>W.addCol({x,z,c:1,s:0,hx,hz,y0,y1,rd:0,sl:0});k((x0+x1)/2,z0-.05,(x1-x0)/2,.24,-1,16);k((x0+x1)/2,z1+.05,(x1-x0)/2,.24,-1,16);k(x1,(z0+z1)/2,.24,(z1-z0)/2,-1,16);k((x0+x1)/2,(z0+z1)/2,(x1-x0)/2+.4,(z1-z0)/2,-1,.004)}AUF.zu=ad(-ML,0,.12,MB,-999,-998);W.cols=k[0];W.grid=k[1]}}
 const imKorb=p=>{if(!p)return false;const a=p.x-MX,b=p.z-MZ,c=Math.cos(SG.r),s=Math.sin(SG.r),u=a*c-b*s,v=a*s+b*c;return Math.abs(u)<ML+.35&&Math.abs(v)<MB&&p.y<3};
 const ton=(n,y=1.5,r=40,v=1,h=1)=>GA.X?.snd()?.ort1?.(n,we(0,y,0),r,v,h);
 function los(){if(AUF.z!='unten')return;if(imKorb(AUF.sp)){GA.X.log('Erst runter von der Plattform.');return}AUF.z='zu';AUF.t=0;ton('horn',3,60,.9,1.15);ton('gitter',2)}
 export const ziele=()=>AUF.g&&AUF.z=='unten'?[{p:we(PULT[0],1.2,PULT[1]),r:2.6,n:'Autoaufzug nach oben schicken',act:los}]:[];
-export function aufzugSchritt(dt,cam,BASE,sp,exp){if(!AUF_AN)return;if(!AUF.g){if(!BASE?.st.length||!BASE.grid)return;bauAufzug(BASE)}const c=cam.position,an=c.y>-4&&c.z<34&&c.z>-32&&Math.hypot(c.x-MX,c.z-MZ)<85;AUF.g.visible=an;sch.visible=an&&Math.hypot(c.x-MX,c.z-MZ)<48;AUF.sp=sp;const A=AUF;A.t+=dt;
+export function aufzugSchritt(dt,cam,BASE,sp,exp){if(!AUF_AN)return;if(!AUF.g){if(!BASE?.st.length||!BASE.grid)return;bauAufzug(BASE)}const c=cam.position,an=c.y>-4&&c.z<34&&c.z>-32&&Math.hypot(c.x-MX,c.z-MZ)<85;AUF.bucht.visible=AUF.g.visible=an;sch.visible=an&&Math.hypot(c.x-MX,c.z-MZ)<48;AUF.sp=sp;const A=AUF;A.t+=dt;
  // Ablauf: Gitter zu, hoch, oben warten, herunter, Gitter auf
  const H=36,V=3.4;if(A.z=='zu'){A.tor=Math.max(0,A.tor-dt/1.9);if(A.tor==0&&A.t>2.3){if(imKorb(sp)){A.z='auf';A.t=0}else{A.z='hoch';A.t=0;ton('stopp',1);ton('start',1)}}}
  else if(A.z=='hoch'||A.z=='runter'){const s=A.z=='hoch'?1:-1,rest=s>0?H-A.y:A.y;A.v=Math.min(A.v+dt*.9,V,Math.sqrt(2*.9*rest)+.08);A.y=Math.max(0,Math.min(H,A.y+s*A.v*dt));if((A.laut-=dt)<0){A.laut=.55+Math.random()*.5;ton(['schleif','rohr','hammer','stahl'][Math.random()*4|0],1+A.y*.7,46,.34,.6+Math.random()*.25)}if(rest<.02){A.v=0;A.t=0;ton('stopp',A.y,60,1,.9);if(s>0){A.z='oben';A.y=H;GA.X?.log('Der Aufzug ist oben. Das Tor zur Straße ist noch verriegelt.')}else{A.z='auf';A.y=0;ton('gitter',2)}}}

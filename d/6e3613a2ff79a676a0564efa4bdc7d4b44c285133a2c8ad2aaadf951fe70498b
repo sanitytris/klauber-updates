@@ -1,6 +1,6 @@
 // Fahrzeuggrube in der Halle: Fahrbleche, Portalkran, Lichtrahmen, Werkbank, Ablagen für Motoren, Fronten und Räder. Eigener Entwurf.
 import {rng,lerp,clamp,nrm,sub,len} from './bau.js';
-import {SG,ort,MOTORBOCK,FRONTPLATZ,RADPLATZ,LAMPEN} from './schrauberdat.js';
+import {SGA as SG,ortA as ort,MOTORBOCKA as MOTORBOCK,FRONTPLATZA as FRONTPLATZ,LAMPENA as LAMPEN} from './schrauberdat.js';
 export function schrauber(K,h){const{B,out,kol,P,licht,satt,birne,neon,kette,DK,GE,RO}=K,{dek,leucht,buendel}=h,q=rng(4177),at=B.at.bind(B),q1=(a,b)=>a+(b-a)*q(),pick=a=>a[q()*a.length|0],GELB=[1.45,.92,.26],DU=[.42,.40,.38];
   const sch=(x,y,z,r=.016,hh=.014,o={})=>B.cyl('st',x,y,z,r,r,hh,6,{b:0,lm:false,c:DK,...o});
   at(SG.x,0,SG.z,SG.r,()=>{
