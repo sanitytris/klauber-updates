@@ -1,0 +1,42 @@
+// Verdecktes in der Base weglassen. Um jeden Bereich liegt eine etwas größere, unsichtbare Kiste. Die Grafikkarte sagt nach dem Zeichnen der Szene,
+// ob von der Kiste auch nur ein Punkt zu sehen war. War sie mehrmals nacheinander völlig verdeckt, wird ihr Inhalt nicht gezeichnet.
+// Drehen ändert an der Verdeckung nichts, nur Gehen: Nach einem halben Meter Weg gilt die Antwort nicht mehr. Im Zweifel wird gezeichnet
+import * as THREE from 'three';
+import {HA} from './halle.js';
+import {LEUTE} from './leute.js';
+const V3=THREE.Vector3,RAND=.35,WEG=.5,MAL=2,ALT=90,JE=10;
+export const DK={an:true,L:[],F:new Map,weg:0,n:0,netze:0};
+let n=0,reihe=0,neuT=0,sz=null,geo=null,mat=null,gl=null;const frei=[],off=[],fr=new THREE.Frustum,pm=new THREE.Matrix4,b3=new THREE.Box3,t3=new THREE.Box3,c=new V3,v=new V3,dir=new V3,verst=[];
+const kiste=()=>{const m=new THREE.Mesh(geo,mat);m.matrixAutoUpdate=false;m.frustumCulled=false;m.visible=false;
+ const e={m,b:new THREE.Box3,M:[],z:0,o:0,p:new V3(1e9,0,0),q:null,l:0};
+ m.onBeforeRender=()=>{e.q=frei.pop()||gl.createQuery();gl.beginQuery(gl.ANY_SAMPLES_PASSED,e.q)};m.onAfterRender=()=>{gl.endQuery(gl.ANY_SAMPLES_PASSED);e.o=1;e.ab=n;(e.von||=new V3).copy(c);(e.wohin||=new V3).copy(dir);off.push(e)};sz.add(m);return e};
+const stellt=(e,b)=>{e.b.copy(b);e.b.getCenter(v);const s=t3.min.subVectors(b.max,b.min);e.m.matrix.makeScale(s.x,s.y,s.z).setPosition(v);e.m.matrixWorldNeedsUpdate=true};
+// Taugt ein Netz? Nur einfache feste Netze mit Tiefe, deren Eckpunkte dort liegen, wo die Geometrie es sagt
+const taugt=o=>{const g=o.geometry,m=Array.isArray(o.material)?o.material[0]:o.material;return o.isMesh&&!o.isSkinnedMesh&&!g.isInstancedBufferGeometry&&!g.stk&&g.attributes.position&&m&&m.depthTest!==false&&m.colorWrite!==false};
+const G=new Map;
+const kasten=(M,b)=>{b.makeEmpty();let d=0;for(const o of M){const g=o.geometry;o.updateWorldMatrix(true,false);if(o.isInstancedMesh){if(!o.boundingBox)o.computeBoundingBox();t3.copy(o.boundingBox)}else{if(!g.boundingBox)g.computeBoundingBox();t3.copy(g.boundingBox)}if(t3.isEmpty()||!isFinite(t3.min.x+t3.max.x+t3.min.y+t3.max.y+t3.min.z+t3.max.z))continue;b.union(t3.applyMatrix4(o.matrixWorld));d+=((g.index||g.attributes.position).count/3)*(o.isInstancedMesh?o.count:1)}return d};
+function sammeln(){// Bereiche entstehen nach und nach, deshalb alle paar Sekunden nachsehen
+ const T=new Map,nimm=(k,o)=>{let q=T.get(k);if(!q)T.set(k,q=[]);q.push(o)},tabu=new Set([HA.kessel?.gruppe,HA.schein,...LEUTE.alle.map(b=>b.f?.m)]),zone=new Map;for(const id in HA.mod||{})for(const l of HA.mod[id]||[])for(const m of l||[])zone.set(m,'m:'+id);
+ // eine Gruppe als Ganzes; ist sie zu groß, ihre Teile einzeln (Fels und Hülle der Rüstkammer reichen weit in den Schacht, ihr Inneres nicht)
+ const gruppe=(o,t)=>{const M=[];let haut=false;o.traverse(q=>{if(q.isSkinnedMesh)haut=true;if(q.geometry&&taugt(q))M.push(q)});if(!M.length||haut&&!t)return;if(t<3&&!haut){kasten(M,b3);b3.getSize(v);if(Math.max(v.x,v.y,v.z)>18&&o.children.length>1){for(const q of o.children){if(q.children.length)gruppe(q,t+1);else if(q.geometry&&taugt(q))nimm(q,q)}return}}for(const q of M)nimm(o,q)};
+ for(const o of HA.scene.children){if(tabu.has(o)||o.isLight||o.isCamera)continue;if(zone.has(o)){if(taugt(o))nimm(zone.get(o),o);continue}if(o.isGroup)gruppe(o,0);else if(o.geometry&&taugt(o)&&!o.children.length)nimm(o,o)}
+ for(const e of G.values())e.neu=0;
+ for(const[k,M]of T){let e=G.get(k);const N=M.length;if(e)e.neu=1;if(e&&e.N==N&&e.fest>2)continue;const d=kasten(M,b3);b3.getSize(v);if(d<2500&&N<5||b3.isEmpty()||Math.max(v.x,v.y,v.z)>46){if(e)e.neu=0;continue}
+  if(!e){e=kiste();G.set(k,e);DK.L.push(e);e.neu=1}const R=e.roh,gleich=e.N==N&&R&&R.min.distanceTo(b3.min)+R.max.distanceTo(b3.max)<.4;e.fest=gleich?(e.fest||0)+1:0;e.N=N;e.M=M;(e.roh||=new THREE.Box3).copy(b3);let w=k;while(w&&typeof w!='string'&&!w.name)w=w.parent;e.name=typeof w=='string'?w:w?.name||'?';if(!gleich)e.z=0;stellt(e,b3.expandByScalar(RAND))}
+ for(const e of G.values())e.tot=!e.neu}
+const zurueck=e=>{frei.push(e.q);e.q=null;e.o=0};
+// vor dem Zeichnen: Antworten einsammeln, Verdecktes für dieses Bild ausblenden, Kisten fürs Nachfragen bereitstellen
+export function vor(g,cam){verst.length=0;DK.weg=DK.netze=0;if(!DK.an||!HA.scene||self.__ohneDeckung)return;n++;gl=g.r.getContext();cam.getWorldPosition(c);cam.getWorldDirection(dir);
+ if(!sz){sz=new THREE.Scene;sz.matrixWorldAutoUpdate=true;geo=new THREE.BoxGeometry(1,1,1);mat=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide})}
+ const t=performance.now();if(t>neuT){neuT=t+2500;try{sammeln()}catch(e){console.warn('Deckung',String(e));DK.an=false;return}}
+ for(let i=off.length;i--;){const e=off[i];if(!gl.getQueryParameter(e.q,gl.QUERY_RESULT_AVAILABLE)){if(n-e.ab>30){off.splice(i,1);zurueck(e)}continue}const da=gl.getQueryParameter(e.q,gl.QUERY_RESULT);off.splice(i,1);zurueck(e);if(da)e.z=0;else{e.z++;e.p.copy(e.von);e.l=n;/* ragt die Kiste aus dem Bild, gilt die Antwort nur für diese Blickrichtung */if(e.ganz)e.d=null;else e.d=(e.dv||=new V3).copy(e.wohin)}}
+ for(const b of LEUTE.alle){const m=b.f?.m;if(!m||b.f.stumm)continue;let e=DK.F.get(b);if(!e){e=kiste();e.M=[m];e.name='Leute';DK.F.set(b,e);DK.L.push(e)}e.tot=!m.visible;if(e.tot)continue;const x=m.position,y=m.position.y;b3.min.set(x.x-.9,y-.2,x.z-.9);b3.max.set(x.x+.9,y+2.3,x.z+.9);if(e.fx!==x.x||e.fz!==x.z||e.fy!==y){if(e.fx!==undefined&&Math.hypot(e.fx-x.x,e.fz-x.z)>.5)e.z=0;e.fx=x.x;e.fz=x.z;e.fy=y;stellt(e,b3)}}
+ fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+ let frag=0;/* Fragen je Bild begrenzt und reihum: Verdecktes nach jedem kleinen Schritt, Sichtbares nur ab und zu */const N=DK.L.length;reihe=(reihe+1)%Math.max(1,N);for(let w=0;w<N;w++){const e=DK.L[(w+reihe)%N];e.m.visible=false;if(e.tot)continue;const b=e.b;if(b.distanceToPoint(c)<.6){e.z=0;continue}if(!fr.intersectsBox(b))continue;
+  if(e.z&&(c.distanceTo(e.p)>WEG||e.d&&e.d.dot(dir)<.99905||n-e.l>ALT&&!e.o))e.z=0;
+  // ganz im Blick? alle acht Ecken vor den vier Seitenflächen
+  let ganz=true;for(let i=0;i<8&&ganz;i++){v.set(i&1?b.min.x:b.max.x,i&2?b.min.y:b.max.y,i&4?b.min.z:b.max.z);for(let k=0;k<4;k++)if(fr.planes[k].distanceToPoint(v)<0){ganz=false;break}}
+  const alt=n-(e.ab||-99),hin=e.von?c.distanceTo(e.von):9;if(!e.o&&(e.z?e.z<MAL||hin>.1||e.d&&e.wohin.dot(dir)<.9999||alt>12:alt>16||hin>.7&&alt>5)&&(e.z||frag<JE)){frag++;e.ganz=ganz;e.m.visible=true}
+  if(e.z>=MAL){DK.weg++;for(const m of e.M)if(m.visible){m.visible=false;verst.push(m);DK.netze++}}}}
+// nach dem Zeichnen, solange Bild und Tiefe noch offen sind
+export function nach(g,cam){for(const m of verst)m.visible=true;verst.length=0;if(sz&&DK.an&&!self.__ohneDeckung){DK.n=0;for(const e of DK.L)if(e.m.visible)DK.n++;if(DK.n)g.r.render(sz,cam)}}
