@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import {HA,LICHT} from './w/halle.js';
 import {FZ,ladeFz} from './fahrzeug.js';
 import {RG} from './w/regung.js';
-import {STRAHL} from './w/barort.js';
 const V3=THREE.Vector3,PI=Math.PI,R=Math.random,rnd=(a,b)=>a+R()*(b-a);
 // Aufhängung hoch oben, Wrack darunter: Ort, Höhe der Hüfte, Maßstab
 export const WR={an:false,g:null,anker:new V3(71,206,113),hoch:21,gr:2.95,a:0,b:0,va:.0,vb:.0,fehler:null};
@@ -17,7 +16,7 @@ q=instanceMatrix*q;n=mat3(instanceMatrix)*(n/vec3(dot(instanceMatrix[0].xyz,inst
 #endif
 vO=q.xyz;vec4 w=modelMatrix*q;vP=w.xyz;vN=mat3(modelMatrix)*n;vU=uv;gl_Position=projectionMatrix*viewMatrix*w;}`;
 // Zwei Strahler unter der Hallenkante leuchten das Wrack von unten an: Ort, Ziel, Stärke
-const STR=STRAHL;
+const STR=[[27,-3.5,23.5, 65,22,109, 20500],[48,-5,27, 75,40,115, 12800]];
 const STG=`vec3 strahler(vec3 P,vec3 N,vec3 V,float ro,inout float gl){vec3 E=vec3(0.);${STR.map(([x,y,z,a,b,c,I])=>{const d=new V3(a-x,b-y,c-z).normalize();return`{vec3 l=vec3(${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)})-P;float d2=dot(l,l);l*=inversesqrt(d2);float k=smoothstep(.86,.955,dot(-l,vec3(${d.toArray().map(v=>v.toFixed(4)).join(',')})));float e=k*${I.toFixed(1)}/d2;E+=vec3(1.,.64,.31)*e*(max(dot(N,l),0.)*.92+.05);gl+=k*e*pow(max(dot(N,normalize(l+V)),0.),mix(70.,10.,ro))*max(dot(N,l),0.);}`}).join('')}return E;}`;
 const FS=()=>LICHT+STG+`uniform sampler2D tA,tN;uniform vec4 uAr[3];uniform float uDa;in vec3 vP,vN,vO;in vec2 vU;out vec4 o;
 vec3 pn(vec3 N,vec3 m,vec2 uv){vec3 a=dFdx(vP),b=dFdy(vP);vec2 c=dFdx(uv),d=dFdy(uv);vec3 p=cross(b,N),q=cross(N,a);vec3 T=p*c.x+q*d.x,B=p*c.y+q*d.y;float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));return normalize(T*(m.x*k)+B*(m.y*k)+N*m.z);}
@@ -77,7 +76,7 @@ async function bau(gfx){const T=FZ.typ.m_gross,J=T.H.gelenk,M=stoff({ta:T.mat.ma
   {const P=[],U=[],I=[],A=[],m=28;STR.forEach(([x,y,z,a,b,c],k)=>{const d=new V3(a-x,b-y,c-z).normalize(),e=new V3(0,1,0).cross(d).normalize(),f=d.clone().cross(e),o0=P.length/3;for(let i=0;i<=1;i++)for(let j=0;j<=m;j++){const w=j/m*2*PI,r=i?21:.45,t=i?68:0;P.push(x+d.x*t+(e.x*Math.cos(w)+f.x*Math.sin(w))*r,y+d.y*t+(e.y*Math.cos(w)+f.y*Math.sin(w))*r,z+d.z*t+(e.z*Math.cos(w)+f.z*Math.sin(w))*r);U.push(j/m,i);A.push(e.x*Math.cos(w)+f.x*Math.sin(w),e.y*Math.cos(w)+f.y*Math.sin(w),e.z*Math.cos(w)+f.z*Math.sin(w))}for(let j=0;j<m;j++){const q=o0+j;I.push(q,q+m+1,q+1,q+1,q+m+1,q+m+2)}});
     const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('normal',new THREE.Float32BufferAttribute(A,3));g.setIndex(I);
     const k=WR.kegel=new THREE.Mesh(g,new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:'precision highp float;precision highp int;in vec3 position,normal;in vec2 uv;uniform mat4 viewMatrix,projectionMatrix;out vec3 vP,vN;out vec2 vU;out float vz;void main(){vP=position;vN=normal;vU=uv;vec4 v=viewMatrix*vec4(position,1.);vz=-v.z;gl_Position=projectionMatrix*v;}',
-     fragmentShader:'precision highp float;precision highp int;uniform sampler2D tD,tNoise;uniform vec2 uNF;uniform vec3 uCam;uniform float uTime;in vec3 vP,vN;in vec2 vU;in float vz;out vec4 o;float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}void main(){float sd=lin(texelFetch(tD,ivec2(gl_FragCoord.xy),0).r);float so=clamp((sd-vz)/6.,0.,1.);if(so<=0.)discard;vec3 V=normalize(uCam-vP);float f=abs(dot(normalize(vN),V)),a=smoothstep(.02,.95,f);a*=a*a*(1.-vU.y)*(1.-vU.y)*(1.-vU.y)*smoothstep(0.,.02,vU.y);float n=texture(tNoise,vP.xy*.014+vec2(uTime*.006,-uTime*.009)).r*.6+texture(tNoise,vP.zy*.041-uTime*.007).g*.4;a*=.12+1.9*n*n;o=vec4(vec3(1.,.60,.27)*a*so*.085,0.);}',uniforms:{...HA.pu},transparent:true,side:THREE.DoubleSide,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor}));k.frustumCulled=false;k.renderOrder=-.5;HA.wrackFx.add(k)}
+     fragmentShader:'precision highp float;precision highp int;uniform sampler2D tD,tNoise;uniform vec2 uNF;uniform vec3 uCam;uniform float uTime;in vec3 vP,vN;in vec2 vU;in float vz;out vec4 o;float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}void main(){float sd=lin(texelFetch(tD,ivec2(gl_FragCoord.xy),0).r);float so=clamp((sd-vz)/6.,0.,1.);if(so<=0.)discard;vec3 V=normalize(uCam-vP);float f=abs(dot(normalize(vN),V)),a=smoothstep(.02,.95,f);a*=a*(1.-vU.y)*(1.-vU.y)*smoothstep(0.,.02,vU.y);float n=texture(tNoise,vP.xy*.014+vec2(uTime*.006,-uTime*.009)).r*.6+texture(tNoise,vP.zy*.041-uTime*.007).g*.4;a*=.35+1.25*n;o=vec4(vec3(1.,.60,.27)*a*so*.20,0.);}',uniforms:{...HA.pu},transparent:true,side:THREE.DoubleSide,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor}));k.frustumCulled=false;k.renderOrder=-.5;HA.wrackFx.add(k)}
   G.updateMatrixWorld(true);await gfx.warm?.(HA.scene,[G]);HA.scene.add(G);WR.an=true;da.value=0}
 // ---------- je Bild: pendeln, schweißen, Stufen
 const S=WR.S=[0,1,2].map(i=>({an:0,t:1+i*1.7,w:0,m:0})),_v=new V3;let lt=0,stu=9;

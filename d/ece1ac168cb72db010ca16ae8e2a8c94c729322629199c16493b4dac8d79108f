@@ -33,7 +33,7 @@ const waffe=(u,f)=>m=>{const i=m.T.b.waffe;if(i==null)return;if(!f.wp){m.P[i*3+1
 export function verwundet(u,dt){const f=u.fallt,m=u.ma;f.t+=dt;u.sp=0;u.vel?.set(0,0,0);
  matschSchritt();if(!f.ph){faellt(u,f,dt);return f}
  if((f.leb-=dt)<0){const by=f.by;u.damage(1e5,by);return f}
- const d2=u.pos.distanceToSquared(C.cam.position),nah=d2<220*220;if((f.pause=(f.pause||0)-dt)<0)f.w=Math.min(1,f.w+dt/2.5);
+ const d2=u.pos.distanceToSquared(C.cam.position),nah=d2<220*220;if((f.pause=(f.pause||0)-dt)<0)f.w=Math.min(1,f.w+dt/1.7);
  // liegt er lange genug auf dem Rücken, dreht er sich um und versucht es auf allen vieren
  if(f.dreh&&f.w>=1&&(f.dreh-=dt)<0){f.dreh=0;f.A=m.ausgang();f.c='vkriech';f.w=0}
  // Wer kommt da? Vor dem Sammler schleppt er sich in Panik weg, sonst weg vom nächsten Gegner

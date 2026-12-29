@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {HA} from './halle.js';
 import {LEUTE} from './leute.js';
 const V3=THREE.Vector3,RAND=.35,WEG=.5,MAL=2,ALT=90,JE=10;
-export const DK={an:true,L:[],F:new Map,weg:0,n:0,netze:0};
+export const DK={an:true,takt:6,L:[],F:new Map,weg:0,n:0,netze:0};
 let n=0,reihe=0,neuT=0,sz=null,geo=null,mat=null,gl=null;const frei=[],off=[],fr=new THREE.Frustum,pm=new THREE.Matrix4,b3=new THREE.Box3,t3=new THREE.Box3,c=new V3,v=new V3,dir=new V3,verst=[];
 const kiste=()=>{const m=new THREE.Mesh(geo,mat);m.matrixAutoUpdate=false;m.frustumCulled=false;m.visible=false;
  const e={m,b:new THREE.Box3,M:[],z:0,o:0,p:new V3(1e9,0,0),q:null,l:0};
@@ -32,11 +32,11 @@ export function vor(g,cam){verst.length=0;DK.weg=DK.netze=0;if(!DK.an||!HA.scene
  for(let i=off.length;i--;){const e=off[i];if(!gl.getQueryParameter(e.q,gl.QUERY_RESULT_AVAILABLE)){if(n-e.ab>30){off.splice(i,1);zurueck(e)}continue}const da=gl.getQueryParameter(e.q,gl.QUERY_RESULT);off.splice(i,1);zurueck(e);if(da)e.z=0;else{e.z++;e.p.copy(e.von);e.l=n;/* ragt die Kiste aus dem Bild, gilt die Antwort nur für diese Blickrichtung */if(e.ganz)e.d=null;else e.d=(e.dv||=new V3).copy(e.wohin)}}
  for(const b of LEUTE.alle){const m=b.f?.m;if(!m||b.f.stumm)continue;let e=DK.F.get(b);if(!e){e=kiste();e.M=[m];e.name='Leute';DK.F.set(b,e);DK.L.push(e)}e.tot=!m.visible;if(e.tot)continue;const x=m.position,y=m.position.y;b3.min.set(x.x-.9,y-.2,x.z-.9);b3.max.set(x.x+.9,y+2.3,x.z+.9);if(e.fx!==x.x||e.fz!==x.z||e.fy!==y){if(e.fx!==undefined&&Math.hypot(e.fx-x.x,e.fz-x.z)>.5)e.z=0;e.fx=x.x;e.fz=x.z;e.fy=y;stellt(e,b3)}}
  fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
- let frag=0;/* Fragen je Bild begrenzt und reihum: Verdecktes nach jedem kleinen Schritt, Sichtbares nur ab und zu */const N=DK.L.length;reihe=(reihe+1)%Math.max(1,N);for(let w=0;w<N;w++){const e=DK.L[(w+reihe)%N];e.m.visible=false;if(e.tot)continue;const b=e.b;if(b.distanceToPoint(c)<.6){e.z=0;continue}if(!fr.intersectsBox(b))continue;
+ /* Apple: Jede Fragerunde zerteilt dort das Bild und kostet gut 2 ms, egal wie viele Fragen darin stecken. Deshalb nur jedes sechste Bild, dann mehr auf einmal */const takt=HA.ohneVorlauf?DK.takt:1,dran=n%takt==0,JM=takt>1?48:JE;let frag=0;/* Fragen je Bild begrenzt und reihum: Verdecktes nach jedem kleinen Schritt, Sichtbares nur ab und zu */const N=DK.L.length;reihe=(reihe+1)%Math.max(1,N);for(let w=0;w<N;w++){const e=DK.L[(w+reihe)%N];e.m.visible=false;if(e.tot)continue;const b=e.b;if(b.distanceToPoint(c)<.6){e.z=0;continue}if(!fr.intersectsBox(b))continue;
   if(e.z&&(c.distanceTo(e.p)>WEG||e.d&&e.d.dot(dir)<.99905||n-e.l>ALT&&!e.o))e.z=0;
   // ganz im Blick? alle acht Ecken vor den vier Seitenflächen
   let ganz=true;for(let i=0;i<8&&ganz;i++){v.set(i&1?b.min.x:b.max.x,i&2?b.min.y:b.max.y,i&4?b.min.z:b.max.z);for(let k=0;k<4;k++)if(fr.planes[k].distanceToPoint(v)<0){ganz=false;break}}
-  const alt=n-(e.ab||-99),hin=e.von?c.distanceTo(e.von):9;if(!e.o&&(e.z?e.z<MAL||hin>.1||e.d&&e.wohin.dot(dir)<.9999||alt>12:alt>16||hin>.7&&alt>5)&&(e.z||frag<JE)){frag++;e.ganz=ganz;e.m.visible=true}
+  const alt=n-(e.ab||-99),hin=e.von?c.distanceTo(e.von):9;if(dran&&!e.o&&(e.z?e.z<MAL||hin>.1||e.d&&e.wohin.dot(dir)<.9999||alt>12:alt>16||hin>.7&&alt>5)&&(e.z||frag<JM)){frag++;e.ganz=ganz;e.m.visible=true}
   if(e.z>=MAL){DK.weg++;for(const m of e.M)if(m.visible){m.visible=false;verst.push(m);DK.netze++}}}}
 // nach dem Zeichnen, solange Bild und Tiefe noch offen sind
 export function nach(g,cam){for(const m of verst)m.visible=true;verst.length=0;if(sz&&DK.an&&!self.__ohneDeckung){DK.n=0;for(const e of DK.L)if(e.m.visible)DK.n++;if(DK.n)g.r.render(sz,cam)}}
