@@ -38,7 +38,7 @@ class Flug{
       if(raus||u.dead){f.flug=null;u.m.visible=true;f.vx=Math.sin(this.yaw)*this.v+rnd(-1.6,1.6);f.vz=Math.cos(this.yaw)*this.v+rnd(-1.6,1.6);f.vy=-Math.max(3,f.v);f.wx=f.ta;f.zx=rnd(2.4,6.2);f.wz=f.tb+rnd(-1.6,1.6);f.p=rnd(.92,1.08);f.zu=rnd(.1,.3);stoss(u,1.5)}}}
   schritt(dt){this.t+=dt;this.lage(dt);const c=C.cam.position,d=this.pos.distanceTo(c);this.schacht(dt,d);this.last(dt,d);const vx=Math.sin(this.yaw),vz=Math.cos(this.yaw),q=this.schub;
     if(!this.vor&&d<640){this.vor=1;snd.weit('flug',this.pos,.92,1.35,1700)}
-    if((this.ton-=dt)<0){this.ton=.6;snd.at('strahltw',this.pos,1500,rnd(.72,.82)+.16*q,1.35+.5*q)}if(d<240)C.shake=Math.max(C.shake,(1-d/240)*(.34+.22*q));
+    T3.set(vx,0,vz);if(!snd.jet?.(this,this.pos,T3,.80+.34*q,dt)&&(this.ton-=dt)<0){this.ton=.6;snd.at('strahltw',this.pos,1500,rnd(.72,.82)+.16*q,1.35+.5*q)}if(d<240)C.shake=Math.max(C.shake,(1-d/240)*(.34+.22*q));
     // Schlitzdüsen: flache, blasse Glut, beim Hochziehen länger
     this.b.gl.material.color.setRGB(1.0+2.6*q,.26+.75*q,.07+.18*q);for(const p of this.F.H.heck)for(const e of[-1.05,0,1.05]){T.set(p[0]+e,p[1],p[2]).applyMatrix4(this.g.matrixWorld);T3.set(0,0,-1).transformDirection(this.g.matrixWorld);strahl(T.x,T.y,T.z,T3.x,T3.y,T3.z,2.2+8.5*q+Math.sin(this.t*47+e)*.5,.42,1.4+2.4*q);if(d<900&&R()<dt*9)puff({x:T.x+T3.x*4,y:T.y+T3.y*4,z:T.z+T3.z*4,vx:vx*this.v*.35,vz:vz*this.v*.35,s:.9,gs:2.6,l:2.6,a:.02+.09*q,d:.7,c:[.13,.12,.115]})}
     // Kondensfahnen an den Flügelspitzen, wenn er hart zieht
@@ -46,7 +46,7 @@ class Flug{
     // Druckwelle fegt den Sand hinter ihm auf
     const h=this.pos.y-W.hAt(cl(this.pos.x,-740,740),cl(this.pos.z,-740,740));if(h<90&&d<520){this.staub=(this.staub||0)+dt*(1-ss(55,90,h))*46;while(this.staub>1){this.staub--;const e=rnd(-26,26),r=rnd(18,46),x=this.pos.x-vx*r+vz*e,z=this.pos.z-vz*r-vx*e;puff({x,y:W.hAt(cl(x,-740,740),cl(z,-740,740))+.4,z,vx:vx*rnd(6,17)+rnd(-3,3),vz:vz*rnd(6,17)+rnd(-3,3),vy:rnd(.4,2.2),s:rnd(1.4,2.8),gs:rnd(2.4,4.6),l:rnd(2.2,4.4),a:.26,d:.8,c:C.night?[.42,.40,.42]:[.74,.58,.41]})}}
     if(this.s>1100)this.aus=1}
-  weg(){this.g.removeFromParent()}}
+  weg(){snd.jetAus?.(this);this.g.removeFromParent()}}
 export function luftWeg(){for(const v of TRL)v.w=0;for(const f of LUFT.L)f.weg();for(const b of LUFT.B)b.m.removeFromParent();LUFT.L=[];LUFT.B=[];LUFT.ab=C.t+rnd(9,14);LUFT.bo=C.t+rnd(40,70);LUFT.erst=1;LUFT.frei=0;LUFT.anf=C.t}
 export function ruf(art,x,z,h){if(!FZ.typ.korps){korps().catch(e=>console.error('Korpsbomber',e));return null}const f=new Flug(art,x,z,h);LUFT.L.push(f);return f}
 // Ist die Bahn frei von Türmen, Pfeilern, Kränen? Prüft die hohen Bauteile entlang des tiefen Stücks

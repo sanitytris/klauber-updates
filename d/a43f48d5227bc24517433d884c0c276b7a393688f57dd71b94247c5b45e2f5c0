@@ -48,7 +48,7 @@ const KY=punkt(2.8,.6,0)[1];
 // ---------- Einzelheiten der Zelle: Platten, Rohre, Lamellen und Kästen folgen der Oberfläche (x, v)
 const NRM=(x,v,o)=>{const a=punkt(Math.max(0,x-.1),v,o),b=punkt(x+.1,v,o),c=punkt(x,Math.max(.002,v-.02),o),d=punkt(x,Math.min(.998,v+.02),o),n=new V3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).cross(new V3(d[0]-c[0],d[1]-c[1],d[2]-c[2])).normalize();if((n.y>0)!=!!o)n.negate();return n};
 const ueber=(s,x,v,o,h)=>{const p=punkt(x,v,o),n=NRM(x,v,o);return[s*(p[0]+n.x*h),p[1]+n.y*h,p[2]+n.z*h]};
-const FA={stahl:[1,1,1],hell:[1.28,1.27,1.25],dunkel:[.56,.57,.60],kupfer:[1.16,.92,.74],rost:[1.02,.80,.66],oliv:[1.00,1.00,.90],schwarz:[.20,.20,.21]};
+const FA={stahl:[1,1,1],hell:[1.28,1.27,1.25],dunkel:[.56,.57,.60],kupfer:[.90,.94,1.0],rost:[.72,.75,.79],oliv:[1.00,1.00,.90],schwarz:[.20,.20,.21]};
 function faerbe(g,f,k=1){if(g.index)g=g.toNonIndexed();const n=g.attributes.position.count,c=new Float32Array(n*3),q=FA[f];for(let i=0;i<n;i++)for(let j=0;j<3;j++)c[i*3+j]=q[j]*k;g.setAttribute('color',new THREE.BufferAttribute(c,3));return g}
 const uvOrt=g=>{if(g.index)g=g.toNonIndexed();const p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,...uv(p.getX(i)+p.getY(i)*.3,p.getZ(i)));return g};
 // aufgesetzte Platte mit gebrochener Kante. h vorn, h2 hinten
@@ -103,7 +103,7 @@ function ruder(s,[x0,x1,t]){const a=[x0,ym(x0),te(x0)],b=[x1,ym(x1),te(x1)],d=ne
   for(let i=0;i<=n;i++)L.push(faerbe(kiste(lp(-l/2,l/2,i/n),0,.15,.16,.52,.62).toNonIndexed(),'dunkel'));return{g:zusammen(L),p:[s*(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],w:Math.atan2(-d.z*s,d.x*s),s}}
 let P_=null;
 export function korps(){if(FZ.typ.korps)return Promise.resolve(FZ.typ.korps);return P_||(P_=(async()=>{const tl=new THREE.TextureLoader,hol=(n,s)=>tl.loadAsync(new URL('fz/korps_'+n+'.webp',import.meta.url).href).then(t=>{t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=8;if(s)t.colorSpace=THREE.SRGBColorSpace;return t}),[a,n,r]=await Promise.all([hol('a',1),hol('n'),hol('r')]);
-  const haut=new THREE.MeshStandardMaterial({map:a,normalMap:n,roughnessMap:r,roughness:1,metalness:.18,envMapIntensity:.9});haut.normalScale.set(.9,.9);const teil=haut.clone();teil.vertexColors=true;teil.side=THREE.DoubleSide;haut.emissive.set(0xffffff);haut.emissiveMap=a;haut.emissiveIntensity=.30;teil.emissive.set(0xffffff);teil.emissiveMap=a;teil.emissiveIntensity=.24; // etwas Streulicht vom Sand, sonst ist der Bauch reines Schwarz
+  const haut=new THREE.MeshStandardMaterial({map:a,normalMap:n,roughnessMap:r,metalnessMap:r,roughness:1,metalness:1,envMapIntensity:1.35});haut.normalScale.set(.6,.6);const teil=haut.clone();teil.vertexColors=true;teil.side=THREE.DoubleSide;haut.emissive.set(0xc4d2e6);haut.emissiveMap=a;haut.emissiveIntensity=.25;teil.emissive.set(0xc4d2e6);teil.emissiveMap=a;teil.emissiveIntensity=.17;teil.envMapIntensity=1.1; // Chrom lebt vom Spiegelbild, dazu etwas Streulicht vom Sand, sonst ist der Bauch reines Schwarz
  
   const dun=new THREE.MeshStandardMaterial({color:0x0d0d0e,roughness:.85,metalness:.2,envMapIntensity:.3}),git=new THREE.MeshStandardMaterial({color:0x6a645b,roughness:.55,metalness:.55,envMapIntensity:1}),glut=new THREE.MeshBasicMaterial({color:new THREE.Color(1.9,.52,.13),toneMapped:true});
   // Dunkle Teile: Schacht innen, Einlässe mit Zackenlippe, Schlitzdüsen, Klappenrahmen
