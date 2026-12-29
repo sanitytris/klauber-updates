@@ -193,6 +193,7 @@ export class Maschine{
   // ---- Verwundete (verwundet.js): aus der Lage A in eine liegende oder hängende Bewegung übergehen, w 0..1
   kann(c){return !!BW?.clips[c]}
   dauer(c){return BW.clips[c].T}
+  clip(c){return BW.clips[c]}
   weg_(c){return BW.clips[c].weg*this.T.sk*this.gr}
   ausgang(){const T=this.T,L=this.L.slice(),Q=this.Q;for(let i=0;i<T.nB;i++){const p=T.PAR[i];if(p>=0)qim(L,i*4,Q,p*4,Q,i*4);else L.set(Q.subarray(i*4,i*4+4),i*4)}return{L,P:this.P.slice(0,3)}}
   liege(dt,c,q,A,w,wf){const T=this.T,Q=this.Q,P=this.P,L=this.L,J=T.J,M=T.hm;nimm(pA,c,q);for(let i=0;i<NM;i++){const o=M[i]*4;nl(L,o,A.L,o,pA.q,i*4,w)}Q.set(L.subarray(0,4),0);for(let k=0;k<3;k++)P[k]=lp(A.P[k],J[k]+pA.p[k]*T.sk,w);this.fk(T.alle);wf?.(this);this.rest(dt,NULL,0)}
