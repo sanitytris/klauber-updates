@@ -1,0 +1,122 @@
+// Der Raum um den Koloss (rotes Waffenlager): Vitrinen mit einzeln beleuchteten Waffen in den Wandnischen, Laufsteg, Podest mit Kerzen,
+// Tor-Sturz mit Schrift, geordnete Beuteregale an der Rückwand. Reiner Aufbau ohne Browser (nur w/bau.js), Maße in Hallenmetern
+import {rng} from './bau.js';
+import {RK} from './ruest.js';
+import {RAUM,GANG,RSCH} from './grimmdat.js';
+const PI=Math.PI,sin=Math.sin,cos=Math.cos,O={lm:false};
+const ST=[.40,.40,.42],DU=[.25,.245,.25],SW=[.13,.13,.14],BL=[.80,.78,.75],MS=[1.55,1.12,.52],RO=[.60,.50,.45],LE=[.26,.20,.18],BE=[.42,.41,.40];
+// Vitrinen: Ort an der Wand, Drehung; darin je vier Plätze [quer, hoch]
+// n: Seite mit Nische für Gurte und Kisten, 0 = keine
+export const VITRINEN=[{x:29.75,z:RAUM.z0+.02,ry:0,n:1},{x:RAUM.x0+.02,z:24.45,ry:PI/2,n:0}];
+export const PLATZ=[[-1.02,2.42],[1.02,2.42],[-1.02,1.50],[1.02,1.50]],TIEF=.275;
+// Waffe je Platz (Bauarten aus zeug.js), n Name auf dem Schild
+export const STUECKE=[['w_svd','w_groza','w_pkm','w_ak'],['w_m24','w_aa12','w_mg','w_ar15']];
+// örtlicher Punkt einer Vitrine in der Halle
+export const ort=(v,x,y,z)=>[v.x+x*cos(v.ry)+z*sin(v.ry),y,v.z-x*sin(v.ry)+z*cos(v.ry)];
+export const LAMPEN=v=>[...PLATZ.map(([x,y])=>({p:ort(v,x,y+.33,TIEF+.50),r:2.3,c:[1.9,1.28,.76]})),{p:ort(v,0,.9,1.5),r:2.8,c:[.45,.10,.05]},...(v.n?[{p:ort(v,v.n*3.1,1.9,.7),r:1.9,c:[.9,.30,.13]}]:[])];
+const niet=(B,x,y,z,r=.011)=>B.lathe('kl',x,y,z,[[r,0],[r*.85,r*.6],[0,r*.8]],7,{...O,rx:PI/2,c:DU,sm:1,tv:.3});
+const patrone=(B,x,y,z,rx=0)=>B.at(x,y,z,0,rx,0,B=>{B.lathe('kl',0,0,0,[[0,-.03],[.0095,-.03],[.0095,.022],[.0065,.032],[.0065,.036]],7,{...O,c:[2.0,1.4,.6],tv:.25,sm:0});B.lathe('kl',0,.036,0,[[.0062,0],[.0045,.012],[0,.024]],6,{...O,c:[1.4,.72,.42],tv:.2})});
+export function vitrine(B,v,i){B.at(v.x,0,v.z,v.ry,0,0,B=>{B.R=rng(31+i);const W=2.02;
+ // Rückwand aus schweren Tafeln, Rahmen, Gesims
+ for(const s of[-1,1])for(const[y0,y1]of[[.98,1.94],[1.96,2.90]]){B.box('st',s*1.01,(y0+y1)/2,.10,1.98,y1-y0,.06,{...O,c:DU,b:.012,g:.5});for(let k=0;k<=8;k++)for(const y of[y0+.05,y1-.05])niet(B,s*1.01-.93+k*.2325,y,.131)}
+ B.box('st',0,3.03,.22,2*W+.06,.24,.40,{...O,c:ST,b:.02,g:.5});B.box('ro',0,3.17,.24,2*W+.14,.05,.48,{...O,c:RO,b:.012});B.box('st',0,2.90,.40,2*W,.035,.05,{...O,c:SW,b:.006});
+ for(const x of[-W+.03,0,W-.03]){B.ibeam('st',[x,.0,.24],[x,2.92,.24],.10,.22,{...O,c:ST});for(let k=0;k<6;k++)niet(B,x,1.10+k*.34,.352,.014)}
+ // Schubladenblock darunter: Munition und Teile, alles an seinem Platz
+ B.box('st',0,.45,.25,2*W-.02,.90,.46,{...O,c:SW,b:.012});B.box('st',0,.925,.28,2*W+.05,.05,.56,{...O,c:ST,b:.012,g:.5});B.box('st',0,.05,.27,2*W,.10,.50,{...O,c:DU,b:.01});
+ for(let c=0;c<6;c++)for(let r=0;r<3;r++){const x=(c-2.5)*.655,y=.235+r*.255;B.box('ma',x,y,.488,.615,.225,.022,{...O,c:[.50,.50,.48],b:.006,tv:.25});B.tube('kl',[[x-.09,y+.01,.498],[x-.085,y+.005,.532],[x+.085,y+.005,.532],[x+.09,y+.01,.498]],.0075,6,{...O,st:1,c:BL});B.box('kl',x,y+.066,.501,.13,.036,.005,{...O,c:MS,b:0,tv:.2})}
+ // vier Plätze: Leder hinter der Waffe, Messingrahmen, zwei Klauen, Bilderlampe, Schild
+ for(const[x,y]of PLATZ){B.box('le',x,y+.02,.138,1.50,.60,.022,{...O,c:LE,b:.006,g:.3});for(const s of[-1,1]){B.box('kl',x,y+.02+s*.31,.146,1.56,.022,.036,{...O,c:MS,b:.005});B.box('kl',x+s*.77,y+.02,.146,.022,.60,.036,{...O,c:MS,b:.005});
+   B.box('st',x+s*.26,y-.10,.16,.05,.16,.03,{...O,c:DU,b:.006});B.tube('kl',[[x+s*.26,y-.12,.17],[x+s*.26,y-.125,TIEF+.03],[x+s*.26,y-.085,TIEF+.065],[x+s*.26,y-.045,TIEF+.070]],.010,7,{...O,g:.03,c:ST})}
+  B.box('kl',x,y-.325,.170,.34,.055,.012,{...O,c:MS,b:.004});for(let k=0;k<3;k++)B.box('st',x-.09+k*.09,y-.325,.177,.06-.012*(k%2),.012,.002,{...O,c:SW,b:0});
+  // Bilderlampe: Arm, Halbrohr, glimmender Faden
+  for(const s of[-1,1])B.tube('kl',[[x+s*.24,y+.33,.15],[x+s*.24,y+.42,.20],[x+s*.24,y+.445,TIEF+.10],[x+s*.24,y+.44,TIEF+.16]],.008,6,{...O,g:.04,c:MS});
+  B.grid('kl',2,10,(i,j)=>{const a=lerp_(-.35,PI+.15,j/10);return[x+(i-1)*.31,y+.415+.050*sin(a),TIEF+.17+.050*cos(a)]},{...O,uv:[.3,.02],c:MS});for(const s of[-1,1])B.lathe('kl',x+s*.31,y+.415,TIEF+.17,[[0,-.004],[.05,-.004],[.05,.004],[0,.004]],14,{...O,rz:PI/2,c:MS});
+  B.pipe('em',[x-.26,y+.405,TIEF+.17],[x+.26,y+.405,TIEF+.17],.011,6,{...O,c:[6.5,3.9,2.0],tv:0})}
+ // Nische zur Halle hin: Gurte an Haken, davor sauber gestapelte Munitionskisten. Nur wo Platz ist
+ for(const s of v.n?[v.n]:[]){const x=s*3.1;B.box('st',x,1.55,.09,.92,2.9,.05,{...O,c:SW,b:.01,g:.6});B.pipe('st',[x-.44,2.72,.30],[x+.44,2.72,.30],.022,9,{...O,cap:1,c:ST});for(const t of[-.40,.40])B.beam('st',[x+t,2.72,.10],[x+t,2.72,.31],.05,.05,{...O,c:DU});
+  for(let g=0;g<5;g++){const gx=x-.32+g*.16,l=34+((g*7+i*3)%5)*4;B.tube('kl',[[gx,2.70,.33],[gx,2.76,.31],[gx,2.745,.275]],.006,5,{...O,g:.03,c:ST});for(let k=0;k<l;k++){const y=2.67-k*.0255;B.at(gx,y,.335+.012*sin(k*.5+g),0,0,PI/2,B=>{patrone(B,0,0,0)})}}
+  for(let k=0;k<3;k++)for(const t of[-.225,.225]){const y=k*.235,h=.225;B.at(x+t,y,.30,0,0,0,B=>{B.box('ma',0,h/2,0,.42,h,.34,{...O,c:[.46,.50,.36],b:.01,tv:.2});B.box('ma',0,h-.018,0,.435,.034,.355,{...O,c:[.36,.40,.28],b:.006});for(const q of[-.13,.13])B.box('kl',q,h-.045,.175,.035,.06,.014,{...O,c:DU,b:.003});B.box('kl',0,h*.42,.1715,.18,.045,.003,{...O,c:[1.0,.62,.14],b:0});B.box('st',0,h*.42,.1735,.12,.010,.002,{...O,c:SW,b:0})})}}
+})}
+const lerp_=(a,b,t)=>a+(b-a)*t;
+// ---------- Boden, Podest, Sturz: li-Gruppe Mitte
+// Schriftfelder: Mitte, Drehung, Breite, Höhe, Text, Lichtfarbe
+export const SCHILDER=[{p:[16,5.42,-13.028],ry:0,w:5.4,h:.79,t:'RECHENZENTRUM',c:[.10,.55,1.0]},{p:[26.1,3.62,13.90],ry:PI,w:2.9,h:.424,t:'RÜSTKAMMER',c:[1,.10,.03]}];
+export function mitte(B){const R=B.R=rng(12);
+ B.at(RK.X,0,RK.Z,RK.ry,0,0,B=>{// Laufsteg vor dem Koloss: Stahlplatten, links und rechts Gitterrinnen mit rotem Glimmen darunter
+ const z0=2.45,z1=6.65,n=3,L=(z1-z0)/n;for(let i=0;i<n;i++){const z=z0+(i+.5)*L;for(const s of[-1,1])B.box('st',s*.60,.016,z,1.17,.030,L-.03,{...O,c:[.36,.35,.35].map(v=>v*(.88+.24*R())),b:.006,g:.35,tv:0});
+  for(const s of[-1,1]){B.box('st',s*1.215,.022,z,.05,.042,L,{...O,c:DU,b:.006});B.box('st',s*1.685,.022,z,.06,.042,L,{...O,c:DU,b:.006});B.box('gi',s*1.45,.036,z,.42,.004,L-.02,{...O,c:ST,b:0});B.box('em',s*1.45,.012,z,.05,.006,L*.72,{...O,c:[1.1,.075,.025],b:0,tv:0})}}
+ // Podest unter dem Koloss, zwei Stufen, Kanten mit Messing beschlagen
+ for(const[w,a,b,h]of[[4.3,-1.35,2.28,.10],[3.7,-1.25,2.02,.20]]){B.box('st',0,h/2,(a+b)/2,w,h,b-a,{...O,c:h>.15?ST:DU,b:.012,g:.4});B.box('kl',0,h-.012,b+.004,w,.020,.012,{...O,c:MS,b:0});for(const s of[-1,1])B.box('kl',s*(w/2+.004),h-.012,(a+b)/2,.012,.020,b-a,{...O,c:MS,b:0})}
+ // Kerzen auf den Podestecken
+ for(const s of[-1,1])for(let i=0;i<13;i++){const x=s*(1.30+.62*R()),z=1.85-1.15*R(),h=.05+.17*R()*R()+.02,r=.020+.014*R(),y=Math.abs(x)<1.83?.20:.10;B.lathe('tu',x,y,z,[[r*1.7,0],[r*1.5,.006],[r*1.05,.012],[r,.03],[r*.97,h],[r*.6,h-.006],[0,h-.008]],10,{...O,c:[1.9,1.55,1.05],tv:.2,sm:1});B.lathe('em',x,y+h,z,[[0,-.002],[.006,.010],[.0045,.024],[0,.040]],6,{...O,c:[7,3.3,.9],tv:0})}
+ });}
+// ---------- Tor der früheren Rüstkammer, dahinter stehen jetzt Rechenkern und Bitcoin-Farm
+export function tor(B){const X=16,R=B.R=rng(14);
+ // Sturz über dem Eingang: Kastenträger, Rippen, Schrift aus Stahl vor rotem Licht
+ const zS=-13.28,yS=5.42;B.box('st',X,yS,zS,14.0,.94,.46,{...O,c:DU,b:.03,g:.7});for(const y of[yS-.45,yS+.45])B.box('st',X,y,zS+.02,14.02,.07,.58,{...O,c:ST,b:.012,g:.7});for(let i=0;i<=14;i++){const x=X-6.8+i*.9714;if(Math.abs(x-X)<2.9)continue;B.box('st',x,yS,zS+.25,.06,.84,.06,{...O,c:ST,b:.01});for(const y of[-.33,0,.33])niet(B,x,yS+y,zS+.282,.017)}
+ // dunkles Feld für die Schrift (SCHILD, gezeichnet in ruestkammer.js), Rahmen und zwei Strahler darüber
+ B.box('st',X,yS,zS+.236,5.5,.80,.02,{...O,c:SW,b:0});for(const s of[-1,1]){B.box('st',X+s*2.76,yS,zS+.25,.05,.84,.06,{...O,c:ST,b:.01});B.tube('st',[[X+s*1.5,yS+.44,zS+.2],[X+s*1.5,yS+.62,zS+.42],[X+s*1.5,yS+.60,zS+.62]],.014,7,{...O,g:.05,c:DU});B.lathe('st',X+s*1.5,yS+.57,zS+.62,[[.03,.05],[.05,.03],[.10,-.05],[.092,-.05],[.045,.02]],16,{...O,rx:.5,c:ST})}
+ // eingefahrene Panzertorflügel an beiden Seiten: nur die Stirnseite mit den Riegelbolzen schaut heraus
+ for(const s of[-1,1]){const x=X+s*6.90;B.box('mb',x,2.5,-13.62,.34,4.96,.40,{...O,c:[.60,.57,.54],b:.025,g:.6});B.box('st',x-s*.17,2.5,-13.62,.05,4.9,.24,{...O,c:DU,b:.01,g:.6});for(let i=0;i<5;i++)B.lathe('kl',x-s*.19,.62+i*.92,-13.62,[[.085,0],[.085,.03],[.070,.035],[.070,.12],[.058,.135],[0,.135]],16,{...O,rz:s*PI/2,c:BL});B.box('tu',x-s*.198,.36,-13.62,.004,.34,.24,{...O,c:[1.0,.62,.10],b:0});
+  // Ketten und schwere Haken am Sturz
+  B.tube('st',[[X+s*4.6,yS-.45,zS],[X+s*4.55,yS-.78,zS+.05],[X+s*3.7,yS-.98,zS+.05],[X+s*2.9,yS-.76,zS+.05],[X+s*2.85,yS-.45,zS]],t=>.022*(1+.45*sin(t*170)),7,{...O,g:.02,c:DU})}
+}
+// ---------- Hülle über dem Schacht: Gang durch die Wand, Boden, Wände, Decke, offene Seite mit Geländer
+const BT=[.52,.50,.48],BD=[.36,.35,.34];
+const leuchte=(B,x,y,z,ry,k=1)=>B.at(x,y,z,ry,0,0,B=>{B.lathe('st',0,0,0,[[0,0],[.095,0],[.09,.05],[0,.05]],14,{...O,rx:PI/2,c:DU});B.lathe('em',0,0,.05,[[.054,0],[.052,.05],[.034,.088],[0,.10]],12,{...O,rx:PI/2,c:[3.6*k,.20*k,.055*k],sm:1,tv:0});for(let i=0;i<4;i++){const a=i*PI/4;B.tube('st',[[cos(a)*.074,sin(a)*.074,.05],[cos(a)*.07,sin(a)*.07,.13],[0,0,.175],[-cos(a)*.07,-sin(a)*.07,.13],[-cos(a)*.074,-sin(a)*.074,.05]],.0045,5,{...O,g:.05,c:DU})}});
+export const LEUCHTEN=[[26.1,2.80,16.3,'d'],[RAUM.x1-.02,3.7,20.6,-PI/2],[RAUM.x1-.02,3.7,28.0,-PI/2],[RAUM.x0+.02,3.7,28.9,PI/2],[27.75,3.9,RAUM.z0+.02,0]];
+const fetzen=(B,x0,z0,x1,z1,h,u,sd,o={})=>{const L=Math.hypot(x1-x0,z1-z0),dx=(x1-x0)/L,dz=(z1-z0)/L,nu=Math.max(4,Math.round(L/.05)),nv=30,q=rng(sd*77+3),T=Array.from({length:nu+1},(_,i)=>u+(q()<.35?.5*q():.12*q()));B.grid('tu',nu,nv,(i,j)=>{const t=i*L/nu,v=j/nv,y=lerp_(h,Math.min(T[i],h-.3),v),w=(.05*sin(t*13+sd*3)+.03*sin(t*31+sd)+.05*sin(t*3+v*2.2))*(.3+.7*v);return[x0+dx*t-dz*w,y,z0+dz*t+dx*w]},{...O,uv:[.05,.08],tv:.15,c:o.c||[.13,.11,.10]})};
+export function huelle(B){const R=B.R=rng(23),{x0,x1,z0,z1,h}=RAUM,G=GANG,wand=(ax,az,bx,bz,ya,yb,nx,nz,sd)=>{/* Betontafeln mit Fugen, leicht versetzt */const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(L/1.75)),dx=(bx-ax)/L,dz=(bz-az)/L,ry=Math.atan2(nx,nz),m=Math.max(1,Math.round((yb-ya)/1.75));for(let i=0;i<n;i++)for(let j=0;j<m;j++){const t=(i+.5)*L/n,y=ya+(j+.5)*(yb-ya)/m,v=.03*R(),k=.80+.35*R();B.box(R()<.8?'bh':'bs',ax+dx*t-nx*(.15+v),y,az+dz*t-nz*(.15+v),L/n-.025,(yb-ya)/m-.025,.30,{...O,ry,c:BD.map(q=>q*k),b:.018,g:.55});for(const a of[-1,1])if(R()<.7)B.lathe('st',ax+dx*(t+a*(L/n*.36))-nx*v,y+(yb-ya)/m*.34,az+dz*(t+a*(L/n*.36))-nz*v,[[.028,-.01],[.028,.004],[.012,.006],[0,-.004]],8,{...O,rx:PI/2,ry,c:DU})}};
+ // Boden: schwere Platten, zum Abgrund hin Gitterrost mit Blick nach unten
+ {const zg=z1-1.25,nx=7,nz=5,a=(x1-x0)/nx,b=(zg-z0)/nz;for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const k=.75+.4*R();B.box('st',x0+(i+.5)*a,-.05,z0+(j+.5)*b,a-.02,.10,b-.02,{...O,c:[.30,.29,.29].map(v=>v*k),b:.008,g:.5});for(const s of[-1,1])for(const t of[-1,1])B.lathe('kl',x0+(i+.5)*a+s*(a/2-.09),0,z0+(j+.5)*b+t*(b/2-.09),[[.020,0],[.017,.006],[0,.007]],7,{...O,c:DU,tv:.3})}
+  B.box('gi',(x0+x1)/2,-.012,(zg+z1)/2,x1-x0,.02,z1-zg,{...O,c:[.42,.40,.39],b:0});for(let i=0;i<=10;i++)B.box('st',x0+i*(x1-x0)/10,-.07,(zg+z1)/2,.05,.10,z1-zg,{...O,c:DU,b:.004});B.box('ro',(x0+x1)/2,-.03,zg,x1-x0,.10,.08,{...O,c:RO,b:.01});
+  // Tragwerk darunter, Streben zurück in die Schachtwand
+  for(let i=0;i<=4;i++){const x=x0+.2+i*(x1-x0-.4)/4;B.ibeam('ro',[x,-.28,z0-1],[x,-.28,z1+.1],.22,.34,{...O,c:RO});B.beam('ro',[x,-.45,z1-1.2],[x,-6.6,z0-.6],.24,.24,{...O,c:RO});B.beam('st',[x,-.45,z0+4.6],[x,-3.0,z0-.4],.16,.16,{...O,c:DU})}for(const z of[z0+.3,z0+4,z1-.05])B.ibeam('ro',[x0,-.20,z],[x1,-.20,z],.16,.20,{...O,c:RO})}
+ // Wände; über dem Gang schließt ein Sturz
+ wand(x0,z0,G.x0,z0,0,h,0,1);wand(G.x1,z0,x1,z0,0,h,0,1);wand(G.x0,z0,G.x1,z0,G.h,h,0,1);wand(x0,z0,x0,z1,0,h,1,0);wand(x1,z0,x1,z1,0,h,-1,0);
+ // Rippen aus Beton und Stahl an den Wänden
+ for(const z of[z0+.25,21.9,27.0])B.box('bs',x1-.16,h/2,z,.34,h,.46,{...O,c:BT,b:.04,g:.6});for(const x of[27.45,32.05,x1-.3])B.box('bs',x,h/2,z0+.14,.40,h,.30,{...O,c:BT,b:.04,g:.6});
+ // Decke: dunkle Tafeln, Träger, Tragschienen für die Waffen
+ for(let i=0;i<7;i++)for(let j=0;j<5;j++)B.box('bh',x0+(i+.5)*(x1-x0)/7,h+.14,z0+(j+.5)*(z1-z0)/5,(x1-x0)/7-.02,.24,(z1-z0)/5-.02,{...O,c:BD.map(v=>v*.7),b:.01,g:.8});
+ for(let i=0;i<4;i++)B.ibeam('ro',[x0+1.5+i*3.2,h-.22,z0],[x0+1.5+i*3.2,h-.22,z1],.24,.40,{...O,c:RO});
+ for(const z of RSCH.schienen){B.ibeam('st',[x0+.05,RSCH.ys+.09,z],[x1-.05,RSCH.ys+.09,z],.10,.15,{...O,g:1.4,c:[.60,.55,.52]});for(let i=0;i<4;i++)B.pipe('st',[x0+1.5+i*3.2,RSCH.ys+.15,z],[x0+1.5+i*3.2,h-.4,z],.014,5,{...O,c:DU})}
+ B.pipe('st',[29.3,h,24.9],[29.3,6.84,24.9],.016,7,{...O,c:DU});B.tube('gu',[[29.3,6.88,24.9],[29.5,h-.1,24.8],[31,h-.05,24],[x1,h-.1,22]],.013,5,{...O,g:.4,c:DU});
+ for(let i=0;i<9;i++){const x=x0+.35+i*.17,r=.035+.045*R();B.pipe(i%3?'ro':'gu',[x,h-.55-.1*(i%2),z0],[x,h-.55-.1*(i%2),z1],r,9,{...O,c:i%3?RO:SW})}for(let i=0;i<7;i++)B.tube('gu',[[x1-.25-.05*i,h-.4,z0+.4+i*.9],[x1-.22,4.6-.3*(i%3),z0+.6+i*.9],[x1-.12,2.6,z0+.5+i*.95],[x1-.10,.1,z0+.4+i]],.018+.014*(i%3),6,{...O,g:.15,c:SW});
+ // offene Seite zum Schacht: Stützen, Sturz, Geländer, herabhängende Tuchfetzen und Ketten
+ for(const x of[x0+.12,27.4,31.5,x1-.12]){B.ibeam('ro',[x,-.3,z1-.02],[x,h,z1-.02],.26,.30,{...O,c:RO});B.beam('ro',[x,h-1.35,z1-.02],[x,h-.3,z1-1.1],.12,.12,{...O,c:RO})}B.box('st',(x0+x1)/2,h-.35,z1,x1-x0,.70,.26,{...O,c:DU,b:.02,g:.7});B.box('ro',(x0+x1)/2,h-.74,z1,x1-x0,.06,.34,{...O,c:RO,b:.01});
+ for(const y of[.52,1.05])B.pipe('st',[x0,y,z1-.10],[x1,y,z1-.10],.024,8,{...O,c:BE});B.box('st',(x0+x1)/2,.09,z1-.10,x1-x0,.18,.02,{...O,c:BE,b:.004});for(let i=0;i<=12;i++)B.pipe('st',[x0+i*(x1-x0)/12,0,z1-.10],[x0+i*(x1-x0)/12,1.06,z1-.10],.020,7,{...O,c:BE});
+ fetzen(B,x0+.3,z1-.28,25.0,z1-.28,h-.8,2.9,1);fetzen(B,30.2,z1-.30,31.3,z1-.30,h-.8,3.6,2);fetzen(B,33.3,z1-.28,x1-.25,z1-.28,h-.8,1.5,3,{c:[.16,.10,.085]});
+ for(const[x,l]of[[26.2,2.6],[28.4,1.9],[29.1,3.1],[32.6,2.3]]){B.tube('st',[[x,h-.75,z1-.2],[x+.02,h-.75-l,z1-.2]],t=>.016*(1+.5*sin(t*l*95)),6,{...O,g:.018,c:DU});B.tube('kl',[[x+.02,h-.75-l,z1-.2],[x+.02,h-.86-l,z1-.2],[x+.08,h-.97-l,z1-.2],[x+.13,h-.88-l,z1-.2]],.014,7,{...O,g:.03,c:ST})}
+ // Gang: niedrig und eng, Stahlrahmen, Leitungen, eine müde rote Lampe, am Ende ein zerrissener Vorhang
+ {const m=(G.x0+G.x1)/2,w=G.x1-G.x0,L=G.z1-G.z0;for(let i=0;i<5;i++){const z=G.z0+.4+(i+.5)*(L-.4)/5,k=.8+.3*R();B.box('st',m,-.04,z,w,.10,(L-.4)/5-.02,{...O,c:[.30,.29,.28].map(v=>v*k),b:.008,g:.4});B.box('bh',m,G.h+.12,z,w+.5,.24,(L-.4)/5-.015,{...O,c:BD.map(v=>v*.8*k),b:.012,g:.5});for(const s of[-1,1])B.box('bh',m+s*(w/2+.12),G.h/2,z,.26,G.h,(L-.4)/5-.015,{...O,c:BD.map(v=>v*k),b:.012,g:.5})}
+  for(let i=0;i<5;i++){const z=G.z0+.12+i*(L-.24)/4;for(const s of[-1,1])B.ibeam('ro',[m+s*(w/2-.06),0,z],[m+s*(w/2-.06),G.h,z],.14,.16,{...O,c:RO});B.ibeam('ro',[G.x0,G.h-.08,z],[G.x1,G.h-.08,z],.14,.16,{...O,c:RO})}
+  // Rahmen vorn an der Hallenwand
+  for(const s of[-1,1]){B.box('st',m+s*(w/2+.16),1.62,G.z0,.34,3.26,.30,{...O,c:DU,b:.02,g:.5});for(let i=0;i<8;i++)B.lathe('kl',m+s*(w/2+.16),.3+i*.38,G.z0-.15,[[.03,0],[.026,-.014],[0,-.018]].map(([a,b])=>[a,-b]),7,{...O,rx:-PI/2,c:BL,tv:.4})}B.box('st',m,G.h+.17,G.z0,w+.66,.34,.32,{...O,c:DU,b:.02,g:.5});B.box('st',m,G.h+.67,G.z0+.06,3.1,.56,.16,{...O,c:SW,b:.012,g:.5});
+  for(let i=0;i<6;i++){const y=G.h-.32-.09*(i%3),x=i<3?G.x0+.12+.07*i:G.x1-.12-.07*(i-3);B.tube(i%2?'gu':'ro',[[x,y,G.z0+.1],[x+.01,y-.03,G.z0+2],[x,y+.01,G.z0+3.6],[x,y,G.z1]],.022+.016*(i%2),7,{...O,g:.2,c:i%2?SW:RO})}
+  for(let i=0;i<9;i++){const x=G.x0+.12+i*(w-.24)/8;if(i==4||i==5)continue;fetzen(B,x-.11,G.z1-.10+.05*(i%2),x+.13,G.z1-.10+.05*(i%2),G.h-.15,i%4==1?1.15:1.75+.45*R(),10+i,{c:i%3?[.24,.20,.17]:[.34,.17,.12]})}}
+ for(const[x,y,z,a]of LEUCHTEN)a=='d'?B.at(x,y,z,0,PI/2,0,B=>leuchte(B,0,0,0,0)):leuchte(B,x,y,z,a);
+}
+// ---------- Beuteregale an der Westwand, je Ausbaustufe eines mehr, danach Panzerkisten obenauf
+const FE=[21.88,20.84,27.05,28.09];
+export const REGALE=FE.flatMap((z,l)=>[.70,1.26,1.86].map(y=>({p:[RAUM.x0+.36,y,z],w:.86,ry:PI/2,l:l+1})));
+export const REGCOL=FE.map((z,l)=>({x:RAUM.x0+.36,z,c:1,s:0,hx:.36,hz:.53,y0:0,y1:2.6,rd:0,sl:0,m:'lager:'+(l+1)}));
+export function regalStufe(B,l){B.R=rng(60+l);B.at(RAUM.x0+.36,0,0,PI/2,0,0,B=>{const z=0;if(l<4){for(const x of[-FE[l]]){for(const s of[-1,1]){B.box('st',x+s*.49,1.20,z,.04,2.40,.62,{...O,c:ST,b:.008,g:.5});for(let k=0;k<9;k++)niet(B,x+s*.49,.2+k*.26,z+.312,.009)}B.box('st',x,1.24,z-.30,.96,2.36,.02,{...O,c:SW,b:0,g:.5});for(const y of[.10,.68,1.24,1.84,2.42]){B.box('st',x,y,z,.95,.036,.60,{...O,c:DU,b:.006,g:.5});B.box('kl',x,y,z+.304,.95,.040,.012,{...O,c:ST,b:.003});B.box('kl',x,y,z+.312,.16,.026,.004,{...O,c:MS,b:0})}
+   for(const t of[-.225,.225])B.at(x+t,.12,z+.02,0,0,0,B=>{const h=.30;B.box('ma',0,h/2,0,.41,h,.44,{...O,c:[.46,.50,.36],b:.01,tv:.2});B.box('ma',0,h-.02,0,.425,.036,.455,{...O,c:[.36,.40,.28],b:.006});for(const q of[-.13,.13])B.box('kl',q,h-.05,.225,.035,.07,.014,{...O,c:DU,b:.003});B.box('kl',0,h*.45,.2215,.18,.05,.003,{...O,c:[1.0,.62,.14],b:0})})
+   // schwache Leiste unter dem Kopfbrett
+   B.box('em',x,2.392,z+.24,.70,.010,.014,{...O,c:[1.5,.70,.30],b:0,tv:0})}}
+ else{for(const x of l==4?[-FE[0],-FE[2]]:[-FE[1],-FE[3]]){for(let r=0;r<2;r++)B.at(x,2.44+r*.42,z,0,0,0,B=>{const h=.40;B.box('ma',0,h/2,0,.94,h,.56,{...O,c:[.44,.47,.35],b:.014,tv:.2});for(const q of[-.30,0,.30])B.box('ma',q,h/2,.285,.05,h-.04,.016,{...O,c:[.34,.37,.27],b:.004});for(const q of[-.16,.16])B.box('kl',q,h-.09,.288,.06,.09,.016,{...O,c:DU,b:.003});B.box('kl',0,h*.32,.292,.20,.06,.003,{...O,c:[1.0,.62,.14],b:0})})}}})}
+// Was der Raum an Hindernissen hat
+const K=(x0,x1,z0,z1,y1)=>({x:(x0+x1)/2,z:(z0+z1)/2,c:1,s:0,hx:(x1-x0)/2,hz:(z1-z0)/2,y0:0,y1,rd:0,sl:0});
+const{x0:X0,x1:X1,z0:Z0,z1:Z1}=RAUM,GA=GANG;
+export const RAUMCOL=[{...K(X0-.2,X1+.2,Z0-.1,Z1+.1,0),y0:-.5},{...K(GA.x0-.2,GA.x1+.2,14.6,Z0,0),y0:-.5},/* Wände */K(GA.x0-.4,GA.x0+.06,GA.z0-.1,Z0,5),K(GA.x1-.06,GA.x1+.4,GA.z0-.1,Z0,5),K(X0-.3,GA.x0+.02,Z0-.3,Z0+.05,7),K(GA.x1-.02,X1+.3,Z0-.3,Z0+.05,7),K(X0-.3,X0+.05,Z0,Z1,7),K(X1-.05,X1+.3,Z0,Z1,7),K(X0,X1,Z1-.22,Z1+.3,7),
+ /* Vitrinen */K(27.65,31.85,Z0,Z0+.62,3.2),K(32.3,33.45,Z0,Z0+.55,2.8),K(X0,X0+.62,22.4,26.5,3.2),/* hinter dem Koloss */K(RK.X+.3,RK.X+1.4,RK.Z-2.15,RK.Z+2.15,2.6),
+ /* altes Tor */K(8.6,9.3,-13.95,-13.3,5),K(22.7,23.4,-13.95,-13.3,5),...REGCOL];
+// Türöffnung in der langen Südwand der Halle
+export function wandTor(cols){for(let i=cols.length;i--;){const c=cols[i];if(Math.abs(c.s)>.01||c.y1<3||c.hx<2||c.z+c.hz<14.4||c.z-c.hz>17.2||c.x+c.hx<GA.x1||c.x-c.hx>GA.x0)continue;cols.splice(i,1);for(const[a,b]of[[c.x-c.hx,GA.x0-.05],[GA.x1+.05,c.x+c.hx]])if(b-a>.02)cols.push({...c,x:(a+b)/2,hx:(b-a)/2})}}
+// Was aus der alten Halle weggeschnitten wird (barschnitt.js): Pfeiler vor dem Eingang, Panzertor, Rohrwagen mit Kabeltrommel, Säcke,
+// dazu alles, was im Raum selbst herumlag. Wände, Betonrippen, Boden und Decke bleiben
+export const RAUMWEG=[[[14.6,.012,-16.5],[17.5,6.34,-13.2]],[[9.06,.06,-14.1],[12.7,5.9,-12.7]],[[14.2,.2,-13.7],[19.6,2.6,-8.2]],[[12.4,.012,-13.8],[14.3,1.3,-12.1]],[[12.6,.03,-14.3],[19.6,.4,-10.5]],[[8.7,.012,-26.5],[23.3,5.85,-14.2]]];
+// Reste am alten Platz des Rechenkerns: lange Kabel nach oben, Schild, Lampe (nur diese Ausbaustufen)
+export const RESTWEG=[{n:'Kabel des Rechenkerns',m:'rechner',o:[27.8,11.0],a:PI,h:[-4.6,4.6,-4.2,3.6],y:19,t:[0,0],b:0,weg:1}];
+// Durchbruch in der Südwand, davor die alten Zettel und Schilder
+export const TORWEG=[[[GA.x0-.16,.02,13.6],[GA.x1+.16,3.95,16.95]],[[24.45,.03,13.2],[31.1,5.2,14.09]]];

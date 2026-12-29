@@ -54,7 +54,7 @@ export const ZEICHEN=[
  {id:'garage',p:[-29.2,0,-1.55],a:PI/2,g:2.05,auf:1,i:'wagen',n:'Garage',u:'Wagen bauen und reparieren',k:[['werkzeug','Umbauen'],['schild','Reparieren']],h:.36,wo:wagenDa},
  // am Wagen selbst : Nase zeigt nach +X, klein = nur Symbol und Name
  ...[['motor','motor','Motor',[-32.0,1.42,-2.0],PI/2-.18],['turbo','turbo','Lader',[-32.75,1.30,-3.62],PI-.35],['reifen','reifen','Reifen',[-32.55,.98,-.92],.42],['panzer','schild','Panzerung',[-34.35,1.34,-.98],.12],['auspuff','auspuff','Auspuff',[-36.3,1.02,-1.0],-.30],['lack','lack','Lack',[-34.6,1.34,-3.62],PI+.08]].map(([id,i,n,p,a])=>({id:'w_'+id,i,n,p,a,klein:.78,wo:wagenDa})),
- {id:'umbau',p:[18.35,0,-20.9],a:0,auf:1,rot:1,i:'werkzeug',n:'Rüstmeister',u:'Baut Teile an deine Waffe',k:[['visier','Visier'],['plus','Teile']],v:.1,h:.30,wo:m=>m.umbau>0&&ohneFenster()},
+ {id:'umbau',p:[30.0,0,21.75],a:-PI/2,auf:1,rot:1,i:'werkzeug',n:'Rüstmeister',u:'Baut Teile an deine Waffe',k:[['visier','Visier'],['plus','Teile']],v:.1,h:.30,wo:m=>m.umbau>0&&ohneFenster()},
  {id:'lager',i:'kiste',n:'Lager',u:'Beute und Ausrüstung',v:.25},
  {id:'werk',i:'werkzeug',n:'Werkbank',u:'Munition, Waffen, Verbände',v:.45,h:-.42},
  {id:'kranken',i:'kreuz',n:'Krankenbucht',u:'Heilung zwischen den Schichten',v:.25},
@@ -67,7 +67,7 @@ export const ZEICHEN=[
  {id:'gras',i:'blatt',n:'Grasplantage',u:'Anbauen und ernten',v:.25},
  {id:'lift',i:'hoch',n:'Förderkorb',u:'Nach oben zum Raid',v:1.95,h:2.58,g:1.9},
  // Pult der Schlachtfeld-Wand (garage.js), links neben dem Förderkorb
- {id:'btc',p:[26.9,0,4.1],a:-PI/2,auf:1,i:'muenze',n:'Bitcoin-Farm',u:'Schürft Marken, auch wenn du weg bist',k:[['chip','Karten'],['marken','Auszahlen']],h:.10},
+ {id:'btc',p:[17.95,0,-20.85],a:-PI/2,auf:1,i:'muenze',n:'Bitcoin-Farm',u:'Schürft Marken, auch wenn du weg bist',k:[['chip','Karten'],['marken','Auszahlen']],h:.10},
  // Ventilpult am Gelaender, der Tank steht dahinter im Becken
  {id:'tank',p:[29.7,-4.56,-45.2],a:0,auf:1,i:'tropfen',n:'Wassertank',u:'Trinkwasser für die Bewohner',v:0,h:-.20},
  {id:'schirm',p:[6.95,0,41.72],a:PI,i:'schirm',n:'Schlachtfeld-Wand',u:'Bilder von draußen',v:.3,h:.22}];

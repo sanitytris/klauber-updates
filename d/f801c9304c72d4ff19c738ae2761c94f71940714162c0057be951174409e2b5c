@@ -27,6 +27,7 @@ export const APO={n:'Nachtapotheke',m:'apo',o:[-47.1,-5.65],a:0,h:[-4.75,3.2,-3.
 export const ZUEGE=[{n:'Container',o:[22.6,1.9],a:PI/12,h:[-4.7,4.7,-2.7,2.7],y:6.9,t:[35,-11],b:PI},
  {n:'Maschinensatz Mitte',o:[-15.7,5.5],a:PI/6,h:[-4.95,4.95,-1.75,1.1],y:2.9,t:[-50.2,-3.5],b:PI/2},
  {n:'Maschinensatz an der Bar',o:[-26.3,12.3],a:PI-.035,h:[-4.95,4.95,-1.75,1.1],y:2.9,t:[0,0],b:0,weg:1},
+ /* Rechenkern in die frühere Rüstkammer */{n:'Rechenkern',m:'rechner',o:[27.8,11.0],a:PI,h:[-4.4,4.4,-3.9,3.4],y:5.9,t:[13.9,-23.2],b:0},
  {n:'Kabeltrommel',o:[-20.6,9.6],a:0,h:[-1,1,-1,1],y:1.5,t:[0,0],b:0,weg:1}];
 export const ziehe=(Z,x,z)=>{const w=Z.b-Z.a,c=Math.cos(w),s=Math.sin(w),dx=x-Z.o[0],dz=z-Z.o[1];return[Z.t[0]+dx*c+dz*s,Z.t[1]-dx*s+dz*c]};
 // Text fuer den Hallenshader: das vorberechnete Licht zieht mit um und muss mitgedreht werden
@@ -35,4 +36,5 @@ export const ZUG_GL=[APO,...ZUEGE].filter(Z=>!Z.weg).map(Z=>{const f=v=>v.toFixe
 // NISCHE: Ecke zwischen beiden, ORG: diese Teile der Halle gehoeren zum Organhandel
 export const NISCHE={x0:31.95,x1:35.6,z0:-56},ORG=[[31.94,-12,-66.4],[48.4,6.75,-41.98]];
 export const WEG_B=[/* Enden der Treppenwaende, die in den Umgang ragten */[[28.5,-4.58,-39.9],[29.35,6.7,-37.25]],[[35.25,-4.58,-39.9],[36.05,6.7,-37.25]],/* Sturz ueber dem Ende der Treppe: freier Blick in den Schacht */[[29.2,-4.585,-39.9],[35.4,4.7,-36.2]],/* Rohre quer vor der Treppe */[[29.5,.03,-27.5],[35.35,3.3,-25.75]],[[-20.3,3.55,12.6],[-17.5,6.4,14.76]],[[-18.9,1.02,10.6],[-17.36,6.4,14.3]],[[33.1,-4.57,-39.0],[35.4,-3.4,-37.6]],[[SCHACHT.x0,SCHACHT.u,SCHACHT.z0],[NISCHE.x0,6.7,SCHACHT.z1]],[[NISCHE.x0-.01,SCHACHT.u,NISCHE.z0],[NISCHE.x1+.35,6.7,SCHACHT.z1+.35]]];
-export const BARLOCH=`if(all(greaterThan(vP,vec3(${LOCH_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${LOCH_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;`;
+export const KAMMER_B=[[22.95,-.75,16.75],[35.85,7.45,29.95]];
+export const BARLOCH=`if(all(greaterThan(vP,vec3(${KAMMER_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${KAMMER_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;if(all(greaterThan(vP,vec3(${LOCH_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${LOCH_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;`;

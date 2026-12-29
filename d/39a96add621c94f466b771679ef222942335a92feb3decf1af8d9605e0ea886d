@@ -16,12 +16,13 @@ export const ORT={x:RK.waffe[0],z:RK.waffe[2],a:RK.a},
  // a dreht den ganzen Platz: 0 = man steht auf der Seite -Z, -90 Grad = man steht auf der Seite +X, also zur Brücke hin
  SA=Math.sin(ORT.a),CA=Math.cos(ORT.a),dreh=(x,z)=>[ORT.x+x*CA+z*SA,ORT.z-x*SA+z*CA];
 export const UT={X:null,css:'',da:false,an:false,gfx:null,fehler:null,B:{umbau:1},auf(){},zu(){},schritt(){}};
-const kasten=(x0,x1,z0,z1,y1)=>({x:(x0+x1)/2,z:(z0+z1)/2,c:1,s:0,hx:(x1-x0)/2,hz:(z1-z0)/2,y0:0,y1,rd:0,sl:0,m:'umbau:1'}),{X:KX,Z:KZ}=RK;
-// Koloss mit Säule, Klauen, Armen und den Kisten daneben
-export const TISCHCOL=[kasten(KX-1.25,KX+1.25,KZ-.6,KZ+1.75,2.6),kasten(KX-.75,KX+.75,KZ+1.75,KZ+2.3,1.3),kasten(KX-2.15,KX-1.25,KZ+.9,KZ+2.0,2.2),kasten(KX+1.25,KX+2.15,KZ+.9,KZ+2.0,2.2),...PLATZCOL];
+// örtlich zum Koloss: u quer, w nach vorn; Blickrichtung RK.ry (nur in Vierteln)
+const kasten=(u0,u1,w0,w1,y1)=>{const c=Math.round(Math.cos(RK.ry)),s=Math.round(Math.sin(RK.ry)),u=(u0+u1)/2,w=(w0+w1)/2,a=(u1-u0)/2,b=(w1-w0)/2;return{x:RK.X+u*c+w*s,z:RK.Z-u*s+w*c,c:1,s:0,hx:c?a:b,hz:c?b:a,y0:0,y1,rd:0,sl:0,m:'umbau:1'}};
+// Koloss mit Säule, Klauen und Armen
+export const TISCHCOL=[kasten(-1.25,1.25,-.6,1.75,2.6),kasten(-.75,.75,1.75,2.3,1.3),kasten(-2.15,-1.25,.9,2.0,2.2),kasten(1.25,2.15,.9,2.0,2.2),...PLATZCOL];
 const ALLE=['niet','pist','fn','adler','hammer','vektor','p90','gk','m4','scar','groza','val','schlot','saiga','aa','svd','lang','barrett','mg','pkm','rpg','m32'];
 const SCHUSS={niet:8,pist:17,fn:20,adler:7,hammer:30,gk:30,m4:30,scar:20,groza:30,schlot:7,aa:20,svd:10,lang:5,mg:100,pkm:100,vektor:30,p90:50,val:20,saiga:8,barrett:10,rpg:1,m32:6};
-// ---------- Statt eines Tisches gibt der Koloss im roten Waffenlager die Waffen aus (w/ruestkammer.js); Regal, Kisten und Banner am Schießstand bleiben
+// ---------- Statt eines Tisches gibt der Koloss in der Rüstkammer die Waffen aus (w/ruestkammer.js); Regal, Kisten und Banner am Schießstand bleiben
 export function baueTisch(gfx){UT.gfx=gfx;if(UT.da)return;UT.da=true;try{HA.scene.add(bauePlatz(dingMatFest()))}catch(e){UT.platzFehler=String(e?.stack||e);console.warn('Waffenplatz',UT.platzFehler)}baueKammer(gfx)}
 // ---------- Fenster
 const CSS=`#pan.wst:has(.ut){background:linear-gradient(0deg,#0b0907f2 0,#0b0907cc 23vh,#0b090700 44vh),linear-gradient(90deg,#0b0907b0 0,#0b090700 24vw),linear-gradient(270deg,#0b090780 0,#0b090700 22vw)}
