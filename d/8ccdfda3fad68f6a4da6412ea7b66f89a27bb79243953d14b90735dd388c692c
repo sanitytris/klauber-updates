@@ -46,6 +46,7 @@ export const ZEICHEN=[
  {id:'apotheke',i:'kapsel',n:'Nachtapotheke',u:'Quint handelt mit allem',k:[['kauf','Kaufen'],['marken','Verkaufen']],s:.95,v:1.0,d:-.20},
  {id:'kunde',p:[-41.75,0,-14.30],a:-1.95,i:'marken',n:'Nesko',u:'Zwischenhändler, kauft Gras',s:-.85,v:.15,d:.20,wo:m=>m.gras>=1},
  {id:'sammlung',i:'herz',n:'Der Kurator',u:'Er führt Ersatz',k:[['plus','Organe'],['kette','Freikaufen']],s:1.9,v:.55,h:.15,d:-.24,rot:1},
+ {id:'luke',p:[15.0,0,40.5],a:-1.83,i:'herz',n:'Zum Kurator',u:'Organhandel, eine Leiter tiefer',rot:1,v:0,h:-.35,g:1.15},
  {id:'post',i:'rohr',n:'Rohrpost',u:'Obersteigerin Grete',k:[['zettel','Aufträge'],['kauf','Einkauf']],v:.25},
  {id:'waffen',p:[-10.45,0,5.90],a:PI/2,sil:['gk','aa','pkm','svd'],n:'Waffenwand',u:'Nehmen und am Stand testen',v:.62,h:.74,vorn:1,wo:()=>SD.da&&!SD.an},
  // Rückseite des Schranks bekommt ihr eigenes Schild
