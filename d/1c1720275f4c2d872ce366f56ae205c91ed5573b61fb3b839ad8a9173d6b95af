@@ -54,7 +54,7 @@ export const ZEICHEN=[
  {id:'garage',p:[-29.2,0,-1.55],a:PI/2,g:2.05,auf:1,i:'wagen',n:'Garage',u:'Wagen bauen und reparieren',k:[['werkzeug','Umbauen'],['schild','Reparieren']],h:.36,wo:wagenDa},
  // am Wagen selbst : Nase zeigt nach +X, klein = nur Symbol und Name
  ...[['motor','motor','Motor',[-32.0,1.42,-2.0],PI/2-.18],['turbo','turbo','Lader',[-32.75,1.30,-3.62],PI-.35],['reifen','reifen','Reifen',[-32.55,.98,-.92],.42],['panzer','schild','Panzerung',[-34.35,1.34,-.98],.12],['auspuff','auspuff','Auspuff',[-36.3,1.02,-1.0],-.30],['lack','lack','Lack',[-34.6,1.34,-3.62],PI+.08]].map(([id,i,n,p,a])=>({id:'w_'+id,i,n,p,a,klein:.78,wo:wagenDa})),
- {id:'umbau',p:[-7.85,0,-1.35],a:PI,auf:1,i:'werkzeug',n:'Umbau-Tisch',u:'Teile an die Waffe bauen',k:[['visier','Visier'],['plus','Teile']],v:.1,h:.74,wo:m=>m.umbau>0&&ohneFenster()},
+ {id:'umbau',p:[18.35,0,-20.9],a:0,auf:1,rot:1,i:'werkzeug',n:'Rüstmeister',u:'Baut Teile an deine Waffe',k:[['visier','Visier'],['plus','Teile']],v:.1,h:.30,wo:m=>m.umbau>0&&ohneFenster()},
  {id:'lager',i:'kiste',n:'Lager',u:'Beute und Ausrüstung',v:.25},
  {id:'werk',i:'werkzeug',n:'Werkbank',u:'Munition, Waffen, Verbände',v:.45,h:-.42},
  {id:'kranken',i:'kreuz',n:'Krankenbucht',u:'Heilung zwischen den Schichten',v:.25},
