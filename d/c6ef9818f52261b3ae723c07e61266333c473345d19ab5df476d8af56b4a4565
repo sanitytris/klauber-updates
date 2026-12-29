@@ -1,5 +1,5 @@
 // Der Kessel: ein endloser Schacht um das Werk, von der Maschine durchwachsen (eigener Entwurf)
-import {BARLOCH,LOCH_B} from './barort.js';
+import {BARLOCH,LOCH_B,VORBAU} from './barort.js';
 import * as THREE from 'three';
 import {steig} from './steig.js';
 import {bruecke,BR,LOCH,BLAMP} from './kesselbahn.js';
@@ -115,12 +115,20 @@ export function bauKessel(ctx){const{mk,un,T,VS,FS,MT,MN,mA,mB,LICHT,GEM,pu,fx,a
   const TY=[platten,rippen,rohre,luke,kammer,riss,lamellen,nische,flaeche],GW=[.24,.38,.425,.50,.545,.63,.73,.82,1.01],nah=TY.map(()=>[[],[]]),weit=TY.map(()=>[[],[]]),pf=[[],[]],ferne=[[],[],[]];
   for(let l=K.l0;l<K.l1;l++)for(let k=0;k<K.n;k++){const da=((k+18+36)%72+72)%72-36,y=K.y0+l*K.lh;if(Math.abs(da)<=1&&l>=0&&l<3||frei.has(k+','+l))continue;if(l>=19){if(k%3==0&&(l-19)%3==0&&![0,1,2].some(i=>[0,1,2].some(j=>frei.has((k+i)%72+','+(l+j)))))ferne[hk(k,l,2)*3|0].push(platz((k+1)*K.seg,y));continue}
     const h=hk(k,l,1);let t=GW.findIndex(g=>h<g);if(Math.abs(da)<=2&&l>=-1&&l<4)t=[0,1,8,0,8][hk(k,l,4)*5|0];else if(Math.abs(da)<=3&&l>=-2&&l<4&&(t==3||t==5||t==7))t=hk(k,l,4)<.5?8:0;const n=Math.abs(da)<9&&l>-5&&l<8;(n?nah:weit)[t][hk(k,l,6)<.5?0:1].push(platz(k*K.seg,y,K.r,hk(k,l,8)<.5&&t!=3?1:1))}
+  // Vorsprung der Betonwand vor der Rüstkammer (VORBAU in barort.js): gleiche Felder wie ringsum, von Ringbühne zu Ringbühne. Nur das Feld mit dem Loch wird einzeln gebaut
+  {const F=(x0,z0,x1,z1,y,t,v)=>{const L=Math.hypot(x1-x0,z1-z0);nah[t][v].push(new THREE.Matrix4().compose(new THREE.Vector3((x0+x1)/2,y,(z0+z1)/2),new THREE.Quaternion().setFromAxisAngle(_y,-Math.atan2(z1-z0,x1-x0)),new THREE.Vector3(L/(2*W),1,1)))},{x0,x1,z}=VORBAU,TT=[[1,8,1],[8,1,0],[1,0,8],[8,1,8],[8,1,1],[1,8,0],[8,1,8]];
+   for(let l=-3;l<4;l++){const y=K.y0+l*K.lh,t=TT[l+3];F(x0-.15,18.7,x0,z,y,t[0],l&1);if(l!=1)F(x0,z,x1,z,y,t[1],l+1&1);F(x1,z,47,24.4,y,t[2],l&1)}}
   TY.forEach((f,t)=>{for(const v of[0,1]){inst(B=>{rahmen(B,1);f(B,rng(100+t*7+v),1)},nah[t][v]);inst(B=>{rahmen(B,0);f(B,rng(100+t*7+v),0)},weit[t][v])}});for(const v of[0,1,2])inst(B=>fern(B,rng(500+v)),ferne[v]);
   for(let l=K.l0;l<K.l1;l++)for(let i=0;i<12;i++){const k=i*6+3,da=((k+18+36)%72+72)%72-36;if(frei.has(k+','+l)||frei.has((k+1)%72+','+l))continue;pf[Math.abs(da)<10&&l>-5&&l<8?0:1].push(platz((k+.5)*K.seg,K.y0+l*K.lh))}inst(B=>pfeiler(B,rng(31),1),pf[0]);inst(B=>pfeiler(B,rng(32),0),pf[1]);
   // ---------- grosse Einzelteile
   const B=new Bau();B.tv=.12;const pw=(a,y,r)=>[K.x+Math.cos(a)*r,y,K.z+Math.sin(a)*r];
   // Ringbuehnen
   const buehne=(y,t,a0=0,a1=360)=>{const r=K.r,N=Math.round((a1-a0)/2.5);B.at(K.x,y,K.z,0,()=>{B.lathe('bs',0,0,0,[[r,0],[r-t,0],[r-t,-1.5],[r-t+1.4,-1.9],[r,-3.4]],N,{...O,a0:a0*D2,arc:(a1-a0)*D2,c:[.6,.58,.56]});B.lathe('st',0,0,0,[[r-t+.1,1.2],[r-t-.02,1.2],[r-t-.02,1.08],[r-t+.1,1.08]],N,{...O,a0:a0*D2,arc:(a1-a0)*D2,c:DK});B.lathe('st',0,0,0,[[r-t+.08,.62],[r-t,.62]],N,{...O,a0:a0*D2,arc:(a1-a0)*D2,c:DK})});for(let i=0;i<N;i++){const a=lerp(a0,a1,(i+.5)/N)*D2,p=pw(a,y,r-t+.04);B.pipe('st',p,[p[0],y+1.2,p[2]],.05,4,{...O,c:DK});if(i%2==0){const q=pw(a,y-1.6,r-t+.8),s=pw(a,y-7.5,r-.4);B.beam('st',q,s,.5,.7,{...O,c:DK})}}};
+  // Feld mit dem Loch: Betontafeln, der Kasten der Kammer wird später herausgeschnitten, den Bruchrand baut ruestraum.js
+  {const{x0,x1,z}=VORBAU,Q=rng(717),y0=K.y0+K.lh,n=5,w=(x1-x0)/n;for(let i=0;i<n;i++)for(let j=0;j<3;j++){const k=.86+.24*Q();B.box('bh',x0+(i+.5)*w,y0+(j+.5)*K.lh/3,z+.05+(j==2?(Q()-.5)*.10:0),w-.05,K.lh/3-.05,.5,{...O,c:[.62*k,.60*k,.57*k]})}
+   B.box('bh',(x0+x1)/2,y0+K.lh/2,z-.35,x1-x0,K.lh,.3,{...O,c:[.34,.33,.31]});for(const x of[x0,x1]){B.box('st',x,y0+K.lh/2,z+1.2,.22,K.lh,2.4,{...O,c:[.60,.58,.56]});B.box('st',x,y0+K.lh/2,z+2.44,1.05,K.lh,.14,{...O,c:[.60,.58,.56]});for(let i=0;i<6;i++)B.box('st',x,y0+1.1+i*2.28,z+1.2,.95,.10,2.3,{...O,c:DK})}
+   // Deckel oben
+   const yo=K.y0+4*K.lh;B.box('bs',(x0+x1)/2,yo+.4,(z+17.5)/2+.6,x1-x0+1.2,.8,z-17.5+2.4,{...O,c:[.6,.58,.56]});{const L=Math.hypot(47-x1,24.4-z),a=-Math.atan2(24.4-z,47-x1);B.at((x1+47)/2,yo+.4,(z+24.4)/2,a,()=>B.box('bs',0,0,-3.6,L,.78,9.4,{...O,c:[.6,.58,.56]}))}}
   buehne(54.3,9);buehne(-55.3,8,-80,250);buehne(136.5,11,120,420);buehne(-110,10);buehne(232.4,11);buehne(44.2,3.4,-82.5,-40);buehne(30.4,3.4,-140,-97.5);
   // dunkle Huelle hinter den Feldern, damit nirgends eine Luecke bleibt; um das Werk dicht an der Wand
   {const a=17.5,b=7.5,hu=(r,y0,y1,a0,a1)=>B.lathe('fe',K.x,0,K.z,[[r,y0],[r,y1]],Math.max(3,Math.round((a1-a0)/5)),{...O,g:60,a0:a0*D2,arc:(a1-a0)*D2,c:[.30,.29,.28]}),rg=(y,a0,a1)=>B.lathe('fe',K.x,y,K.z,[[K.r+8,0],[K.r+1.7,0]],8,{...O,a0:a0*D2,arc:(a1-a0)*D2,c:[.3,.29,.28]}),Yu=K.y0-K.lh,Yo=K.y0+4*K.lh;const feld=(l0,l1,aus)=>{const y0=K.y0+l0*K.lh,y1=K.y0+l1*K.lh,zu=k=>{for(let l=l0;l<l1;l++)if(tiefF.has(((k%72)+72)%72+','+l))return 1;const g=(k*5+360)%360;return aus&&(g>270-a&&g<270+a)?1:0};let k=0;while(zu(k)==0&&k<72)k++;const s0=k%72;for(let q=s0;q<s0+72;){if(zu(q)){q++;continue}let e=q;while(e<s0+72&&!zu(e))e++;const g0=(q-.5)*5,g1=(e-.5)*5;hu(K.r+8,y0,y1,aus&&Math.abs(((g0%360)+360)%360-(270+a))<3?270+a+(g0-((g0%360)+360)%360):g0,aus&&Math.abs(((g1%360)+360)%360-(270-a))<3?270-a+(g1-((g1%360)+360)%360):g1);q=e}};
