@@ -11,6 +11,7 @@ import {FZ} from './fahrzeug.js';
 import {atem} from './lad.js';
 import {boom} from './units.js';
 import * as PKM from './panzerkampf.js';
+import {beschriften} from './aufdruck.js'; // russische Schriften auf dem Mech RU
 import {MA as MA_} from './masch.js';
 import {ladeFz as ladeFz_} from './fahrzeug.js';
 import {V as o_V,lerp as o_lerp,rng as o_rng} from './geo.js';
@@ -453,7 +454,7 @@ const BZ=()=>MA_.typ.hA&&FZ.typ.t90&&FZ.typ.w_ak&&FZ.typ.m_gross&&FZ.typ.m_richt
 // Das Sturmgewehr gehört nicht zum Grundpaket der Fahrzeuge: einmal nachladen, sobald der Renderer bekannt ist, dann bauen und übersetzen
 let holt=0;function waffeHolen(r){if(holt)return;holt=1;setTimeout(async()=>{try{await ladeFz_(r,['w_ak']);for(let i=0;i<200&&!BZ();i++)await new Promise(f=>setTimeout(f,500));await atem();baerBau();if(BR.vor){const L=[];BR.vor.g.traverse(m=>{if(m.isMesh&&!m.isSkinnedMesh)L.push(m.geometry)});for(const q of L){stuecke(q);await atem()}}for(const n of['greifer','greifer','falke','falke']){await atem();greiferBau(n)}for(const g of[BR.vor?.g,GR.vor.greifer[0]?.g,GR.vor.falke[0]?.g])if(g&&C.scene&&C.cam){g.visible=true;await r.compileAsync?.(g,C.cam,C.scene)}}catch(e){RI.fehler=String(e);holt=0}},50)}
 // Gerüst auf Vorrat bauen, damit es mitten im Einsatz nicht ruckelt
-function baerBau(){if(BR.vor||!BZ())return;BR.teil||(BR.teil=ostTeil(_pruef,mass,TYP));const g=new THREE.Group,o=new BR.teil.Ostmech(g,0,0,0,BR.teil.Baer);try{o.h.schritt(.02,{v:0,ri:0,tw:0,pit:0,ziel:0,hock:0,hit:0,rec:0,kopf:0,hun:.10,boden:null,bn:0,halt:null});feinAn(o.g,undefined,.46)}catch(e){console.warn('Oberfläche Bär',e)}g.removeFromParent();o.g.removeFromParent();BR.vor=o}
+function baerBau(){if(BR.vor||!BZ())return;BR.teil||(BR.teil=ostTeil(_pruef,mass,TYP));const g=new THREE.Group,o=new BR.teil.Ostmech(g,0,0,0,BR.teil.Baer);try{o.h.schritt(.02,{v:0,ri:0,tw:0,pit:0,ziel:0,hock:0,hit:0,rec:0,kopf:0,hun:.10,boden:null,bn:0,halt:null});feinAn(o.g,undefined,.46)}catch(e){console.warn('Oberfläche Bär',e)}try{beschriften(o.g)}catch(e){console.warn('Aufdruck',e)}g.removeFromParent();o.g.removeFromParent();BR.vor=o}
 const baerDa=()=>C.units.find(u=>u.type=='baer'&&!u.dead);
 function baerAn(u){baerBau();const o=u.ba=BR.vor;BR.vor=null;u.me.m.visible=false;o.u=u;o.pkF=PKM.ost;o.pos=u.pos;o.vel=u.vel;o.yaw=u.yaw;o.h.TK=.54;C.scene.add(o.g);Object.assign(u,{cdS:rnd(1,2.5),cdN:0,mo:'vor',mt:0,se:1});
  const ca=()=>Math.cos(u.yaw),sa=()=>Math.sin(u.yaw);o.boden=(a,b)=>{a*=1.2;b*=1.2;const c=ca(),s=sa();return clamp((W.ground(u.pos.x+a*c+b*s,u.pos.z-a*s+b*c,u.pos.y+1,1.8)-u.pos.y)/1.18,-2.2,2.6)};
