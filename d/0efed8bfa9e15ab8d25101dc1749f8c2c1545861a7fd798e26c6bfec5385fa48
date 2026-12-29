@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {HA} from './w/halle.js';
 import {W} from './world.js';
 import {AUF as ORT,BUCHT} from './w/barort.js';
+import {gleisZ} from './w/bahn.js';
 import {GA,neuB,netzB,lichter,scheinM,BK} from './garage.js';
 const V3=THREE.Vector3,PI=Math.PI;
 export const AUF={g:null,z:'unten',y:0,v:0,tor:1,t:0,cols:[],laut:0};
@@ -60,13 +61,23 @@ export function bauAufzug(BASE){const G=AUF.g=new THREE.Group;G.name='Autoaufzug
   for(const z of[MZ-2.45,MZ+2.45])for(let x=-21;x<37.5;x+=1.9){const t=R(x*3+z);if(t<.12)continue;const l=1.0+.35*R(x+z*5),q=Math.min(1,Math.max(0,(x+21)/14)),zz=z+(1-q)*(1-q)*4.4;b('ma',x,.010,zz,l,.006,.13,GELB.map(v=>v*(.45+.4*t)),{b:0,ry:(1-q)*.30})}
   for(const x of[-8,6,20,31]){for(const s of[-1,1])for(const e of[0,.9])b('ma',x+e,.010,MZ+s*.42,1.15,.006,.17,GELB.map(v=>v*.62),{b:0,ry:s*.72})}
   for(let i=0;i<5;i++)for(let j=0;j<5;j++)b(R(i*7+j)<.5?'bs':'pu',33.6+i*1.75,-.10,z0+1.01+j*2.02,1.73,.212,2.0,[.55+.2*R(i+j*3),.53+.2*R(i+j*3),.50+.18*R(i+j*3)],{b:.01});
+  // Gleis: zweigt vom alten Streckengleis ab und fuehrt geradewegs auf die Plattform. Der Aufzug war einmal der Gueteraufzug der Bahn
+  {const xa=22.2,xe=MX-(ML-.12)*K,zg=x=>{const t=Math.min(1,Math.max(0,(x-xa)/9.6)),k=t*t*t*(t*(t*6-15)+10);return gleisZ(Math.min(x,33))*(1-k)+MZ*k},wi=x=>-Math.atan2(zg(x+.05)-zg(x-.05),.1);
+   for(let x=xa+.3,i=0;x<xe-.2;x+=.62,i++){const t=.62+.35*R(i*3+2);b('hz',x,.045,zg(x),.21,.085,1.24+.08*(R(i)-.5),[t,t*.88,t*.76],{ry:wi(x)+(R(i+7)-.5)*.05,b:.008});for(const s of[-.30,.30])b('ro',x,.094,zg(x)+s,.15,.014,.17,[.7,.62,.55],{ry:wi(x)})}
+   for(const s of[-.30,.30])for(let x=xa;x<xe-.01;x+=.6){const q=Math.min(xe,x+.6),l=(m,y,w,h,o={})=>B.beam(m,[x,y,zg(x)+s],[q,y,zg(q)+s],w,h,{...BK,...o});l('ro',.120,.035,.055);l('ro',.103,.095,.014);l('kl',.164,.056,.036,{c:[1.05,1.0,.94]})}
+   // Schotter
+   for(let i=0;i<150;i++){const x=xa+R(i*3)*(33.2-xa),q=(R(i*5)<.5?-1:1)*(.62+R(i*7)*.5),g=.05+.09*R(i*11);b('bs',x,g*.3,zg(x)+q,g*1.5,g,g*1.2,[.52,.49,.45],{ry:R(i)*3,rz:R(i+3),b:.02})}
+   // Stahlplatten ueber dem alten Gleisbett, dessen Boden noch dunkel ist
+   for(let i=0;i<5;i++){const x=27.95+i*1.18,t=.8+.3*R(i+91);b('rb',x,.016+.004*(i%2),gleisZ(x)-.06,1.15,.018,1.5,[t,t*.96,t*.9],{ry:(R(i*3+91)-.5)*.03,b:.004})}
+   // Signal der Bahn neben der Einfahrt
+   const sx=31.9,sz=-4.35;b('ro',sx,.03,sz,.5,.06,.5,DU);B.pipe('ro',[sx,0,sz],[sx,3.3,sz],.055,10,{...BK});b('pl',sx-.06,3.05,sz,.18,.95,.40,[.30,.30,.30]);for(const[h,c,e]of[[3.30,[1,.10,.04],.25],[2.82,[.20,1,.42],5]]){B.cyl('gu',sx-.22,h,sz,.15,.15,.20,18,{...BK,rz:PI/2,c:[.12,.12,.12]});em(sx-.33,h,sz,.02,.15,.15,c,e)}b('ma',sx-.08,2.05,sz,.03,.30,.75,GELB);for(let y=.4;y<3;y+=.32)B.pipe('ro',[sx,y,sz-.16],[sx,y,sz+.16],.012,6,{...BK})}
   // Schuttreste am Fuss
   for(let i=0;i<34;i++){const n=i%2,x=x0+.8+R(i*3)*9,z=n?z0+.25+R(i+9)*.45:z1-.25-R(i+9)*.45,g=.10+.28*R(i*5);b(R(i)<.6?'bs':'pu',x,g*.3,z,g*1.6,g,g*1.2,[.6,.58,.55],{ry:R(i+2)*3,rz:R(i+4)*.8,b:.03})}
   // Stahlplatten auf den Stellen, an denen Container und Maschinen standen (dort ist der Boden noch dunkel vom alten Schatten)
   for(const[x,z,f,l,w,n]of[[22.6,1.9,PI/12,6.9,3.1,4],[-15.6,5.5,PI/6,9.4,2.5,5],[-26.3,12.5,0,9.4,2.7,5]])for(let i=0;i<n;i++){const u=(i+.5)*l/n-l/2,t=.8+.3*R(i+x);b('rb',x+u*Math.cos(f),.014+.004*(i%2),z-u*Math.sin(f),l/n-.03,.018,w,[t,t*.96,t*.9],{ry:f+(R(i*3+x)-.5)*.02,b:.004})}
   const BG=new THREE.Group;netzB(P,li,BG);HA.scene.add(BG);BG.updateMatrixWorld(true);AUF.bucht=BG}
  // ---- Plattform
- {const{P,B,b,r,em}=mk();pl=new THREE.Group;b('rb',0,.10,0,HL*2,.06,HB*2,[1.0,.96,.90]);for(const v of[-.96,.96])b('rb',0,.137,v,HL*2-.1,.018,.62,[1.25,1.18,1.08]);for(const v of[-1,1]){b('ro',0,.05,v*(HB-.06),HL*2,.16,.12);b('ma',0,.16,v*(HB-.05),HL*2,.07,.10,GELB);for(let i=0;i<11;i++)b('ma',-2.85+i*.57,.161,v*(HB-.05),.20,.072,.104,[.10,.10,.10]);
+ {const{P,B,b,r,em}=mk();pl=new THREE.Group;b('rb',0,.10,0,HL*2,.06,HB*2,[1.0,.96,.90]);for(const v of[-.96,.96])b('rb',0,.137,v,HL*2-.1,.018,.62,[1.25,1.18,1.08]);for(const v of[-.25,.25]){b('ro',-.10,.137,v,HL*2-.3,.014,.09,[.8,.72,.64]);b('kl',-.10,.150,v,HL*2-.3,.022,.048,[1.05,1,.94])}for(const v of[-1,1]){b('ro',0,.05,v*(HB-.06),HL*2,.16,.12);b('ma',0,.16,v*(HB-.05),HL*2,.07,.10,GELB);for(let i=0;i<11;i++)b('ma',-2.85+i*.57,.161,v*(HB-.05),.20,.072,.104,[.10,.10,.10]);
    for(let i=0;i<5;i++)r('ma',[-2.7+i*1.35,.18,v*(HB-.05)],[-2.7+i*1.35,1.15,v*(HB-.05)],.026,GELB);for(const h of[.66,1.15])r('ma',[-2.7,h,v*(HB-.05)],[2.7,h,v*(HB-.05)],.028,GELB);for(const u of[-1,1]){b('kl',u*(HL-.35),.45,v*(HB-.1),.30,.62,.16,[.45,.43,.40]);B.cyl('kl',u*(HL+.0),.60,v*(HB+.02),.11,.11,.09,14,{...BK,rx:PI/2,c:[.6,.6,.6]})}em(-HL+.02,.12,v*1.45,.02,.05,.24,[1,.35,.05],2)}
   for(const v of[-.96,.96])b('ma',HL-.55,.22,v,.22,.18,.62,[1.3,.32,.12]);for(const u of[-1.9,0,1.9])b('ro',u,.0,0,.12,.14,HB*2-.2);r('ma',[HL-.12,.18,-HB+.1],[HL-.12,1.15,-HB+.1],.026,GELB);r('ma',[HL-.12,.18,HB-.1],[HL-.12,1.15,HB-.1],.026,GELB);for(const h of[.66,1.15])r('ma',[HL-.12,h,-HB+.1],[HL-.12,h,HB-.1],.028,GELB);netzB(P,li,pl);G.add(pl)}
  // ---- Gegengewicht, laeuft gegenlaeufig an der Rueckseite
@@ -77,6 +88,8 @@ export function bauAufzug(BASE){const G=AUF.g=new THREE.Group;G.name='Autoaufzug
  {const q=new THREE.CylinderGeometry(.020,.020,1,6,1,true);q.translate(0,.5,0);const m=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:`precision highp float;uniform float uE;in vec2 vU;out vec4 o;void main(){o=vec4(vec3(.020,.018,.016)*uE*(.5+.5*abs(vU.x*2.-1.)),1.0625);}`,uniforms:{uE}});seil=[];for(const u of[-1,1])for(const v of[-1,1])for(const a of[-.05,.05]){const s=new THREE.Mesh(q,m);s.position.set(u*(HL-.35)+a,0,v*(HB-.1));G.add(s);seil.push(s)}}
  // ---- Leuchtschrift und Warnleuchten
  const c=document.createElement('canvas');c.width=1024;c.height=192;cx=c.getContext('2d');tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.NoColorSpace;const s=new THREE.Mesh(new THREE.PlaneGeometry(4.1,.77),new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:FS,uniforms:{uE,tV:{value:tx}}}));s.position.set(-ML-.525,3.74,0);s.rotation.y=-PI/2;G.add(s);schild('FREI');Promise.race([document.fonts?.load(`40px ${MONO}`),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(()=>{anz='';schild('FREI')});
+ // altes Schild der Bahn ueber der Leuchtschrift
+ {const c=document.createElement('canvas');c.width=1024;c.height=128;const x=c.getContext('2d'),t=new THREE.CanvasTexture(c),ma=()=>{x.fillStyle='#14100c';x.fillRect(0,0,1024,128);x.fillStyle='#8d8066';x.textAlign='center';x.font=`400 74px ${MONO}`;x.fillText('TIEFBAU   GÜTERAUFZUG 5',512,90,980);for(let i=0;i<260;i++){x.fillStyle=`rgba(20,12,7,${.2+.6*R(i)})`;x.fillRect(R(i*3)*1024,R(i*7)*128,2+R(i*5)*26,1+R(i*9)*5)}t.needsUpdate=true};t.colorSpace=THREE.NoColorSpace;const s=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.52),new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:FS.replace('*7.','*1.1'),uniforms:{uE,tV:{value:t}}}));s.position.set(-ML-.53,4.62,0);s.rotation.y=-PI/2;G.add(s);ma();Promise.race([document.fonts?.load(`40px ${MONO}`),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(ma)}
  dreh=[];for(const v of[-1,1]){const m=new THREE.Mesh(new THREE.CylinderGeometry(.095,.11,.20,16),new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:VS,fragmentShader:`precision highp float;uniform float uE,uTime,uA;in vec2 vU;out vec4 o;void main(){float a=fract(vU.x-uTime*1.1);float k=pow(max(0.,1.-abs(a-.5)*3.),2.);o=vec4(vec3(1.,.30,.02)*uE*mix(.10,.35+9.*k,uA),1.0625);}`,uniforms:{uE,uTime:HA.un.uTime,uA:{value:0}}}));m.position.set(-ML-.3,4.48,v*MB);G.add(m);dreh.push(m)}
  HA.scene.add(G);G.updateMatrixWorld(true);sch=scheinM(li,G,[MX-6,4.2,MZ],[20,9.4,15],.62);AUF.li=li;
  // ---- Kollision

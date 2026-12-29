@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export const RX0=-92,RZ0=-70,RWX=146,RWZ=130;const NX=128,NZ=64,L2=NX*NZ,N=L2*2;
 const ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 // Bereiche: Rechteck in x/z, Ebene (0 Halle, 1 Empore)
-const F={kranken:[-39.5,-24.5,-26.6,-15.4,0],quartier:[-23.5,-8.5,-26.6,-15.4,0],werk:[-7.5,7.5,-26.6,-15.4,0],lager:[8.5,23.5,-26.6,-15.4,0],strom:[24.5,37,-26.6,-15.4,0],funk:[-50,-34,-26.6,-13.4,1],rechner:[21,35,7.5,14.6,0],wasser:[13,31,-67,-37,0],pilz:[-92,-53,-22,10,0],leben:[-51,-19,2,14.6,0],gras:[-51.6,-40.4,-26.8,-15.4,0],apo:[.8,7.2,-3,5.1,0],samm:[34,48,-67,-45,0],op:[32.4,40.5,-65.8,-59.4,0]};
+const F={kranken:[-39.5,-24.5,-26.6,-15.4,0],quartier:[-23.5,-8.5,-26.6,-15.4,0],werk:[-7.5,7.5,-26.6,-15.4,0],lager:[8.5,23.5,-26.6,-15.4,0],strom:[24.5,37,-26.6,-15.4,0],funk:[-50,-34,-26.6,-13.4,1],rechner:[21,35,7.5,14.6,0],wasser:[13,31,-67,-37,0],pilz:[-92,-53,-22,10,0],leben:[-51,-19,2,14.6,0],gras:[-51.6,-40.4,-26.8,-15.4,0],apo:[-31.5,-25,6.6,14.6,0],samm:[34,48,-67,-45,0],op:[32.4,40.5,-65.8,-59.4,0]};
 const IDS=Object.keys(F),K=IDS.length;
 const D=new Uint8Array(N*4),T=new THREE.DataTexture(D,NX,NZ*2,THREE.RGBAFormat,THREE.UnsignedByteType);T.minFilter=T.magFilter=THREE.LinearFilter;T.wrapS=T.wrapT=THREE.ClampToEdgeWrapping;T.unpackAlignment=1;T.needsUpdate=true;
 const W=new Float32Array(N*K),dg=new Float32Array(N),fr=new Float32Array(N),kr=new Uint8Array(N),bi=new Int8Array(N).fill(-1),bc=new Float32Array(N),bs=new Float32Array(N),bd=new Float32Array(N);
