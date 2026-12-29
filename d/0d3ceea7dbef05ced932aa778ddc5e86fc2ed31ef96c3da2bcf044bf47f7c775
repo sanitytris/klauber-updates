@@ -30,7 +30,9 @@ function rahmen(i){const w=2.42-.11*i,l=4.62-.13*i,y0=YO-SH,L=[],T=.11;
     for(let k=0;k<=3;k++){const x=lp(-w,w,k/3);L.push(stab([x,YO,s*l],[x,y0,s*l],k%3?.06:T));if(k<3){const x2=lp(-w,w,(k+1)/3);L.push(stab([x,k%2?YO:y0,s*l],[x2,k%2?y0:YO,s*l],.045))}}
     // Laufschienen außen und Führungsrollen
     for(const z of[-l*.62,l*.62]){L.push(stab([s*(w+.06),YO,z],[s*(w+.06),y0,z],.10,.16));L.push(kiste(s*(w+.03),YO-.18,z,.16,.30,.34),kiste(s*(w+.03),y0+.20,z,.16,.30,.34))}}
-  const z=(1.5-i)*2.15;L.push(stab([-w,YO-.16,z],[w,YO-.16,z],.16,.20));for(const s of[1,-1]){L.push(kiste(s*1.15,YO-.36,z,.42,.24,.34));for(const q of[-1,1])L.push(stab([s*1.15+q*.15,YO-.46,z],[s*1.15+q*.10,YO-.72,z+.05],.05))}return fuge(L)}
+  const z=(1.5-i)*2.15;L.push(stab([-w,YO-.16,z],[w,YO-.16,z],.16,.20));for(const s of[1,-1]){L.push(kiste(s*1.15,YO-.36,z,.42,.24,.34));for(const q of[-1,1])L.push(stab([s*1.15+q*.15,YO-.46,z],[s*1.15+q*.10,YO-.72,z+.05],.05))}
+  // am untersten Rahmen: Kettenstücke und Gurte
+  if(i==SEG-1)for(const[x,z,n]of[[-w,-l,9],[w,-l*.4,6],[w,l,11],[-w,l*.55,7],[-w*.3,l,5],[w*.4,-l,8]])for(let k=0;k<n;k++)L.push(kiste(x+Math.sin(k*1.9+x)*.02,y0-.16-k*.25,z,k%2?.05:.14,.27,k%2?.14:.05));return fuge(L)}
 function klappe(s){const P=[],U=[],I=[],X=[0,.7,1.4,2.1,2.8];X.forEach(x=>{for(let j=NV1;j<=NV1+NV2;j++){const p=punkt(x,reihen(x)[j],0);for(const d of[0,.16]){P.push(s*(x-2.8),p[1]+d-KY,p[2]);U.push(...uv(x,p[2]))}}});const n=(NV2+1)*2;for(let i=0;i<4;i++)for(let j=0;j<NV2;j++)for(const d of[0,1]){const a=i*n+j*2+d,b=a+2,c=a+n,e=c+2;(d?1:-1)*s>0?I.push(a,c,b,b,c,e):I.push(a,b,c,b,e,c)}
   for(let j=0;j<NV2;j++){const a=j*2;I.push(a,a+1,a+2,a+1,a+3,a+2,a,a+2,a+1,a+1,a+2,a+3)}const L=[netz(P,U,I,1)];for(let j=0;j<=3;j++){const z=lp(-4.8,4.8,j/3);L.push(kiste(-s*1.3,.20+punkt(1.5,.6,0)[1]-KY,z,2.3,.16,.14))}return fuge(L)}
 const KY=punkt(2.8,.6,0)[1];
@@ -47,11 +49,11 @@ export function korps(){if(FZ.typ.korps)return Promise.resolve(FZ.typ.korps);ret
     for(let i=0;i<4;i++){const x=6.85+i*.77,a=punkt(x,.72,1),b=punkt(x,.88,1);D.push(stab([s*x,a[1]+.10,a[2]],[s*x,b[1]+.08,b[2]],.07,.16))}}
   for(const s of[1,-1])for(const[a,b]of[[.12,.72],[.84,1.40]])D.push(fleck(s,a,b,2,()=>.068,()=>.088,.05));
   for(const s of[1,-1])D.push(stab([s*2.82,4.95,-5.2],[s*2.82,4.75,5.2],.12,.18));
-  return FZ.typ.korps={haut,dun,git,glut,rumpf:rumpf(),dunkel:fuge(D),duesen:fuge(G),rahmen:Array.from({length:SEG},(_,i)=>rahmen(i)),tor:[klappe(1),klappe(-1)],H:{heck:[1,-1].map(s=>[s*8,punkt(8,.88,1)[1]+.35,punkt(8,.88,1)[2]]),spitze:[[SPW,YM-.6,-11.5],[-SPW,YM-.6,-11.5]]}}})().catch(e=>{P_=null;throw e}))}
+  return FZ.typ.korps={lampe:new THREE.BoxGeometry(.34,.16,.34),rot:new THREE.MeshBasicMaterial({color:0xff2010}),haut,dun,git,glut,rumpf:rumpf(),dunkel:fuge(D),duesen:fuge(G),rahmen:Array.from({length:SEG},(_,i)=>rahmen(i)),tor:[klappe(1),klappe(-1)],H:{heck:[1,-1].map(s=>[s*8,punkt(8,.88,1)[1]+.35,punkt(8,.88,1)[2]]),spitze:[[SPW,YM-.6,-11.5],[-SPW,YM-.6,-11.5]]}}})().catch(e=>{P_=null;throw e}))}
 // Ein Flugzeug zum Hinstellen: Gruppe mit beweglichen Klappen und Gitter. auf 0..1 Klappen, aus 0..1 Gitter
 export class Korps{
-  constructor(){const F=this.F=FZ.typ.korps,g=this.g=new THREE.Group,m=(q,t)=>{const o=new THREE.Mesh(q,t);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;g.add(o);return o};m(F.rumpf,F.haut);m(F.dunkel,F.dun);this.gl=m(F.duesen,F.glut);this.gl.castShadow=false;this.R=F.rahmen.map(q=>m(q,F.git));this.T=[1,-1].map((s,i)=>{const o=m(F.tor[i],F.haut);o.position.set(s*2.8,KY,0);return o});this.setze(0,0)}
-  setze(auf,aus){this.auf=auf;this.aus=aus;this.T.forEach((o,i)=>{o.rotation.z=(i?-1:1)*-1.75*ss(0,1,auf)});this.R.forEach((o,i)=>{o.position.y=-this.tief(i);o.visible=auf>.02})}
+  constructor(){const F=this.F=FZ.typ.korps,g=this.g=new THREE.Group,m=(q,t)=>{const o=new THREE.Mesh(q,t);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;g.add(o);return o};m(F.rumpf,F.haut);m(F.dunkel,F.dun);this.gl=m(F.duesen,F.glut);this.gl.castShadow=false;/* mattes Warnlicht oben im Schacht */this.w=[];for(const s of[1,-1])for(const z of[-4.4,4.4]){const o=new THREE.Mesh(F.lampe,F.rot.clone());o.position.set(s*2.45,7.55,z);g.add(o);this.w.push(o)}this.R=F.rahmen.map(q=>m(q,F.git));this.T=[1,-1].map((s,i)=>{const o=m(F.tor[i],F.haut);o.position.set(s*2.8,KY,0);return o});this.setze(0,0)}
+  setze(auf,aus){this.auf=auf;this.aus=aus;const wt=performance.now()/1000,wb=.35+.65*Math.pow(Math.max(0,Math.sin(wt*5.2)),3);for(const o of this.w){o.visible=auf>.02;o.material.color.setRGB(3.4*wb,.16*wb,.05*wb)}this.T.forEach((o,i)=>{o.rotation.z=(i?-1:1)*-1.75*ss(0,1,auf)});this.R.forEach((o,i)=>{o.position.y=-this.tief(i);o.visible=auf>.02})}
   tief(i){return this.aus*(i+1)*HUB}
   haken(k,o){const[s,j]=spur(k);return o.set(s*1.15,YO-.72-this.tief(j),(1.5-j)*2.15)}
   get unten(){return YO-SH-this.tief(SEG-1)}}

@@ -1,0 +1,131 @@
+// Nahkampf der großen Mechs gegen Panzer: durchgespielte Abläufe statt einzelner Schläge, 3 bis 5 Sekunden, der Panzer überlebt keinen davon
+// tritt: Fuß drauf, zusammendrücken, aufgesetzter Schuss, der Turm fliegt   kipp: Tritt in die Flanke, der Panzer überschlägt sich
+// kappen (Mech EU): Kanone wie eine Sense, der Turm wird abgeschlagen       spiess (Mech RU): Bajonett durchs Turmdach, anheben, abdrücken
+import * as THREE from 'three';
+import {C} from './ctx.js';
+import {W} from './world.js';
+import {puff} from './gfx.js';
+import {snd} from './snd.js';
+import {spark} from './units.js';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.random,rnd=(a,b)=>a+R()*(b-a),cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},lp=(a,b,t)=>a+(b-a)*t;
+const UP=V(0,1,0),_a=V(),_b=V(),_c=V(),_q=new THREE.Quaternion,_r=new THREE.Quaternion,_m=new THREE.Matrix4,_e=new THREE.Euler;
+let P=null;export const binde=w=>{P=w};
+const DACH={t90:2.30,merkava:2.62,abrams:2.48,walze:2.4},RING=z=>z.tur?.position.y??1.5,dach=z=>DACH[z.type]||2.4;
+// Werte zwischen Stützpunkten [Zeit, Wert, Form]. Form 1: beschleunigt in den Punkt hinein (Schlag), 2: bremst aus, sonst weich
+const kf=(t,K)=>{if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<K[i][0]){const q=(t-K[i-1][0])/(K[i][0]-K[i-1][0]),f=K[i][2],w=f==1?q*q*q:f==2?1-(1-q)*(1-q):q*q*(3-2*q),a=K[i-1][1],b=K[i][1];return Array.isArray(a)?a.map((v,j)=>lp(v,b[j],w)):lp(a,b,w)}return K[K.length-1][1]};
+export const kannPk=(u,z)=>!!P&&!u.pk&&!!z&&!z.dead&&!z.pkz&&z.t.k=='tank'&&!!z.tur&&!!z.g;
+// steht der Panzer quer zum Angreifer?
+const quer=(u,z)=>Math.abs(Math.sin(wrap(Math.atan2(z.pos.x-u.pos.x,z.pos.z-u.pos.z)-z.yaw)));
+export function start(u,z,art){if(!kannPk(u,z))return false;const ru=u.type=='baer',L=['tritt',ru?'spiess':'kappen'];if(quer(u,z)>.62)L.push('kipp','kipp');if(u.pkL&&L.length>1)L.splice(L.indexOf(u.pkL),L.indexOf(u.pkL)<0?0:1);art=art||L[R()*L.length|0];u.pkL=art;
+  const T=ABL[art];u.pk={art,z,ru,t:-1,an:0,ge:{},i:R()<.5?0:1,s:R()<.5?1:-1,dip:0,nick:0,roll:0,dreh:0,vor:0,sx:0,fuss:null,fw:0,w:{k:0,p:null,r:null,z:V(),schub:0},T:T.T,d0:T.d0(z,u)};
+  z.pkz={von:u,E:new THREE.Quaternion,y:0,ke:0,sq:0,kn:0,rh:0,fl:null,dx:0,dz:0,zi:0};z.wp=null;z.cd=99;
+  if(u.ri){u.ri.nah=null;u.ri.sal=0;u.ri.schwer=0;u.ri.hockt=0}if(u.ba){u.ba.hieb_=null;u.ba.salve=0}
+  servo(u,1.6);snd.ort1?.('kette',[z.pos.x,z.pos.y+1,z.pos.z],200,1.4,.7);return true}
+const servo=(u,k=1)=>{const p=[u.pos.x,u.pos.y+9,u.pos.z];snd.ort1?.('x_servo',p,260,1.5*k,rnd(.42,.56));snd.ort1?.('x_mech',p,260,k,rnd(.5,.62))};
+const einmal=(q,n,t)=>q.t>=t&&!q.ge[n]&&(q.ge[n]=1);
+// ---- Wirkung: Funken, Schlag, Staub
+function wucht(u,p,n,d,k){const e=p.distanceTo(C.cam.position),w=P.wucht(u);w.stopp=Math.max(w.stopp,.06+.05*k);P.metallFunken(p,n,d,1.4+.8*k);P.metallFunken(p,UP,d,.9);P.trefferKlang([p.x,p.y,p.z],1,e);snd.ort1?.('x_triss',[p.x,p.y,p.z],460,1.2,rnd(.62,.82),.04);snd.weit?.('sturz',p,1.0,.9*k,620);P.beben(p,1.9*k,190,1.35);C.flashes.push({p:p.clone().addScaledVector(d,-1),c:[1,.6,.28],i:95,d:.09,t:0});C.wucht?.(1.1*k,p)}
+function ring(p,k,n=22){const y=W.hAt(p.x,p.z);for(let i=0;i<n;i++){const a=i/n*6.283+rnd(-.1,.1),v=rnd(5,10)*k;puff({x:p.x+Math.cos(a)*2,y:y+.25,z:p.z+Math.sin(a)*2,vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:rnd(.4,1.8)*k,s:rnd(.8,1.3),gs:rnd(2.2,3.8),l:rnd(1.3,2.7),a:.30,d:2,c:[.62,.48,.34]})}}
+// Stichflammen aus Luken und Turmkranz, kurz bevor die Munition hochgeht
+function zischt(z,dt,k=1){z.g.updateMatrixWorld();for(let i=0;i<3;i++){const s=[[-.45,1.0,-.1],[.45,1.0,-.2],[0,.1,1.2]][i];_a.set(...s);z.tur.localToWorld(_a);if(R()<dt*55*k)puff({x:_a.x,y:_a.y,z:_a.z,vx:rnd(-1.5,1.5),vy:rnd(7,15)*k,vz:rnd(-1.5,1.5),k:3,s:rnd(.22,.5),gs:rnd(1.4,2.6),l:rnd(.18,.42),a:1,fi:.02,vr:3,d:1.4,c:[9,4.2,1.2]});if(R()<dt*20)spark(_a,[9,4,.9],3)}}
+function platt(u,z,w){const p=z.pkz;if(z.dead)return;p.tot=1;z.wrk=w;p.frei=1;z.damage(1e6,u,u.pos);const k=z.pos.distanceTo(u.pos);if(k<14){const f=_a.set(u.pos.x-z.pos.x,0,u.pos.z-z.pos.z).normalize();P.wuchtStoss(u,f.x,f.z,.55,rnd(-.4,.4))}ring(z.pos,1.2);C.wucht?.(1.4,z.pos)}
+// Punkt im Kampfraum: a vom Panzer aus in Schlagrichtung, s quer dazu, h über dem Boden des Panzers
+const punkt=(q,o,a,s,h)=>o.set(q.o.x+q.fx*a+q.fz*s,q.o.y+h,q.o.z+q.fz*a-q.fx*s);
+const weg=q=>q.start?[(q.start.x-q.o.x)*q.fx+(q.start.z-q.o.z)*q.fz,(q.start.x-q.o.x)*q.fz-(q.start.z-q.o.z)*q.fx,q.start.y-q.o.y]:[-q.d0,0,0];
+function fuss(q,K){const v=kf(q.t,K);punkt(q,q.fuss||(q.fuss=V()),v[0],v[1],v[2]);q.fw=1}
+// Waffenhaltungen. Mech EU: Meter im Rumpf, Winkel Neigung/Drehung/Roll. Mech RU: Skeletteinheiten, Winkel Drehung/Neigung/Roll
+const HA={seit:[{p:[-2.4,1.5,1.5],r:[.10,.75,-.25]},{p:[-.38,-.06,.10],r:[.35,.55,-.2]}],runter:[{p:[-1.5,2.7,3.3]},{p:[-.18,.06,.42]}],hoch:[{p:[-1.6,3.5,2.0]},{p:[-.10,.36,.30]}],stich:[{p:[0,2,3]},{p:[-.12,.26,.44]}],tief:[{p:[-1.0,.5,3.2]},{p:[-.10,-.18,.42]}]};
+function waffe(q,ha,k,rate,dt,ziel){const w=q.w,h=HA[ha][q.ru?1:0];w.k+=(k-w.k)*Math.min(1,dt*rate);if(!w.p){w.p=h.p.slice();w.r=(h.r||[0,0,0]).slice()}const e=Math.min(1,dt*rate);for(let i=0;i<3;i++)w.p[i]+=(h.p[i]-w.p[i])*e;w.auf=ziel?1:0;if(ziel)w.z.copy(ziel);else if(h.r)for(let i=0;i<3;i++)w.r[i]+=(h.r[i]-w.r[i])*e}
+const lauf_=(u,o)=>u.pk.ru?u.ba.muendung(o):u.ri.waffe.localToWorld(o.copy(P.MUEND));
+// in die Knie, bis die Laufmündung die gewünschte Höhe hat
+function runter(u,q,y,dt,max=3.6){const m=lauf_(u,_c);q.dip=cl(q.dip+cl((m.y-y)*3.2,-9,9)*dt,0,max)}
+// Mündung bleibt über dem Dach, die Waffe wird dafür zurückgezogen
+function abstand(u,q,y,dt,g=.55,mx=1.6){const m=lauf_(u,_c);q.w.schub=cl(q.w.schub-cl((y-m.y)*g,-mx,mx)*dt,q.ru?-.95:-.46,.10)}
+const schuss=(u,q,z)=>{const p=V(z.pos.x,z.pos.y+1.2,z.pos.z);if(q.ru){u.ba.schuss();const m=lauf_(u,V());P.metallFunken(p.setY(z.pos.y+dach(z)*.8),UP,V(0,-1,0),1.3)}else P.feuern(u,u.ri,p,6,1);z.pkz.kn+=.10;z.pkz.rh=1};
+const ABL={
+ // ---- Zertreten
+ tritt:{T:4.3,d0:()=>5.4,b(u,q,z,dt){const p=z.pkz,t=q.t,H=dach(z),D=RING(z)+(H-RING(z))*.60,s=.15,st=weg(q);
+   if(t<2.62){fuss(q,[[0,st],[.40,[-3.7,s*1.4,3.6]],[.66,[-1.3,s,6.3],2],[.78,[-1.1,s,6.5]],[.92,[-.55,s,H],1],[1.02,[-.55,s,D],2],[2.12,[-.55,s,D-.06]],[2.30,[-1.6,s,3.4]],[2.62,[-q.d0+.6,s,.0]]]);q.nf=t<.78?ss(.1,.6,t)*-.22:t<.92?.10:t>2.1&&t<2.6?.25:0}else q.los=1;
+   const press=ss(1.0,1.5,t)*(1-ss(2.05,2.3,t));q.nick=kf(t,[[0,0],[.70,-.20],[.92,.20,1],[1.5,.34],[2.05,.36],[2.25,-.16,2],[2.9,.04],[4.2,0]])+press*Math.sin(t*17)*.010;q.dip=kf(t,[[0,0],[.45,.35],[.72,-.05],[.92,1.0,1],[1.5,1.35],[2.1,1.3],[2.4,.5],[3.2,0]]);q.vor=kf(t,[[0,0],[.7,-.5],[.95,1.0,1],[2.1,1.25],[2.4,-.3],[3.2,0]]);q.roll=(q.i?1:-1)*kf(t,[[0,0],[.6,.10],[.95,-.03],[2.2,0]]);q.dreh=(q.i?1:-1)*kf(t,[[0,0],[.65,.28],[.95,-.16,1],[2.2,0]])+press*Math.sin(t*3.1)*.05;q.sx=(q.i?1:-1)*kf(t,[[0,0],[.45,.75],[.9,.45],[2.4,.3],[2.8,0]]);
+   if(t<1.15)waffe(q,'seit',ss(0,.4,t),5,dt);else if(t<2.35){waffe(q,'runter',1,6.5,dt,_b.set(z.pos.x+q.fx*1.3,z.pos.y+1.2,z.pos.z+q.fz*1.3));abstand(u,q,q.o.y+H+.9,dt)}else{q.w.schub*=Math.exp(-dt*4);waffe(q,'seit',1-ss(2.9,3.9,t),4,dt)}
+   if(einmal(q,'an',.02))servo(u,1);if(einmal(q,'hoch',.45))servo(u,1.2);
+   if(einmal(q,'drauf',.92)){const o=punkt(q,V(),-.5,s,H);wucht(u,o,UP,V(q.fx*.15,-1,q.fz*.15).normalize(),1.25);ring(z.pos,1.35,28);p.sqz=.42;p.yz=-.24;p.rohr=.26;p.kv=-2.6;snd.ort1?.('x_truem',[o.x,o.y,o.z],300,1.4,.62,.05)}
+   // er will noch rückwärts heraus: Ketten wühlen, der Rumpf ruckt
+   if(t>1.02&&t<2.1){p.ke=-5.2*(0.7+.3*Math.sin(t*9));p.dx=q.fz*Math.sin(t*23)*.035;p.dz=-q.fx*Math.sin(t*23)*.035;p.gy=Math.sin(t*2.4)*.10;if(R()<dt*26){const o=punkt(q,_a,rnd(-1.2,1.2),rnd(-1.1,1.1),D);spark(o,[9,4.5,1.2],2)}if(R()<dt*16)P.metallFunken(punkt(q,_a,rnd(-1,1),rnd(-1,1),D).clone(),UP,V(q.fz*q.s,.1,-q.fx*q.s),.20);if(einmal(q,'knirsch',1.35))snd.ort1?.('x_triss',[z.pos.x,z.pos.y+2,z.pos.z],320,1.1,.5)}else p.ke=0;
+   if(q.ru){for(const[n,a]of[['s1',1.68],['s2',1.92]])if(einmal(q,n,a))schuss(u,q,z)}else if(einmal(q,'s1',1.86))schuss(u,q,z);
+   if(t>2.0&&!p.tot)zischt(z,dt,1);if(einmal(q,'tot',2.62))platt(u,z,{ab:1,v:V(-q.fz*q.s*rnd(3,5)+q.fx*rnd(2,4),rnd(15,19),q.fx*q.s*rnd(3,5)+q.fz*rnd(2,4)),r:rnd(2.4,4)});
+   return t>2.75&&t<3.75?-2.5:0}},
+ // ---- Umwerfen
+ kipp:{T:4.4,d0:(z,u)=>{const s=quer(u,z);return s*1.85+Math.sqrt(1-s*s)*3.4+4.1},b(u,q,z,dt){const p=z.pkz,t=q.t,he=q.d0-4.1,st=weg(q),s=.1;
+   if(t<1.42){fuss(q,[[0,st],[.46,[-q.d0-3.4,s*3,2.3]],[.58,[-q.d0-3.5,s*3,2.5]],[.74,[-he-2.55,s,1.05],1],[.95,[-he+.2,s,2.9],2],[1.42,[-he-1.9,s,.0]]]);q.nf=t<.6?.75*ss(.05,.45,t):t<.76?-.12:t<1.1?-.34:0}else q.los=1;
+   q.nick=kf(t,[[0,0],[.55,.30],[.76,-.20,1],[1.0,-.24],[1.6,.06],[2.4,0]]);q.dip=kf(t,[[0,0],[.5,.9],[.76,.45],[1.0,.2],[1.5,.7],[2.2,0]]);q.vor=kf(t,[[0,0],[.55,.7],[.78,.9],[1.4,.8],[2.2,0]]);q.dreh=(q.i?1:-1)*kf(t,[[0,0],[.55,-.34],[.80,.42,1],[1.4,.1],[2,0]]);q.roll=(q.i?1:-1)*kf(t,[[0,0],[.5,.09],[.8,-.05],[1.5,0]]);q.sx=(q.i?1:-1)*kf(t,[[0,0],[.4,.7],[1.0,.6],[1.6,0]]);
+   if(t<1.5)waffe(q,'seit',ss(0,.4,t),5,dt);else if(t<3.3){waffe(q,'runter',1,4.5,dt,_b.set(z.pos.x,z.pos.y+1,z.pos.z));abstand(u,q,q.o.y+3.4,dt)}else{q.w.schub*=Math.exp(-dt*4);waffe(q,'seit',1-ss(3.4,4.3,t),4,dt)}
+   if(einmal(q,'an',.02))servo(u,1.3);
+   if(einmal(q,'drauf',.74)){const o=punkt(q,V(),-he,s,1.1),d=V(q.fx,.35,q.fz).normalize();wucht(u,o,V(-q.fx,.3,-q.fz).normalize(),d,1.35);ring(o,1.1);const a=V(q.fz,0,-q.fx);p.fl={v:V(q.fx*8.2,7.4,q.fz*8.2),ax:a,an:0,w:2.95,he,hits:0,ruhe:0,sl:0};p.rohr=.10}
+   if(p.fl&&p.fl.ruhe>.30&&!p.tot){zischt(z,dt,.7);if(!q.ge.sch&&t>2.2){q.ge.sch=1;schuss(u,q,z)}if(p.fl.ruhe>.95||t>3.3)platt(u,z,{ab:0})}
+   if(t>3.7&&!p.tot)platt(u,z,{ab:0});return 0}},
+ // ---- Turm abschlagen (Mech EU)
+ kappen:{T:3.5,d0:()=>6.6,b(u,q,z,dt){const p=z.pkz,t=q.t,S=q.s,H=dach(z);
+   q.nick=kf(t,[[0,0],[.60,-.12],[.86,.36,1],[1.15,.30],[1.8,.02],[3,0]]);q.dreh=S*kf(t,[[0,0],[.60,.62],[.86,-.30,1],[1.10,-.66,2],[1.9,-.1],[2.8,0]]);q.roll=S*kf(t,[[0,0],[.6,-.10],[.9,.12],[1.8,0]]);q.vor=kf(t,[[0,0],[.6,-.5],[.86,1.2,1],[1.3,.9],[2.2,0]]);
+   const v=kf(t,[[0,[0,3,6]],[.54,[-2.0,8,8.5]],[.62,[-2.0,8.4,8]],[.76,[-.6,4.6,H+1.2]],[.86,[0,.4,H-.35]],[1.06,[1.0,-7.5,3.2],2],[1.5,[0,-6,4]]]);punkt(q,_b,v[0],v[1]*S,v[2]);if(t<1.45)waffe(q,t<.62?'hoch':'tief',ss(0,.3,t),t<.62?7:12,dt,_b);else waffe(q,'seit',1-ss(2.2,3.2,t),4,dt);
+   if(t<.60)q.dip=kf(t,[[0,0],[.6,.9]]);else if(t<.92){const y=q.o.y+kf(t,[[.6,H+2.6],[.86,H-.4]]);runter(u,q,y,dt*3,3.2);abstand(u,q,y,dt,1.4,4)}else{q.dip*=Math.exp(-dt*2.4);q.w.schub*=Math.exp(-dt*4)}
+   if(einmal(q,'an',.02))servo(u,1.5);
+   if(einmal(q,'drauf',.86)){const o=punkt(q,V(),0,.9*S,H-.35),d=V(-q.fz*S,.12,q.fx*S);wucht(u,o,V(q.fz*S,.5,-q.fx*S).normalize(),d,1.45);p.roll=S*.34;p.rv=0;p.sx=-S*.9;ring(z.pos,.9);
+     z.turmAb({v:V(-q.fz*S*rnd(12,15)+q.fx*rnd(1,4),rnd(7.5,9.5),q.fx*S*rnd(12,15)+q.fz*rnd(1,4)),w:V(q.fx,rnd(-.25,.25),q.fz).multiplyScalar(-S).normalize(),r:rnd(4.2,6)})}
+   if(einmal(q,'tot',1.95))platt(u,z,{ab:0});
+   return t>1.7&&t<2.7?-2.4:0}},
+ // ---- Aufspießen (Mech RU)
+ spiess:{T:4.5,d0:()=>6.2,b(u,q,z,dt){const p=z.pkz,t=q.t,H=dach(z);
+   q.nick=kf(t,[[0,0],[.55,-.22],[.80,.30,1],[1.15,.34],[1.9,.02],[2.35,.06],[2.55,.24,1],[3.2,0]]);q.vor=0;q.dreh=q.s*kf(t,[[0,0],[.55,.22],[.80,-.10,1],[2,.12],[2.6,-.15],[3.2,0]]);q.roll=q.s*kf(t,[[0,0],[1.1,0],[1.9,.07],[2.6,-.04],[3.2,0]]);
+   punkt(q,_b,.15,0,H*.4);
+   // die Klingenspitze folgt einer Höhe über dem Boden: ausholen, zustoßen, anheben, herausreißen
+   const y=q.o.y+kf(t,[[0,H+7],[.62,H+7.6],[.80,H-1.0,1],[1.10,H-1.1],[1.85,H+.9],[2.34,H+1.0],[2.52,H+4.6,2],[3,H+5]]);
+   if(t<2.62){waffe(q,t<.60?'hoch':'stich',ss(0,.30,t),t<.60?6:10,dt,_b);if(t>.12)abstand(u,q,y,dt,t<.6?1.6:4.2,t<.6?3:9)}else{q.w.schub*=Math.exp(-dt*4);waffe(q,'seit',1-ss(3.3,4.3,t),4,dt)}
+   q.dip=kf(t,[[0,0],[.40,.5],[.62,-.1],[.80,1.7,1],[1.12,2.0],[1.85,.7],[2.34,.6],[2.52,1.0],[3.2,0]]);
+   if(einmal(q,'an',.02))servo(u,1.5);
+   if(einmal(q,'drauf',.80)){const o=punkt(q,V(),-.2,0,H);wucht(u,o,UP,V(q.fx*.2,-1,q.fz*.2).normalize(),1.15);p.yz=-.2;p.sqz=.10;p.kv=-1.2;ring(z.pos,.9)}
+   if(einmal(q,'fest',1.02))p.auf={y:lauf_(u,V()).y,h:0};
+   if(p.auf&&t<2.36){const y=cl(lauf_(u,_c).y-p.auf.y,0,3.2);p.auf.h+=(y-p.auf.h)*Math.min(1,dt*14);p.ke=6*Math.sin(t*2.2);if(einmal(q,'heb',1.15)){servo(u,1.7);snd.ort1?.('x_triss',[z.pos.x,z.pos.y+2,z.pos.z],320,1.2,.46)}if(R()<dt*20)spark(punkt(q,_a,rnd(-.4,.4),rnd(-.4,.4),H+p.auf.h),[9,4.5,1.2],2);if(R()<dt*30){const s=R()<.5?-1:1;_a.set(s*1.6,.4,rnd(-2.5,2.5));z.g.localToWorld(_a);puff({x:_a.x,y:_a.y,z:_a.z,vy:-1,s:.3,gs:.9,l:rnd(.8,1.5),a:.4,g:7,d:.6,c:[.66,.52,.36]})}}
+   for(const[n,a]of[['s1',1.72],['s2',1.98],['s3',2.24]])if(einmal(q,n,a)){schuss(u,q,z);z.g.updateMatrixWorld();for(const s of[-1,1]){_a.set(s*.6,1.1,.2);z.tur.localToWorld(_a);for(let i=0;i<5;i++)puff({x:_a.x,y:_a.y,z:_a.z,vx:rnd(-3,3),vy:rnd(3,9),vz:rnd(-3,3),k:3,s:.4,gs:2.6,l:rnd(.08,.2),a:1,fi:.01,c:[9,4.4,1.3]})}}
+   if(einmal(q,'frei',2.38)){p.fallen=1;p.vy=0;servo(u,1.2)}
+   if(p.auf&&!p.fallen)z.pkz.still=0;if(t>2.5&&!p.tot)zischt(z,dt,1.2);
+   if(einmal(q,'tot',3.02))platt(u,z,{ab:1,v:V(q.fx*rnd(3,6)+rnd(-3,3),rnd(15,20),q.fz*rnd(3,6)+rnd(-3,3)),r:rnd(2.4,4)});
+   return t>2.6&&t<3.7?-2.7:0}}};
+// ---- Ein Schritt des Mechs. Gibt Tempo und Blickrichtung zurück, oder null, wenn der Ablauf zu Ende ist
+export function schritt(u,dt){const q=u.pk,z=q.z,p=z.pkz;if(!p||p.von!=u||u.dead||z.dead&&!p.tot){ende(u);return null}
+  const dx=z.pos.x-u.pos.x,dz=z.pos.z-u.pos.z,D=Math.hypot(dx,dz)||1,yaw=q.o?q.yaw:Math.atan2(dx,dz);
+  if(q.t<0){q.an+=dt;const e=D-q.d0,ok=Math.abs(e)<.45&&Math.abs(wrap(yaw-u.yaw))<.10;if(ok||q.an>7){if(D>q.d0+2.5){ende(u);return null}q.t=0;q.fx=dx/D;q.fz=dz/D;q.o=z.pos.clone();q.yaw=yaw;q.start=P.fussOrt(u,q.i).clone();q.d0=D;return{v:0,yaw}}
+    waffe(q,'seit',.6,3,dt);return{v:cl(e*2.6+Math.sign(e)*.6,-3,e>7?u.t.run*1.35:u.t.v*1.9),yaw}}
+  q.t+=dt;const v=ABL[q.art].b(u,q,z,dt);if(q.t>=q.T){ende(u);return null}return{v,yaw:q.yaw}}
+export function ende(u){const q=u.pk;if(!q)return;u.pk=null;const z=q.z,p=z.pkz;if(p&&p.von==u){if(!z.dead&&z.tb)return;if(!z.dead){z.pkz=null;z.cd=2;z.tur.scale.y=1}else p.von=null}if(u.ba){u.ba.pk=null;u.ba.h.pf=null}if(u.ri){u.ri.nk=rnd(5,9);u.ri.mod='steh';u.ri.mt=rnd(1.2,2.4);u.ri.cd=rnd(.6,1.4)}if(u.ba){u.cdN=rnd(3,6);u.mt=rnd(1.5,3);u.mo='steh'}}
+// ---- Der Panzer im Griff: eigene Lage statt Fahrt. Läuft auch nach dem Abschuss weiter, bis er zur Ruhe kommt
+export function panzer(z,dt){const p=z.pkz,u=p.von,q=u?.pk;if(p.fertig)return;if(u&&(!q||q.z!=z||u.dead)&&!z.dead){if(z.tb){p.von=null;p.frei=1;z.damage(1e6,u,u.pos);return}z.pkz=null;z.tur.scale.y=1;return}
+  if(!z.dead){if(q&&q.t<0){// er hat ihn gesehen: Vollgas rückwärts, Turm herum
+      const a=Math.atan2(u.pos.x-z.pos.x,u.pos.z-z.pos.z),f=Math.cos(wrap(a-z.yaw))>0?-1:1;p.ke+=(f*2.3*ss(1.5,6,Math.hypot(u.pos.x-z.pos.x,u.pos.z-z.pos.z)-q.d0)-p.ke)*Math.min(1,dt*1.4);z.pos.x+=Math.sin(z.yaw)*p.ke*dt;z.pos.z+=Math.cos(z.yaw)*p.ke*dt;z.pos.y+=(W.hAt(z.pos.x,z.pos.z)-z.pos.y)*Math.min(1,dt*10);z.ty+=cl(wrap(a-z.yaw-z.ty),-1.1*dt,1.1*dt);z.tp+=(.38-z.tp)*Math.min(1,dt*2);if((p.mg=(p.mg||0)-dt)<0){p.mg=.10;const m=_a.set(Math.sin(z.yaw+z.ty)*2.2,2.4,Math.cos(z.yaw+z.ty)*2.2).add(z.pos).clone();P.flash(m,[1,.55,.2],6,.04,.4);snd.at('stanz',m,330);if(R()<.6)P.metallFunken(V(u.pos.x+rnd(-1.5,1.5),u.pos.y+rnd(5,12),u.pos.z+rnd(-1.5,1.5)),V(z.pos.x-u.pos.x,3,z.pos.z-u.pos.z).normalize(),null,.10)}}
+    snd.dauer?.('m'+z.id,'l_motor',z.pos,1.0,1.25+.15*Math.sin(C.t*7),15,260)}
+  // Federung, Druck, Turm wird gestaucht
+  const F=(a,v,ziel,st,da)=>{p[v]=(p[v]||0)+((ziel-(p[a]||0))*st-(p[v]||0)*da)*Math.min(dt,.03);p[a]=(p[a]||0)+p[v]*Math.min(dt,.03)};
+  if(p.kv){p.yvv=(p.yvv||0)+p.kv;p.kv=0}F('y','yvv',z.dead?-.10:p.yz||0,190,15);p.sq+=((p.sqz||0)-p.sq)*Math.min(1,dt*32);p.rh*=Math.exp(-dt*7);p.gyr=(p.gyr||0)+((p.gy||0)-(p.gyr||0))*Math.min(1,dt*5);
+  if(p.sx){p.sxv=p.sx*7;p.sx=0}if(p.sxv){z.pos.x+=(q?.fz||0)*p.sxv*dt;z.pos.z-=(q?.fx||0)*p.sxv*dt;p.sxv*=Math.exp(-dt*5);if(Math.abs(p.sxv)<.05)p.sxv=0}if(p.roll){p.ro=(p.ro||0);p.rov=(p.rov||0)+p.roll*9;p.roll=0}F('ro','rov',0,55,5);
+  W.nAt(z.pos.x,z.pos.z,_a);_q.setFromUnitVectors(UP,_a);_r.setFromAxisAngle(UP,z.yaw+p.gyr);_q.multiply(_r);const c=_c.set(z.pos.x+(z.dead?0:p.dx),z.pos.y+1.1+Math.max(p.y,-.42),z.pos.z+(z.dead?0:p.dz)),f=p.fl;
+  if(p.ro&&q?.o||p.ro&&p.ax){const a=p.ax||(p.ax=V(q.fx,0,q.fz));_r.setFromAxisAngle(a,-p.ro);_q.premultiply(_r);c.y+=Math.abs(Math.sin(p.ro))*1.5}
+  // angehoben: die Rückseite bleibt am Boden
+  if(p.auf){if(p.fallen){p.vy-=22*dt;p.auf.h+=p.vy*dt;if(p.auf.h<=0){p.auf.h=0;if(!p.auf.ge){p.auf.ge=1;p.kv=-3.2;ring(z.pos,1.2,26);snd.weit?.('sturz',z.pos,1.1,1,600);P.beben(z.pos,1.5,150,1.1);C.wucht?.(.8,z.pos)}p.vy=0}}const h=p.auf.h;if(h>.001){const a=p.auf.ax||(p.auf.ax=V(q?.fz||1,0,-(q?.fx||0))),w=Math.asin(cl(h/3.4,0,.75))*(p.auf.sg||1);_r.setFromAxisAngle(a,w);_q.premultiply(_r);c.y+=h*.72;c.x-=(q?.fx||0)*h*.18;c.z-=(q?.fz||0)*h*.18}}
+  // Überschlag: freier Flug, Aufprall auf Kante oder Dach, Rutschen
+  if(f){const halb=a=>Math.abs(Math.cos(a))*1.12+Math.abs(Math.sin(a))*f.he;f.c||(f.c=V(z.pos.x,z.pos.y+1.1,z.pos.z));if(f.ruhe<=0||f.v.lengthSq()>.05){f.v.y-=13*dt;f.an+=f.w*dt;f.c.addScaledVector(f.v,dt);const g=W.hAt(f.c.x,f.c.z),b=g+halb(f.an)+(f.an>2.2?.10:0);if(f.c.y<b&&f.v.y>0)f.c.y=b;else if(f.c.y<b){f.c.y=b;if(f.v.y<-1.2){const k=cl(-f.v.y/9,.2,1.2);f.hits++;f.v.y*=-.20;f.v.x*=.62;f.v.z*=.62;ring(f.c,k*1.2,24);snd.weit?.('sturz',f.c,rnd(.9,1.1),k,620);snd.ort1?.('x_triss',[f.c.x,f.c.y,f.c.z],380,k,rnd(.6,.8),.03);P.beben(f.c,1.7*k,170,1.2);C.wucht?.(.9*k,f.c);P.metallFunken(V(f.c.x,g+.2,f.c.z),UP,V(f.v.x,.2,f.v.z).normalize(),1.2*k)}else f.v.y=Math.max(0,f.v.y);
+        // kippt weiter zur nächsten Ruhelage: Dach (Pi) oder ganz herum
+        const zi=f.an>1.25?Math.PI:0;f.w+=((zi-f.an)*46-f.w*8.5)*dt;const e=Math.exp(-dt*2.6);f.v.x*=e;f.v.z*=e;const s=Math.hypot(f.v.x,f.v.z);if(s>1&&R()<dt*40){const o=_a.set(f.c.x+rnd(-1.5,1.5),g+.15,f.c.z+rnd(-1.5,1.5));spark(o,[9,4.5,1.2],2);puff({x:o.x,y:o.y,z:o.z,vx:f.v.x*.4,vz:f.v.z*.4,vy:rnd(.4,1.4),s:.8,gs:2,l:2,a:.36,d:1.5,c:[.70,.55,.39]})}if(Math.abs(zi-f.an)<.12&&s<2.2)f.ruhe+=dt}}else f.ruhe+=dt;
+    z.pos.x=f.c.x;z.pos.z=f.c.z;z.pos.y=W.hAt(f.c.x,f.c.z);_r.setFromAxisAngle(f.ax,f.an);_q.premultiply(_r);c.copy(f.c);p.ke*=Math.exp(-dt*.7)}
+  z.g.quaternion.copy(_q);z.g.position.copy(c).sub(_a.set(0,1.1,0).applyQuaternion(_q));
+  if(!z.dead&&z.tb)z.turmLauf(dt);
+  if(!z.dead&&!z.tb){z.tur.rotation.y=z.ty;z.rohr.rotation.x=-z.tp*(1-p.sq*2)+(p.rohr||0)*(p.sq?p.sq/.42:1);z.tur.rotation.z=p.sq*.16;z.rohr.position.z=(z.pz?.rz??1.5)-p.rh*.4;if(p.ke){z.pz?.rollen(p.ke*dt,p.ke*dt);if(!f&&R()<dt*Math.abs(p.ke)*9)for(const s of[-1,1]){_a.set(s*1.6,.15,p.ke<0?3.1:-3.1);z.g.localToWorld(_a);const y=z.yaw,k=p.ke<0?1:-1;puff({x:_a.x,y:_a.y,z:_a.z,vx:Math.sin(y)*k*rnd(3,7),vy:rnd(1.5,4),vz:Math.cos(y)*k*rnd(3,7),s:.6,gs:1.8,l:rnd(1.2,2.4),a:.42,g:3,d:1,c:[.72,.56,.39]})}}}
+  else if(z.dead){const L=!z.tb;p.nach=(p.nach||0)+dt;if(L&&p.sq)z.tur.scale.y=1-p.sq;if(p.nach>4&&(!p.auf||p.auf.h<=0)&&(!f||f.ruhe>.5)){p.fertig=1}}
+  if(!z.tb)z.tur.scale.y=1-p.sq}
+// ---- Mech EU: Füße überschreiben, nachdem die Laufsteuerung dran war
+export function fuesse(u){const q=u.pk,F=u.feet,f=F[q.i];if(q.fuss&&q.fw&&!q.los){f.p.copy(q.fuss);f.a.copy(q.fuss);f.b.set(q.fuss.x,W.hAt(q.fuss.x,q.fuss.z),q.fuss.z);f.t=.5;f.wh=0;q.hing=1}else if(q.los&&q.hing){q.hing=0;f.a.copy(f.p);f.t=.86}const o=F[1-q.i];if(q.hing&&o.t<1){o.t=Math.min(1,o.t+.05);if(o.t>=1)o.p.copy(o.b)}}
+export function leib(u,L,Rz){const q=u.pk,c=1;L.position.y-=q.dip;L.position.x+=q.sx;L.position.z+=q.vor;L.rotation.x+=q.nick*.42;L.rotation.y+=q.dreh*.30;L.rotation.z+=q.roll*.6;Rz.rotation.x+=q.nick*.58;Rz.rotation.y+=q.dreh*.70;Rz.rotation.z+=q.roll*.6}
+export function hand(u,w,Rz){const q=u.pk,h=q.w;if(!h.p||h.k<.01)return;_a.set(...h.p);let ro=0;if(h.auf){Rz.updateWorldMatrix(true,false);_m.copy(Rz.matrixWorld).invert();_b.copy(h.z).applyMatrix4(_m).sub(_a);h.r[1]=Math.atan2(_b.x,_b.z);h.r[0]=-Math.atan2(_b.y-.79,Math.hypot(_b.x,_b.z));h.r[2]=0;if(h.schub)_a.addScaledVector(_b.normalize(),h.schub*8)}w.position.lerp(_a,h.k);_q.setFromEuler(_e.set(h.r[0],h.r[1],h.r[2],'YXZ'));w.quaternion.slerp(_q,h.k)}
+// ---- Mech RU: Werte für Ostmech.update (Waffe, Körper) und Skelett (Fuß)
+export function ost(o){const q=o.pk,h=o.h,w=q.w,S=h.S*1.18;q.wn=q.nick*.62;q.wr=-q.roll*.8;q.wd=q.dip/S;if(q.fuss&&q.fw&&!q.los){o.g.position.copy(o.pos);o.g.rotation.y=o.yaw;o.g.updateMatrixWorld(true);h.g.worldToLocal(_a.copy(q.fuss)).divideScalar(h.S);const b=h.T.b,f=q.i?b.foot_r:b.foot_l;q.pw=Math.min(1,(q.pw||0)+.12);h.pf={i:q.i,x:_a.x,y:_a.y+h.T.J[f*3+1],z:_a.z,w:q.pw}}else if(h.pf&&(q.pw-=.10)>0)h.pf.w=q.pw;else h.pf=null;
+  if(!w.p||w.k<.01)return null;let[g,n,r]=w.r,p=w.p.slice();if(w.auf){const a=h.ak.getWorldPosition(_a);_b.copy(w.z).sub(a);const l=Math.hypot(_b.x,_b.z);g=wrap(Math.atan2(_b.x,_b.z)-o.yaw)-(o.tw||0);n=Math.atan2(_b.y,l);r=0;w.r=[g,n,r];if(w.schub){const s=w.schub;p[1]+=Math.sin(n)*s;p[2]+=Math.cos(n)*s}}return{k:w.k,x:p[0],y:p[1],z:p[2],gier:g,nick:n,roll:r,tw:q.dreh}}
+export const PK={start,schritt,ende,panzer,ABL};
