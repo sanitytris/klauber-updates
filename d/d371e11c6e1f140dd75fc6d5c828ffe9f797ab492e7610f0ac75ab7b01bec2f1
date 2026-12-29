@@ -1,0 +1,23 @@
+// Musik im Ödland: Tristans Songs „Wasteland 1“ und „Wasteland 2“ (kl/m_oed_1.webm, m_oed_2.webm).
+// Laufen draußen, solange es ruhig ist. Gefecht in der Nähe: leiser. Mittendrin oder selbst im Kampf: aus, danach geht der Song an derselben Stelle weiter.
+// Gemessen wird an dem, was wirklich zu hören ist: Schüsse, Kanonen und Einschläge zählen je nach Entfernung in OE.h
+import {snd} from './snd.js';import {C} from './ctx.js';
+const N=['m_oed_1','m_oed_2'],LAUT=.8,PAUSE=[20,55];
+export const OE={h:0,still:0,k:0,n:null,ab:0,z:0};
+const heiss=(v)=>{OE.h=Math.min(4,OE.h+v)},weg=p=>{const c=C.cam?.position;return c&&p?Math.hypot(p.x-c.x,p.y-c.y,p.z-c.z):1e9};
+const FERN={kanone:[420,.55],boom:[320,.45],bombe:[420,.7],gran:[200,.4],hmg:[230,.14],bak:[380,.5],richter:[380,.6],gat:[260,.14],rakete:[260,.4],muni:[160,.2]},SALVE=/^(gk|m4|mg|ak|pk|stanz|svd|scar|pist)$/;
+// Mithören: ändert am Klang nichts
+let an=0;function mithoeren(){an=1;const at=snd.at,weit=snd.weit,sch=snd.schuss;let innen=0;const merk=(k,p,v=1)=>{const f=FERN[k]||(SALVE.test(k)?[150,.10]:null);if(!f)return;const d=weg(p);if(d<f[0])heiss(f[1]*(1-d/f[0])**1.3*Math.min(1,v))};
+ snd.at=function(k,p,r,ra,v){merk(k,p,v);innen=1;try{return at.apply(this,arguments)}finally{innen=0}};snd.weit=function(k,p,r,v){if(!innen)merk(k,p,v);return weit.apply(this,arguments)};snd.schuss=function(){heiss(.55);return sch.apply(this,arguments)}}
+const D={};const hol=n=>D[n]||=fetch(new URL('./kl/'+n+'.webm',import.meta.url).href).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>new OfflineAudioContext(2,1,32000).decodeAudioData(b)).catch(e=>{console.warn('Ödlandmusik',n,String(e));return null});
+let sp=null,laedt=0,hp0=null,letzt=-1;
+function halt(d=1.2){const m=sp;if(!m)return;sp=null;const A=snd.auf.context,t=A.currentTime;OE.n=m.n;OE.ab=(m.ab+t-m.t0)%m.b.duration;m.s.onended=null;m.g.gain.cancelScheduledValues(t);m.g.gain.setTargetAtTime(0,t,d/3);m.s.stop(t+d+.4)}
+async function los(){if(laedt||sp)return;laedt=1;if(!OE.n){letzt=letzt<0?Math.random()*N.length|0:(letzt+1)%N.length;OE.n=N[letzt];OE.ab=0}const n=OE.n,b=await hol(n);laedt=0;for(const k in D)if(k!=n)delete D[k];if(!b){OE.n=null;OE.z=30;return}if(sp||!OE.draussen||OE.k<=0)return;
+ const A=snd.auf.context,s=A.createBufferSource(),g=A.createGain(),t=A.currentTime;s.buffer=b;g.gain.value=0;s.connect(g);g.connect(snd.auf);s.start(t,OE.ab);const m=sp={n,s,g,b,t0:t,ab:OE.ab,v:-1};s.onended=()=>{if(sp!=m)return;sp=null;OE.n=null;OE.ab=0;OE.z=PAUSE[0]+Math.random()*(PAUSE[1]-PAUSE[0])}}
+// draussen: Spieler ist im Ödland und lebt; hp: für Treffer
+export function oedTakt(dt,draussen,hp){OE.draussen=draussen;const A=snd.auf?.context;if(!A||A.state!='running')return;if(!an)mithoeren();OE.h*=Math.exp(-dt/9);if(hp0!=null&&hp<hp0-.5)heiss(1.6);hp0=hp;
+ if(!draussen){if(sp)halt(2.5);OE.n=null;OE.ab=0;OE.k=0;OE.still=0;OE.z=6;return}
+ OE.z=Math.max(0,OE.z-dt);OE.still=OE.h<.9?OE.still+dt:0;
+ // an ab 6 s Ruhe, leiser bei Kämpfen in der Nähe, aus im Getümmel
+ if(OE.k==0){if(OE.still>6&&!OE.z)OE.k=1}else if(OE.h>2)OE.k=0;else OE.k=OE.h>.9?.45:OE.h<.7?1:OE.k;
+ if(!OE.k){if(sp)halt(1.6)}else if(!sp)los();else if(sp.v!=OE.k){const auf=OE.k>sp.v;sp.v=OE.k;sp.g.gain.cancelScheduledValues(A.currentTime);sp.g.gain.setTargetAtTime(LAUT*OE.k,A.currentTime,auf?2.2:.8)}}

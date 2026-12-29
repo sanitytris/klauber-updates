@@ -1,0 +1,13 @@
+// Staubböen und Ruß in der Luft (Tristan, 29.12.2026, 15:39): ständig treiben Rußflocken durchs Bild, ab und zu zieht eine Böe mit feinem Staub vorbei, mal schwächer, mal stärker.
+// Der Wind kommt aus derselben Richtung wie überall draußen (.924, .382). russ() sagt feuer.js, wie dicht der Ruß ohne Feuer in der Nähe ist
+import {puff} from './gfx.js';import {C} from './ctx.js';import {W} from './world.js';
+export const BO={an:0,k:0,t:0,l:0,n:14,p:0,russ:.26};
+const rnd=(a,b)=>a+Math.random()*(b-a),WX=.924,WZ=.382;
+export function boeSchritt(dt,cam,an){BO.an=an;if(!an){BO.k=0;BO.t=0;BO.russ=.26;return}const c=cam.position,t=C.t;
+  // Ruß: langsame Wellen, nie ganz weg; in der Böe wirbelt mehr auf
+  BO.russ=.62+.13*Math.sin(t*.047+1)+.10*Math.sin(t*.019)+.22*BO.k;
+  if(BO.t<=0){BO.k=0;if((BO.n-=dt)>0)return;BO.l=BO.t=rnd(7,15);BO.st=Math.random()<.28?rnd(.8,1):rnd(.30,.65);BO.n=rnd(28,75);BO.p=0}
+  BO.t-=dt;const x=1-BO.t/BO.l;BO.k=BO.st*Math.min(1,x*3.4,(1-x)*2.2);if(BO.k<=.02)return;
+  // weiche Schwaden: entstehen gegen den Wind, ziehen am Spieler vorbei, unten dichter als oben
+  if((BO.p-=dt)<0){BO.p=.20/(.35+BO.k);const quer=rnd(-20,20),vor=rnd(20,36),v=rnd(8,13)*(.75+.4*BO.st),X=c.x-WX*vor-WZ*quer,Z=c.z-WZ*vor+WX*quer,Y=W.hAt(X,Z);if(!isFinite(Y))return;const hoch=Math.random()**1.8*6,nah=Math.abs(quer)<5?.6:1;
+   puff({x:X,y:Math.max(Y,W.hAt(c.x,c.z)-.5,W.hAt(X+WX*vor,Z+WZ*vor)-.5)+1+hoch,z:Z,vx:WX*v,vy:rnd(.0,.45),vz:WZ*v,s:rnd(2.2,4.8),gs:rnd(.9,1.7),l:rnd(5,7.5),a:(.10+.17*BO.k)*nah,d:.02,vr:.22,fi:.20,c:C.night?[.40,.38,.38]:[.70,.54,.38]})}}

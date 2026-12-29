@@ -4,7 +4,7 @@ import {U,SKY,TRI,sunPatch,fx,puff,QVER} from './gfx.js';
 import {QU,QN} from './qualm.js';
 import {W} from './world.js';
 import {C} from './ctx.js';
-import {WA} from './wanderer.js';
+import {WA} from './wanderer.js';import {BO} from './boeen.js';
 import {lerp,ss} from './geo.js';
 const MAX=260,rnd=(a,b)=>a+Math.random()*(b-a);let fl=null,iA,iB,iD;
 // Funken und Ruß gibt es sofort
@@ -61,19 +61,19 @@ function funkenBau(){const q=new THREE.InstancedBufferGeometry(),S=new Float32Ar
    float a=exp(-v.x*v.x*2.6)*(1.-pow(abs(v.y),5.));gl_FragColor=vec4(vC.rgb*a*T,0.);}`}));fk.frustumCulled=false;fk.renderOrder=3;fx.scene.add(fk)}
 // Zahl der Funken nach Größe des Feuers: ein Glutnest streut einzelne, ein Großbrand Hunderte
 // ---------- Ruß, Ascheflocken und glimmende Teilchen rund um den Spieler: je mehr Feuer in der Nähe, desto dichter
-const RN=3600,uRu={value:.1},uRw={value:new THREE.Vector2(1,.4)};let ru=null,ruT=0;
+const RN=3600,uRu={value:.1},uRw={value:new THREE.Vector2(1,.4)},uNb={value:0};let ru=null,ruT=0;
 function russBau(){const q=new THREE.InstancedBufferGeometry(),S=new Float32Array(RN*4);q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);for(let i=0;i<RN*4;i++)S[i]=Math.random();q.setAttribute('aS',new THREE.InstancedBufferAttribute(S,4));q.instanceCount=0;
-  ru=new THREE.Mesh(q,new THREE.ShaderMaterial({uniforms:{...fx.u,uRu,uRw},transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
-   vertexShader:`attribute vec4 aS;uniform float uTime,uBh,uRu,uStorm;uniform vec2 uRw;varying vec2 v;varying vec4 vC;varying float vz;
-   void main(){gl_Position=vec4(2.,2.,2.,1.);v=vec2(0.);vC=vec4(0.);vz=1.;if(aS.w>uRu)return;vec4 h=fract(vec4(aS.x*91.7+aS.w*13.1,aS.y*57.3+aS.x*7.7,aS.z*73.9+aS.y*3.3,aS.x*37.1+aS.z*17.9));
-     vec3 B=vec3(36.,17.,36.),ve=vec3(uRw.x*(.55+.8*h.x),mix(-.42,.30,h.y),uRw.y*(.55+.8*h.x))*(1.+1.6*uStorm),p=aS.xyz*B+ve*uTime+vec3(sin(uTime*(.5+h.z)+h.x*40.),.6*sin(uTime*(.7+h.x)+h.y*40.),cos(uTime*(.45+h.y)+h.z*40.))*(.35+.55*h.w);
+  ru=new THREE.Mesh(q,new THREE.ShaderMaterial({uniforms:{...fx.u,uRu,uRw,uNb},transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
+   vertexShader:`attribute vec4 aS;uniform float uTime,uBh,uRu,uStorm,uNb;uniform vec2 uRw;varying vec2 v;varying vec4 vC;varying float vz,vs;
+   void main(){gl_Position=vec4(2.,2.,2.,1.);v=vec2(0.);vC=vec4(0.);vz=1.;vs=aS.x*50.;if(aS.w>uRu)return;vec4 h=fract(vec4(aS.x*91.7+aS.w*13.1,aS.y*57.3+aS.x*7.7,aS.z*73.9+aS.y*3.3,aS.x*37.1+aS.z*17.9));
+     float nb=step(fract(aS.x*23.7+aS.y*5.3),.5*uNb);vec3 B=mix(vec3(36.,17.,36.),vec3(13.,8.,13.),nb),ve=vec3(uRw.x*(.55+.8*h.x),mix(-.42,.30,h.y),uRw.y*(.55+.8*h.x))*(1.+1.6*uStorm),p=aS.xyz*B+ve*uTime+vec3(sin(uTime*(.5+h.z)+h.x*40.),.6*sin(uTime*(.7+h.x)+h.y*40.),cos(uTime*(.45+h.y)+h.z*40.))*(.35+.55*h.w);
      p=mod(p-cameraPosition+B*.5,B)-B*.5;vec3 r=abs(p)/(B*.5);float ra=smoothstep(1.,.72,max(max(r.x,r.y),r.z));vec4 m=viewMatrix*vec4(p+cameraPosition,1.);vz=-m.z;if(vz<.25)return;
-     float px=2.*vz/(projectionMatrix[1][1]*uBh),art=h.z<.62?0.:h.z<.86?1.:2.,b=(art<.5?mix(.0028,.0105,h.w*h.w):art<1.5?mix(.0030,.0120,h.w*h.w):mix(.0016,.0040,h.w)),g=max(b,px*.60);float z=uTime*(1.2+4.*h.x)+h.y*6.;vec2 d=vec2(cos(z),sin(z)),e=vec2(-d.y,d.x);float fl=.25+.75*abs(sin(z*1.31+h.x*9.));if(art>1.5){fl=1.;}
+     float px=2.*vz/(projectionMatrix[1][1]*uBh),hz=h.z*mix(1.,.85,nb),art=hz<.62?0.:hz<.86?1.:2.,b=(art<.5?mix(.0028,.0105,h.w*h.w):art<1.5?mix(.0030,.0120,h.w*h.w):mix(.0016,.0040,h.w))*(1.+.45*nb)*(art<1.5?1.+mix(1.9,.9,nb)*step(.80,fract(aS.y*41.3+aS.z*7.1)):1.),g=max(b,px*.60);float z=uTime*(1.2+4.*h.x)+h.y*6.;vec2 d=vec2(cos(z),sin(z)),e=vec2(-d.y,d.x);float fl=.25+.75*abs(sin(z*1.31+h.x*9.));if(art>1.5){fl=1.;}
      m.xy+=d*position.x*g+e*position.y*g*fl;v=position.xy;float a=ra*min(1.,b*b/(g*g)*1.6)*smoothstep(.25,.9,vz);vC=art<.5?vec4(vec3(.012,.0105,.010),.86*a):art<1.5?vec4(vec3(-1.),.55*a):vec4(vec3(9.,2.1,.26)*a*(.35+.65*abs(sin(uTime*(1.7+3.*h.x)+h.y*30.))),0.);gl_Position=projectionMatrix*m;}`,
-   fragmentShader:SKY+`uniform sampler2D tD;uniform vec2 uNF;varying vec2 v;varying vec4 vC;varying float vz;float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
-   void main(){if(uIn>.5)discard;float sd=lin(texture2D(tD,gl_FragCoord.xy/vec2(textureSize(tD,0))).r);if(sd<vz-.03)discard;float r=max(abs(v.x),abs(v.y)*.9+abs(v.x)*.25);if(vC.a<=0.){float a=exp(-dot(v,v)*2.4);gl_FragColor=vec4(vC.rgb*a,0.);return;}float a=vC.a*(1.-smoothstep(.62,1.,r));vec3 c=vC.r<0.?(uHor*.34+uZen*.42+uSunC*.030):vC.rgb+uHor*.030;gl_FragColor=vec4(c*a,a);}`}));ru.frustumCulled=false;ru.renderOrder=3;fx.scene.add(ru)}
+   fragmentShader:SKY+`uniform sampler2D tD;uniform vec2 uNF;varying vec2 v;varying vec4 vC;varying float vz,vs;float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
+   void main(){if(uIn>.5)discard;float sd=lin(texture2D(tD,gl_FragCoord.xy/vec2(textureSize(tD,0))).r);if(sd<vz-.03)discard;float w=atan(v.y,v.x),r=length(v)*(1.06+.20*sin(w*2.+vs)+.17*sin(w*3.+vs*2.3)+.10*sin(w*7.+vs*5.1));/* zerfetzter Umriss */if(vC.a<=0.){float a=exp(-dot(v,v)*2.4);gl_FragColor=vec4(vC.rgb*a,0.);return;}float a=vC.a*(1.-smoothstep(.62,1.,r));vec3 c=vC.r<0.?(uHor*.34+uZen*.42+uSunC*.030):vC.rgb+uHor*.030;gl_FragColor=vec4(c*a,a);}`}));ru.frustumCulled=false;ru.renderOrder=3;fx.scene.add(ru)}
 // wie viel Brand liegt um den Spieler
-function russSchritt(dt,F,c){if(!ru)return;let l=0,nx=0,nz=0;for(const f of F){if(f.d>170)break;const g=Math.min(3.2,Math.pow(f.s,1.4))*(f.k??1)/(1+(f.d/34)**2);l+=g;nx+=f.x*g;nz+=f.z*g}const z=Math.min(1,.26+l*.40);uRu.value+=(z-uRu.value)*Math.min(1,dt*.7);RAUCH.last=l;ru.geometry.instanceCount=uRu.value>.02?RN:0;
+function russSchritt(dt,F,c){if(!ru)return;let l=0,nx=0,nz=0;for(const f of F){if(f.d>170)break;const g=Math.min(3.2,Math.pow(f.s,1.4))*(f.k??1)/(1+(f.d/34)**2);l+=g;nx+=f.x*g;nz+=f.z*g}const z=Math.min(1,BO.russ+l*.40);uNb.value=BO.an;uRu.value+=(z-uRu.value)*Math.min(1,dt*.7);RAUCH.last=l;ru.geometry.instanceCount=uRu.value>.02?RN:0;
   // Rußschwaden: dünne, dunkle Schleier treiben vom Brand her durchs Bild
   if((ruT-=dt)<0&&l>.35){ruT=rnd(.35,.7)/Math.min(1.8,l);const a=Math.random()*6.283,r=rnd(6,26),x=c.x+Math.cos(a)*r-3,z=c.z+Math.sin(a)*r-1.2;puff({x,y:W.hAt(x,z)+rnd(.8,4.5),z,vx:rnd(.7,1.7),vy:rnd(.05,.35),vz:rnd(.2,.8),s:rnd(3,6),gs:.8,l:rnd(6,10),a:.15*Math.min(1.5,l),d:.05,vr:.05,g:0,fi:.7,c:C.night?[.030,.027,.025]:[.055,.048,.042]})}}
 function funkenSchritt(F){if(!fk)return;const J=FN/FS;let k=0,m=0;for(const f of F){const w=f.s>1.1?230:135;if(f.d>230||m>11||k>=FS)break;if(f.d>w)continue;m++;const N=(f.k??1)*(140+720*Math.pow(f.s,1.15))*Math.min(1,Math.max(.10,(w-f.d)/75)),n=Math.min(6,Math.ceil(N/J));for(let j=0;j<n&&k<FS;j++){uFe.value[k].set(f.x,f.y,f.z,f.s);uFw.value[k].set(Math.min(1,N/(n*J)),f.tonne?.36:f.s>2.2?.98:.62,f.tonne?.85:.12,Math.min(.16,.03+.05*f.s));k++}}
