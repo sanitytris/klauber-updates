@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import {fx} from '../gfx.js';
 import {HA} from './halle.js';
 import {welt,BR,LOCH_B,TOR_B,VOR_B,WEG_B,BUCHT,APO,ZUEGE,ziehe,SCHACHT,NISCHE,ORG} from './barort.js';
+import {RAUMWEG} from './ruestraum.js';
 export const SCHNITT_={};
-export function barPlatz(sc){sc.updateMatrixWorld(true);sc.traverse(m=>{/* alter Wasserspiegel: nur noch hinter der Trennwand */const p=m.isMesh&&m.geometry.attributes.position;if(p&&p.count==4&&p.array.length&&Math.abs(p.getY(0)+5.35)<.01&&Math.abs(p.getX(0)-12)<.01){p.setX(0,31.95);p.setX(3,31.95);p.needsUpdate=true;for(const z in HA.z){const i=HA.z[z].indexOf?.(m);if(i>=0)HA.z[z].splice(i,1)}m.visible=false;HA.spiegel=m}});umzug(sc,ZUEGE.filter(Z=>Z.weg));schneide(sc,PLATZ1,1);schneide(sc,PLATZ0);umzug(sc,[APO]);schneide(sc,PLATZ2,1);umzug(sc,ZUEGE.filter(Z=>!Z.weg));schneide(sc,[LOCH_B,TOR_B,VOR_B,...WEG_B]);HA.org=[];schneide(sc,[ORG],0,HA.org)}
+export function barPlatz(sc){sc.updateMatrixWorld(true);sc.traverse(m=>{/* alter Wasserspiegel: nur noch hinter der Trennwand */const p=m.isMesh&&m.geometry.attributes.position;if(p&&p.count==4&&p.array.length&&Math.abs(p.getY(0)+5.35)<.01&&Math.abs(p.getX(0)-12)<.01){p.setX(0,31.95);p.setX(3,31.95);p.needsUpdate=true;for(const z in HA.z){const i=HA.z[z].indexOf?.(m);if(i>=0)HA.z[z].splice(i,1)}m.visible=false;HA.spiegel=m}});umzug(sc,ZUEGE.filter(Z=>Z.weg));schneide(sc,PLATZ1,1);schneide(sc,[...PLATZ0,...RAUMWEG]);umzug(sc,[APO]);schneide(sc,PLATZ2,1);umzug(sc,ZUEGE.filter(Z=>!Z.weg));schneide(sc,[LOCH_B,TOR_B,VOR_B,...WEG_B]);HA.org=[];schneide(sc,[ORG],0,HA.org)}
 // Nahe am Nullpunkt der Halle nur wirklich feste Netze anfassen: Fluegel, Bahn, Foerderkorb und Figuren liegen im Speicher um den Nullpunkt und wuerden sonst mit angeschnitten
 let festM=null;const fest=m=>{if(!festM){const G=new Set;for(const z in HA.z)if(z=='h'||z=='b'||z.startsWith('m:'))for(const q of HA.z[z])G.add(q.geometry);for(const q of HA.dekZ||[])G.add(q.geometry);festM=G}return festM.has(m.geometry)};
 // Teil fuer den Organhandel: eigenes Netz, wird nur dort gezeigt

@@ -45,8 +45,6 @@ float netz(vec3 p){return reg(p).r;}
 float dl(float c){return max(exp2(c*14.-9.)-.001953,0.);}vec3 dl(vec3 c){return max(exp2(c*14.-9.)-.001953,0.);}
 // Waffenlager mit dem Koloss: vorberechnetes Licht deutlich dunkler, zur Halle hin weich
 float vdun(vec3 p){vec2 a=smoothstep(vec2(7.4,-28.),vec2(8.4,-27.),p.xz)*(1.-smoothstep(vec2(23.6,-17.8),vec2(24.6,-14.6),p.xz));return 1.-.68*a.x*a.y*(1.-smoothstep(6.6,8.,p.y));}
-// was früher in der Mitte des Lagers stand, wird nicht mehr gezeichnet (das vorberechnete Licht braucht die Lage der Eckpunkte)
-bool vweg(vec3 p){return p.x>13.0&&p.x<20.35&&p.z>-24.62&&p.z<-18.2&&p.y>.03&&p.y<2.3;}
 ${KGL}void vol(vec3 p,out vec3 L,out vec4 D){vec3 q=(p-uVo)*uVs;float w=1.;if(p.z>15.||p.y<-12.4||p.y>42.4||p.x<-84.||p.x>49.2){vec3 e=min(q,1.-q)/uVs;w=clamp((min(e.x,min(e.y,e.z))-.6)/9.,0.,1.);}L=vec3(0.);D=vec4(0.);if(w>0.){vec4 a=textureLod(tV0,q,0.),b=textureLod(tV1,q,0.),c=textureLod(tV2,q,0.);vec3 g=reg(p);L=(dl(a.rgb)*g.r+dl(a.a)*uFeu*CH+dl(c.rgb)*g.g+dl(c.a)*g.b*CR)*.25;D=vec4(b.rgb*2.-1.,dl(b.a)*.25);}if(w<1.){vec3 K;vec4 E;kes(p,K,E);L=mix(K,L,w);D=mix(E,D,w);}L*=vdun(p);if(p.z>15.)L+=schein(p);}
 float fan(vec3 p){if(p.x<uFp.x+.3)return 1.;vec3 d=uFl-p;vec3 q=p+d*((uFp.x-p.x)/d.x)-uFp;float r=length(q.yz)*.5387,a=atan(q.y,q.z)+uTime*.34+r*.16;float f=abs(fract(a*.9549297)-.5)*2.;float v=mix(.10,1.75,smoothstep(.40,.80,f))*smoothstep(.5,1.1,r);return mix(.75,v,smoothstep(6.2,4.2,r));}
 float sonne(vec3 p){vec3 q=(uSM*vec4(p,1.)).xyz*.5+.5;if(q.x<=0.||q.y<=0.||q.x>=1.||q.y>=1.||q.z>=1.)return 0.;return textureLod(tS,vec3(q.xy,q.z-.0005),0.);}
@@ -110,7 +108,6 @@ void main(){
 #ifdef INST
 ${SCHNITT}
 #endif
-if(uDyn<.5&&vweg(vP))discard;
 vec3 Ng=normalize(vN);if(!gl_FrontFacing)Ng=-Ng;vec3 Vv=uCam-vP;float dist=length(Vv);Vv/=dist;
  vec4 t,q;vec4 B=vec4(1.,1.,.55,0.);float mm=0.,rm=1.;vec2 uv=vU;
 #ifdef PROP
@@ -221,7 +218,7 @@ vec3 an=abs(Ng);vec2 wp=an.y>.7?WP.xz:vec2(an.x>an.z?WP.z:WP.x,WP.y);float g1=te
 #endif
 }`;
 const EM_VS=`in vec3 position;in vec4 col;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;out vec4 vC;out vec3 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vC=col;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
-const EM_FS=LICHT+`in vec4 vC;in vec3 vP;out vec4 o;void main(){if(vweg(vP))discard;vec3 g=reg(vP);vec3 c=vC.rgb*uEx*(vC.a<.5?1.:vC.a<1.5?g.r:vC.a<2.5?g.g:g.b*1.25+.05);if(vP.y<-120.)c*=.55+1.3*texture(tNoise,vP.xz*.017+uTime*.006).r*texture(tNoise,vP.xz*.05-uTime*.011).g*2.;o=vec4(c,1.);}`;
+const EM_FS=LICHT+`in vec4 vC;in vec3 vP;out vec4 o;void main(){vec3 g=reg(vP);vec3 c=vC.rgb*uEx*(vC.a<.5?1.:vC.a<1.5?g.r:vC.a<2.5?g.g:g.b*1.25+.05);if(vP.y<-120.)c*=.55+1.3*texture(tNoise,vP.xz*.017+uTime*.006).r*texture(tNoise,vP.xz*.05-uTime*.011).g*2.;o=vec4(c,1.);}`;
 const mk=(vs,fs,u,d={},x={})=>new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,vertexShader:'precision highp float;precision highp int;\n'+vs,fragmentShader:fs,uniforms:u,defines:d,...x});
 // ---------- Tiefenvorlauf: erst nur Tiefe, dann wird jeder Bildpunkt genau einmal schattiert
 const TV={};HA.tief=[];export function vorlauf(m,eltern,inst=0,vorn=0){const M=TV[inst+'/'+vorn]??=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,side:vorn?THREE.FrontSide:THREE.DoubleSide,colorWrite:false,vertexShader:`precision highp float;invariant gl_Position;in vec3 position;${inst?'in mat4 instanceMatrix;':''}uniform mat4 modelMatrix,viewMatrix,projectionMatrix;out vec3 vP;void main(){mat4 MM=modelMatrix${inst?'*instanceMatrix':''};vec4 w=MM*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:'precision highp float;in vec3 vP;out vec4 o;void main(){'+(inst?SCHNITT:'')+'o=vec4(0.);}'});let t;if(inst){t=new THREE.InstancedMesh(m.geometry,M,m.count);t.instanceMatrix=m.instanceMatrix}else t=new THREE.Mesh(m.geometry,M);t.frustumCulled=false;t.matrixAutoUpdate=false;t.matrix.copy(m.matrix);t.renderOrder=-20;eltern.add(t);HA.tief.push(t);return t}
@@ -398,5 +395,5 @@ export function schritt(dt,cam){const t=un.uTime.value;un.uCam.value.setFromMatr
 }
 export function wirkung(an){if(HA.ur)HA.ur.uRk.value=an?1:0;for(const m of[HA.wrackFx,staub,hof,flocken,HA.kessel?.hof,HA.kessel?.schwaden])if(m)m.visible=an}
 let netzZ=1;
-let gestellt=0;HA.netz=NETZ;export function zeigeMods(m){m={...m,apo:2,samm:2,op:2,op0:m.op0??1,op1:m.op1??1,op2:m.op2??1};const an=(id,i)=>+i==0?!(m[id]||0):(m[id]||0)>=+i;for(const id in HA.mod)HA.mod[id].forEach((l,i)=>l&&l.forEach(q=>q.visible=an(id,i)));RG.mod=m;netzZ=m.strom||0;netzStell(m,!gestellt);gestellt=1;HA.gruen?.stell(m.gras||0,HA.wuchs??.6);
+let gestellt=0;HA.netz=NETZ;export function zeigeMods(m){m={...m,apo:2,samm:2,op:2,op0:m.op0??1,op1:m.op1??1,op2:m.op2??1};const an=(id,i)=>id=='lager'?false/* der Raum gehoert jetzt der Ruestkammer, Regale siehe ruestraum.js */:+i==0?!(m[id]||0):(m[id]||0)>=+i;for(const id in HA.mod)HA.mod[id].forEach((l,i)=>l&&l.forEach(q=>q.visible=an(id,i)));RG.mod=m;netzZ=m.strom||0;netzStell(m,!gestellt);gestellt=1;HA.gruen?.stell(m.gras||0,HA.wuchs??.6);
   if(HA.hofC&&hof){const[G,c]=HA.hofC;G.forEach((g,i)=>{const k=g.z&&g.z.startsWith('m:')?(([,id,l])=>an(id,l)?1:0)(g.z.split(':')):1;for(let q=0;q<3;q++)c[i*4+q]=g.c[q]*g.i*k});hof.geometry.attributes.iC.needsUpdate=true}}

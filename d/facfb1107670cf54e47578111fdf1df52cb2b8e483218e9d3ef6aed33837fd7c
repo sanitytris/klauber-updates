@@ -18,6 +18,7 @@ import {APO,ziehe} from './w/barort.js';
 import {ladeLeute,ladeGefangene,gefangenenDateien,leuteStufen,leuteSchritt,leuteLicht,leuteZiele,rede,LEUTECOL,LEUTE,waffeFuer} from './w/leute.js';
 import {UT,ORT,TISCHCOL,baueTisch} from './umbautisch.js';
 import {RK} from './w/ruest.js';
+import {RAUMCOL,REGALE,RAUMWEG} from './w/ruestraum.js';
 import {kammerSchritt} from './w/ruestkammer.js';
 export {ladeLeute,ladeGefangene,gefangenenDateien,leuteSchritt,leuteLicht,LEUTE,waffeFuer};
 // Umbau-Tisch hängt sich an die Ziele der Bewohner: ansehen, F drücken
@@ -26,7 +27,7 @@ export {ziele as leuteZiele,reden as rede};
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 import {SW,ladeZeichen,zeichenSicht,zeichenSchritt} from './schwebe.js';
 export const BASE={scene:HA.scene,st:[],lift:V(12,1.4,43.7),korb:V(12,.07,43.95),spawn:[12,.07,39.6,0],cols:[],grid:null,y:0,RG};
-export async function buildBase(gfx,prog,opt){const o=await ladeHalle(gfx,prog,opt),k=[W.cols,W.grid];try{barPlatz(HA.scene);sperreAuf(o.cols);for(const s of o.st)if(s.id=='apotheke')for(const k of['p','q']){const q=ziehe(APO,s[k][0],s[k][2]);s[k][0]=q[0];s[k][2]=q[1]}}catch(e){console.warn('Bar-Platz',e)}W.cols=[];W.grid=k[1].map(()=>null);const[wa,wb,wc,wd]=RK.weg,im=c=>/^lager/.test(c.m||'')&&c.x>wa&&c.x<wb&&c.z>wc&&c.z<wd&&c.y0<2;/* Auto, Rollband und Kisten in der Mitte des Lagers: dort sitzt jetzt der Koloss */for(const c of[...o.cols.filter(c=>!im(c)),...LEUTECOL,...TISCHCOL])W.addCol({...c});BASE.cols=W.cols;BASE.grid=W.grid;W.cols=k[0];W.grid=k[1];
+export async function buildBase(gfx,prog,opt){const o=await ladeHalle(gfx,prog,opt),k=[W.cols,W.grid];try{barPlatz(HA.scene);sperreAuf(o.cols);for(const s of o.st)if(s.id=='apotheke')for(const k of['p','q']){const q=ziehe(APO,s[k][0],s[k][2]);s[k][0]=q[0];s[k][2]=q[1]}}catch(e){console.warn('Bar-Platz',e)}W.cols=[];W.grid=k[1].map(()=>null);o.regal=REGALE;for(const s of o.st)if(s.id=='lager'){s.p=[12.86,1.2,-26.1];s.q=[12.86,0,-25.1]}const im=c=>/^lager/.test(c.m||'')||RAUMWEG.some(([a,b])=>c.x>a[0]&&c.x<b[0]&&c.z>a[2]&&c.z<b[2]&&c.y0<2&&c.y1>.1);/* alles Alte aus dem Lager und vor dem Eingang: dort ist jetzt die Rüstkammer */for(const c of[...o.cols.filter(c=>!im(c)),...LEUTECOL,...TISCHCOL,...RAUMCOL])W.addCol({...c});BASE.cols=W.cols;BASE.grid=W.grid;W.cols=k[0];W.grid=k[1];
   BASE.st=o.st.filter(s=>s.id&&s.id!='lift').map(s=>({id:s.id,n:s.n,fest:s.fest,p:V(...s.p),q:V(...s.q)}));const l=o.st.find(s=>s.id=='lift');if(l)BASE.lift=V(...l.p);ladeZeichen(BASE.st,l&&{p:V(...l.p),q:V(...l.q)})}
 // Klangquellen aus der Anlage ableiten
 export {einschlag,NETZ};
