@@ -1,0 +1,46 @@
+// Verwundete: Wer im Gefecht getroffen wird, stirbt nicht immer sofort. Er fällt, bleibt liegen, krümmt sich auf dem Rücken oder schleppt sich auf allen vieren mit schleifendem Bein davon, ruft und verblutet nach einer Weile.
+// Kämpfende beachten ihn nicht mehr, der Sammler sucht gezielt nach ihm. Bewegungen vkriech, vruck, vhaeng: quellen_mechs/soldaten/gang/ein_v.py
+import * as THREE from 'three';
+import {C} from './ctx.js';
+import {W} from './world.js';
+import {snd} from './snd.js';
+import {lache} from './beutel.js';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.random,rnd=(a,b)=>a+R()*(b-a),cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)};
+const UP=V(0,1,0),_a=V(),_b=V(),_n=V(),Q1=new THREE.Quaternion,Q2=new THREE.Quaternion,Q3=new THREE.Quaternion,MAX=9;
+const zahl=()=>{let n=0;for(const u of C.units)if(u.fallt?.verw&&!u.dead)n++;return n},sammler=()=>C.units.find(u=>u.type=='sammler'&&!u.dead);
+const geht=u=>u.t.mensch&&u.t.k=='bip'&&u.ma?.T.b.pistole!=null&&u.ma.kann?.('vruck');
+// Tödlich getroffen: bleibt er verwundet liegen? Kopftreffer und schwere Einschläge überlebt keiner
+export function verwunde(u,d,by,head,from){if(u.fallt||head||d>120||!geht(u)||zahl()>=MAX||R()>(sammler()?.60:.36))return false;return treffen(u,by,from)}
+export function treffen(u,by,from){u.hp=u.t.hp*.3;u.fa=from?Math.atan2(u.pos.x-from.x,u.pos.z-from.z):R()*6.28;u.fy=u.yaw;u.tgt=null;u.bn=0;u.thud=0;if(u.sq){u.sq.u=u.sq.u.filter(q=>q!=u);u.sq=null}
+ u.fallt={gef:verwundet,verw:1,eig:1,flug:1,t:0,ph:0,by,leb:rnd(45,95),ruf:rnd(.8,2),q:R(),w:0,nt:0,kr:rnd(2,4)};snd.ort1?.('x_schmerz',[u.pos.x,u.pos.y+1,u.pos.z],70,1,u.sti||rnd(.9,1.08));return true}
+export const stirbt=u=>{if(u.fallt?.verw){u.fallt=null;if(u.ma)u.ma.fest=u.ma.fl||u.lieg_?1:0}};
+// Ohne Sturz gleich hinlegen (Schau)
+export function lege(u,ruecken){const m=u.ma;u.fallt={gef:verwundet,verw:1,eig:1,flug:1,t:9,ph:1,leb:1e9,ruf:.6,q:R(),w:1,nt:0,kr:9,c:ruecken?'vruck':'vkriech'};u.fallt.A={L:m.L.slice(),P:m.P.slice(0,3)};u.lieg_=1}
+// Leiche rührt sich noch: Lage nach dem Sturz übernehmen, Körperachse und Blickrichtung bestimmen
+function wechsel(u){const f=u.fallt,m=u.ma,b=m.T.b,gr=m.gr||1,P=m.P,Q=m.Q,g=u.g;const h=b.head*3,p=b.pelvis*3;_a.set(P[h]-P[p],0,P[h+2]-P[p+2]).applyQuaternion(g.quaternion);const yaw=Math.atan2(_a.x,_a.z);_b.set(P[p]*gr,0,P[p+2]*gr).applyQuaternion(g.quaternion).add(g.position);Q1.fromArray(Q,b.spine_03*4);const hoch=_n.set(0,0,1).applyQuaternion(Q1).y;
+ f.c=hoch>-.15?'vruck':'vkriech';if(f.c=='vruck'&&R()<.30)f.dreh=rnd(9,16);const y0=g.position.y;Q2.setFromAxisAngle(UP,yaw).invert().multiply(g.quaternion);for(let i=0;i<m.T.nB;i++){_a.set(P[i*3]*gr,P[i*3+1]*gr,P[i*3+2]*gr).applyQuaternion(g.quaternion).add(g.position);_a.x-=_b.x;_a.y-=y0;_a.z-=_b.z;_a.applyAxisAngle(UP,-yaw).divideScalar(gr);P[i*3]=_a.x;P[i*3+1]=_a.y;P[i*3+2]=_a.z;Q1.fromArray(Q,i*4).premultiply(Q2).toArray(Q,i*4)}
+ u.pos.x=_b.x;u.pos.z=_b.z;u.yaw=wrap(yaw);u.g.quaternion.setFromAxisAngle(UP,u.yaw);u.place();f.A=m.ausgang();u.lieg_=1;m.fest=1;f.ph=1;f.w=0;f.t=0;f.pause=rnd(.5,1.6);const wa=b.waffe;if(wa!=null){f.wq=new THREE.Quaternion().fromArray(Q,wa*4).premultiply(u.g.quaternion);f.wp=V(P[wa*3],P[wa*3+1],P[wa*3+2]).multiplyScalar(gr).applyQuaternion(u.g.quaternion).add(u.pos)}
+ if(u.pos.distanceToSquared(C.cam.position)<150*150)lache(u.pos.x,u.pos.z,W.hAt(u.pos.x,u.pos.z),rnd(.5,.85))}
+// abgelegte Waffe bleibt in der Welt liegen, auch wenn er wegkriecht; ohne Lage ist sie weg
+const waffe=(u,f)=>m=>{const i=m.T.b.waffe;if(i==null)return;if(!f.wp){m.P[i*3+1]=-60;return}Q1.copy(u.g.quaternion).invert();_a.copy(f.wp).sub(u.pos).applyQuaternion(Q1).divideScalar(m.gr||1);m.P[i*3]=_a.x;m.P[i*3+1]=_a.y;m.P[i*3+2]=_a.z;Q2.copy(Q1).multiply(f.wq).toArray(m.Q,i*4)};
+export function verwundet(u,dt){const f=u.fallt,m=u.ma;f.t+=dt;u.sp=0;u.vel?.set(0,0,0);
+ if(!f.ph){u.dead=Math.max(.001,Math.min(f.t,.44));u.fallMensch(dt);u.dead=0;if(m.fest||f.t>3.4)wechsel(u);return f}
+ if((f.leb-=dt)<0){const by=f.by;u.damage(1e5,by);return f}
+ const d2=u.pos.distanceToSquared(C.cam.position),nah=d2<220*220;if((f.pause=(f.pause||0)-dt)<0)f.w=Math.min(1,f.w+dt/1.3);
+ // liegt er lange genug auf dem Rücken, dreht er sich um und versucht es auf allen vieren
+ if(f.dreh&&f.w>=1&&(f.dreh-=dt)<0){f.dreh=0;f.A=m.ausgang();f.c='vkriech';f.w=0}
+ // Wer kommt da? Vor dem Sammler schleppt er sich in Panik weg, sonst weg vom nächsten Gegner
+ if((f.nt-=dt)<0){f.nt=rnd(.8,1.6);const s=sammler();f.angst=s&&s.f!=u.f&&s.pos.distanceTo(u.pos)<26?1:0;let q=f.angst?s:null,bd=90;if(!q)for(const z of C.units)if(z.f!=u.f&&!z.dead&&!z.fallt){const e=z.pos.distanceTo(u.pos);if(e<bd){bd=e;q=z}}if(q)f.zu=Math.atan2(u.pos.x-q.pos.x,u.pos.z-q.pos.z)}
+ if(f.zu_!=null)f.zu=f.zu_;
+ const T=m.dauer(f.c);let te=1;if(f.c=='vkriech'){if((f.kr-=dt)<0){f.steh=!f.steh&&!f.angst;f.kr=f.steh?rnd(1.6,4):rnd(3,7)}if(f.angst)f.steh=0;f.v=(f.v||0)+((f.w<.8||f.steh?0:f.angst?2.3:1.45)-(f.v||0))*Math.min(1,dt*3);te=f.v;const v=m.weg_(f.c)/T*te;if(f.zu!=null){const e=wrap(f.zu-u.yaw);u.yaw=wrap(u.yaw+cl(e,-.35*dt,.35*dt)*Math.min(1,te))}if(v>.01){_a.set(u.pos.x+Math.sin(u.yaw)*v*dt,u.pos.y,u.pos.z+Math.cos(u.yaw)*v*dt);W.push?.(_a,.5,.6,.35);u.pos.x=_a.x;u.pos.z=_a.z;f.str=(f.str||0)+v*dt;if(f.str>1.3&&d2<70*70){f.str=0;lache(u.pos.x,u.pos.z,W.hAt(u.pos.x,u.pos.z),rnd(.16,.30))}}}else te=f.angst?1.7:1;
+ const g=W.ground?W.ground(u.pos.x,u.pos.z,u.pos.y+.4,.6):W.hAt(u.pos.x,u.pos.z);u.pos.y+=(g-u.pos.y)*Math.min(1,dt*8);f.q=(f.q+dt/T*te)%1;
+ u.place();W.nAt(u.pos.x,u.pos.z,_n);Q1.setFromUnitVectors(UP,_n.y>.5?_n:UP);u.g.quaternion.setFromAxisAngle(UP,u.yaw).premultiply(Q1);
+ if(nah){const k=Math.sqrt(d2);m.stufe(k<16?0:k<46?1:2);f.wf||(f.wf=waffe(u,f));m.liege(dt,f.c,(f.q+(te<.1?Math.sin(C.t*1.7)*.004:0)+1)%1,f.A,ss(0,1,f.w),f.wf)}
+ if((f.ruf-=dt)<0){f.ruf=f.angst?rnd(1.2,2.6):rnd(3.5,9);if(d2<75*75)snd.ort1?.(f.angst&&R()<.6?'x_schrei':'x_schmerz',[u.pos.x,u.pos.y+.4,u.pos.z],f.angst?85:48,f.angst?rnd(.7,.95):rnd(.35,.65),(u.sti||1)*rnd(.90,1.0))}
+ return f}
+// ---- Am Knöchel gepackt: hängt kopfüber. an: Punkt in der Welt, f.k0 Ausgangslage
+export function packen(u,f){f.kopf=1;f.eig=1;f.hq=R();f.k0={q:u.g.quaternion.clone(),p:u.pos.clone()};f.A=u.ma.ausgang();f.wf=waffe(u,{})}
+const DR=new THREE.Quaternion().setFromAxisAngle(V(1,0,0),Math.PI);
+export function haengt(u,f,an,dt,yaw){const m=u.ma,k=ss(0,.55,f.t),b=m.T.b.foot_r*3;f.hq=(f.hq+dt/m.dauer('vhaeng')*(1+.7*(1-ss(.6,2.5,f.t))))%1;m.liege(dt,'vhaeng',f.hq,f.A,k,f.wf);Q1.setFromAxisAngle(UP,yaw).multiply(DR);const s=f.t;Q3.setFromEuler(new THREE.Euler(Math.sin(s*2.3)*.20*Math.exp(-s*.25)+Math.sin(s*1.1)*.05,0,Math.sin(s*1.9+1)*.16*Math.exp(-s*.25)));Q1.premultiply(Q3);u.g.quaternion.copy(f.k0.q).slerp(Q1,k);_a.set(m.P[b],m.P[b+1],m.P[b+2]).multiplyScalar(m.gr||1).applyQuaternion(u.g.quaternion);_b.copy(an).sub(_a);u.pos.lerpVectors(f.k0.p,_b,ss(0,.30,f.t));u.g.position.copy(u.pos)}
+// wieder auf die Beine: Figur für die gewöhnlichen Bewegungen freigeben
+export function loesen(u,f){const m=u.ma;f.kopf=0;f.eig=0;u.lieg_=0;if(m){m.fl=null;m.fest=0;m.tot=0;m.abw=null;m.m.boundingSphere=m.T.sp}}

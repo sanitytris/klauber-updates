@@ -70,7 +70,8 @@ const dicke=f=>.24+.72*Math.abs(Math.cos(f.ax)*Math.cos(f.az));
 // Gehen Türme oder Mauern im Weg, prallt er ab
 function schieb(u,dt){const f=u.fallt,p=u.pos,x=p.x+f.vx*dt,z=p.z+f.vz*dt;T.set(x,p.y,z);W.push(T,.5,2,.4);const w=Math.hypot(T.x-x,T.z-z)>.01;p.x=cl(T.x,-712,712);p.z=cl(T.z,-712,712);if(w){f.vx*=-.18;f.vz*=-.18;stoss(u,1.5)}return w}
 // Fall eines Gerippes: hält das Tempo des Bombers, trudelt im Wind, schlägt auf, prallt ab, überschlägt sich rutschend und bleibt liegen. Die meisten stehen wieder auf
-export function faellt(u,dt){const f=u.fallt,p=u.pos;if(f.flug){drehen(u,1);return f}
+export function faellt(u,dt){const f=u.fallt,p=u.pos;if(f.gef)return f.gef(u,dt); // sitzt beim Sammler
+  if(f.flug){drehen(u,1);return f}
   const d=p.distanceTo(C.cam.position);f.t+=dt;if((f.zu-=dt)<0){f.zu=rnd(.18,.5);stoss(u,f.ru?.8:.55)}
   if(!f.ru){const n=Math.max(1,Math.ceil(dt/.02)),h=dt/n;for(let i=0;i<n;i++){const v=Math.hypot(f.vx,f.vy,f.vz),k=1/(1+LW*v*h);f.vx*=k;f.vz*=k;f.vy=(f.vy-9.81*h)*k}
     f.wx+=((f.zx||3)-f.wx)*Math.min(1,dt*2.6);f.ax+=f.wx*dt;f.az+=f.wz*dt;f.wz*=Math.exp(-dt*.5);

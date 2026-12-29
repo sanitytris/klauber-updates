@@ -9,23 +9,23 @@ import {snd} from './snd.js';
 import {spark} from './units.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.random,rnd=(a,b)=>a+R()*(b-a),cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},lp=(a,b,t)=>a+(b-a)*t;
 const UP=V(0,1,0),_a=V(),_b=V(),_c=V(),_q=new THREE.Quaternion,_r=new THREE.Quaternion,_m=new THREE.Matrix4,_e=new THREE.Euler;
-let P=null;export const binde=w=>{P=w};
+let P=null;export const SAM={},pw=()=>P;export const binde=w=>{P=w};
 const DACH={t90:2.30,merkava:2.62,abrams:2.48,walze:2.4},RING=z=>z.tur?.position.y??1.5,dach=z=>DACH[z.type]||2.4;
 // Werte zwischen Stützpunkten [Zeit, Wert, Form]. Form 1: beschleunigt in den Punkt hinein (Schlag), 2: bremst aus, sonst weich
-const kf=(t,K)=>{if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<K[i][0]){const q=(t-K[i-1][0])/(K[i][0]-K[i-1][0]),f=K[i][2],w=f==1?q*q*q:f==2?1-(1-q)*(1-q):q*q*(3-2*q),a=K[i-1][1],b=K[i][1];return Array.isArray(a)?a.map((v,j)=>lp(v,b[j],w)):lp(a,b,w)}return K[K.length-1][1]};
-export const kannPk=(u,z)=>!!P&&!u.pk&&!!z&&!z.dead&&!z.pkz&&z.t.k=='tank'&&!!z.tur&&!!z.g;
+export const kf=(t,K)=>{if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<K[i][0]){const q=(t-K[i-1][0])/(K[i][0]-K[i-1][0]),f=K[i][2],w=f==1?q*q*q:f==2?1-(1-q)*(1-q):q*q*(3-2*q),a=K[i-1][1],b=K[i][1];return Array.isArray(a)?a.map((v,j)=>lp(v,b[j],w)):lp(a,b,w)}return K[K.length-1][1]};
+export const kannPk=(u,z)=>!!P&&!u.pk&&!!z&&!z.dead&&!z.pkz&&(z.t.k=='tank'&&!!z.tur&&!!z.g||z.type=='sammler'&&u.type=='richter'&&!!z.ba&&!!ABL.reissen); // den Sammler kann nur der Mech EU packen
 // steht der Panzer quer zum Angreifer?
 const quer=(u,z)=>Math.abs(Math.sin(wrap(Math.atan2(z.pos.x-u.pos.x,z.pos.z-u.pos.z)-z.yaw)));
-export function start(u,z,art){if(!kannPk(u,z))return false;const ru=u.type=='baer',L=['tritt',ru?'spiess':'kappen'];if(quer(u,z)>.62)L.push('kipp','kipp');if(u.pkL&&L.length>1)L.splice(L.indexOf(u.pkL),L.indexOf(u.pkL)<0?0:1);art=art||L[R()*L.length|0];u.pkL=art;
+export function start(u,z,art){if(!kannPk(u,z))return false;const ru=u.type=='baer',L=['tritt',ru?'spiess':'kappen'];if(quer(u,z)>.62)L.push('kipp','kipp');if(u.pkL&&L.length>1)L.splice(L.indexOf(u.pkL),L.indexOf(u.pkL)<0?0:1);if(z.type=='sammler')art='reissen';art=art||L[R()*L.length|0];u.pkL=art;
   const T=ABL[art];u.pk={art,z,ru,t:-1,an:0,ge:{},i:R()<.5?0:1,s:R()<.5?1:-1,dip:0,nick:0,roll:0,dreh:0,vor:0,sx:0,fuss:null,fw:0,w:{k:0,p:null,r:null,z:V(),schub:0},T:T.T,d0:T.d0(z,u)};
-  z.pkz={von:u,E:new THREE.Quaternion,y:0,ke:0,sq:0,kn:0,rh:0,fl:null,dx:0,dz:0,zi:0};z.wp=null;z.cd=99;
+  z.pkz={von:u,sam:z.type=='sammler'?1:0,E:new THREE.Quaternion,y:0,ke:0,sq:0,kn:0,rh:0,fl:null,dx:0,dz:0,zi:0};z.wp=null;z.cd=99;
   if(u.ri){u.ri.nah=null;u.ri.sal=0;u.ri.schwer=0;u.ri.hockt=0}if(u.ba){u.ba.hieb_=null;u.ba.salve=0}
   servo(u,1.6);snd.ort1?.('kette',[z.pos.x,z.pos.y+1,z.pos.z],200,1.4,.7);return true}
-const servo=(u,k=1)=>{const p=[u.pos.x,u.pos.y+9,u.pos.z];snd.ort1?.('x_servo',p,260,1.5*k,rnd(.42,.56));snd.ort1?.('x_mech',p,260,k,rnd(.5,.62))};
-const einmal=(q,n,t)=>q.t>=t&&!q.ge[n]&&(q.ge[n]=1);
+export const servo=(u,k=1)=>{const p=[u.pos.x,u.pos.y+9,u.pos.z];snd.ort1?.('x_servo',p,260,1.5*k,rnd(.42,.56));snd.ort1?.('x_mech',p,260,k,rnd(.5,.62))};
+export const einmal=(q,n,t)=>q.t>=t&&!q.ge[n]&&(q.ge[n]=1);
 // ---- Wirkung: Funken, Schlag, Staub
-function wucht(u,p,n,d,k){const e=p.distanceTo(C.cam.position),w=P.wucht(u);w.stopp=Math.max(w.stopp,.06+.05*k);P.metallFunken(p,n,d,1.4+.8*k);P.metallFunken(p,UP,d,.9);P.trefferKlang([p.x,p.y,p.z],1,e);snd.ort1?.('x_triss',[p.x,p.y,p.z],460,1.2,rnd(.62,.82),.04);snd.weit?.('sturz',p,1.0,.9*k,620);P.beben(p,1.9*k,190,1.35);C.flashes.push({p:p.clone().addScaledVector(d,-1),c:[1,.6,.28],i:95,d:.09,t:0});C.wucht?.(1.1*k,p)}
-function ring(p,k,n=22){const y=W.hAt(p.x,p.z);for(let i=0;i<n;i++){const a=i/n*6.283+rnd(-.1,.1),v=rnd(5,10)*k;puff({x:p.x+Math.cos(a)*2,y:y+.25,z:p.z+Math.sin(a)*2,vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:rnd(.4,1.8)*k,s:rnd(.8,1.3),gs:rnd(2.2,3.8),l:rnd(1.3,2.7),a:.30,d:2,c:[.62,.48,.34]})}}
+export function wucht(u,p,n,d,k){const e=p.distanceTo(C.cam.position),w=P.wucht(u);w.stopp=Math.max(w.stopp,.06+.05*k);P.metallFunken(p,n,d,1.4+.8*k);P.metallFunken(p,UP,d,.9);P.trefferKlang([p.x,p.y,p.z],1,e);snd.ort1?.('x_triss',[p.x,p.y,p.z],460,1.2,rnd(.62,.82),.04);snd.weit?.('sturz',p,1.0,.9*k,620);P.beben(p,1.9*k,190,1.35);C.flashes.push({p:p.clone().addScaledVector(d,-1),c:[1,.6,.28],i:95,d:.09,t:0});C.wucht?.(1.1*k,p)}
+export function ring(p,k,n=22){const y=W.hAt(p.x,p.z);for(let i=0;i<n;i++){const a=i/n*6.283+rnd(-.1,.1),v=rnd(5,10)*k;puff({x:p.x+Math.cos(a)*2,y:y+.25,z:p.z+Math.sin(a)*2,vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:rnd(.4,1.8)*k,s:rnd(.8,1.3),gs:rnd(2.2,3.8),l:rnd(1.3,2.7),a:.30,d:2,c:[.62,.48,.34]})}}
 // Stichflammen aus Luken und Turmkranz, kurz bevor die Munition hochgeht
 function zischt(z,dt,k=1){z.g.updateMatrixWorld();for(let i=0;i<3;i++){const s=[[-.45,1.0,-.1],[.45,1.0,-.2],[0,.1,1.2]][i];_a.set(...s);z.tur.localToWorld(_a);if(R()<dt*55*k)puff({x:_a.x,y:_a.y,z:_a.z,vx:rnd(-1.5,1.5),vy:rnd(7,15)*k,vz:rnd(-1.5,1.5),k:3,s:rnd(.22,.5),gs:rnd(1.4,2.6),l:rnd(.18,.42),a:1,fi:.02,vr:3,d:1.4,c:[9,4.2,1.2]});if(R()<dt*20)spark(_a,[9,4,.9],3)}}
 function platt(u,z,w){const p=z.pkz;if(z.dead)return;p.tot=1;z.wrk=w;p.frei=1;z.damage(1e6,u,u.pos);const k=z.pos.distanceTo(u.pos);if(k<14){const f=_a.set(u.pos.x-z.pos.x,0,u.pos.z-z.pos.z).normalize();P.wuchtStoss(u,f.x,f.z,.55,rnd(-.4,.4))}ring(z.pos,1.2);C.wucht?.(1.4,z.pos)}
@@ -42,7 +42,7 @@ function runter(u,q,y,dt,max=3.6){const m=lauf_(u,_c);q.dip=cl(q.dip+cl((m.y-y)*
 // Mündung bleibt über dem Dach, die Waffe wird dafür zurückgezogen
 function abstand(u,q,y,dt,g=.55,mx=1.6){const m=lauf_(u,_c);q.w.schub=cl(q.w.schub-cl((y-m.y)*g,-mx,mx)*dt,q.ru?-.95:-.46,.10)}
 const schuss=(u,q,z)=>{const p=V(z.pos.x,z.pos.y+1.2,z.pos.z);if(q.ru){u.ba.schuss();const m=lauf_(u,V());P.metallFunken(p.setY(z.pos.y+dach(z)*.8),UP,V(0,-1,0),1.3)}else P.feuern(u,u.ri,p,6,1);z.pkz.kn+=.10;z.pkz.rh=1};
-const ABL={
+export const ABL={
  // ---- Zertreten
  tritt:{T:4.3,d0:()=>5.4,b(u,q,z,dt){const p=z.pkz,t=q.t,H=dach(z),D=RING(z)+(H-RING(z))*.60,s=.15,st=weg(q);
    if(t<2.62){fuss(q,[[0,st],[.40,[-3.7,s*1.4,3.6]],[.66,[-1.3,s,6.3],2],[.78,[-1.1,s,6.5]],[.92,[-.55,s,H],1],[1.02,[-.55,s,D],2],[2.12,[-.55,s,D-.06]],[2.30,[-1.6,s,3.4]],[2.62,[-q.d0+.6,s,.0]]]);q.nf=t<.78?ss(.1,.6,t)*-.22:t<.92?.10:t>2.1&&t<2.6?.25:0}else q.los=1;
@@ -97,9 +97,9 @@ export function schritt(u,dt){const q=u.pk,z=q.z,p=z.pkz;if(!p||p.von!=u||u.dead
   if(q.t<0){q.an+=dt;const e=D-q.d0,ok=Math.abs(e)<.45&&Math.abs(wrap(yaw-u.yaw))<.10;if(ok||q.an>7){if(D>q.d0+2.5){ende(u);return null}q.t=0;q.fx=dx/D;q.fz=dz/D;q.o=z.pos.clone();q.yaw=yaw;q.start=P.fussOrt(u,q.i).clone();q.d0=D;return{v:0,yaw}}
     waffe(q,'seit',.6,3,dt);return{v:cl(e*2.6+Math.sign(e)*.6,-3,e>7?u.t.run*1.35:u.t.v*1.9),yaw}}
   q.t+=dt;const v=ABL[q.art].b(u,q,z,dt);if(q.t>=q.T){ende(u);return null}return{v,yaw:q.yaw}}
-export function ende(u){const q=u.pk;if(!q)return;u.pk=null;const z=q.z,p=z.pkz;if(p&&p.von==u){if(!z.dead&&z.tb)return;if(!z.dead){z.pkz=null;z.cd=2;z.tur.scale.y=1}else p.von=null}if(u.ba){u.ba.pk=null;u.ba.h.pf=null}if(u.ri){u.ri.nk=rnd(5,9);u.ri.mod='steh';u.ri.mt=rnd(1.2,2.4);u.ri.cd=rnd(.6,1.4)}if(u.ba){u.cdN=rnd(3,6);u.mt=rnd(1.5,3);u.mo='steh'}}
+export function ende(u){const q=u.pk;if(!q)return;u.pk=null;const z=q.z,p=z.pkz;if(p&&p.sam){if(!z.dead){SAM.frei(z);z.pkz=null;z.cd=2}}else if(p&&p.von==u){if(!z.dead&&z.tb)return;if(!z.dead){z.pkz=null;z.cd=2;z.tur.scale.y=1}else p.von=null}if(u.ba){u.ba.pk=null;u.ba.h.pf=null}if(u.ri){u.ri.nk=rnd(5,9);u.ri.mod='steh';u.ri.mt=rnd(1.2,2.4);u.ri.cd=rnd(.6,1.4)}if(u.ba){u.cdN=rnd(3,6);u.mt=rnd(1.5,3);u.mo='steh'}}
 // ---- Der Panzer im Griff: eigene Lage statt Fahrt. Läuft auch nach dem Abschuss weiter, bis er zur Ruhe kommt
-export function panzer(z,dt){const p=z.pkz,u=p.von,q=u?.pk;if(p.fertig)return;if(u&&(!q||q.z!=z||u.dead)&&!z.dead){if(z.tb){p.von=null;p.frei=1;z.damage(1e6,u,u.pos);return}z.pkz=null;z.tur.scale.y=1;return}
+export function panzer(z,dt){if(z.pkz.sam)return SAM.opfer(z,dt);const p=z.pkz,u=p.von,q=u?.pk;if(p.fertig)return;if(u&&(!q||q.z!=z||u.dead)&&!z.dead){if(z.tb){p.von=null;p.frei=1;z.damage(1e6,u,u.pos);return}z.pkz=null;z.tur.scale.y=1;return}
   if(!z.dead){if(q&&q.t<0){// er hat ihn gesehen: Vollgas rückwärts, Turm herum
       const a=Math.atan2(u.pos.x-z.pos.x,u.pos.z-z.pos.z),f=Math.cos(wrap(a-z.yaw))>0?-1:1;p.ke+=(f*2.3*ss(1.5,6,Math.hypot(u.pos.x-z.pos.x,u.pos.z-z.pos.z)-q.d0)-p.ke)*Math.min(1,dt*1.4);z.pos.x+=Math.sin(z.yaw)*p.ke*dt;z.pos.z+=Math.cos(z.yaw)*p.ke*dt;z.pos.y+=(W.hAt(z.pos.x,z.pos.z)-z.pos.y)*Math.min(1,dt*10);z.ty+=cl(wrap(a-z.yaw-z.ty),-1.1*dt,1.1*dt);z.tp+=(.38-z.tp)*Math.min(1,dt*2);if((p.mg=(p.mg||0)-dt)<0){p.mg=.10;const m=_a.set(Math.sin(z.yaw+z.ty)*2.2,2.4,Math.cos(z.yaw+z.ty)*2.2).add(z.pos).clone();P.flash(m,[1,.55,.2],6,.04,.4);snd.at('stanz',m,330);if(R()<.6)P.metallFunken(V(u.pos.x+rnd(-1.5,1.5),u.pos.y+rnd(5,12),u.pos.z+rnd(-1.5,1.5)),V(z.pos.x-u.pos.x,3,z.pos.z-u.pos.z).normalize(),null,.10)}}
     snd.dauer?.('m'+z.id,'l_motor',z.pos,1.0,1.25+.15*Math.sin(C.t*7),15,260)}

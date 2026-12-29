@@ -190,6 +190,12 @@ export class Maschine{
     const wa=b.waffe;if(wa!=null){A.v+=dt;const t=Math.max(0,A.v-.12),y=Math.max(.035*T.sk,A.p[1]-4.9*t*t),k=ss(.05,.55,t);achse(a4,0,0,1,1.45);qv(t3,A.q,0,0,0,1);achse(b4,0,1,0,Math.atan2(t3[0],t3[2])+.3);qm(c4,0,b4,0,a4,0);nl(d4,0,A.q,0,c4,0,k);Q.set(d4,wa*4);P[wa*3]=A.p[0]+t*.35*Math.min(1,.6/(t+.6));P[wa*3+1]=y;P[wa*3+2]=A.p[2]+Math.min(t,.6)*.25;if(b.lauf!=null){this.dr*=Math.exp(-dt*1.4);this.dw+=this.dr*dt;this.laufQ()}
       if(A.qs){const S=T.H.schild,k=ss(.10,.95,A.v),w=k*k*1.50,h=S.unten,c=b.schild;achse(a4,1,0,0,w);qm(b4,0,A.qs,0,a4,0);Q.set(b4,c*4);qv(t3,A.qs,0,0,0,1);const y=lp(A.ps[1],h*Math.cos(w)+.07,ss(0,.35,A.v));P[c*3]=A.ps[0]+t3[0]*.25*k;P[c*3+1]=y;P[c*3+2]=A.ps[2]+t3[2]*.25*k}}
     this.rest(q<1?dt:.2,NULL,0);if(q>=1&&A.v>1.4){this.fest=1;return true}return false}
+  // ---- Verwundete (verwundet.js): aus der Lage A in eine liegende oder hängende Bewegung übergehen, w 0..1
+  kann(c){return !!BW?.clips[c]}
+  dauer(c){return BW.clips[c].T}
+  weg_(c){return BW.clips[c].weg*this.T.sk*this.gr}
+  ausgang(){const T=this.T,L=this.L.slice(),Q=this.Q;for(let i=0;i<T.nB;i++){const p=T.PAR[i];if(p>=0)qim(L,i*4,Q,p*4,Q,i*4);else L.set(Q.subarray(i*4,i*4+4),i*4)}return{L,P:this.P.slice(0,3)}}
+  liege(dt,c,q,A,w,wf){const T=this.T,Q=this.Q,P=this.P,L=this.L,J=T.J,M=T.hm;nimm(pA,c,q);for(let i=0;i<NM;i++){const o=M[i]*4;nl(L,o,A.L,o,pA.q,i*4,w)}Q.set(L.subarray(0,4),0);for(let k=0;k<3;k++)P[k]=lp(A.P[k],J[k]+pA.p[k]*T.sk,w);this.fk(T.alle);wf?.(this);this.rest(dt,NULL,0)}
   weg(){this.m.removeFromParent();this.sk.dispose()}
 }
 const LG=()=>({q:f4(),p:[0,0,0]}),LG1=LG(),LG2=LG(),dr1=f4(),dr2=f4(),drei=(o,x,y,z)=>{achse(dr1,0,1,0,y);achse(dr2,1,0,0,x);qm(o,0,dr1,0,dr2,0);if(z){achse(dr1,0,0,1,z);qm(dr2,0,o,0,dr1,0);o.set(dr2)}return o};
