@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import {FZ} from './fahrzeug.js';
 const V3=THREE.Vector3,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},lp=(a,b,t)=>a+(b-a)*t;
+// Größe im Spiel: gebaut mit 72 m Spannweite, verkleinert auf rund 27 m
+export const GR=.38;
 export const SPW=36,YM=6.6,TOR=[2.8,11.6,6.8]; // Bauchöffnung: halbe Breite, nach vorn, nach hinten
 const weich=(P,x)=>{if(x<=P[0][0])return P[0][1];const n=P.length;for(let i=0;i<n-1;i++)if(x<=P[i+1][0]){const p=P[i],q=P[i+1],h=q[0]-p[0],t=(x-p[0])/h,g=(a,b,c)=>a&&c?((b[1]-a[1])/(b[0]-a[0])+(c[1]-b[1])/(c[0]-b[0]))/2:a?(b[1]-a[1])/(b[0]-a[0]):(c[1]-b[1])/(c[0]-b[0]),m=g(P[i-1],p,q)*h,k=g(p,q,P[i+2])*h,u=t*t,w=u*t;return(2*w-3*u+1)*p[1]+(w-2*u+t)*m+(3*u-2*w)*q[1]+(w-u)*k}return P[n-1][1]};
 // Vorderkante, Hinterkante, Knick der Flügel
@@ -26,8 +28,8 @@ const _x=new V3,_y=new V3,_z=new V3,_m=new THREE.Matrix4,OB_=new V3(0,1,0);
 function stab(a,b,w,h=w){const A=new V3(...a),B=new V3(...b),l=A.distanceTo(B),g=new THREE.BoxGeometry(w,h,l);_z.copy(B).sub(A).normalize();_x.set(0,1,0);if(Math.abs(_z.y)>.9)_x.set(0,0,1);_x.cross(_z).normalize();_y.crossVectors(_z,_x);_m.makeBasis(_x,_y,_z).setPosition(A.add(B).multiplyScalar(.5));return g.applyMatrix4(_m)}
 const kiste=(x,y,z,w,h,d,ry=0,rx=0)=>new THREE.BoxGeometry(w,h,d).rotateX(rx).rotateY(ry).translate(x,y,z);
 // Gittermast: hängt vom Gelenk (Ursprung) nach -y. Vier Eckholme, Rahmen, Kreuzstreben wie an einem Kran, Blechfelder; unten offen
-export const spur=k=>[k%2?-1:1,k>>2,k>>1&1?-1:1]; // Seite, Lage, vorn/hinten
-const KL=16.8,KG=[0,6.45,10.5],MB=1.62,MT=1.28;
+export const spur=k=>[k%2?-1:1,k<6?2-(k>>1):-1]; // Seite und Lage von oben; 0 fällt zuerst. Ab dem siebten warten sie noch im Rumpf (Lage -1)
+const KL=16.8,KG=[0,6.45,10.5],MB=2.02,MT=1.28;
 function mast(){const L=[],F=10,y=k=>-.62-k*(KL-.62)/F,E=[[1,1],[1,-1],[-1,-1],[-1,1]];
   for(const[a,b]of E){L.push(stab([a*MB,-.45,b*MT],[a*MB,-KL,b*MT],.24));L.push(stab([a*(MB+.10),-.6,b*(MT+.10)],[a*(MB+.10),-KL+.1,b*(MT+.10)],.10,.10))}
   for(let k=0;k<=F;k++){const q=k%2==0,d=k==F?.30:q?.20:.13;for(let e=0;e<4;e++){const A=E[e],B=E[(e+1)%4];L.push(stab([A[0]*MB,y(k),A[1]*MT],[B[0]*MB,y(k),B[1]*MT],d,d*1.25));if(q)L.push(kiste(A[0]*MB,y(k),A[1]*MT,.42,.46,.42))}}
@@ -39,7 +41,7 @@ function mast(){const L=[],F=10,y=k=>-.62-k*(KL-.62)/F,E=[[1,1],[1,-1],[-1,-1],[
   for(const s of[1,-1])L.push(stab([s*.1,-.3,0],[s*.1,-KL+.1,0],.07));
   // Leiter außen, Kabelbündel, Gelenkgabel
   for(const x of[-.34,.34])L.push(stab([x,-.8,-MT-.20],[x,-KL+.3,-MT-.20],.06));for(let k=0;k<30;k++)L.push(stab([-.34,-1-k*.52,-MT-.20],[.34,-1-k*.52,-MT-.20],.05));for(const q of[-.5,-.3,-.1])L.push(stab([MB+.14,-.6,q],[MB+.14,-KL+1.2,q*.8],.07));
-  L.push(new THREE.CylinderGeometry(.36,.36,4.4,14).rotateZ(Math.PI/2));for(const s of[1,-1]){L.push(stab([s*1.62,.05,0],[s*MB,-.75,-MT],.34,.44),stab([s*1.62,.05,0],[s*MB,-.75,MT],.34,.44));for(const x of[1.2,1.95])L.push(new THREE.CylinderGeometry(.54,.54,.24,14).rotateZ(Math.PI/2).translate(s*x,0,0))}
+  L.push(new THREE.CylinderGeometry(.36,.36,5.0,14).rotateZ(Math.PI/2));for(const s of[1,-1]){L.push(stab([s*MB,.05,0],[s*MB,-.75,-MT],.34,.44),stab([s*MB,.05,0],[s*MB,-.75,MT],.34,.44));for(const x of[1.6,2.32])L.push(new THREE.CylinderGeometry(.54,.54,.24,14).rotateZ(Math.PI/2).translate(s*x,0,0))}
   return fuge(L.map(g=>g.index?g.toNonIndexed():g))}
 const zyl=()=>new THREE.CylinderGeometry(1,1,1,10).translate(0,.5,0);
 function klappe(s){const P=[],U=[],I=[],X=[0,.7,1.4,2.1,2.8];X.forEach(x=>{for(let j=NV1;j<=NV1+NV2;j++){const p=punkt(x,reihen(x)[j],0);for(const d of[0,.16]){P.push(s*(x-2.8),p[1]+d-KY,p[2]);U.push(...uv(x,p[2]))}}});const n=(NV2+1)*2;for(let i=0;i<4;i++)for(let j=0;j<NV2;j++)for(const d of[0,1]){const a=i*n+j*2+d,b=a+2,c=a+n,e=c+2;(d?1:-1)*s>0?I.push(a,c,b,b,c,e):I.push(a,b,c,b,e,c)}
@@ -119,7 +121,7 @@ export function korps(){if(FZ.typ.korps)return Promise.resolve(FZ.typ.korps);ret
 // Ein Flugzeug zum Hinstellen. auf 0..1 Schiebetüren, aus 0..1 Brustkorb und Wirbelsäule; pfeilung 0 gespreizt .. 1 nach hinten geschwenkt
 const schwung=t=>t<=0?0:t>=1?1:1-Math.pow(1-t,2)*Math.cos(t*6.5); // schnappt über das Ziel hinaus und fängt sich
 export class Korps{
-  constructor(){const F=this.F=FZ.typ.korps,g=this.g=new THREE.Group,m=(q,t,h=g)=>{const o=new THREE.Mesh(q,t);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;h.add(o);return o};m(F.rumpf,F.haut);m(F.einzel,F.teil);m(F.dunkel,F.dun);this.gl=m(F.duesen,F.glut);this.gl.castShadow=false;this.w=[];for(const s of[1,-1])for(const z of[-5.2,10.4]){const o=new THREE.Mesh(F.lampe,F.rot.clone());o.position.set(s*2.45,6.6,z);g.add(o);this.w.push(o)}
+  constructor(){const F=this.F=FZ.typ.korps,g=this.g=new THREE.Group,gr_=g.scale.setScalar(GR),m=(q,t,h=g)=>{const o=new THREE.Mesh(q,t);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;h.add(o);return o};m(F.rumpf,F.haut);m(F.einzel,F.teil);m(F.dunkel,F.dun);this.gl=m(F.duesen,F.glut);this.gl.castShadow=false;this.w=[];for(const s of[1,-1])for(const z of[-5.2,10.4]){const o=new THREE.Mesh(F.lampe,F.rot.clone());o.position.set(s*2.45,6.6,z);g.add(o);this.w.push(o)}
     // Außenflügel hängen am Schwenkgelenk
     this.fl=[1,-1].map((s,i)=>{const a=new THREE.Group,b=new THREE.Group,p=ueber(s,GX,.5,1,-.6);a.position.set(...p);a.rotation.order='YZX';b.position.set(-p[0],-p[1]*.96,-p[2]);b.scale.y=.96;a.add(b);m(F.aussen[i],F.haut,b);m(F.aussenE[i],F.teil,b);g.add(a);const sp=new THREE.Object3D;sp.position.set(...F.H.spitze[i]);b.add(sp);return{a,b,s,sp}});this.pf=0;this.bieg=0;this.bv=0;
     this.rd=F.ruder.map((q,i)=>{const o=new THREE.Group;o.position.set(...q.p);o.rotation.order='YXZ';o.rotation.y=q.w;o.s=q.s;m(q.g,F.teil,o);(Math.abs(q.p[0])>GX?this.fl[q.s>0?0:1].b:g).add(o);return o});
@@ -130,10 +132,10 @@ export class Korps{
     this.T.forEach((o,i)=>{const e=ss(0,1,auf);o.position.x=(i?-1:1)*(2.8+2.75*ss(.12,1,e));o.position.y=KY+.42*ss(0,.25,e)});
     // Schwung nach unten, prallt in die Arme, pendelt aus und hängt danach leicht im Fahrtwind zurück
     const q=cl(aus/.86),w=q<=0?0:Math.pow(Math.min(1,q*1.55),1.9)+(q>.645?Math.sin((q-.645)*26)*.10*Math.exp(-(q-.645)*8):0);this.kw=w;this.k.rotation.x=(1-w)*(Math.PI/2+.01)+w*(.10+Math.sin(t*2.3)*.022);this.k.rotation.z=w*Math.sin(t*1.7+.6)*.02;
-    for(const{s,a,b}of this.hy){const A=_x.set(s*2.35,7.3,3.4),B=_y.set(s*(MB+.12),-4.4,0).applyEuler(this.k.rotation).add(this.k.position),l=A.distanceTo(B);_z.copy(B).sub(A).normalize();a.position.copy(A);a.quaternion.setFromUnitVectors(OB_,_z);a.scale.set(.24,Math.min(l*.62,5.2),.24);b.position.copy(A);b.quaternion.copy(a.quaternion);b.scale.set(.13,l,.13)}}
+    for(const{s,a,b}of this.hy){const A=_x.set(s*2.55,7.3,3.4),B=_y.set(s*(MB+.12),-4.4,0).applyEuler(this.k.rotation).add(this.k.position),l=A.distanceTo(B);_z.copy(B).sub(A).normalize();a.position.copy(A);a.quaternion.setFromUnitVectors(OB_,_z);a.scale.set(.24,Math.min(l*.62,5.2),.24);b.position.copy(A);b.quaternion.copy(a.quaternion);b.scale.set(.13,l,.13)}}
   // Ruder, Schwenkflügel und Durchbiegung. pf 0..1, last: Lastvielfaches minus 1
   steuern(roll,nick,pf=0,last=0,dt=1/60){const t=performance.now()/1000;this.pf+=(pf-this.pf)*Math.min(1,dt*1.5);this.bv+=((last*.16-this.bieg)*46-this.bv*3.6)*Math.min(dt,.03);this.bieg+=this.bv*Math.min(dt,.03);for(const{a,s}of this.fl){a.rotation.y=s*this.pf*.62;a.rotation.z=s*(this.bieg-.10*this.pf+Math.sin(t*2.1+s)*.012)-roll*.10}
     this.rd.forEach((o,i)=>{const a=cl(-nick*.9+o.s*roll*.75+Math.sin(t*7+i*1.7)*.012,-.6,.6);o.rotation.x+=(a-o.rotation.x)*.12})}
   // Plätze der Gerippe im Mast: vier Lagen zu je vier im oberen Teil, unterste zuerst hinaus
-  haken(k,o){const[s,j,q]=spur(k);o.set(s*.74,-1.25-(j+.5)*2.0,q*.58).applyEuler(this.k.rotation).add(this.k.position);o.y+=.75;return o}
+  haken(k,o){const[s,j]=spur(k);return o.set(s*.36/GR,-(.35+j*1.95)/GR,0).applyEuler(this.k.rotation).add(this.k.position)}
   get unten(){return this.aus>.95?KG[1]-KL-.2:-20}}
