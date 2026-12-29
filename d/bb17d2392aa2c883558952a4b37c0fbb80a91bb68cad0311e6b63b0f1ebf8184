@@ -60,6 +60,8 @@ vec3 txn(sampler2D t,vec3 p,vec3 w,vec3 dx,vec3 dy){vec3 c=vec3(0.),n;
  if(w.y>.02){n=textureGrad(t,p.xz,dx.xz,dy.xz).xyz*2.-1.;c+=w.y*vec3(n.x,0.,n.y);}
  if(w.z>.02){n=textureGrad(t,p.xy,dx.xy,dy.xy).xyz*2.-1.;c+=w.z*vec3(n.x,n.y,0.);}return c;}
 `;
+// Lampen, deren Licht an diesem Punkt genau null ist (zu weit weg, aus, voll im Schatten), nicht durch die Glanzrechnung schicken. Das Ergebnis ist dasselbe
+THREE.ShaderChunk.lights_fragment_begin=THREE.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight,','if(any(greaterThan(directLight.color,vec3(0.))))RE_Direct( directLight,');
 export const sunPatch=s=>s.replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace(/(directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]*;)/,'$1 directLight.color*=sunFar(vWP);'));
 // Nach dem Hochladen auf die Grafikkarte braucht der Hauptspeicher die festen Netze nicht mehr
 const leeren=function(){this.array=new this.array.constructor(0)};

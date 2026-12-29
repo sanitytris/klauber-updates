@@ -214,7 +214,7 @@ precision highp sampler2DArray;uniform sampler2DArray gA,gN;uniform sampler2D tM
 const float SC[9]=float[9](.42,.36,.52,.40,.40,.15,.34,.27,.40);const float TI[9]=float[9](.80,1.,.26,1.05,.80,.0,.55,.62,.50);
 uniform vec4 uRo[NRO];vec2 rT=vec2(1.,0.),rO=vec2(0.);float rD=1e3,rS=0.;
 // nächste Straße: Richtung, Ursprung, Abstand mit Vorzeichen, Länge entlang
-uniform vec2 uOrt;void strasse(vec2 P){float m=1e9;for(int i=0;i<NRO;i++){vec2 a=uRo[i].xy,b=uRo[i].zw-a,q=P-a;float L=length(b);vec2 t=b/L;float u=clamp(dot(q,t),0.,L);vec2 r=q-t*u;float d=dot(r,r);if(d<m){m=d;rT=t;rO=a;rS=u;}}vec2 q=P-rO;rD=(rT.x*q.y-rT.y*q.x<0.?-1.:1.)*sqrt(m);}
+uniform vec2 uOrt;uniform sampler2D tSn;/* tSn: Karte aus 6-m-Feldern, 1 = eine Straße liegt nah genug. Sonst wird gar nicht erst gesucht */void strasse(vec2 P){vec2 f=P/6.+128.;if(all(greaterThanEqual(f,vec2(0.)))&&all(lessThan(f,vec2(256.)))&&texelFetch(tSn,ivec2(f),0).r<.5)return;float m=1e9;for(int i=0;i<NRO;i++){vec2 a=uRo[i].xy,b=uRo[i].zw-a,q=P-a;float L=length(b);vec2 t=b/L;float u=clamp(dot(q,t),0.,L);vec2 r=q-t*u;float d=dot(r,r);if(d<m){m=d;rT=t;rO=a;rS=u;}}vec2 q=P-rO;rD=(rT.x*q.y-rT.y*q.x<0.?-1.:1.)*sqrt(m);}
 // Lagen 7 und 8 (Asphalt, Gehwegplatten) liegen in Fahrtrichtung
 vec2 uvL(int i,vec2 P){if(i<7)return P*SC[i];vec2 q=P-rO;return vec2(dot(q,rT),rT.x*q.y-rT.y*q.x)*SC[i];}
 vec2 drL(int i,vec2 D){return i<7?D*SC[i]:vec2(dot(D,rT),rT.x*D.y-rT.y*D.x)*SC[i];}
@@ -235,8 +235,10 @@ void wahl2(){float a=-1.,b=-1.;for(int i=0;i<9;i++){float w=W7[i];if(w>a){b=a;I1
 {const l=()=>{const t=new THREE.DataTexture(new Uint8Array(4),1,1);t.needsUpdate=true;return t};AU.ris={value:0};AU.tRh={value:l()};AU.tRn={value:l()}}
 export function bodenMat(gel){
   const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0}),RO=[];for(const S of GEL.ro)for(let k=0;k<S.length-1;k++)RO.push(new THREE.Vector4(S[k][0],S[k][1],S[k+1][0],S[k+1][1]));m.defines={NRO:RO.length};if(gel)m.defines.GEL='';
+  const nah=new Uint8Array(65536),R=9.5+4.3+.5;for(const r of RO){const dx=r.z-r.x,dz=r.w-r.y,l2=dx*dx+dz*dz||1;for(let j=0;j<256;j++)for(let i=0;i<256;i++){const x=(i-127.5)*6-r.x,z=(j-127.5)*6-r.y,u=Math.max(0,Math.min(1,(x*dx+z*dz)/l2));if(Math.hypot(x-dx*u,z-dz*u)<R)nah[j*256+i]=255}}
+  const tSn=new THREE.DataTexture(nah,256,256,THREE.RedFormat);tSn.minFilter=tSn.magFilter=THREE.NearestFilter;tSn.unpackAlignment=1;tSn.needsUpdate=true;
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{...U,uRo:{value:RO},uOrt:{value:new THREE.Vector2(...(GEL.ort||[-110,330]))},gA:AU.gA,gN:AU.gN,uPom:AU.pom,uRis:AU.ris,tRh:AU.tRh,tRn:AU.tRn,tM1:GEL.tM1,tM2:GEL.tM2,tKr:AU.tKr,uKr:AU.uKr,tNo:GEL.tNo,tHo:GEL.tHo,uSc:{value:1},uSand:{value:0},uNk:{value:1},tA:{value:null},tN:{value:null},tR:{value:null},sA:{value:null},sN:{value:null}});
+    Object.assign(s.uniforms,{...U,uRo:{value:RO},tSn:{value:tSn},uOrt:{value:new THREE.Vector2(...(GEL.ort||[-110,330]))},gA:AU.gA,gN:AU.gN,uPom:AU.pom,uRis:AU.ris,tRh:AU.tRh,tRn:AU.tRn,tM1:GEL.tM1,tM2:GEL.tM2,tKr:AU.tKr,uKr:AU.uKr,tNo:GEL.tNo,tHo:GEL.tHo,uSc:{value:1},uSand:{value:0},uNk:{value:1},tA:{value:null},tN:{value:null},tR:{value:null},sA:{value:null},sN:{value:null}});
     s.vertexShader=(gel?GELV:'')+'varying vec3 vTP,vTN,vWP,vWN;\n'+(gel?s.vertexShader.replace('#include <begin_vertex>',GELP):s.vertexShader).replace('#include <project_vertex>','#include <project_vertex>\n vWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normal;vTP=vWP;vTN=normal;');
     s.fragmentShader=sunPatch(s.fragmentShader).replace('*=sunFar(vWP);','*=sunFar(vWP)*pomS;').replace('#include <common>','#include <common>\n'+SKY+TRI.replace('uniform float uFarOn,uStorm,uTime,uWs;','uniform float uFarOn,uWs;')+BODEN+'uniform float uRis;'+RIS)
     .replace('#include <map_fragment>',`
