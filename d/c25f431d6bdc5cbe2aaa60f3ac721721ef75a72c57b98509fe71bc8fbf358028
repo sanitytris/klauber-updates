@@ -233,6 +233,19 @@ void wahl2(){float a=-1.,b=-1.;for(int i=0;i<9;i++){float w=W7[i];if(w>a){b=a;I1
 `;
 // Aufgerissene Platten (ris.js) nur auf der ersten Karte: AU.ris 0 oder 1, Bilder lädt kolosse.js
 {const l=()=>{const t=new THREE.DataTexture(new Uint8Array(4),1,1);t.needsUpdate=true;return t};AU.ris={value:0};AU.tRh={value:l()};AU.tRn={value:l()}}
+// Boden für Apple-Chips: dasselbe Bild mit weniger Arbeit. 1. Schleifen über die neun Lagen ausschreiben und die Felder W7, A7 durch einzelne Werte ersetzen (Felder in Schleifen
+// landen dort im langsamen Speicher, gemessen 2,5 ms). 2. Höhen nicht doppelt lesen, wenn eine der beiden genau das Gewicht 0 hat. 3. Ab 42 bis 58 m statt der Steinchen die mittlere
+// Farbe jeder Lage, dort ist ein Steinchen kleiner als ein Bildpunkt (35 m war im Vergleich zu sehen). Passt eine Stelle nicht mehr, gilt der normale Boden
+function bodenSchnell(v0){let v=v0;try{const er=(x,y)=>{if(!v.includes(x))throw Error('fehlt: '+x.slice(0,60));v=v.replace(x,()=>y)},M=i=>`textureLod(gA,vec3(.5,.5,LI(${i})),10.)`;
+  er('float a=textureGrad(gA,vec3(u+oa,l),x,y).a,b=','if(of_<=0.)return textureGrad(gA,vec3(u+oa,l),x,y).a;if(of_>=1.)return textureGrad(gA,vec3(u+ob,l),x,y).a;float a=textureGrad(gA,vec3(u+oa,l),x,y).a,b=');
+  er('float hh(vec2 P){float a=1.-(1.-h1_(I0,uvL(I0,P),F0x,F0y))*T0,b=','float hh(vec2 P){float a=1.-(1.-h1_(I0,uvL(I0,P),F0x,F0y))*T0;if(V1<=0.)return a*V0;float b=');
+  er('vd=length(Vw);Vw/=vd;','vd=length(Vw);Vw/=vd;float fn_=1.-smoothstep(42.,58.,vd);');
+  er('A7[i]=ga(i,P);',`A7[i]=fn_>=1.?ga(i,P):fn_<=0.?${M('i')}:mix(${M('i')},ga(i,P),fn_);`);
+  er('nn+=gn(i,P)*b;','{vec4 q_=vec4(0.);if(fn_<1.){q_=textureLod(gN,vec3(.5,.5,LI(i)),10.);q_.xy=vec2(.5);}if(fn_>0.)q_=mix(q_,gn(i,P),fn_);nn+=q_*b;}');
+  er('if(sd_>.04&&wr<.99){','if(sd_>.04&&wr<.99&&fn_>0.){');er('sd_*1.15+(ca.a-hs)*.28);','sd_*1.15+(ca.a-hs)*.28)*fn_;');
+  er('vec3 go=vec3(0.);','vec3 go=vec3(0.);if(fn_<=0.){ga_=textureLod(gA,vec3(.5,.5,3.),10.);gq=textureLod(gN,vec3(.5,.5,3.),10.);}else{');er('float gm=smoothstep(','}float gm=smoothstep(');
+  const re=/for\(int i=(\d);i<([789]);i\+\+\)/g;let r='',p=0,k;for(;;){re.lastIndex=p;k=re.exec(v);if(!k){r+=v.slice(p);break}let e=re.lastIndex;const st=e;if(v[e]=='{'){let t=0;do{if(v[e]=='{')t++;if(v[e]=='}')t--;e++}while(t)}else e=v.indexOf(';',e)+1;const b=v.slice(st,e);if(!/[WA]7\[i\]/.test(b)){r+=v.slice(p,st);p=st;continue}r+=v.slice(p,k.index);for(let i=+k[1];i<+k[2];i++)r+=(/continue;/.test(b)?'for(int z_=0;z_<1;z_++)':'')+b.replace(/\bi\b/g,i)+'\n';p=e}v=r;
+  const n=[...Array(9).keys()];er('float W7[9];','float '+n.map(i=>'W7_'+i).join()+';');er('vec4 A7[9];','vec4 '+n.map(i=>'A7_'+i+'=vec4(0.)').join()+';');v=v.replace(/([WA]7)\[(\d)\]/g,'$1_$2');if(/[WA]7\[/.test(v))throw Error('Feld übrig');return v}catch(e){console.warn('Boden bleibt normal,',e.message);return v0}}
 export function bodenMat(gel){
   const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0}),RO=[];for(const S of GEL.ro)for(let k=0;k<S.length-1;k++)RO.push(new THREE.Vector4(S[k][0],S[k][1],S[k+1][0],S[k+1][1]));m.defines={NRO:RO.length};if(gel)m.defines.GEL='';
   const nah=new Uint8Array(65536),R=9.5+4.3+.5;for(const r of RO){const dx=r.z-r.x,dz=r.w-r.y,l2=dx*dx+dz*dz||1;for(let j=0;j<256;j++)for(let i=0;i<256;i++){const x=(i-127.5)*6-r.x,z=(j-127.5)*6-r.y,u=Math.max(0,Math.min(1,(x*dx+z*dz)/l2));if(Math.hypot(x-dx*u,z-dz*u)<R)nah[j*256+i]=255}}
@@ -304,5 +317,6 @@ vec3 nz=texture(tNoise,P*.0131).rgb,nf=texture(tNoise,P*.11).rgb;float slope=1.-
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(rg,.05,1.);')
     .replace('#include <normal_fragment_maps>','vec3 bN=normalize(gN_+nO);normal=normalize((viewMatrix*vec4(bN,0.)).xyz);')
     .replace('#include <aomap_fragment>',`reflectedLight.indirectDiffuse*=ao_;reflectedLight.indirectSpecular*=.30*ao_;reflectedLight.directDiffuse*=mix(1.,mq.y,.35);reflectedLight.directSpecular*=mix(.22,1.,max(naK,smoothstep(.75,.45,rg)));{vec3 sp_=reflectedLight.directSpecular;reflectedLight.directSpecular/=1.+max(sp_.r,max(sp_.g,sp_.b))*.30;}if(naK>.01){vec3 rr=reflect(-Vw,bN);rr.y=abs(rr.y)+.01;float fr=.03+.97*pow(1.-max(dot(bN,Vw),0.),5.);reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,himmel(normalize(rr))*fr*mix(1.,.10,smoothstep(14.,55.,length(vWP-cameraPosition)))*mix(.35,1.,smoothstep(.02,.25,rr.y)),naK);}`).replace('#include <dithering_fragment>','#include <dithering_fragment>\n gl_FragColor.a=1.-.5*naK;');
+    if(HA.ohneVorlauf||self.__bodenSchnell)s.fragmentShader=bodenSchnell(s.fragmentShader);
   };
   m.customProgramCacheKey=()=>'boden'+(gel?1:0);return m}
