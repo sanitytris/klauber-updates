@@ -1,5 +1,5 @@
 // Korpsbomber der KI-Seite: langer Schnabel, geknickte Geierflügel mit Schwenkgelenk und Sichelspitzen, bewegliche Ruder. Eigener Entwurf.
-// Abwurf: im Bauch liegt eine runde Stahlreuse. Sie schwingt um ein Gelenk nach unten, hydraulische Arme fangen sie ab, unten öffnet sich ein Maul aus Krallen. Meter, +z voraus. Haut: quellen_mechs/korps/haut.py
+// Abwurf: im Bauch liegt ein eckiger Gittermast. Er schwingt um ein Gelenk nach unten, hydraulische Arme fangen ihn ab, unten ist er offen. Meter, +z voraus. Haut: quellen_mechs/korps/haut.py
 import * as THREE from 'three';
 import {FZ} from './fahrzeug.js';
 const V3=THREE.Vector3,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},lp=(a,b,t)=>a+(b-a)*t;
@@ -25,22 +25,22 @@ function rumpf(){const XS=[];for(let i=0;i<=7;i++)XS.push(i*.4);for(const x of[3
 const _x=new V3,_y=new V3,_z=new V3,_m=new THREE.Matrix4,OB_=new V3(0,1,0);
 function stab(a,b,w,h=w){const A=new V3(...a),B=new V3(...b),l=A.distanceTo(B),g=new THREE.BoxGeometry(w,h,l);_z.copy(B).sub(A).normalize();_x.set(0,1,0);if(Math.abs(_z.y)>.9)_x.set(0,0,1);_x.cross(_z).normalize();_y.crossVectors(_z,_x);_m.makeBasis(_x,_y,_z).setPosition(A.add(B).multiplyScalar(.5));return g.applyMatrix4(_m)}
 const kiste=(x,y,z,w,h,d,ry=0,rx=0)=>new THREE.BoxGeometry(w,h,d).rotateX(rx).rotateY(ry).translate(x,y,z);
-// Reuse: hängt vom Gelenk (Ursprung) nach -y. Bauchige Längsstäbe, Ringe, eine umlaufende Spirale, Flicken und Ketten
-export const spur=k=>[k<6?1:-1,k%6%4];const KL=9.6,KG=[0,5.35,4.35],NK=8,rk=t=>1.18+.62*Math.sin(Math.min(1,t*1.18)*Math.PI*.80);
-function bogen(P,rd,seg=6){const c=new THREE.CatmullRomCurve3(P.map(p=>new V3(...p)),false,'centripetal');return new THREE.TubeGeometry(c,Math.max(4,P.length*2),rd,seg)}
-function reuse(){const L=[],N=12,pt=(a,t,q=0)=>[Math.sin(a)*(rk(t)+q),-.55-t*(KL-.55),Math.cos(a)*(rk(t)+q)];
-  for(let i=0;i<N;i++){const a=i/N*6.283,P=[];for(let k=0;k<=8;k++)P.push(pt(a+Math.sin(k*2.1+i)*.012,k/8));L.push(bogen(P,i%3?.055:.095))}
-  for(const[t,d]of[[0,.20],[.16,.10],[.33,.16],[.50,.10],[.67,.16],[.84,.10],[1,.21]]){const n=20;for(let i=0;i<n;i++){const a=i/n*6.283,b=(i+1)/n*6.283;L.push(stab(pt(a,t,.03),pt(b,t,.03),d,d*1.5))}for(let i=0;i<N;i+=d>.12?1:3){const p=pt(i/N*6.283,t,.08);L.push(kiste(...p,.20,d*2.1,.20,i/N*6.283))}}
-  for(const s of[1,-1]){const P=[];for(let k=0;k<=44;k++)P.push(pt(s*k/44*6.283*2.2,.02+k/44*.96,.05));L.push(bogen(P,.045,5))}
-  // aufgenietete Blechflicken und Führungsschienen für die Gerippe
-  for(const[a,t,w,h]of[[.5,.22,.9,1.3],[2.6,.58,1.1,1.0],[4.2,.40,.8,1.6],[5.3,.76,1.0,.9],[1.7,.80,.7,1.1]]){const p=pt(a,t,.07);L.push(kiste(...p,w,h,.07,a));for(const x of[-.4,.4])for(const y of[-.42,.42])L.push(kiste(p[0]+Math.cos(a)*w*x,p[1]+h*y,p[2]-Math.sin(a)*w*x,.09,.09,.20,a))}
-  for(const s of[1,-1])for(const q of[-.30,.30])L.push(stab([s*(.72+.0),-.3,q],[s*.72,-KL+.2,q],.07));
-  // Kragen und Gelenkgabel
-  L.push(new THREE.CylinderGeometry(.34,.34,4.3,14).rotateZ(Math.PI/2));for(const s of[1,-1]){L.push(stab([s*1.55,0,0],[s*1.05,-.75,-.75],.34,.44),stab([s*1.55,0,0],[s*1.05,-.75,.75],.34,.44));for(const x of[1.2,1.9])L.push(new THREE.CylinderGeometry(.52,.52,.24,14).rotateZ(Math.PI/2).translate(s*x,0,0))}
-  for(const[a,n]of[[.9,8],[2.2,5],[3.9,10],[5.6,6]]){const p=pt(a,.67,.22);for(let q=0;q<n;q++)L.push(kiste(p[0]+Math.sin(q*1.9)*.02,p[1]-.2-q*.21,p[2],q%2?.045:.13,.24,q%2?.13:.045))}
+// Gittermast: hängt vom Gelenk (Ursprung) nach -y. Vier Eckholme, Rahmen, Kreuzstreben wie an einem Kran, Blechfelder; unten offen
+export const spur=k=>[k%2?-1:1,k>>2,k>>1&1?-1:1]; // Seite, Lage, vorn/hinten
+const KL=9.6,KG=[0,5.35,4.35],MB=1.62,MT=1.28;
+function mast(){const L=[],F=6,y=k=>-.62-k*(KL-.62)/F,E=[[1,1],[1,-1],[-1,-1],[-1,1]];
+  for(const[a,b]of E){L.push(stab([a*MB,-.45,b*MT],[a*MB,-KL,b*MT],.24));L.push(stab([a*(MB+.10),-.6,b*(MT+.10)],[a*(MB+.10),-KL+.1,b*(MT+.10)],.10,.10))}
+  for(let k=0;k<=F;k++){const q=k%2==0,d=k==F?.30:q?.20:.13;for(let e=0;e<4;e++){const A=E[e],B=E[(e+1)%4];L.push(stab([A[0]*MB,y(k),A[1]*MT],[B[0]*MB,y(k),B[1]*MT],d,d*1.25));if(q)L.push(kiste(A[0]*MB,y(k),A[1]*MT,.42,.46,.42))}}
+  // Kreuzstreben und senkrechte Zwischenstäbe je Seite
+  for(let k=0;k<F;k++)for(let e=0;e<4;e++){const A=E[e],B=E[(e+1)%4],p=(t,h)=>[lp(A[0],B[0],t)*MB,h,lp(A[1],B[1],t)*MT];L.push(stab(p(0,y(k)),p(1,y(k+1)),.075),stab(p(1,y(k)),p(0,y(k+1)),.075));L.push(kiste(...p(.5,(y(k)+y(k+1))/2),.24,.24,.24));if((k+e)%2)L.push(stab(p(.5,y(k)),p(.5,y(k+1)),.06))}
+  // genietete Blechfelder, unregelmäßig verteilt
+  for(const[e,k,t0,t1]of[[0,0,.06,.94],[2,0,.06,.94],[1,2,.06,.50],[3,3,.50,.94],[0,4,.06,.46],[2,5,.40,.94]]){const A=E[e],B=E[(e+1)%4],m=(t0+t1)/2,w=(t1-t0)*(e%2?MB*2:MT*2),h=y(k)-y(k+1)-.3,nx=(A[0]+B[0])/2,nz=(A[1]+B[1])/2,x=lp(A[0],B[0],m)*MB+nx*.09,Z=lp(A[1],B[1],m)*MT+nz*.09,Y=(y(k)+y(k+1))/2,ry=nx?Math.PI/2:0;L.push(kiste(x,Y,Z,w,h,.06,ry));for(const a of[-.42,0,.42])for(const b of[-.42,.42])L.push(kiste(x+(nx?0:a*w),Y+b*h,Z+(nx?a*w:0),.10,.10,.16,ry))}
+  // Führungsschienen für die Gerippe
+  for(const s of[1,-1])L.push(stab([s*.1,-.3,0],[s*.1,-KL+.1,0],.07));
+  // Leiter außen, Kabelbündel, Gelenkgabel
+  for(const x of[-.34,.34])L.push(stab([x,-.8,-MT-.20],[x,-KL+.3,-MT-.20],.06));for(let k=0;k<17;k++)L.push(stab([-.34,-1-k*.52,-MT-.20],[.34,-1-k*.52,-MT-.20],.05));for(const q of[-.5,-.3,-.1])L.push(stab([MB+.14,-.6,q],[MB+.14,-KL+1.2,q*.8],.07));
+  L.push(new THREE.CylinderGeometry(.36,.36,4.4,14).rotateZ(Math.PI/2));for(const s of[1,-1]){L.push(stab([s*1.62,.05,0],[s*MB,-.75,-MT],.34,.44),stab([s*1.62,.05,0],[s*MB,-.75,MT],.34,.44));for(const x of[1.2,1.95])L.push(new THREE.CylinderGeometry(.54,.54,.24,14).rotateZ(Math.PI/2).translate(s*x,0,0))}
   return fuge(L.map(g=>g.index?g.toNonIndexed():g))}
-// Kralle am unteren Rand: Gelenk im Ursprung, zu = nach innen gebogen
-function kralle(){const L=[],pt=t=>[0,-1.75*Math.sin(t*1.45),-1.42*(1-Math.cos(t*1.55))+.18*Math.sin(t*3.1)];for(let k=0;k<6;k++){const a=pt(k/6),b=pt((k+1)/6),w=lp(.34,.08,(k+.5)/6);L.push(stab(a,b,w,w*.55));if(k<4)L.push(kiste((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2+.09,w*1.35,w*.55,.14))}L.push(new THREE.CylinderGeometry(.16,.16,.52,10).rotateZ(Math.PI/2),stab([-.2,.05,.12],[-.10,-.8,.02],.06),stab([.2,.05,.12],[.10,-.8,.02],.06));return fuge(L.map(g=>g.index?g.toNonIndexed():g))}
 const zyl=()=>new THREE.CylinderGeometry(1,1,1,10).translate(0,.5,0);
 function klappe(s){const P=[],U=[],I=[],X=[0,.7,1.4,2.1,2.8];X.forEach(x=>{for(let j=NV1;j<=NV1+NV2;j++){const p=punkt(x,reihen(x)[j],0);for(const d of[0,.16]){P.push(s*(x-2.8),p[1]+d-KY,p[2]);U.push(...uv(x,p[2]))}}});const n=(NV2+1)*2;for(let i=0;i<4;i++)for(let j=0;j<NV2;j++)for(const d of[0,1]){const a=i*n+j*2+d,b=a+2,c=a+n,e=c+2;(d?1:-1)*s>0?I.push(a,c,b,b,c,e):I.push(a,b,c,b,e,c)}
   for(let j=0;j<NV2;j++){const a=j*2;I.push(a,a+1,a+2,a+1,a+3,a+2,a,a+2,a+1,a+1,a+2,a+3)}const L=[netz(P,U,I,1)];for(let j=0;j<=3;j++){const z=lp(-4.8,4.8,j/3);L.push(kiste(-s*1.3,.20+punkt(1.5,.6,0)[1]-KY,z,2.3,.16,.14))}return fuge(L)}
@@ -115,7 +115,7 @@ export function korps(){if(FZ.typ.korps)return Promise.resolve(FZ.typ.korps);ret
   for(const s of[1,-1])for(const[a,b]of[[.12,.72],[.84,1.40]])D.push(fleck(s,a,b,2,()=>.068,()=>.088,.05));
   for(const s of[1,-1])D.push(stab([s*2.82,4.95,-5.2],[s*2.82,4.75,5.2],.12,.18));
   const FZR={r:rumpf()};
-  return FZ.typ.korps={lampe:new THREE.BoxGeometry(.34,.16,.34),rot:new THREE.MeshBasicMaterial({color:0xff2010}),haut,dun,git,glut,teil,...(()=>{const[ri,ra]=trennen(FZR.r),[ei,ea]=trennen(einzelheiten());return{rumpf:ri,einzel:ei,aussen:ra,aussenE:ea}})(),ruder:[1,-1].flatMap(s=>RUD.map(q=>ruder(s,q))),dunkel:fuge(D),duesen:fuge(G),reuse:reuse(),kralle:kralle(),zyl:zyl(),tor:[klappe(1),klappe(-1)],H:{heck:[1,-1].map(s=>[s*8,punkt(8,.88,1)[1]+.35,punkt(8,.88,1)[2]]),spitze:[1,-1].map(s=>ueber(s,35.8,.6,1,0))}}})().catch(e=>{P_=null;throw e}))}
+  return FZ.typ.korps={lampe:new THREE.BoxGeometry(.34,.16,.34),rot:new THREE.MeshBasicMaterial({color:0xff2010}),haut,dun,git,glut,teil,...(()=>{const[ri,ra]=trennen(FZR.r),[ei,ea]=trennen(einzelheiten());return{rumpf:ri,einzel:ei,aussen:ra,aussenE:ea}})(),ruder:[1,-1].flatMap(s=>RUD.map(q=>ruder(s,q))),dunkel:fuge(D),duesen:fuge(G),mast:mast(),zyl:zyl(),tor:[klappe(1),klappe(-1)],H:{heck:[1,-1].map(s=>[s*8,punkt(8,.88,1)[1]+.35,punkt(8,.88,1)[2]]),spitze:[1,-1].map(s=>ueber(s,35.8,.6,1,0))}}})().catch(e=>{P_=null;throw e}))}
 // Ein Flugzeug zum Hinstellen. auf 0..1 Schiebetüren, aus 0..1 Brustkorb und Wirbelsäule; pfeilung 0 gespreizt .. 1 nach hinten geschwenkt
 const schwung=t=>t<=0?0:t>=1?1:1-Math.pow(1-t,2)*Math.cos(t*6.5); // schnappt über das Ziel hinaus und fängt sich
 export class Korps{
@@ -123,19 +123,17 @@ export class Korps{
     // Außenflügel hängen am Schwenkgelenk
     this.fl=[1,-1].map((s,i)=>{const a=new THREE.Group,b=new THREE.Group,p=ueber(s,GX,.5,1,-.6);a.position.set(...p);a.rotation.order='YZX';b.position.set(-p[0],-p[1]*.96,-p[2]);b.scale.y=.96;a.add(b);m(F.aussen[i],F.haut,b);m(F.aussenE[i],F.teil,b);g.add(a);const sp=new THREE.Object3D;sp.position.set(...F.H.spitze[i]);b.add(sp);return{a,b,s,sp}});this.pf=0;this.bieg=0;this.bv=0;
     this.rd=F.ruder.map((q,i)=>{const o=new THREE.Group;o.position.set(...q.p);o.rotation.order='YXZ';o.rotation.y=q.w;o.s=q.s;m(q.g,F.teil,o);(Math.abs(q.p[0])>GX?this.fl[q.s>0?0:1].b:g).add(o);return o});
-    // Reuse mit Krallen, dazu zwei Hydraulikarme aus Rohr und Kolben
-    const k=this.k=new THREE.Group;k.position.set(...KG);g.add(k);m(F.reuse,F.git,k);this.kr=Array.from({length:NK},(_,i)=>{const a=i/NK*6.283+.2,o=new THREE.Group,p=new THREE.Group;o.position.set(Math.sin(a)*(rk(1)+.05),-KL,Math.cos(a)*(rk(1)+.05));o.rotation.y=a;o.add(p);m(F.kralle,F.git,p);k.add(o);return p});this.hy=[1,-1].map(s=>({s,a:m(F.zyl,F.dun),b:m(F.zyl,F.git)}));this.sw=0;this.sv=0;
+    // Gittermast, dazu zwei Hydraulikarme aus Rohr und Kolben
+    const k=this.k=new THREE.Group;k.position.set(...KG);g.add(k);m(F.mast,F.git,k);this.hy=[1,-1].map(s=>({s,a:m(F.zyl,F.dun),b:m(F.zyl,F.git)}));
     this.T=[1,-1].map((s,i)=>{const o=m(F.tor[i],F.haut);o.position.set(s*2.8,KY,0);return o});this.setze(0,0)}
   setze(auf,aus){this.auf=auf;this.aus=aus;const t=performance.now()/1000,wb=.35+.65*Math.pow(Math.max(0,Math.sin(t*5.2)),3);for(const o of this.w){o.visible=auf>.02;o.material.color.setRGB(3.4*wb,.16*wb,.05*wb)}
     this.T.forEach((o,i)=>{const e=ss(0,1,auf);o.position.x=(i?-1:1)*(2.8+2.75*ss(.12,1,e));o.position.y=KY+.42*ss(0,.25,e)});
     // Schwung nach unten, prallt in die Arme, pendelt aus und hängt danach leicht im Fahrtwind zurück
-    const q=cl(aus/.70),w=q<=0?0:1-Math.pow(1-Math.min(1,q*1.55),3)+(q>.62?Math.sin((q-.62)*26)*.13*Math.exp(-(q-.62)*7):0);this.kw=w;this.k.rotation.x=(1-w)*(Math.PI/2-.02)+w*(.10+Math.sin(t*2.3)*.022);this.k.rotation.z=w*Math.sin(t*1.7+.6)*.02;
-    // Maul: Krallen springen nacheinander auf
-    this.kr.forEach((o,i)=>{const e=schwung(cl((aus-.70-(i%4)*.022)/.22));o.rotation.x=-e*1.95+Math.sin(t*13+i)*.02*e});
-    for(const{s,a,b}of this.hy){const A=_x.set(s*2.35,7.3,-1.6),B=_y.set(s*1.72,-3.4,0).applyEuler(this.k.rotation).add(this.k.position),l=A.distanceTo(B);_z.copy(B).sub(A).normalize();a.position.copy(A);a.quaternion.setFromUnitVectors(OB_,_z);a.scale.set(.24,Math.min(l*.62,4.4),.24);b.position.copy(A);b.quaternion.copy(a.quaternion);b.scale.set(.13,l,.13)}}
+    const q=cl(aus/.86),w=q<=0?0:1-Math.pow(1-Math.min(1,q*1.55),3)+(q>.62?Math.sin((q-.62)*26)*.13*Math.exp(-(q-.62)*7):0);this.kw=w;this.k.rotation.x=(1-w)*(Math.PI/2-.02)+w*(.10+Math.sin(t*2.3)*.022);this.k.rotation.z=w*Math.sin(t*1.7+.6)*.02;
+    for(const{s,a,b}of this.hy){const A=_x.set(s*2.35,7.3,-1.6),B=_y.set(s*(MB+.12),-3.4,0).applyEuler(this.k.rotation).add(this.k.position),l=A.distanceTo(B);_z.copy(B).sub(A).normalize();a.position.copy(A);a.quaternion.setFromUnitVectors(OB_,_z);a.scale.set(.24,Math.min(l*.62,4.4),.24);b.position.copy(A);b.quaternion.copy(a.quaternion);b.scale.set(.13,l,.13)}}
   // Ruder, Schwenkflügel und Durchbiegung. pf 0..1, last: Lastvielfaches minus 1
   steuern(roll,nick,pf=0,last=0,dt=1/60){const t=performance.now()/1000;this.pf+=(pf-this.pf)*Math.min(1,dt*1.5);this.bv+=((last*.16-this.bieg)*46-this.bv*3.6)*Math.min(dt,.03);this.bieg+=this.bv*Math.min(dt,.03);for(const{a,s}of this.fl){a.rotation.y=s*this.pf*.62;a.rotation.z=s*(this.bieg-.10*this.pf+Math.sin(t*2.1+s)*.012)-roll*.10}
     this.rd.forEach((o,i)=>{const a=cl(-nick*.9+o.s*roll*.75+Math.sin(t*7+i*1.7)*.012,-.6,.6);o.rotation.x+=(a-o.rotation.x)*.12})}
-  // Plätze der Gerippe in der Reuse: vier Lagen zu zweit, unterste zuerst hinaus
-  haken(k,o){const[s,j]=spur(k);o.set(s*.66,-1.25-(j+.5)*2.0,0).applyEuler(this.k.rotation).add(this.k.position);o.y+=.75;return o}
-  get unten(){return this.aus>.95?KG[1]-KL-1.0:-20}}
+  // Plätze der Gerippe im Mast: vier Lagen zu je vier, unterste zuerst hinaus
+  haken(k,o){const[s,j,q]=spur(k);o.set(s*.74,-1.25-(j+.5)*2.0,q*.58).applyEuler(this.k.rotation).add(this.k.position);o.y+=.75;return o}
+  get unten(){return this.aus>.95?KG[1]-KL-.2:-20}}
