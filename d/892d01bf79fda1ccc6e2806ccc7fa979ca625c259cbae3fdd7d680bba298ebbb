@@ -1,0 +1,57 @@
+// Korpsbomber: dunkler Nurflügler der KI-Seite mit gezackter Hinterkante. Im Bauch steckt ein Gitterschacht, der zum Abwurf nach unten ausfährt.
+// Eigener Entwurf. Maße in Metern, +z voraus. Haut aus quellen_mechs/korps/haut.py
+import * as THREE from 'three';
+import {FZ} from './fahrzeug.js';
+const V3=THREE.Vector3,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},lp=(a,b,t)=>a+(b-a)*t;
+export const SPW=36,YM=6.6,TOR=[2.8,5.2],SEG=4,HUB=3.15;
+const HK=[[0,-9],[6.6,-4.6],[14.2,-9.7],[21.6,-4.9],[36,-14.4]],le=x=>15-.66*x,te=x=>{for(let i=0;i<4;i++)if(x<=HK[i+1][0]){const[a,b]=HK[i],[c,d]=HK[i+1];return lp(b,d,(x-a)/(c-a))}return HK[4][1]};
+const oben=x=>.50+3.05*Math.exp(-((x/5.4)**2))+.75*Math.exp(-((x/15)**2)),unten=x=>.34+1.95*Math.exp(-((x/7)**2)),po=v=>Math.pow(v,.5)*Math.pow(1-v,.85)/.4115,pu=v=>Math.sqrt(Math.max(0,1-Math.pow(Math.abs(2*v-1),5)))*Math.min(1,v*9);
+const buckel=(x,v)=>1.0*Math.exp(-(((x-8)/2.0)**4))*ss(.15,.225,v)*(1-ss(.60,.86,v));
+const NV1=18,NV2=10,NV3=16,NV=NV1+NV2+NV3;
+function reihen(x){const L=le(x),C=L-te(x),b=ss(2.8,11,x),a1=lp((L-TOR[1])/C,.34,b),a2=lp((L+TOR[1])/C,.78,b),R=[];for(let i=0;i<=NV1;i++)R.push(a1*Math.pow(i/NV1,1.7));for(let i=1;i<=NV2;i++)R.push(lp(a1,a2,i/NV2));for(let i=1;i<=NV3;i++)R.push(lp(a2,1,i/NV3));return R}
+const punkt=(x,v,o)=>{const L=le(x),z=L-(L-te(x))*v;return[x,YM-.018*x+(o?oben(x)*po(v)+buckel(x,v):-unten(x)*pu(v)),z]};
+const uv=(x,z)=>[Math.abs(x)/38,(z+18)/36];
+function netz(P,U,I,flach){let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);if(flach)g=g.toNonIndexed();g.computeVertexNormals();return g}
+function fuge(L){const P=[],N=[],U=[];for(let g of L){if(g.index)g=g.toNonIndexed();P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);U.push(...g.attributes.uv.array)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return g}
+function rumpf(){const XS=[];for(let i=0;i<=7;i++)XS.push(i*.4);for(const x of[3.6,4.4,5.2,5.9,6.6,7.2,7.8,8.4,9,9.6,10.3,11.2,12.2,13.2,14.2,15.6,17.1,18.6,20.1,21.6,24,27,30,33,35.4,36])XS.push(x);const T=[],n=NV+1;
+  for(const o of[1,0])for(const s of[1,-1]){const P=[],U=[],I=[];XS.forEach((x,i)=>reihen(x).forEach((v,j)=>{const p=punkt(x,v,o);P.push(s*p[0],p[1],p[2]);U.push(...uv(x,p[2]))}));for(let i=0;i<XS.length-1;i++)for(let j=0;j<NV;j++){if(!o&&XS[i+1]<=2.801&&j>=NV1&&j<NV1+NV2)continue;const a=i*n+j,b=a+1,c=a+n,d=c+1;(o?1:-1)*s>0?I.push(a,c,b,b,c,d):I.push(a,b,c,b,d,c)}
+    const g=netz(P,U,I),N=g.attributes.normal;for(let j=0;j<n;j++){const y=N.getY(j),z=N.getZ(j),l=Math.hypot(y,z)||1;N.setXYZ(j,0,y/l,z/l)}T.push(g)}
+  // Flügelspitze schließen
+  for(const s of[1,-1]){const P=[],U=[],I=[],R=reihen(36);for(const v of R)for(const o of[1,0]){const p=punkt(36,v,o);P.push(s*p[0],p[1],p[2]);U.push(...uv(35.8,p[2]))}for(let j=0;j<NV;j++){const a=j*2;s>0?I.push(a,a+1,a+2,a+1,a+3,a+2):I.push(a,a+2,a+1,a+1,a+2,a+3)}T.push(netz(P,U,I))}return fuge(T)}
+// Kleinteile: Vierkant zwischen zwei Punkten
+const _x=new V3,_y=new V3,_z=new V3,_m=new THREE.Matrix4;
+function stab(a,b,w,h=w){const A=new V3(...a),B=new V3(...b),l=A.distanceTo(B),g=new THREE.BoxGeometry(w,h,l);_z.copy(B).sub(A).normalize();_x.set(0,1,0);if(Math.abs(_z.y)>.9)_x.set(0,0,1);_x.cross(_z).normalize();_y.crossVectors(_z,_x);_m.makeBasis(_x,_y,_z).setPosition(A.add(B).multiplyScalar(.5));return g.applyMatrix4(_m)}
+const kiste=(x,y,z,w,h,d,ry=0,rx=0)=>new THREE.BoxGeometry(w,h,d).rotateX(rx).rotateY(ry).translate(x,y,z);
+// Gitterschacht: vier ineinander steckende Rahmen, unten offen. In jedem hängen zwei Gerippe an Haken, jeder in seiner eigenen Spur
+export const spur=k=>[k<6?1:-1,k%6%4];const YO=7.75,SH=3.35;
+function rahmen(i){const w=2.42-.11*i,l=4.62-.13*i,y0=YO-SH,L=[],T=.11;
+  for(const y of[YO,YO-SH*.5,y0]){const t=y==YO-SH*.5?.07:.13;for(const s of[1,-1]){L.push(stab([s*w,y,-l],[s*w,y,l],t),stab([-w,y,s*l],[w,y,s*l],t))}}
+  for(const s of[1,-1]){const n=6;for(let k=0;k<=n;k++){const z=lp(-l,l,k/n);L.push(stab([s*w,YO,z],[s*w,y0,z],k%3?.06:T));if(k<n){const z2=lp(-l,l,(k+1)/n);for(const[a,b]of[[YO,YO-SH*.5],[YO-SH*.5,y0]])L.push(k%2?stab([s*w,a,z],[s*w,b,z2],.045):stab([s*w,b,z],[s*w,a,z2],.045))}}
+    for(let k=0;k<=3;k++){const x=lp(-w,w,k/3);L.push(stab([x,YO,s*l],[x,y0,s*l],k%3?.06:T));if(k<3){const x2=lp(-w,w,(k+1)/3);L.push(stab([x,k%2?YO:y0,s*l],[x2,k%2?y0:YO,s*l],.045))}}
+    // Laufschienen außen und Führungsrollen
+    for(const z of[-l*.62,l*.62]){L.push(stab([s*(w+.06),YO,z],[s*(w+.06),y0,z],.10,.16));L.push(kiste(s*(w+.03),YO-.18,z,.16,.30,.34),kiste(s*(w+.03),y0+.20,z,.16,.30,.34))}}
+  const z=(1.5-i)*2.15;L.push(stab([-w,YO-.16,z],[w,YO-.16,z],.16,.20));for(const s of[1,-1]){L.push(kiste(s*1.15,YO-.36,z,.42,.24,.34));for(const q of[-1,1])L.push(stab([s*1.15+q*.15,YO-.46,z],[s*1.15+q*.10,YO-.72,z+.05],.05))}return fuge(L)}
+function klappe(s){const P=[],U=[],I=[],X=[0,.7,1.4,2.1,2.8];X.forEach(x=>{for(let j=NV1;j<=NV1+NV2;j++){const p=punkt(x,reihen(x)[j],0);for(const d of[0,.16]){P.push(s*(x-2.8),p[1]+d-KY,p[2]);U.push(...uv(x,p[2]))}}});const n=(NV2+1)*2;for(let i=0;i<4;i++)for(let j=0;j<NV2;j++)for(const d of[0,1]){const a=i*n+j*2+d,b=a+2,c=a+n,e=c+2;(d?1:-1)*s>0?I.push(a,c,b,b,c,e):I.push(a,b,c,b,e,c)}
+  for(let j=0;j<NV2;j++){const a=j*2;I.push(a,a+1,a+2,a+1,a+3,a+2,a,a+2,a+1,a+1,a+2,a+3)}const L=[netz(P,U,I,1)];for(let j=0;j<=3;j++){const z=lp(-4.8,4.8,j/3);L.push(kiste(-s*1.3,.20+punkt(1.5,.6,0)[1]-KY,z,2.3,.16,.14))}return fuge(L)}
+const KY=punkt(2.8,.6,0)[1];
+let P_=null;
+export function korps(){if(FZ.typ.korps)return Promise.resolve(FZ.typ.korps);return P_||(P_=(async()=>{const tl=new THREE.TextureLoader,hol=(n,s)=>tl.loadAsync(new URL('fz/korps_'+n+'.webp',import.meta.url).href).then(t=>{t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=8;if(s)t.colorSpace=THREE.SRGBColorSpace;return t}),[a,n,r]=await Promise.all([hol('a',1),hol('n'),hol('r')]);
+  const haut=new THREE.MeshStandardMaterial({map:a,normalMap:n,roughnessMap:r,roughness:1,metalness:.18,envMapIntensity:.9});haut.normalScale.set(.8,.8);haut.emissive.set(0xffffff);haut.emissiveMap=a;haut.emissiveIntensity=.5; // etwas Streulicht vom Sand, sonst ist der Bauch reines Schwarz
+ 
+  const dun=new THREE.MeshStandardMaterial({color:0x0d0d0e,roughness:.85,metalness:.2,envMapIntensity:.3}),git=new THREE.MeshStandardMaterial({color:0x3b3936,roughness:.58,metalness:.65,envMapIntensity:.7}),glut=new THREE.MeshBasicMaterial({color:new THREE.Color(1.9,.52,.13),toneMapped:true});
+  // Dunkle Teile: Schacht innen, Einlässe mit Zackenlippe, Schlitzdüsen, Klappenrahmen
+  const D=[],w=2.74,l=5.14,yt=7.95,yb=4.9;for(const[A,B,C_,E]of[[[-w,yt,-l],[w,yt,-l],[w,yt,l],[-w,yt,l]],[[-w,yb,-l],[-w,yt,-l],[-w,yt,l],[-w,yb,l]],[[w,yt,-l],[w,yb,-l],[w,yb,l],[w,yt,l]],[[-w,yt,-l],[-w,yb+.8,-l],[w,yb+.8,-l],[w,yt,-l]],[[-w,yb,l],[-w,yt,l],[w,yt,l],[w,yb,l]]])D.push(netz([...A,...B,...C_,...E],[0,0,1,0,1,1,0,1],[0,1,2,0,2,3,0,2,1,0,3,2],1));
+  // Bündige Flächen auf der Haut: Einlass- und Düsenschlitze mit Zackenrand, Sensorband in der Nase
+  const fleck=(s,x0,x1,n,va,vb,off)=>{const P=[],U=[],I=[],M=6;for(let i=0;i<=n;i++){const x=lp(x0,x1,i/n),a=va(i),b=vb(i);for(let j=0;j<=M;j++){const p=punkt(Math.abs(x),lp(a,b,j/M),1);P.push(s*x,p[1]+off,p[2]);U.push(0,0)}}for(let i=0;i<n;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=a+1,c=a+M+1,d=c+1;s>0?I.push(a,c,b,b,c,d):I.push(a,b,c,b,d,c)}return netz(P,U,I)};
+  const G=[];for(const s of[1,-1]){D.push(fleck(s,6.3,9.7,12,()=>.158,i=>.192+(i%3==1?.012:0),.07));D.push(fleck(s,6.1,9.9,12,()=>.715,i=>.90+(i%4==2?.025:0),.05));G.push(fleck(s,6.5,9.5,12,()=>.728,()=>.752,.09));
+    for(let i=0;i<4;i++){const x=6.85+i*.77,a=punkt(x,.72,1),b=punkt(x,.88,1);D.push(stab([s*x,a[1]+.10,a[2]],[s*x,b[1]+.08,b[2]],.07,.16))}}
+  for(const s of[1,-1])for(const[a,b]of[[.12,.72],[.84,1.40]])D.push(fleck(s,a,b,2,()=>.068,()=>.088,.05));
+  for(const s of[1,-1])D.push(stab([s*2.82,4.95,-5.2],[s*2.82,4.75,5.2],.12,.18));
+  return FZ.typ.korps={haut,dun,git,glut,rumpf:rumpf(),dunkel:fuge(D),duesen:fuge(G),rahmen:Array.from({length:SEG},(_,i)=>rahmen(i)),tor:[klappe(1),klappe(-1)],H:{heck:[1,-1].map(s=>[s*8,punkt(8,.88,1)[1]+.35,punkt(8,.88,1)[2]]),spitze:[[SPW,YM-.6,-11.5],[-SPW,YM-.6,-11.5]]}}})().catch(e=>{P_=null;throw e}))}
+// Ein Flugzeug zum Hinstellen: Gruppe mit beweglichen Klappen und Gitter. auf 0..1 Klappen, aus 0..1 Gitter
+export class Korps{
+  constructor(){const F=this.F=FZ.typ.korps,g=this.g=new THREE.Group,m=(q,t)=>{const o=new THREE.Mesh(q,t);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;g.add(o);return o};m(F.rumpf,F.haut);m(F.dunkel,F.dun);this.gl=m(F.duesen,F.glut);this.gl.castShadow=false;this.R=F.rahmen.map(q=>m(q,F.git));this.T=[1,-1].map((s,i)=>{const o=m(F.tor[i],F.haut);o.position.set(s*2.8,KY,0);return o});this.setze(0,0)}
+  setze(auf,aus){this.auf=auf;this.aus=aus;this.T.forEach((o,i)=>{o.rotation.z=(i?-1:1)*-1.75*ss(0,1,auf)});this.R.forEach((o,i)=>{o.position.y=-this.tief(i);o.visible=auf>.02})}
+  tief(i){return this.aus*(i+1)*HUB}
+  haken(k,o){const[s,j]=spur(k);return o.set(s*1.15,YO-.72-this.tief(j),(1.5-j)*2.15)}
+  get unten(){return YO-SH-this.tief(SEG-1)}}
