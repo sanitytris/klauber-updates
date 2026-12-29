@@ -37,7 +37,7 @@ class Flug{
       // unten hinaus: behält das volle Tempo des Bombers, der Fahrtwind reißt ihm zuerst die Beine weg
       if(raus||u.dead){f.flug=null;u.m.visible=true;f.vx=Math.sin(this.yaw)*this.v+rnd(-1.6,1.6);f.vz=Math.cos(this.yaw)*this.v+rnd(-1.6,1.6);f.vy=-Math.max(3,f.v);f.wx=f.ta;f.zx=rnd(2.4,6.2);f.wz=f.tb+rnd(-1.6,1.6);f.p=rnd(.92,1.08);f.zu=rnd(.1,.3);stoss(u,1.5)}}}
   schritt(dt){this.t+=dt;this.lage(dt);const c=C.cam.position,d=this.pos.distanceTo(c);this.schacht(dt,d);this.last(dt,d);const vx=Math.sin(this.yaw),vz=Math.cos(this.yaw),q=this.schub;
-    if(!this.vor&&d<640){this.vor=1;snd.weit('flug',this.pos,.92,1.35,1700)}
+    if(!this.vor){const lx=c.x-this.pos.x,lz=c.z-this.pos.z,l=lx*vx+lz*vz,qu=Math.abs(lx*vz-lz*vx),n=Math.hypot(qu,this.pos.y-c.y,40),tn=l/Math.max(40,(this.v+90)/2)+n/343;snd.hat?.('l_vorbei');if(l>0&&tn<6.2){this.vor=1;if(n<900&&!snd.vorbei?.(1.15*Math.pow(1-n/900,1.4)*Math.min(1,160/n+.35),1))snd.weit('flug',this.pos,.92,1.35,1700)}else if(l<=0&&this.s>0)this.vor=1}
     T3.set(vx,0,vz);if(!snd.jet?.(this,this.pos,T3,.80+.34*q,dt)&&(this.ton-=dt)<0){this.ton=.6;snd.at('strahltw',this.pos,1500,rnd(.72,.82)+.16*q,1.35+.5*q)}if(d<240)C.shake=Math.max(C.shake,(1-d/240)*(.34+.22*q));
     // Schlitzdüsen: flache, blasse Glut, beim Hochziehen länger
     this.b.gl.material.color.setRGB(1.0+2.6*q,.26+.75*q,.07+.18*q);for(const p of this.F.H.heck)for(const e of[-1.05,0,1.05]){T.set(p[0]+e,p[1],p[2]).applyMatrix4(this.g.matrixWorld);T3.set(0,0,-1).transformDirection(this.g.matrixWorld);strahl(T.x,T.y,T.z,T3.x,T3.y,T3.z,2.2+8.5*q+Math.sin(this.t*47+e)*.5,.42,1.4+2.4*q);if(d<900&&R()<dt*9)puff({x:T.x+T3.x*4,y:T.y+T3.y*4,z:T.z+T3.z*4,vx:vx*this.v*.35,vz:vz*this.v*.35,s:.9,gs:2.6,l:2.6,a:.02+.09*q,d:.7,c:[.13,.12,.115]})}
