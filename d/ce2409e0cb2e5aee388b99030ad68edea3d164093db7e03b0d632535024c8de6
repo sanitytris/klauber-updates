@@ -9,7 +9,7 @@ import {WA} from './zeug.js';
 import {RG} from './regung.js';
 import {fbm} from './bau.js';
 import {RK,HALT,LINSEN,KOPF,ARME,koloss,kopf,schlauch,armTeil,umfeld} from './ruest.js';
-import {VITRINEN,PLATZ,TIEF,STUECKE,LAMPEN,ort,SCHILDER,LEUCHTEN,vitrine,mitte,tor,huelle,regalStufe} from './ruestraum.js';
+import {VITRINEN,PLATZ,TIEF,STUECKE,LAMPEN,ort,SCHILDER,LEUCHTEN,vitrine,mitte,tor,huelle,fels,regalStufe} from './ruestraum.js';
 const V3=THREE.Vector3,M4=THREE.Matrix4;
 export const RS={da:false,fehler:null,wach:0,y:0,x:0,z:0};
 // Kopfdrehung: der Kopf selbst dreht voll mit, Kapuze und Maskenschläuche folgen, je näher sie am Kopf sitzen
@@ -40,7 +40,7 @@ async function schild(G,Q){try{await document.fonts?.load('700 120px "Saira Cond
 const CR=Math.cos(RK.ry),SR=Math.sin(RK.ry);
 export async function baueKammer(gfx){if(RS.da||RS.an)return;RS.an=1;try{const G=RS.g=new THREE.Group;G.name='Rüstkammer';const K=new THREE.Group;K.matrixAutoUpdate=false;K.matrix.copy(LAGE);G.add(K);
  // schwaches Fülllicht ohne Schatten: von vorn, von unten auf die Maske, zwei glimmende Lampen am Boden
- const l=(f,y,s,r,c)=>({p:[RK.X-s*CR+f*SR,y,RK.Z+s*SR+f*CR],r,c}),F=[l(3.3,1.45,0,3.4,[.20,.050,.032]),l(2.3,1.35,0,1.9,[.55,.22,.13]),l(.8,.35,-1.6,2.4,[.8,.055,.022]),l(.8,.35,1.6,2.4,[.8,.055,.022]),l(.5,2.9,0,2.4,[.8,.055,.020]),l(-.15,4.3,-1.1,5.0,[6.2,.40,.14]),l(-.15,4.3,1.1,5.0,[6.2,.40,.14]),l(3.2,3.3,0,5.6,[13,6.2,3.2]),l(1.9,.42,0,2.3,[.75,.30,.085])],li=RS.li=lichter(F);
+ const l=(f,y,s,r,c)=>({p:[RK.X-s*CR+f*SR,y,RK.Z+s*SR+f*CR],r,c}),F=[l(3.3,1.45,0,3.2,[.10,.028,.018]),l(2.3,1.35,0,1.9,[.34,.13,.075]),l(.8,.35,-1.6,2.4,[.42,.030,.012]),l(.8,.35,1.6,2.4,[.42,.030,.012]),l(.5,2.9,0,2.4,[.42,.030,.011]),l(-.15,3.5,-1.1,3.6,[1.7,.105,.036]),l(-.15,3.5,1.1,3.6,[1.7,.105,.036]),l(3.2,3.3,0,5.6,[4.8,2.2,1.15]),l(1.9,.42,0,2.3,[.75,.30,.085])],li=RS.li=lichter(F);
  const A=neuB();A.e=1;umfeld(A.B);await atem();const na=netzB(A,li,G);await atem();const B=neuB();B.e=1;koloss(B.B);B.B.box('tu',0,.3,.5,.05,.05,.05,{b:0,lm:false});await atem();const nk=netzB(B,li,K);await atem();
  // Kopf und Schläuche einzeln
  const Ko=RS.kopf=new THREE.Group;Ko.position.copy(KP);Ko.rotation.set(KOPF.n,0,0,'YXZ');K.add(Ko);{const C=neuB();C.e=1;kopf(C.B);RS.kn=netzB(C,li,Ko);const D=neuB();D.e=1;schlauch(D.B);for(const m of netzB(D,li,K)){m.material=folgt(m.material);m.frustumCulled=false}}await atem();
@@ -52,10 +52,10 @@ export async function baueKammer(gfx){if(RS.da||RS.an)return;RS.an=1;try{const G
   for(const l of LINSEN.slice(0,5)){const e=new THREE.Mesh(g,m),n=new V3(...l.n);e.position.set(...l.p);e.quaternion.setFromUnitVectors(new V3(0,0,1),n);e.scale.setScalar(l.g*1.03);Ko.add(e)}}
  // Der Raum: Hülle über dem Schacht, Laufsteg, Tor der alten Bucht, Vitrinen, Regale
  {const L=(p,r,c)=>({p,r,c}),lm=lichter([L([29.4,.45,24.3],2.6,[.55,.24,.075]),L([30.3,.45,22.7],1.9,[.8,.33,.09]),L([30.3,.45,25.9],1.9,[.8,.33,.09]),L([27.6,.6,24.3],3.4,[.34,.05,.022])]);RS.lm=lm;const M=neuB();M.e=1;mitte(M.B);await atem();RS.nm=netzB(M,lm,G);await atem();
-  const lh=lichter([L([26.1,2.45,16.3],4.4,[1.5,.12,.045]),L([35.0,3.7,20.6],5.2,[2.6,.19,.065]),L([35.0,3.7,28.0],5.2,[2.6,.19,.065]),L([23.8,3.7,28.8],4.8,[2.0,.15,.05]),L([27.75,3.9,20.0],4.6,[1.8,.13,.045]),L([29.6,1.2,22.6],3.2,[.30,.12,.04]),L([29.0,3.0,30.6],7.5,[1.5,1.05,.62]),L([26.1,2.3,18.4],2.6,[.50,.10,.045]),L([33.6,2.4,24.3],3.4,[1.3,.09,.03])]);RS.lh=lh;const H=neuB();H.e=1;huelle(H.B);await atem();RS.hn=netzB(H,lh,G);await atem();
+  const lh=lichter([L([26.1,2.45,16.3],4.0,[.80,.062,.024]),L([33.9,2.95,20.2],4.2,[.95,.070,.026]),L([33.7,2.0,24.3],2.8,[.50,.036,.013]),L([26.1,2.2,18.6],2.2,[.20,.04,.02]),L([29.4,2.7,30.3],6.0,[.50,.44,.38]),L([29.6,.9,22.9],2.6,[.20,.075,.024]),L([29.6,.9,25.7],2.6,[.20,.075,.024])]);RS.lh=lh;const H=neuB();H.e=1;huelle(H.B);await atem();fels(H.B);await atem();RS.hn=netzB(H,lh,G);await atem();
   RS.t0=new THREE.Group;RS.t0.name='Tor Rechenzentrum';const lt=lichter([L([16,4.5,-12.2],4.2,[.045,.24,.42]),L([11.2,4.3,-12.3],3.4,[.04,.20,.34]),L([20.8,4.3,-12.3],3.4,[.04,.20,.34])]),TT=neuB();TT.e=1;tor(TT.B);netzB(TT,lt,RS.t0);await schild(RS.t0,SCHILDER[0]);await schild(G,SCHILDER[1]);HA.scene.add(RS.t0);RS.t0.updateMatrixWorld(true);await atem();
   const lv=VITRINEN.map(v=>lichter(LAMPEN(v)));for(let i=0;i<2;i++){const P=neuB();P.e=1;vitrine(P.B,VITRINEN[i],i);await atem();netzB(P,lv[i],G);await atem()}try{schau(lv,G)}catch(e){RS.schauF=String(e);console.warn('Vitrinen',e)}
-  const lr=lichter([L([24.6,2.3,20.8],2.6,[1.3,.58,.24]),L([24.6,2.3,21.9],2.4,[1.1,.50,.20]),L([24.6,2.3,27.0],2.4,[1.1,.50,.20]),L([24.6,2.3,28.1],2.6,[1.3,.58,.24])]);RS.rg=[];for(let l=0;l<6;l++){const P=neuB(),g=new THREE.Group;P.e=1;regalStufe(P.B,l);netzB(P,lr,g);G.add(g);RS.rg.push(g)}await atem()}
+  const lr=lichter([L([24.6,2.3,20.8],2.6,[.55,.24,.10]),L([24.6,2.3,21.9],2.4,[.45,.20,.08]),L([24.6,2.3,27.0],2.4,[.45,.20,.08]),L([24.6,2.3,28.1],2.6,[.55,.24,.10])]);RS.rg=[];for(let l=0;l<6;l++){const P=neuB(),g=new THREE.Group;P.e=1;regalStufe(P.B,l);netzB(P,lr,g);G.add(g);RS.rg.push(g)}await atem()}
  HA.scene.add(G);G.updateMatrixWorld(true);K.updateMatrixWorld(true);
  // Schatten der Lagerlampe: große Bleche und Stoff, ohne die Kleinteile
  HA.zeug?.wirf?.([...na.map(m=>({g:m.geometry})),...nk.filter(m=>m.material!=li._a1).map(m=>({g:m.geometry,m:LAGE})),{g:st.geometry,m:LAGE},...RS.kn.map(m=>({g:m.geometry,m:LAGE.clone().multiply(Ko.matrix)}))]);
@@ -66,17 +66,16 @@ export async function baueKammer(gfx){if(RS.da||RS.an)return;RS.an=1;try{const G
 // je Bild: der Rumpf bleibt starr. Kopf und Arme bewegen sich wie alte Automatenfiguren: lange still, dann ein harter Ruck, Nachzittern, wieder still.
 // Der Kopf schaut dem Spieler dabei in Rucken nach; die Gläser glimmen auf, wenn jemand nah ist
 const KW=KP.clone().applyMatrix4(LAGE),kl=(x,a,b)=>x<a?a:x>b?b:x,R_=Math.random,zw=(a,b)=>a+(b-a)*R_(),KF={y:feder(34,.34,1.6),x:feder(34,.36,.75),z:feder(30,.20,.52)},Ks={t:0,b:0,n:0,anf:5},_a=new M4,_b=new M4,_c=new M4,OBEN=new V3(0,1,0);
-const klick=(v,r=1)=>{const s=RG.snd,p=[KW.x,KW.y,KW.z];if(!s||RS.t-(RS.kt||-9)<.09)return;RS.kt=RS.t;try{if(!s.ort1?.('x_gservo',p,17,v,r))s.at?.('klack',{x:p[0],y:p[1],z:p[2]},17,.6*r,v)}catch{}};
 export function kammerSchritt(dt,t,c){if(!RS.glas)return;const wx=c.x-KW.x,wz=c.z-KW.z,dx=wx*CR-wz*SR,dz=wx*SR+wz*CR,/* örtlich, z ist sein Blick geradeaus */dy=c.y-KW.y,d=Math.hypot(dx,dz),an=d<75&&c.y<26&&c.y>-14;RS.g.visible=an;if(!an)return;for(const m of RS.fein)m.visible=d<24;const st=RG.mod.lager||0;if(RS.st!=st){RS.st=st;RS.rg.forEach((g,l)=>g.visible=l<st)}
  dt=Math.min(Math.max(dt,0),.1);RS.t=(RS.t||0)+dt;const nah=d<26,wild=d<5?1.6:d<11?1.1:.8;
  // Anfall: für einen Augenblick zuckt alles auf einmal
- if((Ks.anf-=dt)<0){if(Ks.b<=0&&nah){Ks.b=zw(.35,.8);klick(.9,.75)}Ks.anf=zw(9,20)/wild}Ks.b-=dt;const anf=Ks.b>0;
+ if((Ks.anf-=dt)<0){if(Ks.b<=0&&nah){Ks.b=zw(.35,.8)}Ks.anf=zw(9,20)/wild}Ks.b-=dt;const anf=Ks.b>0;
  // Kopf: der Blick zieht erst nach, wenn der Fehler groß genug ist, dann in einem Ruck, oft mit einem Knick zur Seite
  const zy=nah?kl(Math.atan2(dx,dz),-1.45,1.45):0,zx=nah?kl(Math.atan2(-dy,Math.max(d,.8)),-.42,.55)-KOPF.n:0;Ks.t-=dt;Ks.n-=dt;
- const fern=Math.abs(zy-KF.y.z)+Math.abs(zx-KF.x.z);if((fern>.13&&Ks.n<0)||Ks.t<0||anf&&Ks.n<0){const ruck=Ks.t<0||anf;KF.y.z=zy+(anf?zw(-.30,.30):0);KF.x.z=zx+(anf?zw(-.16,.16):0);if(ruck)KF.z.z=anf?zw(-.42,.42):R_()<.42?0:zw(.10,.34)*(R_()<.5?-1:1);Ks.n=anf?zw(.045,.10):zw(.11,.24);if(Ks.t<0)Ks.t=zw(1.1,3.8)/wild;klick(anf?.5:.34,zw(.85,1.25))}
+ const fern=Math.abs(zy-KF.y.z)+Math.abs(zx-KF.x.z);if((fern>.13&&Ks.n<0)||Ks.t<0||anf&&Ks.n<0){const ruck=Ks.t<0||anf;KF.y.z=zy+(anf?zw(-.30,.30):0);KF.x.z=zx+(anf?zw(-.16,.16):0);if(ruck)KF.z.z=anf?zw(-.42,.42):R_()<.42?0:zw(.10,.34)*(R_()<.5?-1:1);Ks.n=anf?zw(.045,.10):zw(.11,.24);if(Ks.t<0)Ks.t=zw(1.1,3.8)/wild}
  // Arme: jeder für sich, manchmal zwei, drei Zucker hintereinander
- for(const q of RS.arm){const r=q.a.r;if((q.t-=dt)<0||anf&&R_()<dt*13){const[A,Y,E]=q.w,st_=anf?1.5:1;A.z=zw(-.11,.10)*r*st_;Y.z=zw(-.10,.10)*r*st_;E.z=(R_()<.3?0:zw(-.26,.20))*r*st_;if(R_()<.4)A.v+=zw(-3,3)*r;E.v+=zw(-5,5)*r;q.t=R_()<.38?zw(.06,.17):zw(1.2,5.5)/wild;if(r>.5&&!anf)klick(.26,zw(.7,1.5))}}
- const N=Math.max(1,Math.ceil(dt/.006)),h=dt/N;for(let i=0;i<N;i++){fs(KF.y,h);fs(KF.x,h);fs(KF.z,h);for(const q of RS.arm)for(const f of q.w)fs(f,h)}
- for(const q of RS.arm){const[A,Y,E]=q.w,um=(M,p,f)=>{M.makeTranslation(p.x,p.y,p.z);f();return M.multiply(_c.makeTranslation(-p.x,-p.y,-p.z))};um(q.o.matrix,q.S,()=>q.o.matrix.multiply(_c.makeRotationAxis(OBEN,Y.x)).multiply(_c.makeRotationAxis(q.n,A.x)));um(q.u.matrix,q.E,()=>q.u.matrix.multiply(_c.makeRotationAxis(q.n,E.x)));q.o.matrixWorldNeedsUpdate=q.u.matrixWorldNeedsUpdate=true;_a.multiplyMatrices(LAGE,q.o.matrix);_b.multiplyMatrices(_a,q.u.matrix);for(const[L,M]of[[q.sch[0],_a],[q.sch[1],_b]])for(const m of L||[]){m.matrix.copy(M);m.matrixWorld.copy(M)}}
- RS.y=KF.y.x;RS.x=KF.x.x;RS.z=KF.z.x;RS.kopf.rotation.set(KOPF.n+RS.x,RS.y,RS.z);uKo.value.set(RS.x,RS.y,RS.z);
+ for(const q of RS.arm){const r=q.a.r;if((q.t-=dt)<0||anf&&R_()<dt*13){const[A,Y,E]=q.w,st_=anf?1.5:1;A.z=zw(-.11,.10)*r*st_;Y.z=zw(-.10,.10)*r*st_;E.z=(R_()<.3?0:zw(-.26,.20))*r*st_;if(R_()<.4)A.v+=zw(-3,3)*r;E.v+=zw(-5,5)*r;q.t=R_()<.38?zw(.06,.17):zw(1.2,5.5)/wild;}}
+ RS.arm.forEach((q,i)=>{const r=q.a.r;q.s=[.035*Math.sin(t*.61+i*2.1)*r,.045*Math.sin(t*.43+i*1.3)*r,.075*Math.sin(t*.78+i*2.9)*r+.012*Math.sin(t*23+i)*(R_()<.5?1:.2)*r]});const at_=Math.sin(t*1.35)*.018;const N=Math.max(1,Math.ceil(dt/.006)),h=dt/N;for(let i=0;i<N;i++){fs(KF.y,h);fs(KF.x,h);fs(KF.z,h);for(const q of RS.arm)for(const f of q.w)fs(f,h)}
+ for(const q of RS.arm){const[A,Y,E]=q.w.map((f,k)=>({x:f.x+q.s[k]})),um=(M,p,f)=>{M.makeTranslation(p.x,p.y,p.z);f();return M.multiply(_c.makeTranslation(-p.x,-p.y,-p.z))};um(q.o.matrix,q.S,()=>q.o.matrix.multiply(_c.makeRotationAxis(OBEN,Y.x)).multiply(_c.makeRotationAxis(q.n,A.x)));um(q.u.matrix,q.E,()=>q.u.matrix.multiply(_c.makeRotationAxis(q.n,E.x)));q.o.matrixWorldNeedsUpdate=q.u.matrixWorldNeedsUpdate=true;_a.multiplyMatrices(LAGE,q.o.matrix);_b.multiplyMatrices(_a,q.u.matrix);for(const[L,M]of[[q.sch[0],_a],[q.sch[1],_b]])for(const m of L||[]){m.matrix.copy(M);m.matrixWorld.copy(M)}}
+ RS.y=KF.y.x;RS.x=KF.x.x+at_;RS.z=KF.z.x;RS.kopf.rotation.set(KOPF.n+RS.x,RS.y,RS.z);uKo.value.set(RS.x,RS.y,RS.z);
  const z=d<4.6?1:d<9?.6:.75;RS.wach+=(z-RS.wach)*Math.min(1,dt*(z>RS.wach?1.1:.5));RS.glas.uniforms.uW.value=RS.wach*(.86+.14*Math.sin(t*1.7))*(anf&&R_()<.35?.25:1)}

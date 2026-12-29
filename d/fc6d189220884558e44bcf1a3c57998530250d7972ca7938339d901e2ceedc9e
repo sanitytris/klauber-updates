@@ -36,5 +36,5 @@ export const ZUG_GL=[APO,...ZUEGE].filter(Z=>!Z.weg).map(Z=>{const f=v=>v.toFixe
 // NISCHE: Ecke zwischen beiden, ORG: diese Teile der Halle gehoeren zum Organhandel
 export const NISCHE={x0:31.95,x1:35.6,z0:-56},ORG=[[31.94,-12,-66.4],[48.4,6.75,-41.98]];
 export const WEG_B=[/* Enden der Treppenwaende, die in den Umgang ragten */[[28.5,-4.58,-39.9],[29.35,6.7,-37.25]],[[35.25,-4.58,-39.9],[36.05,6.7,-37.25]],/* Sturz ueber dem Ende der Treppe: freier Blick in den Schacht */[[29.2,-4.585,-39.9],[35.4,4.7,-36.2]],/* Rohre quer vor der Treppe */[[29.5,.03,-27.5],[35.35,3.3,-25.75]],[[-20.3,3.55,12.6],[-17.5,6.4,14.76]],[[-18.9,1.02,10.6],[-17.36,6.4,14.3]],[[33.1,-4.57,-39.0],[35.4,-3.4,-37.6]],[[SCHACHT.x0,SCHACHT.u,SCHACHT.z0],[NISCHE.x0,6.7,SCHACHT.z1]],[[NISCHE.x0-.01,SCHACHT.u,NISCHE.z0],[NISCHE.x1+.35,6.7,SCHACHT.z1+.35]]];
-export const KAMMER_B=[[22.95,-.75,16.75],[35.85,7.45,29.95]];
+export const KAMMER_B=[[22.3,-.75,16.75],[36.5,5.0,31.4]];
 export const BARLOCH=`if(all(greaterThan(vP,vec3(${KAMMER_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${KAMMER_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;if(all(greaterThan(vP,vec3(${LOCH_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${LOCH_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;`;

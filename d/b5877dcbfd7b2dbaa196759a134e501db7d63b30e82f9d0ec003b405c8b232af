@@ -5,7 +5,7 @@ const PI=Math.PI,sin=Math.sin,cos=Math.cos;
 // Ort: Rüstkammer in der Südwand über dem Schacht (grimmdat.js RAUM). S Größe und Y Sitzhöhe: nur wenig größer
 // als ein Mensch, er sitzt auf einem Stahlsockel an einer Säule, Beine gibt es nicht. weg: was dort vorher stand (Auto unter Plane, Rollband, Kisten)
 // ry: Blickrichtung, -90 Grad = nach -x (zum Gang hin). a: Seite, auf der man beim Umbauen steht
-export const RK={X:32.0,Z:24.3,ry:-PI/2,S:.78,Y:.30,waffe:[29.8,1.30,24.3],a:PI/2,hoch:5.95};
+export const RK={X:32.0,Z:24.3,ry:-PI/2,S:.78,Y:.30,waffe:[29.8,1.30,24.3],a:PI/2,hoch:4.35};
 const O={lm:false},ST=[.40,.40,.42],DU=[.24,.235,.24],BL=[.80,.78,.75],RO=[.62,.52,.46],GU=[.20,.20,.21],SW=[.12,.12,.13],PU=[.30,.28,.26];
 const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],mi=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
 const rahmen=(z,h=[0,1,0])=>{z=nrm(z);let x=crs(h,z);if(len(x)<.05)x=crs([0,0,1],z);x=nrm(x);return[x,crs(z,x),z]};
@@ -78,11 +78,16 @@ export function koloss(B){const R=rng(41);B.R=rng(5);
  for(let i=0;i<7;i++){const y=2.12+i*.045,z=.86-i*.075;B.lathe('kl',0,y+.10-.012*i*i,z,[[.0,-.05],[.07,-.05],[.085,-.02],[.085,.02],[.06,.05],[0,.055]],12,{...O,rx:-.9+i*.1,c:i%2?ST:DU});B.box('st',0,y+.17-.012*i*i,z,.036,.12,.05,{...O,b:.006,rx:-.9+i*.1,c:ST})}
 }
 // ---- Acht Arme, jeder aus zwei beweglichen Teilen. S Schulter, E Ellbogen, H Hand, r wie stark er zucken darf (die vorderen halten die Waffe)
-export const ARME=[-1,1].flatMap(s=>{const M=p=>[p[0]*s,p[1],p[2]];return[
-  {S:M([1.20,1.72,1.06]),E:M([2.10,1.34,1.66]),H:M([2.74,2.02,2.36]),g:1.08,q:s,k:{z:M([.72,.45,.42]),y:M([-.35,.8,-.4]),k:[.62],g:1.2},r:1},
-  {S:M([1.02,1.04,1.22]),E:M([1.78,.66,1.92]),H:M([2.72,.98,2.62]),g:.98,q:s+1,k:{z:M([.85,.22,.40]),y:M([-.1,1,-.2]),k:[.70],g:1.2},r:.8},
-  {S:M([.74,1.16,1.30]),E:M([1.14,.66,2.02]),H:M([.60,.90,2.40]),g:.86,q:s+3,k:{z:M([-.62,.30,.46]),y:M([0,-1,.35]),k:[.42,.36,.40,.46,.55],g:1.30},r:.10},
-  {S:M([.72,2.02,.92]),E:M([1.42,2.62,1.22]),H:M([1.02,3.30,1.86]),g:.84,q:s+5,k:{z:M([-.18,.75,.45]),y:M([.5,.2,-.6]),k:[.75],g:1.15},r:1.15}]}).map(a=>({...a,n:nrm(crs(sub(a.E,a.S),sub(a.H,a.E)))}));
+// Keiner steht wie der andere: manche angewinkelt, einer hängt, einer stützt sich auf, einer greift nach oben
+export const ARME=[
+  /* links */{S:[-1.20,1.72,1.06],E:[-1.82,1.14,1.42],H:[-2.12,1.62,2.02],g:.94,q:-1,k:{z:[-.35,.45,.70],y:[-.55,.70,-.35],k:[.80],g:1.2},r:1.15},
+  {S:[-1.02,1.04,1.22],E:[-1.50,.52,1.66],H:[-1.94,.28,2.24],g:.86,q:0,k:{z:[-.45,-.10,.80],y:[-.10,1,.05],k:[.45,.38,.42,.50],g:1.25},r:.75},
+  {S:[-.74,1.16,1.30],E:[-1.14,.66,2.02],H:[-.60,.90,2.40],g:.86,q:2,k:{z:[.62,.30,.46],y:[0,-1,.35],k:[.42,.36,.40,.46,.55],g:1.30},r:.10},
+  {S:[-.72,2.02,.92],E:[-1.30,2.50,1.12],H:[-1.42,2.02,1.72],g:.76,q:4,k:{z:[-.05,-.75,.55],y:[-.10,.55,.75],k:[.55,.48,.60,.66],g:1.2},r:1.3},
+  /* rechts */{S:[1.20,1.72,1.06],E:[1.92,1.52,1.46],H:[2.30,.98,1.98],g:.94,q:1,k:{z:[.40,-.55,.65],y:[.30,.75,.45],k:[.70],g:1.2},r:1.1},
+  {S:[1.02,1.04,1.22],E:[1.62,.74,1.62],H:[1.58,1.12,2.20],g:.82,q:2,k:{z:[-.20,.55,.70],y:[.15,.75,-.60],k:[.85],g:1.15},r:.95},
+  {S:[.74,1.16,1.30],E:[1.14,.66,2.02],H:[.60,.90,2.40],g:.86,q:4,k:{z:[-.62,.30,.46],y:[0,-1,.35],k:[.42,.36,.40,.46,.55],g:1.30},r:.10},
+  {S:[.72,2.02,.92],E:[1.26,2.44,1.06],H:[.98,2.98,1.52],g:.76,q:6,k:{z:[-.15,.70,.55],y:[.5,.2,-.6],k:[.78],g:1.15},r:1.25}].map(a=>({...a,n:nrm(crs(sub(a.E,a.S),sub(a.H,a.E)))}));
 export function armTeil(B,i,t){const a=ARME[i];B.R=rng(80+i*2+t);arm(B,t,a.S,a.E,a.H,a.g,a.q,a.k)}
 // Stelle, an der die Waffe in den vorderen Klauen liegt (örtlich)
 export const HALT=[0,1.14,2.60];
@@ -97,4 +102,4 @@ export function umfeld(B){B.at(RK.X,0,RK.Z,RK.ry-PI/2,0,0,B=>{const R=rng(77),q=
   const tuch=(x0,z0,x1,z1,h,u,sd)=>{const L=Math.hypot(x1-x0,z1-z0),dx=(x1-x0)/L,dz=(z1-z0)/L,nu=Math.round(L/.035),nv=44,T=i=>u+.9*Math.max(0,fbm(i*.05+sd,3.1,sd,3)-.42)*2.2+(i%13<2?.35:0)+(i%7==3?.16:0);
    B.grid('tu',nu,nv,(i,j)=>{const t=i*L/nu,v=j/nv,b=T(i),y=lerp(h,Math.min(b,h-.4),v),f=.35+.65*v,w=(.075*sin(t*11+sd*3+.8*sin(t*2.3))+.035*sin(t*27+sd)+.05*sin(t*3.1+v*2.))*f+.10*v*sin(t*1.3+sd),d=.05*sin(t*16+sd)*f-.05*Math.abs(sin(t*PI/.42))*(1-v)*0;return[x0+dx*(t+d)-dz*w,y-.05*Math.abs(sin(t*PI/.44))*(1-v),z0+dz*(t+d)+dx*w]},{...O,uv:[.035,.07],tv:.1,cf:(i,j,p,n,c)=>{const m=fbm(p[0]*2+p[2]*2,p[1]*.8,sd,4)*1.3+.2;return[.17*m,.14*m,.12*m]},skip:(i,j)=>fbm(i*.11+sd*2,j*.16,sd,3)>.70});
    B.pipe('ro',[x0-dx*.15,h+.03,z0-dz*.15],[x1+dx*.15,h+.03,z1+dz*.15],.022,8,{...O,c:RS});for(let t=0;t<=L;t+=.44)B.lathe('kl',x0+dx*t,h+.02,z0+dz*t,[[.030,-.006],[.036,0],[.030,.006],[.026,0],[.030,-.006]],10,{...O,ry:-Math.atan2(dz,dx),rz:PI/2,c:DU});for(const e of[.1,.9])B.pipe('kl',[lerp(x0,x1,e),h,lerp(z0,z1,e)],[lerp(x0,x1,e),H,lerp(z0,z1,e)],.008,5,{...O,c:DU,g:2})};
-  tuch(-.86,-2.0,-.86,2.0,4.1,.15,2.3)})}
+  tuch(-.86,-2.0,-.86,2.0,3.7,.15,2.3)})}
