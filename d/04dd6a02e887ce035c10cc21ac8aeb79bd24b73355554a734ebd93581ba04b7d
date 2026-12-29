@@ -6,12 +6,13 @@ import {puff,strahl,U} from './gfx.js';
 import {snd} from './snd.js';
 import {FZ,TRL} from './fahrzeug.js';
 import {MA} from './masch.js';
-import {korps,Korps} from './korps.js';
+import {korps,Korps,spur} from './korps.js';
 import {Unit,WAR,boom,flash,front,BEAM,beamMat} from './units.js';
 const R=Math.random,rnd=(a,b)=>a+R()*(b-a),V3=THREE.Vector3,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},T=new V3,T2=new V3,T3=new V3,OBEN=new V3(0,1,0),wrap=a=>{while(a>Math.PI)a-=6.28318;while(a<-Math.PI)a+=6.28318;return a};
 export const LUFT={L:[],ab:30,bo:55,B:[]};
-const ZAHL=16; // Gerippe je Überflug: vier Lagen zu je vier Mann, die unterste fällt zuerst
-const HOEHE=a=>150*ss(140,760,a);
+const ZAHL=16,LW=.0068; // LW: Luftwiderstand fallender Körper
+// Gerippe je Überflug: vier Lagen zu je vier Mann, die unterste fällt zuerst
+const HOEHE=a=>150*ss(260,800,a);
 // ---------- Korpsbomber: jagt im Tiefflug heran, öffnet den Bauch, fährt das Gitter aus, lässt sechzehn Gerippe durchfallen, zieht hoch und kurvt weg
 class Flug{
   constructor(art,x,z,h){this.art=art;this.zx=x;this.zz=z;this.yaw=this.kurs=h;this.dx=Math.sin(h);this.dz=Math.cos(h);this.F=FZ.typ.korps;this.b=new Korps;this.g=this.b.g;C.scene.add(this.g);this.pos=new V3;this.t=0;this.roll=0;this.ni=0;this.gy=W.hAt(x,z);this.ton=0;this.s=-940;this.H=rnd(50,62);this.U=[];this.auf=this.aus_=0;this.soll=0;this.seite=R()<.5?1:-1;this.schub=.35;this.n=0;this.nT=0;this.lage(0)}
@@ -19,16 +20,22 @@ class Flug{
   lage(dt){const a=Math.abs(this.s),v=72+74*ss(130,560,a),Q=s=>46*ss(170,900,Math.abs(s))*this.seite,h_=s=>HOEHE(Math.abs(s)),e=6;this.s+=v*dt;this.v=v;const q=Q(this.s),q1=(Q(this.s+e)-Q(this.s-e))/(2*e),q2=(Q(this.s+e)-2*q+Q(this.s-e))/(e*e),h1=(h_(this.s+e)-h_(this.s-e))/(2*e);
     const x=this.zx+this.dx*this.s+this.dz*q,z=this.zz+this.dz*this.s-this.dx*q,gr=Math.max(this.gy,W.hAt(cl(x,-740,740),cl(z,-740,740))-12);this.b_=(this.b_??gr)+(gr-(this.b_??gr))*Math.min(1,dt*.5);this.pos.set(x,this.b_+this.H+h_(this.s)+Math.sin(this.t*.8)*.5,z);
     this.yaw=this.kurs+Math.atan(q1);const k=Math.min(1,dt*1.7),ro=cl(-q2*v*v/9.8*1.15,-.85,.85)+Math.sin(this.t*.7)*.018;this.roll+=(ro-this.roll)*k;this.ni+=(-Math.atan(h1)*1.15-.03+Math.sin(this.t*.9+1)*.008-this.ni)*k;this.schub+=((this.s>0?ss(60,200,a):.35)-this.schub)*Math.min(1,dt*1.4);
-    this.soll=this.s>-520&&!(this.n>=ZAHL&&(this.nT+=dt)>.9)?1:0;this.wurf=this.s>-105;this.stelle()}
+    this.soll=this.s>-770&&!(this.n>=this.zahl&&(this.nT+=dt)>2.3)?1:0;this.wurf=this.s>-300;this.stelle()}
+  get zahl(){return this.anf?8:ZAHL}
   stelle(){this.g.position.copy(this.pos);this.g.rotation.set(this.ni,this.yaw,this.roll,'YXZ');this.g.updateMatrixWorld(true)}
   punkt(p,o){return o.set(p[0],p[1],p[2]).applyMatrix4(this.g.matrixWorld)}
   // Klappen und Gitter: erst auf, dann ausfahren; zurück umgekehrt
-  schacht(dt,d){const a0=this.auf,g0=this.aus_;if(this.soll){this.auf=Math.min(1,this.auf+dt/.95);if(this.auf>.75)this.aus_=Math.min(1,this.aus_+dt/1.9)}else{this.aus_=Math.max(0,this.aus_-dt/1.5);if(this.aus_<.04)this.auf=Math.max(0,this.auf-dt/1.1)}
-    const x=this.aus_,f=this.soll?1-Math.pow(1-x,2.2)*(1+1.2*x):x*x*(3-2*x);this.b.setze(this.auf,x);{const a=Math.abs(this.s),n=(this.ni-(this.ni0??this.ni))/Math.max(dt,.004);this.ni0=this.ni;this.b.steuern(this.roll,this.ni,this.pfz??(this.s<0?ss(300,620,a):ss(110,330,a)),cl(-n*1.6+Math.abs(this.roll)*1.1,-1.2,2),dt)}if(d<420){const p=[this.pos.x,this.pos.y,this.pos.z];if(!a0&&this.auf||a0==1&&this.auf<1)snd.ort1?.('x_servo',p,460,2.2,.42);if(!g0&&this.aus_||g0==1&&this.aus_<1)snd.ort1?.('x_mech',p,460,2.0,.62);if(g0<1&&this.aus_==1){snd.at('klack',this.pos,380,1.6,.42);snd.ort1?.('x_truem',p,380,1.1,.6)}if(g0<.54&&this.aus_>=.54){/* prallt in die Arme */snd.weit?.('sturz',this.pos,1.15,.8,700);snd.ort1?.('x_triss',p,460,1.3,.55);this.b.g.updateMatrixWorld(true);for(let i=0;i<26;i++){T.set(rnd(-1.8,1.8),rnd(-4,5),rnd(3,5)).applyMatrix4(this.g.matrixWorld);puff({x:T.x,y:T.y,z:T.z,vx:this.dx*this.v*.8+rnd(-4,4),vy:rnd(-4,1),vz:this.dz*this.v*.8+rnd(-4,4),k:2,s:.05,l:rnd(.4,.9),a:1.6,g:9,fi:.01,c:[9,4.2,1.1]})}}}}
+  schacht(dt,d){const a0=this.auf,g0=this.aus_;if(this.soll){this.auf=Math.min(1,this.auf+dt/.95);if(this.auf>.75)this.aus_=Math.min(1,this.aus_+dt/2.6)}else{this.aus_=Math.max(0,this.aus_-dt/2.1);if(this.aus_<.04)this.auf=Math.max(0,this.auf-dt/1.1)}
+    const x=this.aus_,f=this.soll?1-Math.pow(1-x,2.2)*(1+1.2*x):x*x*(3-2*x);this.b.setze(this.auf,x);{const a=Math.abs(this.s),n=(this.ni-(this.ni0??this.ni))/Math.max(dt,.004);this.ni0=this.ni;this.b.steuern(this.roll,this.ni,this.pfz??(this.s<0?ss(300,620,a):ss(110,330,a)),cl(-n*1.6+Math.abs(this.roll)*1.1,-1.2,2),dt)}if(d<420){const p=[this.pos.x,this.pos.y,this.pos.z];if(!a0&&this.auf||a0==1&&this.auf<1)snd.ort1?.('x_servo',p,460,2.2,.42);if(!g0&&this.aus_||g0==1&&this.aus_<1)snd.ort1?.('x_mech',p,460,2.0,.62);if(g0<1&&this.aus_==1){snd.at('klack',this.pos,380,1.6,.42);snd.ort1?.('x_truem',p,380,1.1,.6)}if(g0<.54&&this.aus_>=.54){/* prallt in die Arme */snd.weit?.('sturz',this.pos,1.15,.8,700);snd.ort1?.('x_triss',p,460,1.3,.55);this.b.g.updateMatrixWorld(true);for(let i=0;i<26;i++){T.set(rnd(-1.8,1.8),rnd(-4,5),rnd(9,11.5)).applyMatrix4(this.g.matrixWorld);puff({x:T.x,y:T.y,z:T.z,vx:this.dx*this.v*.8+rnd(-4,4),vy:rnd(-4,1),vz:this.dz*this.v*.8+rnd(-4,4),k:2,s:.05,l:rnd(.4,.9),a:1.6,g:9,fi:.01,c:[9,4.2,1.1]})}}}}
   // Gerippe hängen im Schacht, werden einzeln ausgeklinkt und rutschen gerade durch das offene Gitter
-  last(dt,d){if(!this.voll&&this.s>-760&&MA.typ.cA){this.voll=1;const sq={f:1,kind:'inf',x:this.zx,z:this.zz,u:[],t:C.t+rnd(25,50)};WAR.sq.push(sq);for(let i=0;i<ZAHL;i++){const u=new Unit('cA',this.pos.x,this.pos.z,this.yaw);u.sq=sq;u.abw=1;u.ox=rnd(-20,20);u.oz=rnd(-20,20);u.fallt={flug:this,k:i,i,vy:0,t:0,y:0,v:0};sq.u.push(u);C.units.push(u);this.U.push(u)}this.wt=0}
-    if(this.voll&&this.wurf&&this.aus_==1&&(this.wt-=dt)<0&&this.n<ZAHL){const u=this.U[ZAHL-1-this.n];/* unterste Lage zuerst */this.wt=rnd(.09,.15);this.n++;if(u?.fallt)u.fallt.los=1;if(d<300){this.b.haken(u.fallt?.k??0,T).applyMatrix4(this.g.matrixWorld);snd.at('klack',T,190,.8,1.4);for(let i=0;i<5;i++)puff({x:T.x,y:T.y,z:T.z,vx:this.dx*this.v*.6+rnd(-3,3),vy:rnd(-3,1),vz:this.dz*this.v*.6+rnd(-3,3),k:2,s:.04,l:.5,a:1.5,g:9,fi:.01,c:[8,4,1]})}}
-    for(const u of this.U)if(u.fallt?.flug){const f=u.fallt;if(f.los){f.v+=15*dt;f.y+=f.v*dt}this.b.haken(f.k,T2);const hy=T2.y-1.66-f.y,raus=f.los&&hy<this.b.unten-1.4;T2.y=hy;T2.applyMatrix4(this.g.matrixWorld);u.pos.copy(T2);u.yaw=this.yaw+(f.k%2?-.12:.12);u.m.visible=this.auf>.02;if(raus||u.dead){f.flug=null;u.m.visible=true;f.vx=Math.sin(this.yaw)*this.v*.34;f.vz=Math.cos(this.yaw)*this.v*.34;f.vy=-Math.max(3,f.v)}}}
+  last(dt,d){if(!this.voll&&this.s>-900&&MA.typ.cA){this.voll=1;const sq={f:1,kind:'inf',x:this.zx,z:this.zz,u:[],t:C.t+rnd(25,50)};WAR.sq.push(sq);for(let i=0;i<this.zahl;i++){const u=new Unit('cA',this.pos.x,this.pos.z,this.yaw);u.sq=sq;u.abw=1;u.ox=rnd(-20,20);u.oz=rnd(-20,20);u.fallt={flug:this,k:i,i,vy:0,t:0,y:0,v:0,ox:0,oz:0,wx:0,wz:0,ax:0,az:0,ta:0,tb:0};sq.u.push(u);C.units.push(u);this.U.push(u)}this.wt=0}
+    if(this.voll&&this.wurf&&this.aus_==1&&(this.wt-=dt)<0&&this.n<this.zahl){const u=this.U[this.zahl-1-this.n];/* unterste Lage zuerst */this.wt=rnd(.09,.15);this.n++;if(u?.fallt){const f=u.fallt;f.los=1;f.wx=rnd(-1.5,1.5);f.wz=rnd(-1.3,1.3);f.ta=rnd(-1.3,1.3);f.tb=rnd(-1,1)}if(d<300){this.b.haken(u.fallt?.k??0,T).applyMatrix4(this.g.matrixWorld);snd.at('klack',T,190,.8,1.4);for(let i=0;i<5;i++)puff({x:T.x,y:T.y,z:T.z,vx:this.dx*this.v*.6+rnd(-3,3),vy:rnd(-3,1),vz:this.dz*this.v*.6+rnd(-3,3),k:2,s:.04,l:.5,a:1.5,g:9,fi:.01,c:[8,4,1]})}}
+    for(const u of this.U)if(u.fallt?.flug){const f=u.fallt;this.b.haken(f.k,T2);
+      // im Mast: rutscht, schlägt links und rechts an die Holme, verliert dabei etwas Tempo und gerät ins Trudeln
+      if(f.los){f.v+=9.4*dt;f.y+=f.v*dt;f.ox+=f.wx*dt;f.oz+=f.wz*dt;f.ax+=f.ta*dt;f.az+=f.tb*dt;const[X0,,Z0]=spur(f.k),X=X0*.74+f.ox,Z=Z0*.58+f.oz;let an=0;if(Math.abs(X)>1.12&&X*f.wx>0){f.wx*=-.55;f.tb=-Math.sign(X)*rnd(.8,2.4);an=1}if(Math.abs(Z)>.86&&Z*f.wz>0){f.wz*=-.55;f.ta=Math.sign(Z)*rnd(.8,2.2);an=1}f.ax=cl(f.ax,-.42,.42);f.az=cl(f.az,-.42,.42);if(an){f.v*=.86;stoss(u,1.1);if(d<260&&C.t>(this.kt||0)){this.kt=C.t+.09;snd.at('klack',u.pos,200,rnd(.55,.9),1.2);for(let i=0;i<4;i++)puff({x:u.pos.x,y:u.pos.y+1.2,z:u.pos.z,vx:this.dx*this.v*.7+rnd(-3,3),vy:rnd(-4,0),vz:this.dz*this.v*.7+rnd(-3,3),k:2,s:.035,l:.4,a:1.4,g:9,fi:.01,c:[8,4,1]})}}}
+      T2.add(T3.set(f.ox,-f.y,f.oz).applyEuler(this.b.k.rotation));T2.y-=1.66;const raus=f.los&&T2.y<this.b.unten-1.2;T2.applyMatrix4(this.g.matrixWorld);u.pos.copy(T2);u.yaw=this.yaw+(f.k%2?-.12:.12);u.m.visible=this.auf>.02;
+      // unten hinaus: behält das volle Tempo des Bombers, der Fahrtwind reißt ihm zuerst die Beine weg
+      if(raus||u.dead){f.flug=null;u.m.visible=true;f.vx=Math.sin(this.yaw)*this.v+rnd(-1.6,1.6);f.vz=Math.cos(this.yaw)*this.v+rnd(-1.6,1.6);f.vy=-Math.max(3,f.v);f.wx=f.ta;f.zx=rnd(2.4,6.2);f.wz=f.tb+rnd(-1.6,1.6);f.p=rnd(.92,1.08);f.zu=rnd(.1,.3);stoss(u,1.5)}}}
   schritt(dt){this.t+=dt;this.lage(dt);const c=C.cam.position,d=this.pos.distanceTo(c);this.schacht(dt,d);this.last(dt,d);const vx=Math.sin(this.yaw),vz=Math.cos(this.yaw),q=this.schub;
     if(!this.vor&&d<640){this.vor=1;snd.weit('flug',this.pos,.92,1.35,1700)}
     if((this.ton-=dt)<0){this.ton=.6;snd.at('strahltw',this.pos,1500,rnd(.72,.82)+.16*q,1.35+.5*q)}if(d<240)C.shake=Math.max(C.shake,(1-d/240)*(.34+.22*q));
@@ -54,15 +61,25 @@ export function luftSchritt(dt){const p=C.p.pos,Z=zonen();
   if(C.t>LUFT.ab){LUFT.ab=C.t+rnd(70,115);if(!LUFT.L.some(f=>f.art=='krippe')&&C.units.filter(u=>u.abw&&!u.dead).length<12&&C.units.filter(u=>u.type=='cA'&&!u.dead).length<40){const u=LUFT.erst||R()<.3?ueberflug(p,Z):null;LUFT.erst=0;if(u)ruf('krippe',...u);else{const L=Z.filter(z=>{const d=Math.hypot(z[0]-p.x,z[1]-p.z);return d>45&&d<330}),z=(L.length?L:Z)[R()*(L.length||Z.length)|0];const h=kurs(z,44);if(h==null)LUFT.ab=C.t+5;else ruf('krippe',z[0],z[1],h)}}}
   for(const v of TRL)v.w=0;for(const f of LUFT.L){f.schritt(dt);if(f.aus)f.weg()}LUFT.L=LUFT.L.filter(f=>!f.aus);
 }
-// Fall eines Gerippes: gnadenlos ausgeklinkt, überschlägt sich, schlägt ungebremst im Dreck ein. Die meisten stehen wieder auf
-export function faellt(u,dt){const f=u.fallt,p=u.pos;if(f.flug){u.g.position.copy(p);u.g.rotation.set(0,u.yaw,0);return f}
-  if(!f.wx){f.p=rnd(.92,1.08);f.ax=f.az=0;// Fallzeit vorausrechnen: er schlägt mit dem Bauch und dem Gesicht zuerst auf
-    let y=p.y,v=f.vy,t=0,k=1,x=p.x,z=p.z;while(y>W.hAt(cl(x,-740,740),cl(z,-740,740))&&t<9){v=Math.max(-41,v-.975);y+=v*.05;k*=.990;x+=f.vx*k*.05;z+=f.vz*k*.05;t+=.05}f.wx=(Math.PI*.5+6.283*(t>2.2&&R()<.5?-1:t>1.6&&R()<.6?1:0)+rnd(-.2,.2))/Math.max(.4,t);f.wr=rnd(-1.1,1.1);f.wt=rnd(1.3,2.4);f.T=t}
-  f.t+=dt;const g=W.ground(p.x,p.z,p.y,1.2),d=p.distanceTo(C.cam.position);f.vy=Math.max(-41,f.vy-19.5*dt);const k=Math.exp(-dt*.20);f.vx*=k;f.vz*=k;T.set(p.x+f.vx*dt,p.y,p.z+f.vz*dt);if(p.y-g<60)W.push(T,.5,2,.4);p.x=cl(T.x,-712,712);p.z=cl(T.z,-712,712);p.y+=f.vy*dt;
-  // dreht sich um die Körpermitte
-  f.ax+=f.wx*dt;f.az=Math.sin(f.t*f.wt)*f.wr*cl((f.T-f.t)*1.6);u.g.rotation.set(f.ax,u.yaw,f.az,'YXZ');T.set(0,1,0).applyEuler(u.g.rotation);u.g.position.set(p.x-T.x,p.y+1-T.y,p.z-T.z);
-  if(p.y>g)return f;
-  p.y=g;u.fallt=null;u.g.rotation.set(0,u.yaw,0,'YXZ');u.g.position.copy(p);u.liegt=rnd(1.1,2.9);u.auf=-1;u.hn=null;u.aufT=rnd(1.0,1.5);u.nt=rnd(.3,.8);u.cd=0;
+// Ein Ruck geht durch den Körper: Kopf, Arme und Rumpf schlagen nach
+const stoss=(u,k)=>u.ma?.zuck?.(rnd(-1,1),rnd(-1,1),k,R()<.4);
+// Körper um seine Mitte drehen. y: Höhe der Körpermitte über u.pos
+function drehen(u,y){const f=u.fallt,p=u.pos;u.g.rotation.set(f.ax,u.yaw,f.az,'YXZ');T.set(0,1,0).applyEuler(u.g.rotation);u.g.position.set(p.x-T.x,p.y+y-T.y,p.z-T.z)}
+// halbe Höhe des Körpers je nach Lage: aufrecht knapp ein Meter, flach ein Viertel
+const dicke=f=>.24+.72*Math.abs(Math.cos(f.ax)*Math.cos(f.az));
+// Gehen Türme oder Mauern im Weg, prallt er ab
+function schieb(u,dt){const f=u.fallt,p=u.pos,x=p.x+f.vx*dt,z=p.z+f.vz*dt;T.set(x,p.y,z);W.push(T,.5,2,.4);const w=Math.hypot(T.x-x,T.z-z)>.01;p.x=cl(T.x,-712,712);p.z=cl(T.z,-712,712);if(w){f.vx*=-.18;f.vz*=-.18;stoss(u,1.5)}return w}
+// Fall eines Gerippes: hält das Tempo des Bombers, trudelt im Wind, schlägt auf, prallt ab, überschlägt sich rutschend und bleibt liegen. Die meisten stehen wieder auf
+export function faellt(u,dt){const f=u.fallt,p=u.pos;if(f.flug){drehen(u,1);return f}
+  const d=p.distanceTo(C.cam.position);f.t+=dt;if((f.zu-=dt)<0){f.zu=rnd(.18,.5);stoss(u,f.ru?.8:.55)}
+  if(!f.ru){const n=Math.max(1,Math.ceil(dt/.02)),h=dt/n;for(let i=0;i<n;i++){const v=Math.hypot(f.vx,f.vy,f.vz),k=1/(1+LW*v*h);f.vx*=k;f.vz*=k;f.vy=(f.vy-9.81*h)*k}
+    f.wx+=((f.zx||3)-f.wx)*Math.min(1,dt*2.6);f.ax+=f.wx*dt;f.az+=f.wz*dt;f.wz*=Math.exp(-dt*.5);
+    const g0=W.ground(p.x,p.z,p.y,1.2);if(p.y-g0<60)schieb(u,dt);else{p.x=cl(p.x+f.vx*dt,-712,712);p.z=cl(p.z+f.vz*dt,-712,712)}p.y+=f.vy*dt;const g=W.ground(p.x,p.z,p.y+1,2.4),c=dicke(f);
+    if(p.y+1-c>g){drehen(u,1);return f}
+    // Aufschlag: ein Teil der Wucht geht in den Boden, der Rest in Abpraller und Rutschen
+    p.y=g;const sp=Math.hypot(f.vx,f.vz),r=.50+R()*.16;f.vx*=r;f.vz*=r;f.s0=Math.max(.6,sp*r);f.T=Math.max(.45,f.s0/rnd(8.5,11.5));f.ru=1e-4;f.h=0;f.hv=Math.min(4.4,-f.vy*rnd(.12,.18));f.a0=f.ax;f.b0=((f.az+Math.PI)%6.28318+6.28318)%6.28318-Math.PI;
+    // so weiterrollen, dass er am Ende auf dem Bauch liegt; je weiter er rutscht, desto mehr Überschläge
+    let q=(Math.PI/2-f.ax)%6.28318;if(q<0)q+=6.28318;const we=f.s0*f.T*.5;q+=6.28318*Math.max(q<.8&&we>2?1:0,Math.min(3,Math.round((we/2.6-q)/6.28318)));f.dr=q;stoss(u,1.5);
   if(d<460){if(!snd.weit('cfall',p,rnd(.80,.94)*f.p,1.7,560))snd.at('stampf',p,220,.7,1.5);if(d<70)C.shake=Math.max(C.shake,(1-d/70)*.95);
     const S=C.night?.55:1,E=[.24*S,.17*S,.115*S],H=[.40*S,.31*S,.215*S];
     // Erdfontäne, Brocken, Staubring
@@ -70,5 +87,13 @@ export function faellt(u,dt){const f=u.fallt,p=u.pos;if(f.flug){u.g.position.cop
     if(d<190)for(let i=0;i<40;i++){const a=R()*6.283,q=rnd(1.5,7.5);puff({x:p.x,y:g+.15,z:p.z,vx:Math.cos(a)*q,vz:Math.sin(a)*q,vy:rnd(3,9.5),s:rnd(.03,.12),l:rnd(.9,1.9),a:1.5,g:13,d:.15,fi:.01,vr:9,c:[E[0]*.5,E[1]*.5,E[2]*.5]})}
     for(let i=0;i<24;i++){const a=i/24*6.283+R()*.3,q=rnd(4,10);puff({x:p.x+Math.cos(a)*.5,y:g+.18,z:p.z+Math.sin(a)*.5,vx:Math.cos(a)*q,vz:Math.sin(a)*q,vy:rnd(.3,1.5),s:rnd(.35,.75),gs:rnd(1.0,1.9),l:rnd(1.6,3.2),a:.34,d:2.3,c:H})}
     for(let i=0;i<7;i++)puff({x:p.x+rnd(-.5,.5),y:g+.5,z:p.z+rnd(-.5,.5),vx:rnd(-.6,.6),vz:rnd(-.6,.6),vy:rnd(.8,2.4),s:rnd(.5,.9),gs:rnd(.8,1.4),l:rnd(3,5.5),a:.26,d:.6,c:H});if(d<120)for(let i=0;i<9;i++)puff({x:p.x,y:g+.5,z:p.z,vx:rnd(-6,6),vz:rnd(-6,6),vy:rnd(2,8),k:2,st:1,s:rnd(.015,.035),l:rnd(.3,1.0),a:1.5,g:9.8,fi:.005,c:[10,4.2,.9]})}
+    drehen(u,dicke(f)+f.h);return f}
+  // Rutschen und Überschlagen
+  f.ru+=dt;const q=Math.min(1,f.ru/f.T),wg=1-(1-q)*(1-q),k=f.s0*(1-q)/Math.max(.01,Math.hypot(f.vx,f.vz));f.vx*=k;f.vz*=k;if(schieb(u,dt)){f.s0*=.2;}
+  f.ax=f.a0+f.dr*wg;f.az=f.b0*Math.pow(1-q,1.5);f.hv-=9.81*dt;f.h+=f.hv*dt;const g=W.ground(p.x,p.z,p.y+1,2.4);p.y=g;
+  if(f.h<=0){f.h=0;if(f.hv<-1.1){f.hv*=-.34;stoss(u,1);if(d<240){snd.at('stampf',p,150,rnd(.9,1.2),.7);for(let i=0;i<7;i++)puff({x:p.x+rnd(-.4,.4),y:g+.15,z:p.z+rnd(-.4,.4),vx:f.vx*.4+rnd(-2,2),vz:f.vz*.4+rnd(-2,2),vy:rnd(.5,2.4),s:rnd(.2,.5),gs:rnd(.8,1.6),l:rnd(1,2.2),a:.36,d:1.6,c:C.night?[.22,.17,.12]:[.42,.32,.22]})}}else f.hv=0}
+  if(d<320&&f.h<.25&&R()<dt*42*(1-q))puff({x:p.x+rnd(-.4,.4),y:g+.12,z:p.z+rnd(-.4,.4),vx:f.vx*.35+rnd(-.7,.7),vz:f.vz*.35+rnd(-.7,.7),vy:rnd(.4,1.8),s:rnd(.25,.5),gs:rnd(.9,1.8),l:rnd(1.2,2.8),a:.32,d:1.3,c:C.night?[.22,.17,.12]:[.42,.32,.22]});
+  if(q<1||f.h>0){drehen(u,dicke(f)+f.h);return f}
+  u.fallt=null;u.g.rotation.set(0,u.yaw,0,'YXZ');u.g.position.copy(p);u.liegt=rnd(1.1,2.9);u.auf=-.42;u.hn=null;u.aufT=rnd(1.0,1.5);u.nt=rnd(.3,.8);u.cd=0;
   if(R()<.12){u.fa=u.yaw;u.damage(9999,u,null)} // dieser hier bleibt liegen
   return f}

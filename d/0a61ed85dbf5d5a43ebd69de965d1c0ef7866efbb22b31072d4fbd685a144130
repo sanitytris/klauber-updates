@@ -1,17 +1,17 @@
 // Korpsbomber der KI-Seite: langer Schnabel, geknickte Geierflügel mit Schwenkgelenk und Sichelspitzen, bewegliche Ruder. Eigener Entwurf.
-// Abwurf: im Bauch liegt ein eckiger Gittermast. Er schwingt um ein Gelenk nach unten, hydraulische Arme fangen ihn ab, unten ist er offen. Meter, +z voraus. Haut: quellen_mechs/korps/haut.py
+// Abwurf: im Bauch liegt ein eckiger Gittermast. Er liegt lang im Rumpf, schwingt um ein Gelenk ganz vorn nach unten, hydraulische Arme fangen ihn ab, unten ist er offen. Meter, +z voraus. Haut: quellen_mechs/korps/haut.py
 import * as THREE from 'three';
 import {FZ} from './fahrzeug.js';
 const V3=THREE.Vector3,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},lp=(a,b,t)=>a+(b-a)*t;
-export const SPW=36,YM=6.6,TOR=[2.8,5.2];
+export const SPW=36,YM=6.6,TOR=[2.8,11.6,6.8]; // Bauchöffnung: halbe Breite, nach vorn, nach hinten
 const weich=(P,x)=>{if(x<=P[0][0])return P[0][1];const n=P.length;for(let i=0;i<n-1;i++)if(x<=P[i+1][0]){const p=P[i],q=P[i+1],h=q[0]-p[0],t=(x-p[0])/h,g=(a,b,c)=>a&&c?((b[1]-a[1])/(b[0]-a[0])+(c[1]-b[1])/(c[0]-b[0]))/2:a?(b[1]-a[1])/(b[0]-a[0]):(c[1]-b[1])/(c[0]-b[0]),m=g(P[i-1],p,q)*h,k=g(p,q,P[i+2])*h,u=t*t,w=u*t;return(2*w-3*u+1)*p[1]+(w-2*u+t)*m+(3*u-2*w)*q[1]+(w-u)*k}return P[n-1][1]};
 // Vorderkante, Hinterkante, Knick der Flügel
 const VK=[[0,23.5],[1.2,20.6],[2.8,14.6],[4.6,11.6],[8,10.0],[13,7.6],[18,3.6],[22,-.6],[27,-7.2],[32,-14.6],[36,-22]],HK=[[0,-15],[1.6,-11.6],[4,-6.6],[6.6,-4.8],[14.2,-7.0],[21,-8.4],[28,-13.4],[33,-19],[36,-24.4]],KN=[[0,0],[3.4,.35],[8,1.7],[13,3.3],[17,3.6],[22,2.6],[28,.2],[33,-2.6],[36,-4.6]];
 const le=x=>weich(VK,x),te=x=>{const n=HK.length;for(let i=0;i<n-1;i++)if(x<=HK[i+1][0]){const[a,b]=HK[i],[c,d]=HK[i+1];return lp(b,d,(x-a)/(c-a))}return HK[n-1][1]},ym=x=>YM+weich(KN,x),pfeil=x=>Math.atan((le(x+.3)-le(Math.max(0,x-.3)))/(x<.3?x+.3:.6));
 const oben=x=>.50+3.05*Math.exp(-((x/5.4)**2))+.75*Math.exp(-((x/15)**2)),unten=x=>.34+1.95*Math.exp(-((x/7)**2)),po=v=>Math.pow(v,.5)*Math.pow(1-v,.85)/.4115,pu=v=>Math.sqrt(Math.max(0,1-Math.pow(Math.abs(2*v-1),5)))*Math.min(1,v*9);
 const buckel=(x,v)=>1.0*Math.exp(-(((x-8)/2.0)**4))*ss(.15,.225,v)*(1-ss(.60,.86,v));
-const NV1=18,NV2=10,NV3=16,NV=NV1+NV2+NV3;
-function reihen(x){const L=le(x),C=L-te(x),b=ss(2.8,11,x),a1=lp((L-TOR[1])/C,.36,b),a2=lp((L+TOR[1])/C,.78,b),R=[];for(let i=0;i<=NV1;i++)R.push(a1*Math.pow(i/NV1,1.7));for(let i=1;i<=NV2;i++)R.push(lp(a1,a2,i/NV2));for(let i=1;i<=NV3;i++)R.push(lp(a2,1,i/NV3));return R}
+const NV1=18,NV2=16,NV3=16,NV=NV1+NV2+NV3;
+function reihen(x){const L=le(x),C=L-te(x),b=ss(2.8,11,x),a1=Math.max(.05,lp((L-TOR[1])/C,.36,b)),a2=Math.min(.95,lp((L+TOR[2])/C,.78,ss(2.8,6.2,x))),R=[];for(let i=0;i<=NV1;i++)R.push(a1*Math.pow(i/NV1,1.7));for(let i=1;i<=NV2;i++)R.push(lp(a1,a2,i/NV2));for(let i=1;i<=NV3;i++)R.push(lp(a2,1,i/NV3));return R}
 const punkt=(x,v,o)=>{const L=le(x),z=L-(L-te(x))*v;return[x,ym(x)+(o?oben(x)*po(v)+buckel(x,v):-unten(x)*pu(v)),z]};
 const uv=(x,z)=>[Math.abs(x)/38,(z+26)/52];
 function netz(P,U,I,flach){let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);if(flach)g=g.toNonIndexed();g.computeVertexNormals();return g}
@@ -27,23 +27,23 @@ function stab(a,b,w,h=w){const A=new V3(...a),B=new V3(...b),l=A.distanceTo(B),g
 const kiste=(x,y,z,w,h,d,ry=0,rx=0)=>new THREE.BoxGeometry(w,h,d).rotateX(rx).rotateY(ry).translate(x,y,z);
 // Gittermast: hängt vom Gelenk (Ursprung) nach -y. Vier Eckholme, Rahmen, Kreuzstreben wie an einem Kran, Blechfelder; unten offen
 export const spur=k=>[k%2?-1:1,k>>2,k>>1&1?-1:1]; // Seite, Lage, vorn/hinten
-const KL=9.6,KG=[0,5.35,4.35],MB=1.62,MT=1.28;
-function mast(){const L=[],F=6,y=k=>-.62-k*(KL-.62)/F,E=[[1,1],[1,-1],[-1,-1],[-1,1]];
+const KL=16.8,KG=[0,6.45,10.5],MB=1.62,MT=1.28;
+function mast(){const L=[],F=10,y=k=>-.62-k*(KL-.62)/F,E=[[1,1],[1,-1],[-1,-1],[-1,1]];
   for(const[a,b]of E){L.push(stab([a*MB,-.45,b*MT],[a*MB,-KL,b*MT],.24));L.push(stab([a*(MB+.10),-.6,b*(MT+.10)],[a*(MB+.10),-KL+.1,b*(MT+.10)],.10,.10))}
   for(let k=0;k<=F;k++){const q=k%2==0,d=k==F?.30:q?.20:.13;for(let e=0;e<4;e++){const A=E[e],B=E[(e+1)%4];L.push(stab([A[0]*MB,y(k),A[1]*MT],[B[0]*MB,y(k),B[1]*MT],d,d*1.25));if(q)L.push(kiste(A[0]*MB,y(k),A[1]*MT,.42,.46,.42))}}
   // Kreuzstreben und senkrechte Zwischenstäbe je Seite
   for(let k=0;k<F;k++)for(let e=0;e<4;e++){const A=E[e],B=E[(e+1)%4],p=(t,h)=>[lp(A[0],B[0],t)*MB,h,lp(A[1],B[1],t)*MT];L.push(stab(p(0,y(k)),p(1,y(k+1)),.075),stab(p(1,y(k)),p(0,y(k+1)),.075));L.push(kiste(...p(.5,(y(k)+y(k+1))/2),.24,.24,.24));if((k+e)%2)L.push(stab(p(.5,y(k)),p(.5,y(k+1)),.06))}
   // genietete Blechfelder, unregelmäßig verteilt
-  for(const[e,k,t0,t1]of[[0,0,.06,.94],[2,0,.06,.94],[1,2,.06,.50],[3,3,.50,.94],[0,4,.06,.46],[2,5,.40,.94]]){const A=E[e],B=E[(e+1)%4],m=(t0+t1)/2,w=(t1-t0)*(e%2?MB*2:MT*2),h=y(k)-y(k+1)-.3,nx=(A[0]+B[0])/2,nz=(A[1]+B[1])/2,x=lp(A[0],B[0],m)*MB+nx*.09,Z=lp(A[1],B[1],m)*MT+nz*.09,Y=(y(k)+y(k+1))/2,ry=nx?Math.PI/2:0;L.push(kiste(x,Y,Z,w,h,.06,ry));for(const a of[-.42,0,.42])for(const b of[-.42,.42])L.push(kiste(x+(nx?0:a*w),Y+b*h,Z+(nx?a*w:0),.10,.10,.16,ry))}
+  for(const[e,k,t0,t1]of[[0,0,.06,.94],[2,0,.06,.94],[1,2,.06,.50],[3,3,.50,.94],[0,4,.06,.46],[2,5,.40,.94],[1,6,.50,.94],[0,7,.06,.94],[3,7,.06,.50],[2,8,.06,.50],[0,9,.54,.94],[1,9,.06,.46]]){const A=E[e],B=E[(e+1)%4],m=(t0+t1)/2,w=(t1-t0)*(e%2?MB*2:MT*2),h=y(k)-y(k+1)-.3,nx=(A[0]+B[0])/2,nz=(A[1]+B[1])/2,x=lp(A[0],B[0],m)*MB+nx*.09,Z=lp(A[1],B[1],m)*MT+nz*.09,Y=(y(k)+y(k+1))/2,ry=nx?Math.PI/2:0;L.push(kiste(x,Y,Z,w,h,.06,ry));for(const a of[-.42,0,.42])for(const b of[-.42,.42])L.push(kiste(x+(nx?0:a*w),Y+b*h,Z+(nx?a*w:0),.10,.10,.16,ry))}
   // Führungsschienen für die Gerippe
   for(const s of[1,-1])L.push(stab([s*.1,-.3,0],[s*.1,-KL+.1,0],.07));
   // Leiter außen, Kabelbündel, Gelenkgabel
-  for(const x of[-.34,.34])L.push(stab([x,-.8,-MT-.20],[x,-KL+.3,-MT-.20],.06));for(let k=0;k<17;k++)L.push(stab([-.34,-1-k*.52,-MT-.20],[.34,-1-k*.52,-MT-.20],.05));for(const q of[-.5,-.3,-.1])L.push(stab([MB+.14,-.6,q],[MB+.14,-KL+1.2,q*.8],.07));
+  for(const x of[-.34,.34])L.push(stab([x,-.8,-MT-.20],[x,-KL+.3,-MT-.20],.06));for(let k=0;k<30;k++)L.push(stab([-.34,-1-k*.52,-MT-.20],[.34,-1-k*.52,-MT-.20],.05));for(const q of[-.5,-.3,-.1])L.push(stab([MB+.14,-.6,q],[MB+.14,-KL+1.2,q*.8],.07));
   L.push(new THREE.CylinderGeometry(.36,.36,4.4,14).rotateZ(Math.PI/2));for(const s of[1,-1]){L.push(stab([s*1.62,.05,0],[s*MB,-.75,-MT],.34,.44),stab([s*1.62,.05,0],[s*MB,-.75,MT],.34,.44));for(const x of[1.2,1.95])L.push(new THREE.CylinderGeometry(.54,.54,.24,14).rotateZ(Math.PI/2).translate(s*x,0,0))}
   return fuge(L.map(g=>g.index?g.toNonIndexed():g))}
 const zyl=()=>new THREE.CylinderGeometry(1,1,1,10).translate(0,.5,0);
 function klappe(s){const P=[],U=[],I=[],X=[0,.7,1.4,2.1,2.8];X.forEach(x=>{for(let j=NV1;j<=NV1+NV2;j++){const p=punkt(x,reihen(x)[j],0);for(const d of[0,.16]){P.push(s*(x-2.8),p[1]+d-KY,p[2]);U.push(...uv(x,p[2]))}}});const n=(NV2+1)*2;for(let i=0;i<4;i++)for(let j=0;j<NV2;j++)for(const d of[0,1]){const a=i*n+j*2+d,b=a+2,c=a+n,e=c+2;(d?1:-1)*s>0?I.push(a,c,b,b,c,e):I.push(a,b,c,b,e,c)}
-  for(let j=0;j<NV2;j++){const a=j*2;I.push(a,a+1,a+2,a+1,a+3,a+2,a,a+2,a+1,a+1,a+2,a+3)}const L=[netz(P,U,I,1)];for(let j=0;j<=3;j++){const z=lp(-4.8,4.8,j/3);L.push(kiste(-s*1.3,.20+punkt(1.5,.6,0)[1]-KY,z,2.3,.16,.14))}return fuge(L)}
+  for(let j=0;j<NV2;j++){const a=j*2;I.push(a,a+1,a+2,a+1,a+3,a+2,a,a+2,a+1,a+1,a+2,a+3)}const L=[netz(P,U,I,1)];for(let j=0;j<=6;j++){const z=lp(-6.3,11.1,j/6);L.push(kiste(-s*1.3,.20+punkt(1.5,.6,0)[1]-KY,z,2.3,.16,.14))}return fuge(L)}
 const KY=punkt(2.8,.6,0)[1];
 // ---------- Einzelheiten der Zelle: Platten, Rohre, Lamellen und Kästen folgen der Oberfläche (x, v)
 const NRM=(x,v,o)=>{const a=punkt(Math.max(0,x-.1),v,o),b=punkt(x+.1,v,o),c=punkt(x,Math.max(.002,v-.02),o),d=punkt(x,Math.min(.998,v+.02),o),n=new V3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).cross(new V3(d[0]-c[0],d[1]-c[1],d[2]-c[2])).normalize();if((n.y>0)!=!!o)n.negate();return n};
@@ -107,19 +107,19 @@ export function korps(){if(FZ.typ.korps)return Promise.resolve(FZ.typ.korps);ret
  
   const dun=new THREE.MeshStandardMaterial({color:0x0d0d0e,roughness:.85,metalness:.2,envMapIntensity:.3}),git=new THREE.MeshStandardMaterial({color:0x6a645b,roughness:.55,metalness:.55,envMapIntensity:1}),glut=new THREE.MeshBasicMaterial({color:new THREE.Color(1.9,.52,.13),toneMapped:true});
   // Dunkle Teile: Schacht innen, Einlässe mit Zackenlippe, Schlitzdüsen, Klappenrahmen
-  const D=[],w=2.74,l=5.14,yt=7.95,yb=4.9;for(const[A,B,C_,E]of[[[-w,yt,-l],[w,yt,-l],[w,yt,l],[-w,yt,l]],[[-w,yb,-l],[-w,yt,-l],[-w,yt,l],[-w,yb,l]],[[w,yt,-l],[w,yb,-l],[w,yb,l],[w,yt,l]],[[-w,yt,-l],[-w,yb+.8,-l],[w,yb+.8,-l],[w,yt,-l]],[[-w,yb,l],[-w,yt,l],[w,yt,l],[w,yb,l]]])D.push(netz([...A,...B,...C_,...E],[0,0,1,0,1,1,0,1],[0,1,2,0,2,3,0,2,1,0,3,2],1));
+  const D=[],w=2.74,l=11.54,h=-6.74,yt=7.95,yh=7.0,yb=4.9;for(const[A,B,C_,E]of[[[-w,yh,h],[w,yh,h],[w,yt,l],[-w,yt,l]],[[-w,yb,h],[-w,yh,h],[-w,yt,l],[-w,yb,l]],[[w,yh,h],[w,yb,h],[w,yb,l],[w,yt,l]],[[-w,yh,h],[-w,yb+.2,h],[w,yb+.2,h],[w,yh,h]],[[-w,yb,l],[-w,yt,l],[w,yt,l],[w,yb,l]]])D.push(netz([...A,...B,...C_,...E],[0,0,1,0,1,1,0,1],[0,1,2,0,2,3,0,2,1,0,3,2],1));
   // Bündige Flächen auf der Haut: Einlass- und Düsenschlitze mit Zackenrand, Sensorband in der Nase
   const fleck=(s,x0,x1,n,va,vb,off)=>{const P=[],U=[],I=[],M=6;for(let i=0;i<=n;i++){const x=lp(x0,x1,i/n),a=va(i),b=vb(i);for(let j=0;j<=M;j++){const p=punkt(Math.abs(x),lp(a,b,j/M),1);P.push(s*x,p[1]+off,p[2]);U.push(0,0)}}for(let i=0;i<n;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=a+1,c=a+M+1,d=c+1;s>0?I.push(a,c,b,b,c,d):I.push(a,b,c,b,d,c)}return netz(P,U,I)};
   const G=[];for(const s of[1,-1]){D.push(fleck(s,6.1,9.9,12,()=>.715,i=>.90+(i%4==2?.025:0),.05));G.push(fleck(s,6.5,9.5,12,()=>.728,()=>.752,.09));
     for(let i=0;i<4;i++){const x=6.85+i*.77,a=punkt(x,.72,1),b=punkt(x,.88,1);D.push(stab([s*x,a[1]+.10,a[2]],[s*x,b[1]+.08,b[2]],.07,.16))}}
   for(const s of[1,-1])for(const[a,b]of[[.12,.72],[.84,1.40]])D.push(fleck(s,a,b,2,()=>.068,()=>.088,.05));
-  for(const s of[1,-1])D.push(stab([s*2.82,4.95,-5.2],[s*2.82,4.75,5.2],.12,.18));
+  for(const s of[1,-1])D.push(stab([s*2.82,4.95,-6.8],[s*2.82,4.80,11.5],.12,.18));
   const FZR={r:rumpf()};
   return FZ.typ.korps={lampe:new THREE.BoxGeometry(.34,.16,.34),rot:new THREE.MeshBasicMaterial({color:0xff2010}),haut,dun,git,glut,teil,...(()=>{const[ri,ra]=trennen(FZR.r),[ei,ea]=trennen(einzelheiten());return{rumpf:ri,einzel:ei,aussen:ra,aussenE:ea}})(),ruder:[1,-1].flatMap(s=>RUD.map(q=>ruder(s,q))),dunkel:fuge(D),duesen:fuge(G),mast:mast(),zyl:zyl(),tor:[klappe(1),klappe(-1)],H:{heck:[1,-1].map(s=>[s*8,punkt(8,.88,1)[1]+.35,punkt(8,.88,1)[2]]),spitze:[1,-1].map(s=>ueber(s,35.8,.6,1,0))}}})().catch(e=>{P_=null;throw e}))}
 // Ein Flugzeug zum Hinstellen. auf 0..1 Schiebetüren, aus 0..1 Brustkorb und Wirbelsäule; pfeilung 0 gespreizt .. 1 nach hinten geschwenkt
 const schwung=t=>t<=0?0:t>=1?1:1-Math.pow(1-t,2)*Math.cos(t*6.5); // schnappt über das Ziel hinaus und fängt sich
 export class Korps{
-  constructor(){const F=this.F=FZ.typ.korps,g=this.g=new THREE.Group,m=(q,t,h=g)=>{const o=new THREE.Mesh(q,t);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;h.add(o);return o};m(F.rumpf,F.haut);m(F.einzel,F.teil);m(F.dunkel,F.dun);this.gl=m(F.duesen,F.glut);this.gl.castShadow=false;this.w=[];for(const s of[1,-1])for(const z of[-4.4,4.4]){const o=new THREE.Mesh(F.lampe,F.rot.clone());o.position.set(s*2.45,7.0,z);g.add(o);this.w.push(o)}
+  constructor(){const F=this.F=FZ.typ.korps,g=this.g=new THREE.Group,m=(q,t,h=g)=>{const o=new THREE.Mesh(q,t);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;h.add(o);return o};m(F.rumpf,F.haut);m(F.einzel,F.teil);m(F.dunkel,F.dun);this.gl=m(F.duesen,F.glut);this.gl.castShadow=false;this.w=[];for(const s of[1,-1])for(const z of[-5.2,10.4]){const o=new THREE.Mesh(F.lampe,F.rot.clone());o.position.set(s*2.45,6.6,z);g.add(o);this.w.push(o)}
     // Außenflügel hängen am Schwenkgelenk
     this.fl=[1,-1].map((s,i)=>{const a=new THREE.Group,b=new THREE.Group,p=ueber(s,GX,.5,1,-.6);a.position.set(...p);a.rotation.order='YZX';b.position.set(-p[0],-p[1]*.96,-p[2]);b.scale.y=.96;a.add(b);m(F.aussen[i],F.haut,b);m(F.aussenE[i],F.teil,b);g.add(a);const sp=new THREE.Object3D;sp.position.set(...F.H.spitze[i]);b.add(sp);return{a,b,s,sp}});this.pf=0;this.bieg=0;this.bv=0;
     this.rd=F.ruder.map((q,i)=>{const o=new THREE.Group;o.position.set(...q.p);o.rotation.order='YXZ';o.rotation.y=q.w;o.s=q.s;m(q.g,F.teil,o);(Math.abs(q.p[0])>GX?this.fl[q.s>0?0:1].b:g).add(o);return o});
@@ -129,11 +129,11 @@ export class Korps{
   setze(auf,aus){this.auf=auf;this.aus=aus;const t=performance.now()/1000,wb=.35+.65*Math.pow(Math.max(0,Math.sin(t*5.2)),3);for(const o of this.w){o.visible=auf>.02;o.material.color.setRGB(3.4*wb,.16*wb,.05*wb)}
     this.T.forEach((o,i)=>{const e=ss(0,1,auf);o.position.x=(i?-1:1)*(2.8+2.75*ss(.12,1,e));o.position.y=KY+.42*ss(0,.25,e)});
     // Schwung nach unten, prallt in die Arme, pendelt aus und hängt danach leicht im Fahrtwind zurück
-    const q=cl(aus/.86),w=q<=0?0:1-Math.pow(1-Math.min(1,q*1.55),3)+(q>.62?Math.sin((q-.62)*26)*.13*Math.exp(-(q-.62)*7):0);this.kw=w;this.k.rotation.x=(1-w)*(Math.PI/2-.02)+w*(.10+Math.sin(t*2.3)*.022);this.k.rotation.z=w*Math.sin(t*1.7+.6)*.02;
-    for(const{s,a,b}of this.hy){const A=_x.set(s*2.35,7.3,-1.6),B=_y.set(s*(MB+.12),-3.4,0).applyEuler(this.k.rotation).add(this.k.position),l=A.distanceTo(B);_z.copy(B).sub(A).normalize();a.position.copy(A);a.quaternion.setFromUnitVectors(OB_,_z);a.scale.set(.24,Math.min(l*.62,4.4),.24);b.position.copy(A);b.quaternion.copy(a.quaternion);b.scale.set(.13,l,.13)}}
+    const q=cl(aus/.86),w=q<=0?0:Math.pow(Math.min(1,q*1.55),1.9)+(q>.645?Math.sin((q-.645)*26)*.10*Math.exp(-(q-.645)*8):0);this.kw=w;this.k.rotation.x=(1-w)*(Math.PI/2+.01)+w*(.10+Math.sin(t*2.3)*.022);this.k.rotation.z=w*Math.sin(t*1.7+.6)*.02;
+    for(const{s,a,b}of this.hy){const A=_x.set(s*2.35,7.3,3.4),B=_y.set(s*(MB+.12),-4.4,0).applyEuler(this.k.rotation).add(this.k.position),l=A.distanceTo(B);_z.copy(B).sub(A).normalize();a.position.copy(A);a.quaternion.setFromUnitVectors(OB_,_z);a.scale.set(.24,Math.min(l*.62,5.2),.24);b.position.copy(A);b.quaternion.copy(a.quaternion);b.scale.set(.13,l,.13)}}
   // Ruder, Schwenkflügel und Durchbiegung. pf 0..1, last: Lastvielfaches minus 1
   steuern(roll,nick,pf=0,last=0,dt=1/60){const t=performance.now()/1000;this.pf+=(pf-this.pf)*Math.min(1,dt*1.5);this.bv+=((last*.16-this.bieg)*46-this.bv*3.6)*Math.min(dt,.03);this.bieg+=this.bv*Math.min(dt,.03);for(const{a,s}of this.fl){a.rotation.y=s*this.pf*.62;a.rotation.z=s*(this.bieg-.10*this.pf+Math.sin(t*2.1+s)*.012)-roll*.10}
     this.rd.forEach((o,i)=>{const a=cl(-nick*.9+o.s*roll*.75+Math.sin(t*7+i*1.7)*.012,-.6,.6);o.rotation.x+=(a-o.rotation.x)*.12})}
-  // Plätze der Gerippe im Mast: vier Lagen zu je vier, unterste zuerst hinaus
+  // Plätze der Gerippe im Mast: vier Lagen zu je vier im oberen Teil, unterste zuerst hinaus
   haken(k,o){const[s,j,q]=spur(k);o.set(s*.74,-1.25-(j+.5)*2.0,q*.58).applyEuler(this.k.rotation).add(this.k.position);o.y+=.75;return o}
   get unten(){return this.aus>.95?KG[1]-KL-.2:-20}}
