@@ -34,8 +34,10 @@ const FA_={ziel:{g:[-.128,.030,.300],y:0,p:0,r:0,er:[-.50,-.86,-.04],el:[.42,-.8
 const NZ=['g','er','el'],SK=['y','p','r','b','l','a'],P2=['sl','sr'];
 const leerP=()=>({g:[0,0,0],er:[0,0,0],el:[0,0,0],sl:[0,0],sr:[0,0],y:0,p:0,r:0,b:0,l:0,a:0});
 function dazu(o,h,w){if(w<=0)return;for(const k of NZ)for(let i=0;i<3;i++)o[k][i]+=h[k][i]*w;for(const k of P2)for(let i=0;i<2;i++)o[k][i]+=h[k][i]*w;for(const k of SK)o[k]+=h[k]*w}
-// Stand im Inventar: Füße [x, z, Richtung, Ausgleich des Stiefels, Ausgleich des Knies], Arme [außen, tief, vor, Ellbogen außen, Drehung der Hand, Beugung]
-export const FEST={fl:[.19,.05,.20,-.02,-.05],fr:[-.20,-.04,-.20,.27,.40],al:[.15,.53,.09,.6,-.15,.1],ar:[.205,.52,.08,.4,.9,0]};
+// Stand im Inventar: Füße [x, z, Richtung, Ausgleich des Knies], Arme Drehung um die eigene Achse [Oberarm, Unterarm, Hand]
+export const FEST={hoch:.03,fl:[.19,.05,.20,-.05],fr:[-.20,-.04,-.20,.40],al:[.45,1.45,-.35],ar:[0,0,0]};
+// Stiefel im Modell sind nach oben gekippt: Sohlennormale und Richtung im Raum des Fußknochens, Höhe des Knöchels über der Sohle (gemessen)
+const SOHLE={l:{n:[.0345,.9761,-.2147],r:-.086,h:.112},r:{n:[.0481,.9672,-.2493],r:-.072,h:.115}};
 const QA=new Float32Array(4);
 export class Gang{
  constructor(f){this.f=f;const H=this.H=figInfo(),B=this.B=FI.B,J=this.J=f.Jf||FI.J,n=J.length/3;this.n=n;this.a=new Haltung;this.b=new Haltung;this.l=new Haltung;this.st=new Haltung;this.ru=new Haltung;this.fi=new Haltung;
@@ -133,7 +135,7 @@ export class Gang{
   this.rennArme(wL*(1-wa)*m0*(1-w.luft)*(z.hecht>=0||z.lieg>.05||z.rut>.05||z.tot?0:1)*(k&&(k.voll||k.arm)?1-kw:1));
   // wohin der Brustkorb gerade schwingt (quer, hoch), ohne die mittlere Lage: daran hängt die Kamera
   {const i=B.spine_03*3,q=this.kb||(this.kb=[0,0,P[i],P[i+1]]),e=1-Math.exp(-dt*2.4);q[2]+=(P[i]-q[2])*e;q[3]+=(P[i+1]-q[3])*e;q[0]=P[i]-q[2];q[1]=P[i+1]-q[3]}
-  this.fe=(this.fe||0)+((z.fest&&!k&&!z.waffe&&!(z.lieg>.05)&&w.hock<.3&&w.luft<.3?1:0)-(this.fe||0))*(1-Math.exp(-dt*9));if(this.fe>.004)this.inventar(at1,at2,this.fe>.99?1:this.fe);
+  this.fe=(this.fe||0)+((z.fest&&!k&&!z.waffe&&!(z.lieg>.05)&&w.hock<.3&&w.luft<.3?1:0)-(this.fe||0))*(1-Math.exp(-dt*9));if(this.fe>.004)this.inventar(this.fe>.99?1:this.fe);
   this.laterne();this.boden(dt,z,by,w,bw>.25?{voll:1}:k);
   // im Stand bleiben die Füße stehen, wenn das Becken atmet: nichts weiter nötig, der Versatz ist kleiner als die Sohle
   {let t=0;if(z.lieg>.02&&z.boden){const s=Math.sin(by)*.62,c=Math.cos(by)*.62;t=Math.atan2(cl(z.boden(z.x+s,z.z+c)-z.boden(z.x-s,z.z-c),-.9,.9),1.24)*z.lieg}this.nk=(this.nk||0)+(t-(this.nk||0))*Math.min(1,dt*9)}
@@ -165,10 +167,10 @@ export class Gang{
    let t=vm(vp(ur,dr(gg,pw_)),dr(qh,H.griff.l)),pol=dr(F,h.el);if(z.lad>=0&&w.lad>.02){const x=this.ladeWeg(cl(z.lad),ur,gg,F,mi,t,qh,g,pi);t=x[0];qh=x[1]}this.armN('l',t,qh,pol,ew*(1-(this.stz||0)))}
   // Waffe an die wirkliche Handlage setzen (falls der Arm nicht reicht)
   const qh=this.kn(B.hand_r),gq2=ew>.98?gg:mul(qh,W.r),hp=vp(this.pt(B.hand_r),dr(qh,H.griff.r)),op=ew>.98?vp(ur,vm(hp,GR)):vp(hp,dr(gq2,[-go[0],-go[1],-go[2]]));this.setz(g,gq2,op)}
- // Inventar: ruhiger, gerader Stand. Füße schulterbreit und fast parallel, Arme hängen ohne verdrehte Handgelenke
- inventar(a1,a2,e){const f=this.f,B=this.B,L=f.L,W=FEST;
-  for(const[s,sg]of[['l',1],['r',-1]]){const G=this.gl['b'+s],F=W['f'+s],h=this.o(B['foot_'+s])[1],A=this.pt(G.a),E=this.zwei(G,A,[F[0],h,F[1]],[Math.sin(F[2]+F[4]),.1,Math.cos(F[2]+F[4])]),m=(i,q)=>e<1?mix(this.kn(i),q,e):q,q1=m(G.a,E.q1),q2=m(G.b,E.q2),q3=m(G.c,RY(F[2]+F[3]));f.setzG(G.a,q1);f.Q.set(q1,G.a*4);L.set(mul(umk(q1),q2),G.b*4);L.set(mul(umk(q2),q3),G.c*4);f.ab(G.a);f.fk(G.a)}
-  for(const[s,sg]of[['l',1],['r',-1]]){const G=this.gl['a'+s],a=W['a'+s],A=this.pt(G.a),t=[A[0]+sg*a[0],A[1]-a[1]+a1*.002,A[2]+a[2]+a2*.003],E=this.zwei(G,A,t,[sg*a[3],0,-1]),x=n3(vm(this.o(G.c),this.o(G.b))),h=a[4]/2,q3=mul(mul(E.q2,[x[0]*Math.sin(h),x[1]*Math.sin(h),x[2]*Math.sin(h),Math.cos(h)]),RX(a[5]));this.armN(s,t,q3,[sg*a[3],0,-1],e)}}
+ // Inventar: ruhiger, gerader Stand. Füße flach und schulterbreit; die Hände bleiben wie aufgenommen, nur die Verdrehung verteilt sich über den ganzen Arm
+ inventar(e){const f=this.f,B=this.B,L=f.L,W=FEST;f.P[1]+=W.hoch*e;f.fk();
+  for(const s of['l','r']){const G=this.gl['b'+s],F=W['f'+s],S=SOHLE[s],A=this.pt(G.a),E=this.zwei(G,A,[F[0],S.h,F[1]],[Math.sin(F[2]+F[3]),.1,Math.cos(F[2]+F[3])]),m=(i,q)=>e<1?mix(this.kn(i),q,e):q,q1=m(G.a,E.q1),q2=m(G.b,E.q2),q3=m(G.c,mul(RY(F[2]-S.r),mr(S.n,[0,1,0])));f.setzG(G.a,q1);f.Q.set(q1,G.a*4);L.set(mul(umk(q1),q2),G.b*4);L.set(mul(umk(q2),q3),G.c*4);f.ab(G.a);f.fk(G.a)}
+  for(const s of['l','r']){const G=this.gl['a'+s],a=W['a'+s],A=this.pt(G.a),E=this.pt(G.b),H=this.pt(G.c),um=(p,q,w)=>{const d=n3(vm(q,p)),h=w*e/2,k=Math.sin(h);return[d[0]*k,d[1]*k,d[2]*k,Math.cos(h)]},q1=mul(um(A,E,a[0]),this.kn(G.a)),q2=mul(um(E,H,a[1]),this.kn(G.b)),q3=mul(um(E,H,a[2]),this.kn(G.c));f.setzG(G.a,q1);f.Q.set(q1,G.a*4);L.set(mul(umk(q1),q2),G.b*4);L.set(mul(umk(q2),q3),G.c*4);f.ab(G.a);f.fk(G.a)}}
  // Umrechnung Handgelenk der Figur -> Hand aus arme.js
  cfn(){const B=this.B;return this.cf||(this.cf=['l','r'].map((s,i)=>{const o=n=>this.o(B[n+s]);return zurFigur(i,o('hand_'),o('index_01_'),o('middle_01_'),o('pinky_01_'))}))}
  // neue Ärmel und Handschuhe auf die wirklichen Gelenke setzen; Finger: an der Waffe nach der Aufnahme, sonst locker
