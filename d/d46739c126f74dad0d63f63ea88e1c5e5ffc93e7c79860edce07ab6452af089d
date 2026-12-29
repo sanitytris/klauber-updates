@@ -1,8 +1,8 @@
-// Musik im Ödland: Tristans Songs „Wasteland 1“ und „Wasteland 2“ (kl/m_oed_1.webm, m_oed_2.webm).
+// Musik im Ödland: Tristans Songs „Wasteland 1“ bis „Wasteland 3“ (kl/m_oed_1.webm bis m_oed_3.webm).
 // Laufen draußen, solange es ruhig ist. Gefecht in der Nähe: leiser. Mittendrin oder selbst im Kampf: aus, danach geht der Song an derselben Stelle weiter.
 // Gemessen wird an dem, was wirklich zu hören ist: Schüsse, Kanonen und Einschläge zählen je nach Entfernung in OE.h
 import {snd} from './snd.js';import {C} from './ctx.js';
-const N=['m_oed_1','m_oed_2'],LAUT=.8,PAUSE=[20,55];
+const N=['m_oed_1','m_oed_2','m_oed_3'],LAUT=.8,PAUSE=[20,55];
 export const OE={h:0,still:0,k:0,n:null,ab:0,z:0};
 const heiss=(v)=>{OE.h=Math.min(4,OE.h+v)},weg=p=>{const c=C.cam?.position;return c&&p?Math.hypot(p.x-c.x,p.y-c.y,p.z-c.z):1e9};
 const FERN={kanone:[420,.55],boom:[320,.45],bombe:[420,.7],gran:[200,.4],hmg:[230,.14],bak:[380,.5],richter:[380,.6],gat:[260,.14],rakete:[260,.4],muni:[160,.2]},SALVE=/^(gk|m4|mg|ak|pk|stanz|svd|scar|pist)$/;
