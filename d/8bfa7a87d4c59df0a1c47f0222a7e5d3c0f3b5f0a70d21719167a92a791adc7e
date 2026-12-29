@@ -303,6 +303,9 @@ const vorn=(a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||gro(a)
 export class Gfx{
   constructor(canvas,pr){
     const ein={antialias:false,powerPreference:'high-performance',stencil:false,depth:false,alpha:false},ctx=pr?canvas.getContext('webgl2',ein):null;if(ctx)this.pr=pr(ctx);const r=this.r=new THREE.WebGLRenderer({canvas,...ein,...(ctx?{context:ctx}:{})});
+    // Apple: Metal kennt für „flat"-Werte nur die erste Ecke eines Dreiecks. Mit der WebGL-Vorgabe (letzte Ecke) sortiert der Treiber bei jedem Zeichnen das ganze Netz um und hält die Kopien fest: gemessen 9,4 statt 5,3 GB, im Programm bis 16 GB (29.12.2026).
+    // Dafür müssen alle drei Ecken eines Dreiecks denselben flat-Wert haben, geprüft mit nrm.w und aL
+    {const g=r.getContext(),x=g.getExtension('WEBGL_debug_renderer_info'),pv=g.getExtension('WEBGL_provoking_vertex');if(pv&&(self.__ersteEcke||x&&/Apple/.test(g.getParameter(x.UNMASKED_RENDERER_WEBGL))))pv.provokingVertexWEBGL(pv.FIRST_VERTEX_CONVENTION_WEBGL)}
     this.fehler=[];r.debug.onShaderError=(gl,p,v,f)=>{const a=[gl.getProgramInfoLog(p),gl.getShaderInfoLog(v),gl.getShaderInfoLog(f)].filter(Boolean).join(' | ').trim(),q=(gl.getShaderSource(f)||'').replace(/\s+/g,' ');this.fehler.push((a||'ohne Meldung')+' :: '+q.slice(-260));console.error('Grafik',a)};canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.weg=true;this.fehler.push('Grafikkarte hat abgebrochen (Kontext verloren)');this.beiAbbruch?.()});
     r.toneMapping=THREE.NoToneMapping;r.outputColorSpace=THREE.LinearSRGBColorSpace;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.autoClear=false;r.info.autoReset=false;r.setOpaqueSort(vorn);this.gpu=0;
     this.q={mp:.6,msaa:0,shadow:4096,steps:18,ao:1};this.exp=1;this.expo=1;this.dmg=0;this.ads=0;this.fade=1;this.nv=0;
