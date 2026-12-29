@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {hol,atem,reihe,beschr,packListe,zusatz} from './lad.js';
 import {grob} from './geo.js';
+import {Fall} from './fallen.js';
 import {qm,qim,qv,nl,cl,lp,ss,roh,bildDaten,bildAuf} from './figur.js';
 const B0=new URL('masch/',import.meta.url),V3=THREE.Vector3,NM=52,PI=Math.PI,wrap=a=>a-Math.round(a/(2*PI))*2*PI,auf=u=>new URL(u,B0).href;
 export const MA={typ:{},fehler:null};
@@ -46,6 +47,9 @@ export class Maschine{
   ost(){const T=this.T;if(!T.mLo)for(const[a,b]of[['mL','mLo'],['mT','mTo']]){const q=T[a],m=q.clone();m.onBeforeCompile=q.onBeforeCompile;m.customProgramCacheKey=q.customProgramCacheKey;m.uGt=q.uGt;m.color.setRGB(.50,.60,.43);T[b]=m}this.m.material=T.mLo;this.tot_=T.mTo}
   get mT(){return this.tot_||this.T.mT}
   // Nachladen: eigene Bewegung mit echtem Magazinwechsel; liefert die Dauer
+  // Treffer: der Körper wird in Schussrichtung gestoßen, Schulter dreht weg, Knie geben kurz nach. rx,rz Richtung im Rahmen des Soldaten
+  zuck(rx,rz,k,kopf){const z=this.zu||(this.zu=new Float32Array(8)),s=Math.random()<.5?-1:1;k=Math.min(k,1.5);z[1]+=rz*k*7.4;z[3]-=rx*k*7.4;z[5]+=s*k*(5.2+Math.random()*3.6);z[7]+=k*(kopf?8:6);for(let i=1;i<8;i+=2)z[i]=Math.max(-10.5,Math.min(10.5,z[i]))}
+  zuckt(dt){const z=this.zu;for(let n=Math.ceil(dt/.012),h=dt/n,i;n>0;n--)for(i=0;i<8;i+=2){const w=i==6?12.5:10.5;z[i+1]+=(-w*w*z[i]-2*(i==4?.42:.52)*w*z[i+1])*h;z[i]+=z[i+1]*h}this.zst=Math.min(1,(Math.abs(z[0])+Math.abs(z[2])+Math.abs(z[4])*.7)*4.2+Math.abs(z[6])*1.5);if(this.zst<.004&&Math.abs(z[1])+Math.abs(z[3])+Math.abs(z[5])<.05){z.fill(0);this.zst=0}}
   lade(){const a=this.T.H.mag?.art;if(!a)return 0;this.nT=LADE[a].T;this.nl=1e-4;this.mf=null;return this.nT}
   spiel(c,d){this.akt={c,d,t:0}}
   // ---- Vorwaertsrechnung
@@ -67,6 +71,7 @@ export class Maschine{
     // Oberkoerper: im Anschlag
     const s1=b.spine_01,s2=b.spine_02,s3=b.spine_03,zi=w.ziel;const kette=(q,o)=>{o.set(q.subarray(0,4),0);qm(o,4,o,0,q,mi.spine_01*4);qm(o,8,o,4,q,mi.spine_02*4);qm(o,12,o,8,q,mi.spine_03*4)};kette(pA.q,ga);if(zi>.01&&!T.schwer){nimm(pU,'ziel',(t*.35%1)*.25);misch(pA,pU,zi,T.oben);kette(pU.q,gu)}
     // Einzelhandlung: Treffer, Nachladen
+    if(this.zu&&(this.zst||this.zu[1]||this.zu[3]||this.zu[5]||this.zu[7]))this.zuckt(dt);
     let kw=0;const k=this.akt;if(k){k.t+=dt;const q=cl(k.t/k.d);nimm(pB,k.c,q);kw=ss(0,.12,k.t)*ss(1,1-.18/k.d,q);misch(pA,pB,kw,k.c=='lad'?T.arme:this.nah?T.brust:T.oben);if(this.nah)kette(pA.q,ga);if(q>=1)this.akt=null}
     // aus dem Dreck hoch: liegt bäuchlings, stemmt sich auf
     if(au<1){nimm(pB,'mauf',ss(0,1,au));if(au<0){nimm(pU,'ein',1+au);misch(pB,pU,ss(0,-.30,au)||0)}misch(pA,pB,ss(1,.86,au));kette(pA.q,ga)}
@@ -74,7 +79,7 @@ export class Maschine{
     // Becken in Laufrichtung, Brust zum Ziel, Vorlage
     const an=cl(au),by=this.by*an;achse(a4,0,1,0,by);qm(b4,0,a4,0,pA.q,0);Q.set(b4,0);const tw=z.tw*an,pit=z.pit*zi,hun=(z.hun*(1-zi*.35)+w.ren*(jg?.03:.12)-z.hit*.22+(this.mensch?Math.sin(t*(1.55+w.ren*1.6)+this.ru)*(.010+.012*w.ren)+this.sch*.4*(1-zi):0))*an;gf.set(b4,0);
     const sg=this.mensch?Math.sin(ph*6.283+.6)*w.bew*(jg?.025:.050+.045*w.ren)*(1-zi*.5)*an:0;/* Schultern drehen gegen das Becken */
-    for(let i=1;i<4;i++){if(zi>.01&&!T.schwer)nl(ga,i*4,ga,i*4,gu,i*4,zi*(i==1?.5:i==2?.8:1));const e=lp(by,tw+(T.H.dreh||0),i==1?.36:i==2?.72:1)+sg*(i==1?.2:i==2?.6:1);achse(a4,0,1,0,e);qm(b4,0,a4,0,ga,i*4);achse(a4,Math.cos(e),0,-Math.sin(e),-pit*(i==1?.26:i==2?.56:.86)+hun*(i==1?.4:i==2?.75:1));qm(gf,i*4,a4,0,b4,0)}
+    for(let i=1;i<4;i++){if(zi>.01&&!T.schwer)nl(ga,i*4,ga,i*4,gu,i*4,zi*(i==1?.5:i==2?.8:1));const e=lp(by,tw+(T.H.dreh||0),i==1?.36:i==2?.72:1)+sg*(i==1?.2:i==2?.6:1);achse(a4,0,1,0,e);qm(b4,0,a4,0,ga,i*4);achse(a4,Math.cos(e),0,-Math.sin(e),-pit*(i==1?.26:i==2?.56:.86)+hun*(i==1?.4:i==2?.75:1));if(this.zst){const f=i==1?.45:i==2?.8:1.15,Z=this.zu;qm(e4,0,a4,0,b4,0);const l=Math.hypot(Z[0],Z[2])||1;achse(a4,Z[0]/l,0,Z[2]/l,l*f);achse(b4,0,1,0,Z[4]*f);qm(c4,0,b4,0,e4,0);qm(gf,i*4,a4,0,c4,0)}else qm(gf,i*4,a4,0,b4,0)}
     qim(L,s1*4,gf,0,gf,4);qim(L,s2*4,gf,4,gf,8);qim(L,s3*4,gf,8,gf,12);
     // Becken
     const sk=T.sk;P[0]=J[0]+pA.p[0]*sk*Math.cos(by);P[1]=J[1]+pA.p[1]*sk;P[2]=J[2]+pA.p[2]*sk;this.fk(T.alle);
@@ -87,14 +92,14 @@ export class Maschine{
     if(z.boden)for(let s=0;s<2;s++){const o=this.fu[s]-this.fu[2];if(o>.006){const f=s?b.foot_r:b.foot_l;this.ik(s?b.thigh_r:b.thigh_l,s?b.calf_r:b.calf_l,f,P[f*3],P[f*3+1]+o,P[f*3+2])}}
     // Menschen stehen und laufen über ihren Füßen: Die Aufnahmen sitzen zu weit hinten. Becken nach vorn und hoch, Füße bleiben, Stand etwas breiter
     if(this.mensch){this.hv=(this.hv??1)+((!fa&&au>=1&&!this.nah&&!this.tot?1:0)-(this.hv??1))*Math.min(1,dt*9)}if(this.mensch&&this.hv>.02){const r=(1-w.hock*.8)*this.hv,vo=(T.schwer?.10*(1-w.bew):lp(.135,.0,w.bew))*r*(1-w.rueck*.6)*sk,br=(1-w.bew)*.030*sk*this.hv,q=this.fz||(this.fz=new Float32Array(6));let h=(T.schwer?.03:.05)*r*sk*(1-w.bew);for(let s=0;s<2;s++){const f=(s?b.foot_r:b.foot_l)*3;q[s*3]=P[f]+(s?-br:br);q[s*3+1]=P[f+1];q[s*3+2]=P[f+2]}
-      const st=q[1]<=q[4]?0:1;{const j=(st?b.thigh_r:b.thigh_l)*3,k=(st?b.calf_r:b.calf_l)*3,f=(st?b.foot_r:b.foot_l)*3,l=(Math.hypot(J[j]-J[k],J[j+1]-J[k+1],J[j+2]-J[k+2])+Math.hypot(J[f]-J[k],J[f+1]-J[k+1],J[f+2]-J[k+2]))*.985,dx=P[j]-q[st*3],dz=P[j+2]+vo-q[st*3+2],y=Math.sqrt(Math.max(0,l*l-dx*dx-dz*dz))+q[st*3+1]-P[j+1];h=Math.min(h,y)}
-      this.hb=(this.hb??h)+(h-(this.hb??h))*Math.min(1,dt*14);for(let i=1;i<T.nB;i++){P[i*3+1]+=this.hb;P[i*3+2]+=vo}P[1]+=this.hb;P[2]+=vo;const sb=Math.sin(by),cb=Math.cos(by);
+      const st=q[1]<=q[4]?0:1;{const j=(st?b.thigh_r:b.thigh_l)*3,k=(st?b.calf_r:b.calf_l)*3,f=(st?b.foot_r:b.foot_l)*3,l=(Math.hypot(J[j]-J[k],J[j+1]-J[k+1],J[j+2]-J[k+2])+Math.hypot(J[f]-J[k],J[f+1]-J[k+1],J[f+2]-J[k+2]))*.985,dx=P[j]-q[st*3],dz=P[j+2]+vo-q[st*3+2],y=Math.sqrt(Math.max(0,l*l-dx*dx-dz*dz))+q[st*3+1]-P[j+1];h=Math.min(h,y);if(this.zst)h-=Math.max(0,this.zu[6])*.50*sk}
+      this.hb=(this.hb??h)+(h-(this.hb??h))*Math.min(1,dt*(this.zst?34:14));for(let i=1;i<T.nB;i++){P[i*3+1]+=this.hb;P[i*3+2]+=vo}P[1]+=this.hb;P[2]+=vo;const sb=Math.sin(by),cb=Math.cos(by);
       for(let s=0;s<2;s++)this.ik(s?b.thigh_r:b.thigh_l,s?b.calf_r:b.calf_l,s?b.foot_r:b.foot_l,q[s*3],q[s*3+1],q[s*3+2],sb+(s?-.16:.16)*cb,0,cb-(s?-.16:.16)*sb)}
     // Kopf: sucht ruckweise, im Kampf fest auf dem Ziel
-    this.kt-=dt;if(this.kt<0){this.kt=.5+Math.random()*2.2;this.kx=(Math.random()-.5)*1.5;this.kz=(Math.random()-.5)*.35}const fr_=1-zi,rk=Math.min(1,dt*(zi>.5?14:9));this.sw[2]+=(this.kx*fr_*z.kopf-this.sw[2])*rk;this.sw[3]+=((this.kz*fr_-z.pit*zi)-this.sw[3])*rk;{const e=cl(wrap(tw+this.sw[2]),-1.35,1.35),hd=b.head,nk=b.neck_01;achse(a4,0,1,0,e);achse(b4,1,0,0,this.sw[3]);qm(g4,0,a4,0,b4,0);nl(h4,0,Q,s3*4,g4,0,.45*an*(1-fa*.7));this.setzG(nk,h4);this.fk(T.unter[nk]);nl(h4,0,Q,hd*4,g4,0,(.92-kw*.4)*an*(1-fa*.7));this.setzG(hd,h4);this.fk(T.unter[hd])}
+    this.kt-=dt;if(this.kt<0){this.kt=.5+Math.random()*2.2;this.kx=(Math.random()-.5)*1.5;this.kz=(Math.random()-.5)*.35}const fr_=1-zi,rk=Math.min(1,dt*(zi>.5?14:9));this.sw[2]+=(this.kx*fr_*z.kopf-this.sw[2])*rk;this.sw[3]+=((this.kz*fr_-z.pit*zi)-this.sw[3])*rk;{const e=cl(wrap(tw+this.sw[2]+(this.zst?this.zu[4]*1.5:0)),-1.35,1.35),hd=b.head,nk=b.neck_01;achse(a4,0,1,0,e);achse(b4,1,0,0,this.sw[3]-(this.zst?(this.zu[0]*Math.cos(e)-this.zu[2]*Math.sin(e))*1.5:0));qm(g4,0,a4,0,b4,0);nl(h4,0,Q,s3*4,g4,0,.45*an*(1-fa*.7));this.setzG(nk,h4);this.fk(T.unter[nk]);nl(h4,0,Q,hd*4,g4,0,(.92-kw*.4)*an*(1-fa*.7));this.setzG(hd,h4);this.fk(T.unter[hd])}
     this.arme(dt,z,zi,kw,w1);this.rest(dt,z,v)}
   // ---- Waffe in die rechte Hand, Brust so drehen, dass der Lauf das Ziel trifft, linke Hand an den Schaft
-  arme(dt,z,zi,kw){const T=this.T,b=T.b,Q=this.Q,P=this.P,W=T.H.waffe,hr=b.hand_r,hl=b.hand_l,s3=b.spine_03,wa=b.waffe;if(!W||wa==null||this.nah)return;if(T.schwer)return this.schwerArme(dt,z,zi);this.mu[0]=this.mu[1]=0;if(b.pistole!=null){this.pw=cl(this.pw+(z.pist?1:-1)*dt/.95);if(this.pw>0)return this.pistArme(dt,z,zi)}const R=BW.lage.r,Li=BW.lage.l;r4.set(R);qm(g4,0,Q,hr*4,r4,0);const zk=zi*(1-kw);
+  arme(dt,z,zi,kw){const T=this.T,b=T.b,Q=this.Q,P=this.P,W=T.H.waffe,hr=b.hand_r,hl=b.hand_l,s3=b.spine_03,wa=b.waffe;if(!W||wa==null||this.nah)return;if(T.schwer)return this.schwerArme(dt,z,zi);this.mu[0]=this.mu[1]=0;if(b.pistole!=null){this.pw=cl(this.pw+(z.pist?1:-1)*dt/.95);if(this.pw>0)return this.pistArme(dt,z,zi)}const R=BW.lage.r,Li=BW.lage.l;r4.set(R);qm(g4,0,Q,hr*4,r4,0);const zk=zi*(1-kw)*(1-(this.zst||0)*.8);
     if(zk>.02){qv(t3,g4,0,0,0,1);const cp=Math.cos(z.pit),x=Math.sin(z.tw)*cp,y=Math.sin(z.pit),zz=Math.cos(z.tw)*cp;kurz(a4,t3[0],t3[1],t3[2],x,y,zz);nl(b4,0,id,0,a4,0,zk);qm(h4,0,b4,0,Q,s3*4);this.setzG(s3,h4);this.fk(T.unter[s3]);qm(g4,0,Q,hr*4,r4,0)}
     if(this.mensch){const w=this.w,p=(1-kw)*(w.bew*(1-w.ren)*(1-zi)*(this.senk??.62)+w.bew*Math.sin(this.ph*12.566)*.018*(1-zi*.6));qv(t3,g4,0,1,0,0);const l=Math.hypot(t3[0],t3[2])||1;achse(a4,t3[0]/l,0,t3[2]/l,p);qm(b4,0,a4,0,g4,0);g4.set(b4)}
     const LA=this.nl>0&&T.H.mag?LADE[T.H.mag.art]:null;let nq=0;if(LA){this.nl+=dt;nq=this.nl/LA.T;if(nq>=1){this.nl=0;this.mf=null}else{const e=ss(0,.12,nq)*ss(1,.88,nq),st=LA.stoss?Math.max(0,1-Math.abs(nq-LA.stoss)/.035):0;achse(a4,1,0,0,-LA.kipp[0]*e-st*.05);achse(b4,0,0,1,LA.kipp[1]*e);qm(c4,0,a4,0,b4,0);qm(d4,0,g4,0,c4,0);g4.set(d4)}}
@@ -124,7 +129,7 @@ export class Maschine{
     nl(g4,0,m,0,GURT_Q,0,s);qm(Q,wa*4,Q,s3*4,g4,0);const sw=Math.sin(this.ph*12.566)*.02*this.w.bew*s;qv(t3,Q,s3*4,lp(m[4],GURT_P[0]+sw,s),lp(m[5],GURT_P[1],s),lp(m[6],GURT_P[2],s)+Math.sin(p*PI)*.05);P[wa*3]=P[s3*3]+t3[0];P[wa*3+1]=P[s3*3+1]+t3[1];P[wa*3+2]=P[s3*3+2]+t3[2];
     this.holster();
     // Ziel der Pistole: vor den Augen, ohne Ziel gesenkt vor der Brust; beim Nachladen dicht am Körper und gekippt
-    this.pl=Math.max(0,this.pl-dt);const la=ss(0,.25,this.pl)*ss(1.6,1.35,this.pl),re=z.rec,yaw=z.tw,pit=lp(-.75,z.pit,zi)+re*.10+la*.35,sy=Math.sin(yaw),cy=Math.cos(yaw),ul=b.upperarm_l*3,ur=b.upperarm_r*3,vor=lp(lp(.36,.50,zi),.34,la)*T.sk-re*.035,hoch=lp(lp(-.20,.085,zi),-.03,la)*T.sk;
+    this.pl=Math.max(0,this.pl-dt);const pq=this.pl>0?1-this.pl/PLAD:0,la=ss(0,.34,this.pl)*ss(PLAD,PLAD-.30,this.pl),st=pq?Math.max(0,1-Math.abs(pq-.625)/.03)*.5+Math.max(0,1-Math.abs(pq-.80)/.035)*.7:0,re=z.rec+st,yaw=z.tw,pit=lp(-.75,z.pit,zi)+re*.10+la*.35,sy=Math.sin(yaw),cy=Math.cos(yaw),ul=b.upperarm_l*3,ur=b.upperarm_r*3,vor=lp(lp(.36,.50,zi),.34,la)*T.sk-re*.035,hoch=lp(lp(-.20,.085,zi),-.03,la)*T.sk;
     achse(a4,0,1,0,yaw);achse(b4,1,0,0,-pit);qm(g4,0,a4,0,b4,0);if(la>.01){achse(a4,0,0,1,la*.55);qm(b4,0,g4,0,a4,0);g4.set(b4)}const cx=(P[ul]+P[ur])*.5+sy*vor-cy*.03,cY=(P[ul+1]+P[ur+1])*.5+hoch+Math.sin(z.pit*zi)*.35,cz=(P[ul+2]+P[ur+2])*.5+cy*vor+sy*.03;
     // Rechte Hand: vom Gewehrgriff zum Holster, dann mit der Pistole nach oben
     if(p>=.54){nl(h4,0,Q,pi_*4,g4,0,zug);const bg=Math.sin(zug*PI);Q.set(h4,pi_*4);P[pi_*3]=lp(P[pi_*3],cx,zug)-bg*.10*cy;P[pi_*3+1]=lp(P[pi_*3+1],cY,zug)+bg*.04;P[pi_*3+2]=lp(P[pi_*3+2],cz,zug)+bg*.10*sy}
@@ -134,9 +139,19 @@ export class Maschine{
     // Linke Hand: führt das Gewehr an den Gurt, greift dann um die rechte
     const vo=H.waffe.vorder,k=ss(.50,.95,p);qm(o4,0,Q,wa*4,Li,0);qv(t3,Q,wa*4,vo[0],vo[1],Math.min(vo[2],.30));let lx=P[wa*3]+t3[0],ly=P[wa*3+1]+t3[1],lz=P[wa*3+2]+t3[2];qv(t3,o4,0,gl[0],gl[1],gl[2]);lx-=t3[0];ly-=t3[1];lz-=t3[2];
     if(k>0){r4[0]=-R[0];r4[1]=R[1];r4[2]=R[2];r4[3]=R[3];achse(a4,0,0,1,STUETZ[3]);qm(b4,0,Q,pi_*4,a4,0);achse(a4,0,1,0,STUETZ[4]);qm(e4,0,b4,0,a4,0);qm(h4,0,e4,0,r4,0);qv(t3,Q,pi_*4,STUETZ[0],STUETZ[1]-la*.16,STUETZ[2]);let ax=P[pi_*3]+t3[0],ay=P[pi_*3+1]+t3[1],az=P[pi_*3+2]+t3[2];qv(t3,h4,0,gl[0],gl[1],gl[2]);ax-=t3[0];ay-=t3[1];az-=t3[2];nl(o4,0,o4,0,h4,0,k);const bk=Math.sin(k*PI)*.06;lx=lp(lx,ax,k)+bk*cy;ly=lp(ly,ay,k);lz=lp(lz,az,k)-bk*sy}
-    d5.set(o4);this.ik(b.upperarm_l,b.lowerarm_l,hl,lx,ly,lz,.75*cy-.35*sy,-.62,-.75*sy-.35*cy);this.setzG(hl,d5);this.fk(T.unter[hl])}
+    d5.set(o4);if(b.pmag!=null){if(pq)[lx,ly,lz]=this.pistLade(dt,pq,lx,ly,lz);else{this.pf=null;this.Q.set(Q.subarray(pi_*4,pi_*4+4),b.pmag*4);for(let j=0;j<3;j++)P[b.pmag*3+j]=P[pi_*3+j]}}this.ik(b.upperarm_l,b.lowerarm_l,hl,lx,ly,lz,.75*cy-.35*sy,-.62,-.75*sy-.35*cy);this.setzG(hl,d5);this.fk(T.unter[hl])}
+  // Pistole nachladen: Magazin fällt heraus, linke Hand holt das frische vom Gürtel, schiebt es von unten ein, Schlag darunter, Schlitten vor
+  pistLade(dt,q,lx,ly,lz){const T=this.T,b=T.b,Q=this.Q,P=this.P,J=T.J,H=T.H,M=H.pmag,pi_=b.pistole,pm=b.pmag,gl=H.griff.l,Li=BW.lage.l,ax=M.a,s=b.spine_02;
+    // Lage am Gürtel links vorn und Lage im Griff (raus: Weg unter dem Griff)
+    qv(t3,Q,s*4,.155-J[s*3],1.05-J[s*3+1],.185-J[s*3+2]);const gx=P[s*3]+t3[0],gy=P[s*3+1]+t3[1],gz=P[s*3+2]+t3[2],an=ss(.33,.52,q),raus=lp(.15,0,ss(.52,.615,q))+Math.max(0,1-Math.abs(q-.665)/.04)*.045*(q>.63?1:0);
+    qv(t3,Q,pi_*4,M.c[0]+ax[0]*raus,M.c[1]+ax[1]*raus,M.c[2]+ax[2]*raus);const X=lp(gx,P[pi_*3]+t3[0],an),Y=lp(gy,P[pi_*3+1]+t3[1],an),Z=lp(gz,P[pi_*3+2]+t3[2],an);nl(LG1.q,0,Q,s*4,Q,pi_*4,an);
+    if(q<.13||q>=.615){Q.set(Q.subarray(pi_*4,pi_*4+4),pm*4);for(let j=0;j<3;j++)P[pm*3+j]=P[pi_*3+j];this.pf=null}
+    else if(q<.31){const f=this.pf||(qv(t3,Q,pi_*4,...M.c),this.pf={p:[P[pi_*3]+t3[0],P[pi_*3+1]+t3[1],P[pi_*3+2]+t3[2]],q:Q.slice(pi_*4,pi_*4+4),v:(qv(t3,Q,pi_*4,ax[0]*1.1,ax[1]*1.1,ax[2]*1.1),[t3[0],t3[1],t3[2]])});f.v[1]-=9.8*dt;for(let j=0;j<3;j++)f.p[j]+=f.v[j]*dt;achse(a4,1,0,0,3.5*dt);qm(b4,0,f.q,0,a4,0);f.q.set(b4);if(f.p[1]<.02)f.p[1]=.02;this.magL(pm,f.q,f.p,M.c)}
+    else this.magL(pm,LG1.q,[X,Y,Z],M.c);
+    // Hand: vom Griff zum Gürtel, mit dem Magazin hoch, wieder um die rechte Hand
+    const w=ss(.05,.26,q)*ss(.80,.69,q);achse(a4,1,0,0,-1.25);qm(b4,0,LG1.q,0,a4,0);qm(h4,0,b4,0,Li,0);qv(t3,LG1.q,0,ax[0]*M.hoch*.42,ax[1]*M.hoch*.42,ax[2]*M.hoch*.42+.012);let x=X+t3[0],y=Y+t3[1],zz=Z+t3[2];qv(t3,h4,0,gl[0],gl[1],gl[2]);x-=t3[0];y-=t3[1];zz-=t3[2];nl(d5,0,d5,0,h4,0,w);return[lp(lx,x,w),lp(ly,y,w)-Math.sin(w*PI)*.02,lp(lz,zz,w)]}
   // Pistole steckt im Holster am rechten Oberschenkel
-  holster(){const T=this.T,b=T.b,Q=this.Q,P=this.P,h=T.H.pistole,t=b.thigh_r,i=b.pistole;r4.set(h.q);qm(Q,i*4,Q,t*4,r4,0);qv(t3,Q,t*4,h.o[0],h.o[1],h.o[2]);P[i*3]=P[t*3]+t3[0];P[i*3+1]=P[t*3+1]+t3[1];P[i*3+2]=P[t*3+2]+t3[2]}
+  holster(){const T=this.T,b=T.b,Q=this.Q,P=this.P,h=T.H.pistole,t=b.thigh_r,i=b.pistole;r4.set(h.q);qm(Q,i*4,Q,t*4,r4,0);qv(t3,Q,t*4,h.o[0],h.o[1],h.o[2]);P[i*3]=P[t*3]+t3[0];P[i*3+1]=P[t*3+1]+t3[1];P[i*3+2]=P[t*3+2]+t3[2];if(b.pmag!=null){const m=b.pmag;Q.set(Q.subarray(i*4,i*4+4),m*4);P[m*3]=P[i*3];P[m*3+1]=P[i*3+1];P[m*3+2]=P[i*3+2]}}
   // ---- schwere Typen: Waffe an der Huefte, beide Haende daran, beim Schildtraeger die linke am Schild
   schwerArme(dt,z,zi){const T=this.T,b=T.b,Q=this.Q,P=this.P,H=T.H,W=H.waffe,wa=b.waffe,s2=b.spine_02*3,hr=b.hand_r,hl=b.hand_l,g=z.tw+Math.sin(this.t*.7)*.03*(1-zi),pi_=lp(H.senk??-.24,z.pit,zi)+Math.sin(this.t*1.6)*.006,cg=Math.cos(g),sg=Math.sin(g),O=H.ort;
     achse(a4,0,1,0,g);achse(b4,1,0,0,-pi_);qm(g4,0,a4,0,b4,0);const rk=z.rec*(H.stoss||.030),oz=O[2]-rk*Math.cos(pi_),oy=O[1]-.02*(1-zi);let x=P[s2]+O[0]*cg+oz*sg,y=P[s2+1]+oy-rk*Math.sin(pi_),zz=P[s2+2]-O[0]*sg+oz*cg;Q.set(g4,wa*4);P[wa*3]=x;P[wa*3+1]=y;P[wa*3+2]=zz;this.wg.set(g4);
@@ -160,7 +175,8 @@ export class Maschine{
   // Punkt im Rahmen eines Knochens (Bindelage bzw. Waffenmasse) in Weltkoordinaten
   punkt(k,x,y,z,o){const T=this.T,i=T.b[k],J=T.J,w=k=='waffe'||k=='pistole';qv(t3,this.Q,i*4,w?x:x-J[i*3],w?y:y-J[i*3+1],w?z:z-J[i*3+2]);return o.set(this.P[i*3]+t3[0],this.P[i*3+1]+t3[1],this.P[i*3+2]+t3[2]).applyMatrix4(this.m.matrixWorld)}
   // ---- Sturz: ganze Bewegung, danach fest; die Waffe faellt zu Boden
-  stirb(dt){const T=this.T,b=T.b,Q=this.Q,P=this.P,L=this.L,J=T.J;if(this.fest)return false;if(!this.abw){this.abw={c:this.wahl||(Math.random()<.5?'tot':'tot2'),q:Q.slice(b.waffe*4,b.waffe*4+4),p:P.slice(b.waffe*3,b.waffe*3+3),L:L.slice(),P:P.slice(0,3),v:0};if(b.schild!=null){this.abw.qs=Q.slice(b.schild*4,b.schild*4+4);this.abw.ps=P.slice(b.schild*3,b.schild*3+3)}this.tot=0}const A=this.abw,K=BW.clips[A.c],d=A.c=='tot'?K.T*.78:K.T;this.tot+=dt;const q=cl(this.tot/d),w=ss(0,.18,this.tot);nimm(pA,A.c,q);const M=T.hm;for(let i=0;i<NM;i++){const o=M[i]*4;nl(L,o,A.L,o,pA.q,i*4,w)}Q.set(L.subarray(0,4),0);for(let k=0;k<3;k++)P[k]=lp(A.P[k],J[k]+pA.p[k]*T.sk,w);this.fk(T.alle);
+  falle(o){this.mu[0]=this.mu[1]=0;this.nl=this.pl=0;this.akt=null;this.fl=new Fall(this,o);this.tot=0;this.m.boundingSphere=new THREE.Sphere(new V3(0,.6,0),3.4)}
+  stirb(dt){if(this.fl){if(this.fest)return false;this.tot+=dt;this.fl.schritt(dt);if(this.pw>=.54&&this.T.b.pmag!=null){const i=this.T.b.pistole,m=this.T.b.pmag;this.Q.set(this.Q.subarray(i*4,i*4+4),m*4);for(let k=0;k<3;k++)this.P[m*3+k]=this.P[i*3+k]}this.rest(dt,NULL,0);if(this.fl.fertig){this.fest=1;this.fl.L=this.fl.span=null;return true}return false}const T=this.T,b=T.b,Q=this.Q,P=this.P,L=this.L,J=T.J;if(this.fest)return false;if(!this.abw){this.abw={c:this.wahl||(Math.random()<.5?'tot':'tot2'),q:Q.slice(b.waffe*4,b.waffe*4+4),p:P.slice(b.waffe*3,b.waffe*3+3),L:L.slice(),P:P.slice(0,3),v:0};if(b.schild!=null){this.abw.qs=Q.slice(b.schild*4,b.schild*4+4);this.abw.ps=P.slice(b.schild*3,b.schild*3+3)}this.tot=0}const A=this.abw,K=BW.clips[A.c],d=A.c=='tot'?K.T*.78:K.T;this.tot+=dt;const q=cl(this.tot/d),w=ss(0,.18,this.tot);nimm(pA,A.c,q);const M=T.hm;for(let i=0;i<NM;i++){const o=M[i]*4;nl(L,o,A.L,o,pA.q,i*4,w)}Q.set(L.subarray(0,4),0);for(let k=0;k<3;k++)P[k]=lp(A.P[k],J[k]+pA.p[k]*T.sk,w);this.fk(T.alle);
     let un=1e9;for(const i of T.liegt||(T.liegt=['pelvis','spine_02','spine_03','head','hand_l','hand_r','calf_l','calf_r','foot_l','foot_r','ball_l','ball_r','lowerarm_l','lowerarm_r'].map(n=>[T.b[n],/ball|foot/.test(n)?J[T.b[n]*3+1]*.8:/pelvis|spine/.test(n)?.17*T.sk:/head/.test(n)?.10*T.sk:/arm|hand/.test(n)?-.03*T.sk:.04*T.sk].map((v,i)=>i&&T.schwer?v*(v>0?1.55:-1.6):v))))un=Math.min(un,P[i[0]*3+1]-i[1]);{const h=(un<0?un:q>.6?un*ss(.6,.95,q):0)+(T.sink?.[A.c]||0)*ss(.4,.95,q);if(h)for(let i=0;i<T.nB;i++)P[i*3+1]-=h}
     if(b.pistole!=null&&this.pw>=.54){const i=b.pistole,B=A.pq||(A.pq={q:Q.slice(i*4,i*4+4),p:P.slice(i*3,i*3+3)}),v=Math.max(0,A.v-.05),k=ss(.03,.45,v);achse(a4,0,0,1,1.5);nl(d4,0,B.q,0,a4,0,k);Q.set(d4,i*4);P[i*3]=B.p[0]-Math.min(v,.5)*.3;P[i*3+1]=Math.max(.025,B.p[1]-4.9*v*v);P[i*3+2]=B.p[2]+Math.min(v,.5)*.4}
     const wa=b.waffe;if(wa!=null){A.v+=dt;const t=Math.max(0,A.v-.12),y=Math.max(.035*T.sk,A.p[1]-4.9*t*t),k=ss(.05,.55,t);achse(a4,0,0,1,1.45);qv(t3,A.q,0,0,0,1);achse(b4,0,1,0,Math.atan2(t3[0],t3[2])+.3);qm(c4,0,b4,0,a4,0);nl(d4,0,A.q,0,c4,0,k);Q.set(d4,wa*4);P[wa*3]=A.p[0]+t*.35*Math.min(1,.6/(t+.6));P[wa*3+1]=y;P[wa*3+2]=A.p[2]+Math.min(t,.6)*.25;if(b.lauf!=null){this.dr*=Math.exp(-dt*1.4);this.dw+=this.dr*dt;this.laufQ()}
@@ -170,6 +186,7 @@ export class Maschine{
 }
 const LG=()=>({q:f4(),p:[0,0,0]}),LG1=LG(),LG2=LG(),dr1=f4(),dr2=f4(),drei=(o,x,y,z)=>{achse(dr1,0,1,0,y);achse(dr2,1,0,0,x);qm(o,0,dr1,0,dr2,0);if(z){achse(dr1,0,0,1,z);qm(dr2,0,o,0,dr1,0);o.set(dr2)}return o};
 // Nachladen je Waffe. T Dauer, kipp Lauf hoch und Waffe drehen, k Wegpunkte [Anteil, Bezug, x,y,z, rx,ry,rz]; greif: frisches Magazin in der Hand, weg: altes löst sich, rein: frisches sitzt
+export const PLAD=1.9;
 export const LADE={
  // AK: mit dem frischen Magazin auf den Halter, das alte fliegt nach vorn weg, neues vorn einhaken und zurückziehen, durchladen
  ak:{T:2.35,kipp:[.22,.42],tasche:[.10,1.16,.27],greif:.21,weg:.425,rein:.655,stoss:.655,flug:[.35,-.2,2.6],spin:9,k:[[0,'w',0,-.02,.10,0,0,0],[.13,'b',0,0,0,.25,0,0],[.23,'b',.01,.04,.05,.15,0,0],[.36,'w',.01,-.10,-.075,-.35,0,0],[.40,'w',.01,-.095,-.070,-.35,0,0],[.455,'w',.005,-.085,.13,-1.05,0,0],[.57,'w',0,-.065,.055,-.62,0,0],[.65,'w',0,0,0,0,0,0],[.69,'w',0,0,0,0,0,0],[.775,'w',-.055,.115,-.02,-.5,0,.9],[.835,'w',-.055,.115,-.115,-.5,0,.9],[.88,'w',-.04,.05,-.02,-.3,0,.4]]},
@@ -181,7 +198,7 @@ const GURT_Q=(()=>{/* x nach hinten (-z), z = Lauf nach links unten */const z=[.
 const o4=f4(),d5=f4(),_d=[0,0,0],x3=(P,c,a)=>{_d[0]=P[c]-P[a];_d[1]=P[c+1]-P[a+1];_d[2]=P[c+2]-P[a+2]},NULL={v:0,rec:0};
 
 // Wie hoch der Körper nach dem Sturz noch über dem Boden schwebt: tiefste Körperpunkte der groben Stufe
-function tief(M){const T=M.T,G=T.geo[2],p=G.attributes.position.array,si=G.attributes.skinIndex.array,sw=G.attributes.skinWeight.array,ix=G.index.array,B=M.sk.boneMatrices,aus=new Set(['waffe','pistole','mag','mag2','lauf','schild','tuch_v','tuch_h'].map(n=>T.b[n])),da=new Set,Y=[];for(let i=0;i<ix.length;i++){const v=ix[i];if(da.has(v))continue;da.add(v);if(aus.has(si[v*4]))continue;let y=0;for(let e=0;e<4;e++){const f=sw[v*4+e]/255;if(f){const o=si[v*4+e]*16;y+=f*(B[o+1]*p[v*3]+B[o+5]*p[v*3+1]+B[o+9]*p[v*3+2]+B[o+13])}}Y.push(y)}Y.sort((a,b)=>a-b);return Y[Y.length*.012|0]||0}
+function tief(M){const T=M.T,G=T.geo[2],p=G.attributes.position.array,si=G.attributes.skinIndex.array,sw=G.attributes.skinWeight.array,ix=G.index.array,B=M.sk.boneMatrices,aus=new Set(['waffe','pistole','pmag','mag','mag2','lauf','schild','tuch_v','tuch_h'].map(n=>T.b[n])),da=new Set,Y=[];for(let i=0;i<ix.length;i++){const v=ix[i];if(da.has(v))continue;da.add(v);if(aus.has(si[v*4]))continue;let y=0;for(let e=0;e<4;e++){const f=sw[v*4+e]/255;if(f){const o=si[v*4+e]*16;y+=f*(B[o+1]*p[v*3]+B[o+5]*p[v*3+1]+B[o+9]*p[v*3+2]+B[o+13])}}Y.push(y)}Y.sort((a,b)=>a-b);return Y[Y.length*.012|0]||0}
 const Z0={v:0,ri:0,tw:0,pit:0,ziel:0,hock:0,hit:0,rec:0,kopf:1,hun:0,boden:null,bn:0};
 function gestuerzt(n,wahl){const M=new Maschine(n,1);M.wahl=wahl;for(let i=0;i<40;i++)M.schritt(1/60,Z0);for(let i=0;i<900&&!M.fest;i++)M.stirb(1/60);return M}
 export function senke(n,wahl){const T=MA.typ[n];if(!T)return;T.sink=T.sink||{};if(T.sink[wahl]!=null)return;T.sink[wahl]=0;const M=gestuerzt(n,wahl),y=tief(M);M.weg();T.sink[wahl]=y+.012}

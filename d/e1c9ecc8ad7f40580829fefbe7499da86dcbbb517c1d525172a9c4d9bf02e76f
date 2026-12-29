@@ -22,7 +22,7 @@ const KV={t_erde:.62,t_lauf:.70,t_stein:.55,t_beton:.52,t_platte:.58,t_nass:.42,
  // Panzerschuss, Einschlag, Handgranate, Raketenabschuss, Vorbeiflug: geschichtet aus den echten Schussaufnahmen (kl/waffen.mp3)
  x_pan:1.50,x_ein:1.62,x_gra:1.40,x_abs:1.0,x_vorb:.95,x_heul:1.0,
  // Walkerschuss und fallende große Hülsen (ElevenLabs, von Tristan ausgesucht; kl/waffen.mp3)
- x_bstep:1.7,x_bfern:1.15,x_bak:1.75,x_bakf:1.15,x_bgel:.55,x_tstahl:1.8,x_tkugel:.62,x_tquer:.55,x_triss:1.1,x_tfall:1.25,x_elsch:1.85,x_brrl:1.35,x_brre:1.05,x_elhue:1.15,
+ x_schmerz:.62,x_todm:.66,x_koerf:.85,x_weste:.50,x_fleisch:.52,x_waff:.42,x_bstep:1.7,x_bfern:1.15,x_bak:1.75,x_bakf:1.15,x_bgel:.55,x_tstahl:1.8,x_tkugel:.62,x_tquer:.55,x_triss:1.1,x_tfall:1.25,x_elsch:1.85,x_brrl:1.35,x_brre:1.05,x_elhue:1.15,
  // Panzer, Bomben, schweres Dach-MG
  x_bomb:1.60,x_bmit:1.0,x_tepp:.55,x_ptref:1.30,x_muni:1.25,x_hmg:1.10,x_hmgm:.70,x_hmgf:.55};
 // Grundlautstaerke der Schleifen: Luft und Tiefe bleiben leise, damit man Schritte, Feuer und Einschlaege hoert
@@ -63,6 +63,8 @@ export const snd={
  // eine Aufnahme aus einer Familie abspielen; liefert false, wenn keine da ist
  auf1(f,v=1,r=1,pan=0,lp=20000,del=0,wet=.4,aus){if(!A||A.state!='running')return false;const b=wahl(f);if(!b)return false;this.raw(b,(KV[f]??KV[f.replace(/\d$/,'')]??.4)*v,r*(1+rn()*.025),pan,lp,del,wet,aus);return true},
  // ... an einem Ort: Richtung, Entfernung, Laufzeit
+ // gibt es Aufnahmen dieser Familie?
+ da(f){return !!wahl(f)},
  ort1(f,p,range=60,v=1,r=1,del=0,lp=1e9,wet){const c=C.cam;if(!A||!c||A.state!='running')return false;const x=p[0]-c.position.x,y=p[1]-c.position.y,z=p[2]-c.position.z,d=Math.hypot(x,y,z);if(d>range)return true;const q=d/range,e=c.matrixWorld.elements;return this.auf1(f,v*Math.pow(1-q,1.3),r,Math.max(-.85,Math.min(.85,(x*e[0]+y*e[1]+z*e[2])/(d+1.5))),Math.min(lp,Math.max(420,17000*Math.exp(-d/70))),del+Math.min(d/343,1.2),wet??(.15+q*.8))},
  // Schritte: eigene Aufnahmen je Untergrund (t_erde, t_lauf, t_stein, t_beton, t_platte, t_nass), Gitter und Holz wie bisher. Solange sie laden: Beton
  tritt(art,v=1,r=1,lauf){if(!A||A.state!='running')return;const F=k=>{const f='t_'+k;if(!FAM[f]){FAM[f]=[];for(const n in ORT)if(n.startsWith(f)&&/\d$/.test(n)&&n.length==f.length+1)hole(n).then(b=>{if(b)FAM[f].push(n)})}return FAM[f].length?f:null};
@@ -90,7 +92,7 @@ export const snd={
  at(k,p,range=100,rate=1,vol=1){if(!A||A.state!='running')return;if(k=='pfeif'&&this.wtd&&this.ort1(range>100?'x_heul':'x_vorb',[p.x,p.y,p.z],range,vol,rate))return;if(FG_[k]&&this.wd)return this.gegner(k,p,range,rate,vol);if(WEIT[k]&&this.weit(k,p,k=='kanone'||k=='riese'||k=='fuss'?Math.pow(rate,.6):rate,vol,Math.max(range,k=='kanone'?1500:range)))return;if(ALS[k]&&this.ort1(ALS[k],[p.x,p.y,p.z],range,vol,rate))return;if(!buf[k])return;const c=C.cam;if(!c)return;const dx=p.x-c.position.x,dy=p.y-c.position.y,dz=p.z-c.position.z,d=Math.hypot(dx,dy,dz);if(d>range)return;const now=A.currentTime,L=lastPlay[k]||0;if(now-L<(d>120?.055:.02))return;lastPlay[k]=now;const q=d/range,g=(VOL[k]||.4)*vol*Math.pow(1-q,1.6)*(1/(1+d*.018));if(g<.003)return;const e=c.matrixWorld.elements,pan=Math.max(-.85,Math.min(.85,(dx*e[0]+dy*e[1]+dz*e[2])/(d+1.5)));this.raw(buf[k],g,rate*(1+rn()*.06),pan,Math.max(320,16500*Math.exp(-d/95)),Math.min(d/343,2.2),.16+q*.75)},
  // Waffenklänge: viele kurze Aufnahmen in einem Paket, werden im Hintergrund entpackt
  async famil(p){const N=Object.keys(PAK[p]||{});for(let i=0;i<N.length;i+=6){await Promise.all(N.slice(i,i+6).map(hole));await new Promise(r=>setTimeout(r,6))}for(const n of N){const m=/^(.+)(\d)$/.exec(n);if(m&&kb[n]&&!(FAM[m[1]]||[]).includes(n))(FAM[m[1]]||=[]).push(n)}return N.filter(n=>!kb[n])},
- waffen(){return this.wp_||=this.famil('waffen').then(r=>this.famil('schuss').then(()=>r)).then(r=>{this.wd=1;return r})},
+ waffen(){return this.wp_||=this.famil('waffen').then(r=>Promise.all([this.famil('schuss'),this.famil('treff')]).then(()=>r)).then(r=>{this.wd=1;return r})},
  welt(){return this.wt_||=this.famil('welt').then(r=>{this.wtd=1;this.famil('mech');return r})},
  // lautes Ereignis draussen: je nach Entfernung eine andere Aufnahme, Laufzeit des Schalls, Dumpfheit; ganz nah am Verdichter vorbei, alles andere duckt weg
  weit(k,p,rate=1,vol=1,range=1600){const w=WEIT[k],c=C.cam;if(!w||!c||!A||A.state!='running'||!this.wtd)return false;const x=p.x-c.position.x,y=p.y-c.position.y,z=p.z-c.position.z,d=Math.hypot(x,y,z);if(d>range)return true;const i=w.length>3?(d<w[3]?0:d<w[4]?1:2):0,[f,ref]=w[i],b=wahl(f);if(!b)return false;const t=A.currentTime,q=d/range,g=(KV[f]||.5)*vol*ref/(ref+Math.max(0,d-ref*.5))*Math.pow(1-q,1.1);if(g<.004)return true;const G=k=='hmg'?this.wh_||(this.wh_=[]):this.wl_||(this.wl_=[]);for(let j=G.length;j--;)if(G[j]<t)G.splice(j,1);if(G.length>(k=='hmg'?(g>.12?11:7):g>.25?22:12))return true;const del=Math.min(d/343,3);G.push(t+del+b.duration*.6);

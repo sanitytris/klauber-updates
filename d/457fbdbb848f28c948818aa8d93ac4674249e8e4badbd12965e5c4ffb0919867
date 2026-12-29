@@ -1,0 +1,78 @@
+// Umfallen mit Gewicht: der Körper wird im Moment des Todes zu verbundenen Punkten mit Schwerkraft, Gelenkgrenzen und Boden.
+// Alles im Rahmen des Soldaten (Meter, y ab Fußpunkt). Die Knochen folgen den Punkten als starre Stücke, nichts wird abgespielt.
+import * as THREE from 'three';
+const V3=THREE.Vector3,Qn=THREE.Quaternion,M4=THREE.Matrix4,a=new V3,b=new V3,c=new V3,q1=new Qn,q2=new Qn,m4=new M4,H=1/120,R=Math.random;
+const cl=x=>x<0?0:x>1?1:x;
+// Punkte: Name -> [Knochen, Halbmesser, Masse]; bk, br, po liegen fest vor oder hinter dem Rumpf (Rucksack, Weste, Gesäß)
+const PU={hl:['thigh_l',.10,2],hr:['thigh_r',.10,2],le:['spine_01',.11,3],bu:['spine_03',.12,3],sl:['upperarm_l',.09,1.6],sr:['upperarm_r',.09,1.6],na:['neck_01',.08,1.4],ko:['head',.10,1.4],
+ el:['lowerarm_l',.055,.8],er:['lowerarm_r',.055,.8],dl:['hand_l',.045,.6],dr:['hand_r',.045,.6],kl:['calf_l',.075,1.4],kr:['calf_r',.075,1.4],fl:['foot_l',.075,.9],fr:['foot_r',.075,.9],tl:['ball_l',.035,.5],tr:['ball_r',.035,.5]},
+ FEST={bk:['spine_03',0,-.02,-.23,.06],br:['spine_03',0,-.06,.17,.05],po:['pelvis',0,0,-.13,.06],bh:['pelvis',0,.02,.12,.06],st:['head',0,.13,.03,.09]};
+const NAMEN=[...Object.keys(PU),...Object.keys(FEST)],I=Object.fromEntries(NAMEN.map((n,i)=>[n,i]));
+// starre Verbände und Glieder
+const BECKEN=['hl','hr','le','po','bh'],BRUST=['bu','sl','sr','na','bk','br'],GLIED=[['sl','el'],['el','dl'],['sr','er'],['er','dr'],['hl','kl'],['kl','fl'],['fl','tl'],['hr','kr'],['kr','fr'],['fr','tr'],['na','ko'],['ko','st'],['le','bu']];
+export class Fall{
+  // ma Maschine in ihrer letzten Haltung; o: rx,rz Richtung des Geschosses, k Wucht, kopf Kopftreffer, vx,vz eigenes Tempo, boden(x,z) Höhe
+  constructor(ma,o){const T=ma.T,B=T.b,P=ma.P,Q=ma.Q;this.ma=ma;this.o=o;this.t=0;this.ru=0;this.auf=0;this.n=NAMEN.length;const n=this.n;this.p=new Float32Array(n*3);this.v=new Float32Array(n*3);this.r=new Float32Array(n);this.w=new Float32Array(n);this.kon=new Uint8Array(n);
+    const s=T.sk;NAMEN.forEach((k,i)=>{const u=PU[k];if(u){const j=B[u[0]]*3;for(let e=0;e<3;e++)this.p[i*3+e]=P[j+e];this.r[i]=u[1]*s;this.w[i]=1/u[2]}else{const f=FEST[k],j=B[f[0]];q1.fromArray(Q,j*4);a.set(f[1]*s,f[2]*s,f[3]*s).applyQuaternion(q1);this.p[i*3]=P[j*3]+a.x;this.p[i*3+1]=P[j*3+1]+a.y;this.p[i*3+2]=P[j*3+2]+a.z;this.r[i]=f[4]*s;this.w[i]=1/.9}});
+    for(let i=0;i<n;i++)this.r[i]=Math.max(.02,Math.min(this.r[i],this.p[i*3+1]-this.bod(i)+.002));this.r0=NAMEN.map((k,i)=>(PU[k]?PU[k][1]:FEST[k][4])*s);
+    // Verbindungen: i, j, kleinster und größter Abstand, Steife
+    const L=this.L=[],ab=(x,y)=>Math.hypot(this.p[x*3]-this.p[y*3],this.p[x*3+1]-this.p[y*3+1],this.p[x*3+2]-this.p[y*3+2]),fest=(x,y)=>{const d=ab(I[x],I[y]);L.push([I[x],I[y],d,d,1])},gr=(x,y,lo,hi,st=.6)=>{const d=ab(I[x],I[y]);L.push([I[x],I[y],Math.min(lo,d),Math.max(hi,d),st])};
+    for(const G of[BECKEN,BRUST])for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++)fest(G[i],G[j]);for(const[x,y]of GLIED)fest(x,y);
+    const J=(x,y)=>{const e=k=>(PU[k]?B[PU[k][0]]:0)*3,A=e(x),C=e(y);return Math.hypot(T.J[A]-T.J[C],T.J[A+1]-T.J[C+1],T.J[A+2]-T.J[C+2])};
+    // Rumpf: beugt sich und dreht sich nur begrenzt
+    for(const[x,y]of[['hl','sl'],['hr','sr'],['hl','sr'],['hr','sl']]){const d=J(x,y);gr(x,y,d*.86,d*1.03,.8)}gr('po','bk',J('le','bu')*.86,9,.6);gr('bh','br',J('le','bu')*.72,9,.6);
+    // Kopf
+    {const d=J('na','ko');gr('ko','sl',J('ko','sl')*.80,9);gr('ko','sr',J('ko','sr')*.80,9);gr('st','br',.24*s,9);gr('st','bk',.24*s,9);gr('ko','bu',J('ko','bu')*.86,9);gr('st','bu',(J('ko','bu')+.13*s)*.70,9)}
+    // Knie und Ellbogen lassen sich nicht ganz zusammenklappen, Füße knicken nicht weg
+    for(const e of['l','r']){const ob=J('h'+e,'k'+e),un=J('k'+e,'f'+e);gr('h'+e,'f'+e,(ob+un)*.46,(ob+un)*.995,.8);const oa=J('s'+e,'e'+e),ua=J('e'+e,'d'+e);gr('s'+e,'d'+e,(oa+ua)*.42,(oa+ua)*.985,.8);const q=Math.hypot(un,J('f'+e,'t'+e));gr('k'+e,'t'+e,q*.93,q*1.10,.7);gr('k'+e,'s'+e,.50*s,9);gr('d'+e,'bu',.20*s,9,.5);gr('d'+e,'le',.18*s,9,.5);gr('e'+e,'bu',.20*s,9,.6);gr('d'+e,'ko',.15*s,9,.5)}
+    gr('kl','kr',.15*s,.95*s);gr('fl','fr',.13*s,1.25*s,.4);gr('dl','dr',.10*s,9,.4);gr('kl','fr',.12*s,9,.5);gr('kr','fl',.12*s,9,.5);
+    // Rest an Spannung in Beinen und Rumpf: lässt nach, die Beine geben nacheinander nach
+    const wahl=o.kopf?0:R();this.art=o.kopf||wahl<.45?'sackt':wahl<.80?'kippt':'dreht';this.span=[];const sp=(x,y,z)=>this.span.push([I[x],I[y],ab(I[x],I[y]),z]);const z1=this.art=='kippt'?.42:o.kopf?.05:.14,z2=z1+.06+R()*.16,e=R()<.5;sp('hl','fl',e?z1:z2);sp('hr','fr',e?z2:z1);for(const[x,y]of[['le','na'],['po','ko'],['bh','br'],['hl','sl'],['hr','sr']])sp(x,y,this.art=='kippt'?.55:o.kopf?.08:.26);
+    for(const[x,y]of[['sl','dl'],['sr','dr'],['bu','dl'],['bu','dr']])sp(x,y,.10+R()*.12);
+    // Erschlaffen: am Boden strecken sich Hüfte und Knie wieder, sonst bliebe ein Knäuel liegen
+    this.lang=[];for(const e of['l','r']){const ob=J('h'+e,'k'+e),un=J('k'+e,'f'+e),f=.80+R()*.17,g=.78+R()*.18;this.lang.push([I['h'+e],I['f'+e],(ob+un)*f],[I['k'+e],I['s'+e],J('k'+e,'s'+e)*g],[I['k'+e],I.na,J('k'+e,'na')*g])}
+    const kipp=(R()<.5?-1:1)*(.35+R()*.55);
+    // Anfangstempo: eigener Lauf, dazu der Treffer am Oberkörper
+    const k=o.k,X=o.rx,Z=o.rz;for(let i=0;i<n;i++){const h=cl((this.p[i*3+1]-.75*s)/(.75*s));this.v[i*3]=o.vx+X*k*h+Z*kipp*h;this.v[i*3+2]=o.vz+Z*k*h-X*kipp*h}
+    const stos=(m,x,y,z)=>{const i=I[m]*3;this.v[i]+=x;this.v[i+1]+=y;this.v[i+2]+=z};if(o.kopf){stos('ko',X*1.8,.2,Z*1.8);stos('st',X*3.2,.3,Z*3.2)}else if(this.art=='dreht'){const m=e?'sl':'sr';stos(m,X*1.7,0,Z*1.7);stos(e?'el':'er',X*1.4,.2,Z*1.4)}
+    // Knie brechen nach vorn ein
+    q1.fromArray(Q,0);a.set(0,0,1).applyQuaternion(q1);if(this.art!='kippt')for(const m of['kl','kr']){const f=.5+R()*.7;stos(m,a.x*f,0,a.z*f)}
+    // Knochen an ihre Stücke binden
+    this.S=[];const st=(bones,x,y,z,par)=>{const F={x:I[x],y:I[y],z:z==null?-1:I[z],par,q0:new Qn,p0:new V3,q:new Qn,B:[]};if(F.z>=0)this.rahm(F,F.q0);else{F.d0=new V3(this.p[F.y*3]-this.p[F.x*3],this.p[F.y*3+1]-this.p[F.x*3+1],this.p[F.y*3+2]-this.p[F.x*3+2]).normalize()}F.p0.fromArray(this.p,F.x*3);for(const m of bones){const j=typeof m=='number'?m:B[m];if(j==null)continue;F.B.push([j,new Qn().fromArray(Q,j*4),new V3().fromArray(P,j*3).sub(F.p0)])}this.S.push(F);return F};
+    const Be=st(['pelvis','spine_01'],'le','hl','hr'),Br=st(['spine_02','spine_03','neck_01','clavicle_l','clavicle_r'],'bu','sl','sr'),kopf=st(['head'],'ko','st',null,Br);this.mitte=[Be,Br];
+    for(const e of['l','r']){const O=st(['upperarm_'+e],'s'+e,'e'+e,null,Br),U=st(['lowerarm_'+e,'hand_'+e,...T.unter[B['hand_'+e]]],'e'+e,'d'+e,null,O),S=st(['thigh_'+e],'h'+e,'k'+e,null,Be),W=st(['calf_'+e],'k'+e,'f'+e,null,S);st(['foot_'+e,'ball_'+e],'f'+e,'t'+e,null,W)}
+    // Waffe: eigener starrer Körper aus drei Punkten, gleitet kurz nach dem Treffer aus der Hand
+    this.G=[];const wa=(kn,vorn,hint,tief,halt)=>{const j=B[kn];if(j==null)return;q1.fromArray(Q,j*4);const g={j,q0:q1.clone(),p:new Float32Array(9),v:new Float32Array(9),r:.025*s,halt,L:[],F:new Qn,o:new V3,ru:0};[[0,.03,vorn],[0,.03,hint],[0,-tief,.10]].forEach((e,i)=>{a.fromArray(e).applyQuaternion(q1);for(let k=0;k<3;k++)g.p[i*3+k]=P[j*3+k]+a.getComponent(k);g.v[i*3]=o.vx+X*k*.5+(R()-.5)*.5;g.v[i*3+1]=.1;g.v[i*3+2]=o.vz+Z*k*.5+(R()-.5)*.5});g.v[(R()*3|0)*3+1]-=.5;for(const[x,y]of[[0,1],[0,2],[1,2]])g.L.push([x,y,Math.hypot(g.p[x*3]-g.p[y*3],g.p[x*3+1]-g.p[y*3+1],g.p[x*3+2]-g.p[y*3+2])]);this.rah3(g.p,g.F);g.F0=g.F.clone();g.o0=new V3().fromArray(P,j*3).sub(a.fromArray(g.p,0));g.hd=new V3().fromArray(P,B.hand_r*3).sub(a.fromArray(g.p,0));this.G.push(g)};
+    const pi=ma.pw>=.54;wa('waffe',(T.H.waffe?.muendung?.[2]||.6)*s,(T.H.waffe?.kolben?.[2]||-.25)*s,.17*s,pi?0:.10+R()*.22);if(pi)wa('pistole',.15*s,-.05*s,.08*s,.05+R()*.15)}
+  bod(i){return this.o.boden?this.o.boden(this.p[i*3],this.p[i*3+2]):0}
+  rah3(p,o,x=0,y=1,z=2){a.set(p[y*3]-p[x*3],p[y*3+1]-p[x*3+1],p[y*3+2]-p[x*3+2]).normalize();b.set(p[z*3]-p[x*3],p[z*3+1]-p[x*3+1],p[z*3+2]-p[x*3+2]);c.crossVectors(a,b).normalize();b.crossVectors(c,a);return o.setFromRotationMatrix(m4.makeBasis(a,b,c))}
+  rahm(F,o){return this.rah3(this.p,o,F.x,F.y,F.z)}
+  // Bodenpunkt: Reibung und kein Zurückspringen
+  boden(p,v,i,r,h,reib){const y=h+r-p[i*3+1];if(y<=0)return 0;p[i*3+1]+=y;const f=Math.max(-v[i*3+1],0);if(v[i*3+1]<0)v[i*3+1]*=-.04;const s=Math.exp(-reib*H);v[i*3]*=s;v[i*3+2]*=s;return f}
+  halb(){const p=this.p,v=this.v,n=this.n,w=this.w,alt=this.alt||(this.alt=new Float32Array(n*3));alt.set(p);const l=Math.exp(-(this.t>2.2?14:this.t>1.2?4:this.t>.75?1.6:.30)*H);
+    for(let i=0;i<n;i++){v[i*3+1]-=9.81*H;v[i*3]*=l;v[i*3+1]*=l;v[i*3+2]*=l;p[i*3]+=v[i*3]*H;p[i*3+1]+=v[i*3+1]*H;p[i*3+2]+=v[i*3+2]*H;if(this.r[i]<this.r0[i])this.r[i]=Math.min(this.r0[i],this.r[i]+H*.25)}
+    /* still: Anteil der Korrektur, der kein Tempo erzeugt, sonst federn Gelenke wie Gummi */const zieh=(i,j,lo,hi,st,still=0)=>{const x=p[j*3]-p[i*3],y=p[j*3+1]-p[i*3+1],z=p[j*3+2]-p[i*3+2],d=Math.sqrt(x*x+y*y+z*z)||1e-6,s=d<lo?lo:d>hi?hi:d;if(s==d)return;const f=(d-s)/d*st/(w[i]+w[j]),fi=f*w[i],fj=f*w[j];p[i*3]+=x*fi;p[i*3+1]+=y*fi;p[i*3+2]+=z*fi;p[j*3]-=x*fj;p[j*3+1]-=y*fj;p[j*3+2]-=z*fj;if(still){const a=fi*still,b=fj*still;alt[i*3]+=x*a;alt[i*3+1]+=y*a;alt[i*3+2]+=z*a;alt[j*3]-=x*b;alt[j*3+1]-=y*b;alt[j*3+2]-=z*b}};
+    const t=this.t;this.auf=0;for(let k=0;k<9;k++){for(const s of this.span){const g=1-t/s[3];if(g>0){const r=s[2]*(1-.10*(1-g));zieh(s[0],s[1],r,9,.22*g,.3)}}if(t>.38){const g=Math.min(1,(t-.38)*2.5)*Math.max(0,1-(t-1.5)*1.2)*.035;if(g>0)for(const s of this.lang)zieh(s[0],s[1],s[2],9,g,1)}this.gelenke();for(const c of this.L)zieh(c[0],c[1],c[2],c[3],c[4],c[2]==c[3]?0:1);
+      for(let i=0;i<n;i++){const h=this.h[i]+this.r[i]-p[i*3+1];if(h>0){p[i*3+1]+=h;this.kon[i]=1}}}
+    // Tempo aus der Bewegung; am Boden bremst die Reibung
+    for(let i=0;i<n;i++){for(let e=0;e<3;e++){const x=(p[i*3+e]-alt[i*3+e])/H;v[i*3+e]=x>9?9:x<-9?-9:x}{const m=t<.25?1.6:t<.7?.7:.25;if(v[i*3+1]>m)v[i*3+1]=m}if(this.kon[i]){const f=Math.max(0,-this.vy[i]);if(f>this.auf)this.auf=f;const fu=NAMEN[i][0]=='f'||NAMEN[i][0]=='t',s=Math.exp(-(fu&&t<.4?26:t>1.7?22:t>1.1?10:3.5)*H);v[i*3]*=s;v[i*3+2]*=s;if(v[i*3+1]>0)v[i*3+1]*=.3}this.vy[i]=v[i*3+1]}
+    // Muskeln und Fleisch schlucken Bewegung gegeneinander: wenig im Fallen, viel sobald der Rumpf aufschlägt
+    if(!this.lieg)for(const e of[I.bk,I.br,I.po,I.bh,I.hl,I.hr,I.sl,I.sr,I.st])if(this.kon[e]){this.lieg=t;break}{const c=this.lieg==null?2.5:t-this.lieg<.5?11:20,f=(1-Math.exp(-c*H))*.5;for(const q of this.L){if(q[2]!=q[3])continue;const i=q[0]*3,j=q[1]*3;for(let e=0;e<3;e++){const d=(v[j+e]-v[i+e])*f;v[i+e]+=d*2*w[q[0]]/(w[q[0]]+w[q[1]]);v[j+e]-=d*2*w[q[1]]/(w[q[0]]+w[q[1]])}}}
+    // Energie kann nur abnehmen: was Gelenke und Boden hineinrechnen, wird wieder herausgenommen
+    {let ke=0,pe=0;for(let i=0;i<n;i++){const m=1/w[i];ke+=m*.5*(v[i*3]**2+v[i*3+1]**2+v[i*3+2]**2);pe+=m*9.81*p[i*3+1]}if(this.E!=null){const fr=this.E-pe;if(ke>fr){const f=Math.sqrt(Math.max(0,fr)/ke);for(let i=0;i<n*3;i++)v[i]*=f;ke=Math.max(0,fr)}}this.E=Math.min(this.E??1e9,ke+pe)}
+    this.kon.fill(0);
+    for(const g of this.G){const q=g.p,u=g.v,al=g.al||(g.al=new Float32Array(9));al.set(q);if(t<g.halt){/* noch in der Hand */const U=this.S.find(F=>F.x==I.er);this.dreh(U);const j=this.ma.T.b.hand_r,B=U.B.find(e=>e[0]==j);a.copy(B[2]).applyQuaternion(U.q);const hx=p[U.x*3]+a.x,hy=p[U.x*3+1]+a.y,hz=p[U.x*3+2]+a.z;this.rah3(q,g.F);b.copy(g.hd).applyQuaternion(q2.copy(g.F0).invert().premultiply(g.F));const X=hx-b.x-q[0],Y=hy-b.y-q[1],Z=hz-b.z-q[2];for(let i=0;i<3;i++){u[i*3+1]-=9.81*H;for(let e=0;e<3;e++)q[i*3+e]+=u[i*3+e]*H*.6+[X,Y,Z][e]*.45}}else for(let i=0;i<3;i++){u[i*3+1]-=9.81*H;for(let e=0;e<3;e++)q[i*3+e]+=u[i*3+e]*H}
+      for(let k=0;k<6;k++){for(const[i,j,d]of g.L){const x=q[j*3]-q[i*3],y=q[j*3+1]-q[i*3+1],z=q[j*3+2]-q[i*3+2],l=Math.hypot(x,y,z)||1e-6,f=(l-d)/l*.5;q[i*3]+=x*f;q[i*3+1]+=y*f;q[i*3+2]+=z*f;q[j*3]-=x*f;q[j*3+1]-=y*f;q[j*3+2]-=z*f}for(let i=0;i<3;i++){const h=(this.o.boden?this.o.boden(q[i*3],q[i*3+2]):0)+g.r-q[i*3+1];if(h>0){q[i*3+1]+=h;g.kon=(g.kon||0)|1<<i}}}
+      for(let i=0;i<3;i++){for(let e=0;e<3;e++){const x=(q[i*3+e]-al[i*3+e])/H;u[i*3+e]=x>8?8:x<-8?-8:x}if((g.kon||0)>>i&1){const s=Math.exp(-13*H);u[i*3]*=s;u[i*3+2]*=s;if(u[i*3+1]>0)u[i*3+1]*=.45;if(!g.klirr&&t>g.halt)g.klirr=1}}g.kon=0}}
+  // Knie nur nach hinten beugen, Ellbogen nur nach vorn, Hüfte nicht nach hinten durchdrücken
+  gelenke(){const p=this.p,al=this.alt,[Be,Br]=this.mitte,druck=(i,v,f)=>{for(let e=0;e<3;e++){const x=v.getComponent(e)*f;p[i+e]+=x;al[i+e]+=x}};this.rahm(Be,Be.q);q1.copy(Be.q0).invert().premultiply(Be.q);const vx=(this.vx||(this.vx=new V3)).set(0,0,1).applyQuaternion(this.qB||(this.qB=new Qn().fromArray(this.ma.Q,0))).applyQuaternion(q1);
+    for(const e of'lr'){const h=I['h'+e]*3,k=I['k'+e]*3,f=I['f'+e]*3;let x=p[k]-(p[h]+p[f])*.5,y=p[k+1]-(p[h+1]+p[f+1])*.5,z=p[k+2]-(p[h+2]+p[f+2])*.5,d=x*vx.x+y*vx.y+z*vx.z,s=.012-d;if(s>0){s=Math.min(s,.04)*.4;druck(k,vx,s);druck(h,vx,-s*.5);druck(f,vx,-s*.5)}
+      x=p[k]-p[h];y=p[k+1]-p[h+1];z=p[k+2]-p[h+2];const l=Math.hypot(x,y,z)||1;d=(x*vx.x+y*vx.y+z*vx.z)/l;s=-.34-d;if(s>0){s=Math.min(s,.2)*l*.16;druck(k,vx,s);druck(h,vx,-s)}}}
+  dreh(F){if(F.z>=0){this.rahm(F,q2);F.q.copy(F.q0).invert().premultiply(q2);return F.q}const p=this.p;a.copy(F.d0).applyQuaternion(F.par.q);b.set(p[F.y*3]-p[F.x*3],p[F.y*3+1]-p[F.x*3+1],p[F.y*3+2]-p[F.x*3+2]).normalize();return F.q.setFromUnitVectors(a,b).multiply(F.par.q)}
+  // ein Bild weiter; true, solange sich etwas bewegt
+  schritt(dt){if(this.fertig)return false;this.h||=new Float32Array(this.n);this.vy||=new Float32Array(this.n);for(let i=0;i<this.n;i++)this.h[i]=this.bod(i);this.rest=(this.rest||0)+Math.min(dt,.066);this.schlag=0;while(this.rest>H){this.rest-=H;for(const F of this.S)if(F.x==I.bu||F.x==I.sr||F.x==I.er)this.dreh(F);this.halb();this.t+=H;if(this.auf>this.schlag)this.schlag=this.auf}
+    /* Ruhe: gemessen am wirklichen Weg, nicht am Rechentempo */const lp=this.lp||(this.lp=new Float32Array(this.n*3)),q=Math.max(dt,.008);let m=0;for(let i=0;i<this.n*3;i++){m=Math.max(m,Math.abs(this.p[i]-lp[i])/q);lp[i]=this.p[i]}for(const g of this.G){const l=g.lp||(g.lp=new Float32Array(9));for(let i=0;i<9;i++){m=Math.max(m,Math.abs(g.p[i]-l[i])/q);l[i]=g.p[i]}}this.weg=m;this.ru=m<.10?this.ru+dt:0;this.setz();if(this.t>1.1&&this.ru>.25||this.t>4.5)this.fertig=1;return true}
+  setz(){const ma=this.ma,Q=ma.Q,P=ma.P,p=this.p;for(const F of this.S){this.dreh(F);for(const[j,q0,o]of F.B){q2.copy(q0).premultiply(F.q).toArray(Q,j*4);a.copy(o).applyQuaternion(F.q);P[j*3]=p[F.x*3]+a.x;P[j*3+1]=p[F.x*3+1]+a.y;P[j*3+2]=p[F.x*3+2]+a.z}}
+    /* mittlere Wirbel zwischen Becken und Brust */const T=ma.T,s=T.b.spine_02;q1.fromArray(Q,T.b.spine_01*4).slerp(q2.fromArray(Q,T.b.spine_03*4),.5).toArray(Q,s*4);for(let e=0;e<3;e++)P[s*3+e]=P[T.b.spine_01*3+e]*.40+P[T.b.spine_03*3+e]*.60;
+    for(const g of this.G){this.rah3(g.p,g.F);q1.copy(g.F0).invert().premultiply(g.F);q2.copy(g.q0).premultiply(q1).toArray(Q,g.j*4);b.copy(g.o0).applyQuaternion(q1);P[g.j*3]=g.p[0]+b.x;P[g.j*3+1]=g.p[1]+b.y;P[g.j*3+2]=g.p[2]+b.z}}
+}
