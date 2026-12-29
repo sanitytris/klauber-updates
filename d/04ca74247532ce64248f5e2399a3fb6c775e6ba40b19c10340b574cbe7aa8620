@@ -341,18 +341,21 @@ export class Gfx{
  vec3 o=e*.125+(a+c+g+i)*.03125+(b+d+f+h)*.0625+(j+k+l+m)*.125;if(first>.5){float q=max(o.r,max(o.g,o.b));o*=max(q-.9,0.)/max(q,1e-4);}gl_FragColor=vec4(o,1.);}`,{t:{value:null},p:{value:new THREE.Vector2()},first:{value:0}});
     this.up=pass(`uniform sampler2D t;uniform vec2 p;uniform float k;void main(){vec3 o=vec3(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)o+=texture2D(t,vu+p*vec2(x,y)).rgb*float((2-abs(x))*(2-abs(y)));gl_FragColor=vec4(o/16.*k,1.);}`,{t:{value:null},p:{value:new THREE.Vector2()},k:{value:.8}});
     this.up.blending=THREE.AdditiveBlending;this.up.transparent=true;
-    this.fin=pass(`uniform sampler2D t,b,tNoise;uniform vec2 px;uniform float uExp,uDmg,uTime,uAds,uFade,uNv,uStorm,uDirt;uniform vec3 uTint;
+    this.fin=pass(`uniform sampler2D t,b,tNoise,tZ;uniform vec4 uStu;uniform vec2 uStN;float stz(vec2 u){float z=texture2D(tZ,u).r;return uStN.x*uStN.y/(uStN.y-z*(uStN.y-uStN.x));}uniform vec2 px;uniform float uExp,uDmg,uTime,uAds,uFade,uNv,uStorm,uDirt;uniform vec3 uTint;
  vec3 aces(vec3 v){const mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),o=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);v=a*v;v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081);return clamp(o*v,0.,1.);}
  float h1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
  void main(){vec2 c=vu-.5;float r2=dot(c,c);vec2 ca=c*r2*.0024*(1.+uDmg*3.);
  vec3 o=vec3(texture2D(t,vu+ca).r,texture2D(t,vu).g,texture2D(t,vu-ca).b);
  vec3 n=(texture2D(t,vu+vec2(px.x,0.)).rgb+texture2D(t,vu-vec2(px.x,0.)).rgb+texture2D(t,vu+vec2(0.,px.y)).rgb+texture2D(t,vu-vec2(0.,px.y)).rgb)*.25;
  vec3 sh=(o-n)*.38;o=max(o+clamp(sh,-o*.35,o*.35),0.);vec3 bl=texture2D(b,vu).rgb;
+ /* Studio: Figur scharf, alles dahinter unscharf und dunkel, dazu ein weicher Schein hinter ihr. uStu: Staerke, Abstand der Figur, Mitte im Bild x, Seitenverhaeltnis */
+ if(uStu.x>.002){float m=0.;for(int i=0;i<5;i++){vec2 e=i==0?vec2(0.):vec2(i<3?float(i)*2.-3.:0.,i<3?0.:float(i)*2.-7.)*px*.8;m+=smoothstep(uStu.y+.55,uStu.y+1.5,stz(vu+e));}m*=.2*uStu.x;if(m>.01){float an=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832;vec3 s=o*.02;float w=.02;for(int i=0;i<30;i++){float k=(float(i)+.5)/30.,a=an+float(i)*2.39996;vec2 q=vu+vec2(cos(a)/uStu.w,sin(a))*sqrt(k)*.021*smoothstep(uStu.y+.5,uStu.y+5.,stz(vu));float g=step(uStu.y+.6,stz(q));s+=min(texture2D(t,q).rgb,vec3(14.))*g;w+=g;}s/=w;
+  vec2 d=(vu-vec2(uStu.z,.56))*vec2(uStu.w,1.);float r=dot(d,d);s=mix(vec3(dot(s,vec3(.3,.59,.11))),s,.62)*mix(.16,.42,exp(-r*3.2));s+=(vec3(.050,.066,.080)*exp(-r*5.)+vec3(.030,.018,.010)*exp(-dot(d-vec2(0.,-.42),d-vec2(0.,-.42))*7.))/max(uExp,1e-3);o=mix(o,s,m);bl=mix(bl,s,m*.8);}}
  float dirt=texture2D(tNoise,vu*vec2(1.7,1.)).g*texture2D(tNoise,vu*vec2(5.1,3.)).r;o=mix(o,bl,.045)+bl*(.022+uDirt*dirt*dirt);
  o*=uExp*(1.-r2*(.95+uAds*.8));o=aces(o*uTint);
  float l=dot(o,vec3(.3,.59,.11));o=mix(vec3(l),o,.94);o=mix(o,o*o*(3.-2.*o),.42);o=mix(o*vec3(.93,.985,1.05),o*vec3(1.025,1.,.955),smoothstep(.05,.5,l));
   float v=smoothstep(.12,.62,r2*1.35+(texture2D(tNoise,vu*1.3).r-.5)*.18);o=mix(o,vec3(.16,.012,.0)*(.5+l),v*uDmg);o=mix(o,vec3(l),uDmg*.35);
- o=pow(max(o,0.),vec3(1./2.2));float g=h1(gl_FragCoord.xy+fract(uTime)*91.7)-.5;o+=g*.022;gl_FragColor=vec4(o*uFade,1.);}`,{t:{value:null},b:{value:null},tNoise:U.tNoise,px:{value:new THREE.Vector2()},uExp:{value:1},uDmg:{value:0},uAds:{value:0},uFade:{value:1},uNv:{value:0},uDirt:{value:.26},uTime:U.uTime,uStorm:U.uStorm,uTint:{value:new V3(1,1,1)}});
+ o=pow(max(o,0.),vec3(1./2.2));float g=h1(gl_FragCoord.xy+fract(uTime)*91.7)-.5;o+=g*.022;gl_FragColor=vec4(o*uFade,1.);}`,{t:{value:null},b:{value:null},tZ:{value:null},uStu:{value:new THREE.Vector4(0,3,.2,1.78)},uStN:{value:new THREE.Vector2(.1,900)},tNoise:U.tNoise,px:{value:new THREE.Vector2()},uExp:{value:1},uDmg:{value:0},uAds:{value:0},uFade:{value:1},uNv:{value:0},uDirt:{value:.26},uTime:U.uTime,uStorm:U.uStorm,uTint:{value:new V3(1,1,1)}});
     this.pmrem=new THREE.PMREMGenerator(r);
     {const d=new THREE.DepthTexture(4,4,THREE.FloatType);d.compareFunction=THREE.LessEqualCompare;d.minFilter=d.magFilter=THREE.LinearFilter;const q=this.dumRT=new THREE.WebGLRenderTarget(4,4,{depthTexture:d});r.setRenderTarget(q);r.clear();r.setRenderTarget(null);U.uFar.value=d}
   }
@@ -425,6 +428,6 @@ export class Gfx{
     this.zt('teilchen');if(fx.u){fx.u.tD.value=D;fx.u.uBh.value=D.image.height||this.H;fx.u.uNF.value.set(cam.near,cam.far);fx.vor?.(this,cam);fx.u.uHs.value.set(1/this.W,1/this.H);fx.halb?.(this,cam);r.setRenderTarget(this.crt);r.render(fx.scene,cam)}
     this.zt('schein');let src=this.crt.texture,w=this.W,hh=this.H;this.bl.forEach((b,i)=>{const u=this.dn.uniforms;u.t.value=src;u.p.value.set(1/w,1/hh);u.first.value=i==0?1:0;this.blit(this.dn,b);src=b.texture;w=b.width;hh=b.height});
     for(let i=this.bl.length-1;i>0;i--){const u=this.up.uniforms,b=this.bl[i];u.t.value=b.texture;u.p.value.set(1/b.width,1/b.height);u.k.value=.85;this.blit(this.up,this.bl[i-1])}
-    const f=this.fin.uniforms;f.t.value=this.crt.texture;f.b.value=this.bl[0].texture;f.px.value.set(1/this.W,1/this.H);f.uExp.value=this.exp*this.expo;f.uDmg.value=this.dmg;f.uAds.value=this.ads;f.uFade.value=this.fade;this.blit(this.fin,null);
+    const f=this.fin.uniforms;f.t.value=this.crt.texture;f.b.value=this.bl[0].texture;f.px.value.set(1/this.W,1/this.H);f.uExp.value=this.exp*this.expo;f.uDmg.value=this.dmg;f.uAds.value=this.ads;f.uFade.value=this.fade;f.tZ.value=D;f.uStN.value.set(cam.near,cam.far);f.uStu.value.w=this.W/this.H;this.blit(this.fin,null);
   }
 }
