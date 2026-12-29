@@ -35,7 +35,7 @@ async function lade1(r,n,[H,nb,ba,bn,mb],half){const ta=bildAuf(r,ba,1,half,mb,0
 export async function ladeMasch(r,namen,prog=()=>{},half=1){if(!BW){const[j,b]=await Promise.all([beschr(B0,'beweg'),roh(auf('beweg.png'))]);BW=j;A16=new Int16Array(b.buffer,b.byteOffset,b.length>>1)}await reihe(namen.filter(n=>!MA.typ[n]),n=>daten1(n,half),async(n,d)=>{MA.typ[n]=await lade1(r,n,d,half)},prog);/* die Truppenplanung fragt nach den alten Namen */for(const[a,b]of[['sA','eE'],['sB','eM'],['sS','rS'],['sO','eO']])if(!MA.typ[a]&&MA.typ[b])MA.typ[a]=MA.typ[b]}
 export const maschDateien=n=>MA.typ[n]?[]:[...packListe(B0),...['.png','_a.webp','_n.webp'].map(x=>auf(n+x))];
 // Bewegungen je Kampfweise: mit Waffe im Arm, oder als Nahkämpfer mit freien Händen
-const NORM={steh:'steh',hock:'hock',geh:'geh',renn:'renn',rueck:'rueck',hgeh:'hgeh'},NAHK=['kren','kren'].map(r=>({steh:'lauer',hock:'hock',geh:'kgeh',renn:r,rueck:'rueck',hgeh:'hgeh'}));
+const NORM={steh:'steh',hock:'hock',geh:'geh',renn:'renn',rueck:'rueck',hgeh:'hgeh'},NAHK=['kren','kren'].map(r=>({steh:'klau',hock:'hock',geh:'kgeh',renn:r,rueck:'rueck',hgeh:'hgeh'}));
 // ---------- eine Maschine
 export class Maschine{
   constructor(n,gr=1){this.nah=n=='cA'&&!!BW.clips.kren;this.dick=/^[er]O$/.test(n)?1:0;/* Offiziere tragen dicken Brustpanzer: Gewehr weiter vorn und außen */this.C=this.nah?NAHK[Math.random()<.5?1:0]:NORM;const T=this.T=MA.typ[n],nB=T.nB,b=Array.from({length:nB},()=>new THREE.Bone),s=new THREE.Skeleton(b,b.map(()=>new THREE.Matrix4));s.update=()=>{};s.computeBoneTexture();this.sk=s;const m=this.m=new THREE.SkinnedMesh(T.geo[0],T.mL);m.bindMode='detached';m.bind(s,new THREE.Matrix4);m.boundingSphere=T.sp;m.castShadow=m.receiveShadow=true;m.scale.setScalar(gr);this.gr=gr;this.st=0;

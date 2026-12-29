@@ -71,7 +71,7 @@ export class Unit{
  // ---- Wahrnehmung und Entscheidung (gestaffelt)
  think(){const t=this.t,p=C.p;this.nt=rnd(.25,.45);const dt=Math.min(.6,C.t-this.dt_);this.dt_=C.t;
   const e=this.eye.clone();let best=null,bs=1e9;const cand=[];
-  for(const u of C.units){if(u.f==this.f||u.dead||u==this)continue;if(this.f==2&&u.t.k!='bip')continue;const d=u.pos.distanceTo(this.pos);if(d>(t.sicht||t.rng*(t.k=='dog'?26:1.15))||t.nah&&(u.t.k=='tank'||u.t.k=='auge'))continue;if(t.k=='bip'&&!this.heavy&&(u.t.k=='tank'||u.t.k=='lauf')&&t.dmg<40)cand.push([d*2.2,u]);else cand.push([d*(u.t.k=='auge'?1.6:u.t.k=='dog'?.7:1)*(t.k=='tank'&&(u.t.k=='tank'||u.t.k=='lauf')?.32:1),u])}
+  for(const u of C.units){if(u.f==this.f||u.dead||u==this||u.fallt?.gef)continue;if(this.f==2&&u.t.k!='bip')continue;const d=u.pos.distanceTo(this.pos);if(d>(t.sicht||t.rng*(t.k=='dog'?26:1.15))||t.nah&&(u.t.k=='tank'||u.t.k=='auge'))continue;if(t.k=='bip'&&!this.heavy&&(u.t.k=='tank'||u.t.k=='lauf')&&t.dmg<40)cand.push([d*2.2,u]);else cand.push([d*(u.t.k=='auge'?1.6:u.t.k=='dog'?.7:1)*(t.k=='tank'&&(u.t.k=='tank'||u.t.k=='lauf')?.32:1),u])}
   cand.sort((a,b)=>a[0]-b[0]);for(let i=0;i<Math.min(3,cand.length);i++){const u=cand[i][1];if(t.k=='dog'||W.los(e,T1.set(u.pos.x,u.pos.y+u.t.h*.7,u.pos.z))){best=u;bs=cand[i][0];break}}
   // Spieler entdecken. Im Zuschauer-Modus ist er für alle Luft
   if(C.frieden){this.aware=0;this.see=false}else if(p.alive){const d=Math.hypot(p.pos.x-this.pos.x,p.pos.y-this.pos.y,p.pos.z-this.pos.z),jagt=t.k=='auge'||t.k=='dog'||this.anf||this.wach||this.sauer>C.t,Rg=this.merkt()*(C.night?.62:1)*(p.light?1.6:1)*(1-U.uStorm.value*.55);let see=false;
@@ -109,7 +109,7 @@ export class Unit{
   if(tg){const sp=tg==C.p,p=sp&&!this.see?this.last:tg.pos,dx=p.x-this.pos.x,dz=p.z-this.pos.z,d=Math.hypot(dx,dz),re=1.45+(sp?.30:tg.t.r),hy=Math.abs(p.y-this.pos.y);face=Math.atan2(dx,dz);if(!this.wild){this.wild=1;this.schrei(.9)}
    // der Schlag trifft erst, wenn die Hand vorn ist
    if(this.hz>0&&(this.hz-=dt)<=0&&d<re+.65&&hy<2.2&&Math.abs(wrap(face-this.yaw))<1.15){if(sp)C.hurt(t.dmg,this.pos,this);else tg.damage(t.dmg*1.3,this,this.pos);if(!snd.ort1?.(snd.gda?'x_ghieb':'x_chieb',[p.x,this.pos.y+1.3,p.z],60,1.1,rnd(.9,1.1)))snd.at('klack',this.pos,45,.7,1.3);if(sp)C.shake=Math.max(C.shake,.55);if(!sp)for(let i=0;i<4;i++)spark(T1.set(p.x,p.y+1.2,p.z),[6,3,.8])}
-   if(d<re&&this.cd<0&&hy<2.2){const b=R()<.24;this.li_=!this.li_;this.hz=b?.40:.27;this.cd=rnd(...t.cd)+(b?.60:.30);this.ma?.spiel(b?'krall3':this.li_?'krall2':'krall',b?.88:.66)}
+   if(d<re&&this.cd<0&&hy<2.2){const b=R()<.24;this.li_=!this.li_;this.hz=b?.40:.27;this.cd=rnd(...t.cd)+(b?.60:.30);this.ma?.spiel(b?'gkrall3':this.li_?'gkrall2':'gkrall',b?.88:.66)}
    // rennt in Schlangenlinien an, das letzte Stück gerade
    if(d>re*.82){const q=clamp((d-4)/24)*Math.sin(C.t*1.25+this.id*2.1)*.55;ax=this.pos.x+Math.sin(face+q)*14;az=this.pos.z+Math.cos(face+q)*14;want=d>2.6?t.run*(.92+.08*Math.sin(this.id*3.7)):t.run*.62}
    if(this.st_&&C.t>this.st_&&d>8&&R()<dt*.16)this.schrei(.75)}
