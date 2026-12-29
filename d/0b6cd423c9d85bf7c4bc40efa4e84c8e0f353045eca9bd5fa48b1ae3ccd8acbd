@@ -16,7 +16,7 @@ Object.defineProperty(FIGUREN,8,{value:{n:'Ohne alles',t:NACKT}});Object.defineP
 export const ORT={wach:[-9.6,480,0],pistole:[-2.6,447.2],unter:[46,72],tonne:[45.5,71.5],winde:[37,78],kiste:[50.4,67.6],schacht:[-20,-96]};
 // aus:1 schaltet das ganze Anfangsgebiet ab (Tristan, 28.12.: gefällt ihm nicht, vorerst weg). Dann beginnt das Spiel wieder in der großen Base
 export const AN={aus:1,an:0,will:0,X:null,t:0};
-const GER=()=>AN.ger||(AN.ger={...TY.cA,hp:110,run:4.9,dmg:11,cd:[.8,1.4]});
+const GER=()=>AN.ger||(AN.ger={...TY.cA,hp:82,run:4.9,dmg:11,cd:[.8,1.4]});
 // Liegende Gerippe: x, z, Blickrichtung, ab welchem Abschnitt sie dort liegen
 const LIEG={a:[[3.5,431,2.6]],b:[[-49,236,.4],[-71,213,1.6],[-60,187,2.9],[-38,160,3.6]],c:[[30,12,.3],[36,2,1.2],[-8,-24,2.0]]};
 const ZIEL=[
