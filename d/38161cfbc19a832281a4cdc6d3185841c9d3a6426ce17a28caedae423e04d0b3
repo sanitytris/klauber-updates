@@ -66,7 +66,7 @@ export async function baueKammer(gfx){if(RS.da||RS.an)return;RS.an=1;try{const G
 // je Bild: der Rumpf bleibt starr. Kopf und Arme bewegen sich wie alte Automatenfiguren: lange still, dann ein harter Ruck, Nachzittern, wieder still.
 // Der Kopf schaut dem Spieler dabei in Rucken nach; die Gläser glimmen auf, wenn jemand nah ist
 const KW=KP.clone().applyMatrix4(LAGE),kl=(x,a,b)=>x<a?a:x>b?b:x,R_=Math.random,zw=(a,b)=>a+(b-a)*R_(),KF={y:feder(34,.34,1.6),x:feder(34,.36,.75),z:feder(30,.20,.52)},Ks={t:0,b:0,n:0,anf:5},_a=new M4,_b=new M4,_c=new M4,OBEN=new V3(0,1,0);
-export function kammerSchritt(dt,t,c){if(!RS.glas)return;const wx=c.x-KW.x,wz=c.z-KW.z,dx=wx*CR-wz*SR,dz=wx*SR+wz*CR,/* örtlich, z ist sein Blick geradeaus */dy=c.y-KW.y,d=Math.hypot(dx,dz),an=d<75&&c.y<26&&c.y>-14;RS.g.visible=an;if(!an)return;for(const m of RS.fein)m.visible=d<24;const st=RG.mod.lager||0;if(RS.st!=st){RS.st=st;RS.rg.forEach((g,l)=>g.visible=l<st)}
+export function kammerSchritt(dt,t,c){if(!RS.glas)return;const wx=c.x-KW.x,wz=c.z-KW.z,dx=wx*CR-wz*SR,dz=wx*SR+wz*CR,/* örtlich, z ist sein Blick geradeaus */dy=c.y-KW.y,d=Math.hypot(dx,dz),an=d<75&&c.y<26&&c.y>-14;RS.g.visible=an;if(!an)return;for(const m of RS.fein||[])m.visible=d<24;const st=RG.mod.lager||0;if(RS.rg&&RS.st!=st){RS.st=st;RS.rg.forEach((g,l)=>g.visible=l<st)}
  dt=Math.min(Math.max(dt,0),.1);RS.t=(RS.t||0)+dt;const nah=d<26,wild=d<5?1.6:d<11?1.1:.8;
  // Anfall: für einen Augenblick zuckt alles auf einmal
  if((Ks.anf-=dt)<0){if(Ks.b<=0&&nah){Ks.b=zw(.35,.8)}Ks.anf=zw(9,20)/wild}Ks.b-=dt;const anf=Ks.b>0;

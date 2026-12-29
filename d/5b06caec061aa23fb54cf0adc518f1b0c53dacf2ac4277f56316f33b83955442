@@ -1,0 +1,22 @@
+// Hochrechnen über mehrere Bilder, vor allem für den Mac und breite Bildschirme: Die Welt wird innen kleiner gezeichnet, jedes Bild um einen Bruchteil eines Punktes versetzt.
+// Die Glättung (TA in w/halle.js und aussen.js) setzt daraus ein größeres, schärferes Bild zusammen. Teilchen, Schein und Schlussbild laufen danach in Ausgabegröße.
+// HR.an=false: alles wie früher, gezeichnet = ausgegeben
+import * as THREE from 'three';
+export const HR={an:false,fak:2.25,max:4.2,u:{uHo:{value:new THREE.Vector3},uPo:{value:new THREE.Vector2(1,1)}},tief:[]};
+// Versatz des laufenden Bildes in gezeichneten Bildpunkten. g: Gfx mit W,H (gezeichnet) und OW,OH (Ausgabe)
+export const versatz=(g,x,y)=>{HR.u.uHo.value.set(x,y,g.OW>g.W?1:0);HR.u.uPo.value.set(1/g.OW,1/g.OH)};
+// Ausgabegröße zur gezeichneten Größe W x H bei Fenster w x h: höchstens die echten Bildschirmpunkte, das fak-fache und max Millionen Punkte
+export const ausgabe=(w,h,W,H)=>{if(!HR.an)return[W,H];const d=Math.min(globalThis.devicePixelRatio||1,2),s=Math.sqrt(Math.min(w*h*d*d,W*H*HR.fak,HR.max*1e6)/(W*H));return s<1.08?[W,H]:[Math.round(W*s),Math.round(H*s)]};
+// GLSL: Umfeld eines Ausgabepunkts im gezeichneten Bild. c0 Farbe, cr dieselbe weicher für frisch aufgedeckte Stellen, m und sg Mittel und Streuung, kf wie nah ein echter Messpunkt liegt
+export const HGL=`uniform vec3 uHo;uniform vec2 uPo;
+vec2 messort(){return uHo.z>.5?(floor(vu/uPf-uHo.xy)+.5)*uPf:vu;}
+void umfeld(vec2 ut,out vec3 c0,out vec3 cr,out vec3 m,out vec3 sg,out float kf){vec2 s=vu/uPf-uHo.xy,t=ut/uPf;vec3 q=vec3(0.);m=vec3(0.);c0=vec3(0.);cr=vec3(0.);float ws=0.,wr=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y),d=t+o-s;vec3 c=yc(tm(textureLod(tN,ut+o*uPf,0.).rgb));float w=exp(-3.6*dot(d,d));c0+=c*w;ws+=w;w=exp(-1.15*dot(d,d));cr+=c*w;wr+=w;m+=c;q+=c*c;}c0/=ws;cr/=wr;m/=9.;sg=sqrt(max(q/9.-m*m,0.));vec2 d=t-s;kf=exp(-2.6*dot(d,d));}
+`;
+// Tiefe in Ausgabegröße, damit Teilchen, Rauch und Schilder nach dem Hochrechnen richtig verdeckt werden
+let rt=null,ma=null;const sz=new THREE.Scene,ka=new THREE.Camera;
+export function tiefe(g,D){if(!(g.OW>g.W))return D;
+ if(!rt||rt.width!=g.OW||rt.height!=g.OH){rt?.dispose();rt=new THREE.WebGLRenderTarget(g.OW,g.OH,{type:THREE.FloatType,format:THREE.RedFormat,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false})}
+ if(!ma){ma=new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:{tD:{value:null},uHo:HR.u.uHo,uPf:{value:new THREE.Vector2}},vertexShader:'in vec3 position;out vec2 vu;void main(){vu=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:'precision highp float;uniform highp sampler2D tD;uniform vec3 uHo;uniform vec2 uPf;in vec2 vu;out vec4 o;void main(){o=vec4(textureLod(tD,(floor(vu/uPf-uHo.xy)+.5)*uPf,0.).r);}'});
+  const m=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3)),ma);m.frustumCulled=false;sz.add(m)}
+ ma.uniforms.tD.value=D;ma.uniforms.uPf.value.set(1/g.W,1/g.H);g.r.setRenderTarget(rt);g.r.render(sz,ka);for(const u of HR.tief)u.value=rt.texture;return rt.texture}
