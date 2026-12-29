@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {Geo,V,rng,clamp,lerp,ss,vn,fbm,mat4} from './geo.js';
 import {triMat,U} from './gfx.js';
-import {bodenMat,gelaende,GEL,hang} from './aussen.js';
+import {bodenMat,gelaende,GEL,hang,AU} from './aussen.js';
 import {streuPlan} from './streu.js';
 import {bauteil} from './ruinen.js';
 import {stell,LACK,HOF} from './hof.js';
@@ -291,7 +291,7 @@ async function bauKarte(prog,K){R=rng(K.saat||777);W.H=GEL.H;await prog(.1,K.n);
   // Wracks brennen oder schwelen
   W.wrecks.forEach((w,i)=>{const f=(i*7+3)%10;if(W.fires.some(q=>Math.hypot(q.x-w.x,q.z-w.z)<9))return;if(f<4&&!W.fires.some(q=>Math.hypot(q.x-w.x,q.z-w.z)<60))W.fires.push({x:w.x+.3,y:w.y+1.05,z:w.z-.2,s:.82+.13*f});else if(f<8)W.schwel.push({x:w.x,y:w.y+1.0,z:w.z,H:14+f*2.2})});
   await prog(.92,'Trümmer');for(const m of await streuPlan()){stueck(m);(W.fernAus||(W.fernAus=[])).push(m)}W.tris=G.tris;await prog(1,'')}
-export async function buildWorld(prog,K){setKarte(K);if(K)return bauKarte(prog,K);
+export async function buildWorld(prog,K){setKarte(K);AU.ris.value=!K&&AU.ris.an?1:0;if(K)return bauKarte(prog,K);
   R=rng(20261);const Rp=rng(77);
   // Stadtplan
   const T=[],cx=-110,cz=330;for(let i=-2;i<=2;i++)for(let k=-1;k<=1;k++){if((i==0&&k==0)||Rp()<.08)continue;const nx=3+(Rp()*3|0),nz=3+(Rp()*2|0),dmg=.35+Rp()*.55;T.push({x:cx+i*40+(Rp()-.5)*8,z:cz+k*46+(k>=0?6:-6)+(Rp()-.5)*6,ry:(Rp()-.5)*.22+(Rp()<.5?0:Math.PI/2),nx,nz,fl:2+(Rp()*4.4|0),dmg,mat:Rp()<.3?'stein':'conc',dr:Rp()*4|0,loot:3+(Rp()*3|0)})}

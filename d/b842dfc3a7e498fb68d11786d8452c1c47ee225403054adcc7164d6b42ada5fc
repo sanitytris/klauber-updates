@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import {U,SKY,triMat,puff} from './gfx.js';
 import {W,ROADS,RAIL,POI,lineD,DUENE,bergH} from './world.js';
-import {roh,FORM,KRATER} from './aussen.js';
+import {roh,FORM,KRATER,AU} from './aussen.js';
+import {KLOTZ} from './klotz.js';
 import {hol,atem} from './lad.js';
 export const KO={d:null,b:null,ab:{value:1},li:[],lauf:[],zahl:0,fin:{value:0},finM:null,wand:null,donner:[],ton:null,tz:0};
 // laufende Ölpumpen bewegen
@@ -13,32 +14,20 @@ let sz=0,sL=null,sx=1e9,sq=1e9;function staubZug(t,c){const dt=Math.min(.1,Math.
 export async function ladeKolosse(half=1){KO.halb=half>1;const b=await roh('../kol/kolosse.png'),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true);KO.d=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n)));KO.b=b.slice(4+n);if(!KO.rs)await rostBilder().catch(e=>console.warn('Rostbilder',String(e)))}
 // Fotoscans für Stahl: abblätternde Farbe und blanker Rost, beide liegen schon in den Bildtafeln der Base (w/t), hier nur die eine Kachel davon
 async function rostBilder(){const bild=async(u,x,y,k,f)=>{const q=await hol(new URL(u,import.meta.url).href);if(!q.ok)throw Error(u+' '+q.status);const b=await createImageBitmap(await q.blob(),x,y,k,k,{premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=new THREE.Texture(b);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(f)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;t.onUpdate=()=>{t.onUpdate=null;setTimeout(()=>b.close(),50)};await atem();return t};
-  const a=await bild('w/t/a0_a.webp',1536,1536,1536,1),n=await bild('w/t/a0_n.webp',1536,1536,1536,0),r=await bild('w/t/a1_a.webp',0,1024,1024,1);KO.rs={a,n,r}}
+  const a=await bild('w/t/a0_a.webp',1536,1536,1536,1),n=await bild('w/t/a0_n.webp',1536,1536,1536,0),r=await bild('w/t/a1_a.webp',0,1024,1024,1);KO.rs={a,n,r};await atem();AU.tRh.value=await bild('kol/ris_h.webp',0,0,2048,0);AU.tRn.value=await bild('kol/ris_n.webp',0,0,2048,0);AU.ris.an=1}
 const rostAn=s=>{const q=KO.rs;if(q){s.uniforms.tA={value:q.a};s.uniforms.tN={value:q.n};s.uniforms.tR={value:q.r}}}
 function netz(k){const m=KO.d.m[k],B=KO.b,g=new THREE.BufferGeometry(),p=new Int16Array(B.buffer,m.p,m.n*3),P=new Float32Array(m.n*3);for(let i=0;i<P.length;i++)P[i]=p[i]/32767*m.h[i%3]+m.c[i%3];const N=new Int8Array(m.n*4),q=new Int8Array(B.buffer,m.N,m.n*3);for(let i=0;i<m.n;i++){N[i*4]=q[i*3];N[i*4+1]=q[i*3+1];N[i*4+2]=q[i*3+2]}
   g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,4,true));g.setAttribute('aK',new THREE.BufferAttribute(new Uint8Array(B.buffer,m.k,m.n*4).slice(),4,true));g.setIndex(new THREE.BufferAttribute(new Uint16Array(B.buffer,m.x,m.t*3).slice(),1));g.computeBoundingSphere();return g}
+const HELL='.74';
 // ---------- Mauerwerk: jeder Block mit eigenem Ton, Fugen als dunkle Rillen, Sonne und Verdeckung vorgerechnet
 let mS=null,mT=null,mR=null,mL=null;
 function stoffe(){if(mS)return;
-  const m=mS=triMat('rock',{sc:.050,sand:.55,nk:1.5,zk:'block2',zus:`
- {float lang=length(vWP-cameraPosition);vec3 tq=vec3(dot(vKN,vec3(.3)));
- // grobes Relief über mehrere Größen, aus dem Rauschbild abgeleitet: Mulden, Bänke, Risse
- bool sx=abs(gN.x)>abs(gN.z);vec2 hu=abs(gN.y)>.75?vWP.xz:vec2(sx?vWP.z:vWP.x,vWP.y);vec2 e=vec2(.004,0.);float hl=clamp(log2(lang*.0011*512.*.03),0.,6.);
- vec2 g1=vec2(textureLod(tNoise,hu*.0052+e.xy,hl).r-textureLod(tNoise,hu*.0052-e.xy,hl).r,textureLod(tNoise,hu*.0052+e.yx,hl).r-textureLod(tNoise,hu*.0052-e.yx,hl).r)*1.6;
- vec2 g2=vec2(textureLod(tNoise,hu*vec2(.021,.034)+e.xy,hl+.6).g-textureLod(tNoise,hu*vec2(.021,.034)-e.xy,hl+.6).g,textureLod(tNoise,hu*vec2(.021,.034)+e.yx,hl+.6).g-textureLod(tNoise,hu*vec2(.021,.034)-e.yx,hl+.6).g)*2.2;
- vec2 g3=vec2(textureLod(tNoise,hu*.078+e.xy,hl+1.5).b-textureLod(tNoise,hu*.078-e.xy,hl+1.5).b,textureLod(tNoise,hu*.078+e.yx,hl+1.5).b-textureLod(tNoise,hu*.078-e.yx,hl+1.5).b)*2.0;
- vec2 gg=-(g1+g2+g3)*(1.-vK.z*.7);nO+=abs(gN.y)>.75?vec3(gg.x,0.,gg.y):sx?vec3(0.,gg.y,gg.x):vec3(gg.x,gg.y,0.);
- // Mauerlagen treten nur stellenweise unter der Kruste hervor
- vec3 kq=vKQ;float kz=mod(floor(kq.y),2.)*.5;kq.xz+=kz;vec3 ki=floor(kq),kf=fract(kq),kd=(.5-abs(kf-.5))*vKB+smoothstep(.70,.94,abs(normalize(vKN)))*30.;
- float n1=textureLod(tNoise,hu*.0041+.31,hl).g,n2=textureLod(tNoise,hu*.017+.7,hl).r,n3=textureLod(tNoise,hu*.11,hl+1.).g,mau=smoothstep(.50,.60,n1*.62+n2*.38+(1.-vK.x)*.16)*(1.-vK.z);
- float ku=min(kd.x,min(kd.y,kd.z))-(n3-.5)*1.1,fu=(1.-smoothstep(.25,.95+lang*.0012,ku))*mau;
- float kh=fract(sin(dot(ki,vec3(12.9898,78.233,37.719)))*43758.5453);
- vec3 grau=vec3(dot(al.rgb,vec3(.33)));al.rgb=mix(al.rgb,grau*vec3(1.16,1.0,.84),.6)*1.16;al.rgb*=mix(1.,mix(.58,.86,kh),mau)*(.74+.52*n2);
- float ve=smoothstep(.6,.2,abs(wN.y)),st=textureLod(tNoise,vec2(hu.x*.013,vWP.y*.0016),hl*.5).r*.6+textureLod(tNoise,vec2(hu.x*.047+.3,vWP.y*.0041),hl*.6).g*.4;al.rgb*=mix(1.,.40,smoothstep(.50,.72,st)*ve*(1.-vK.z));
- al.rgb*=mix(.42,1.,smoothstep(.08,.66,vK.x))*(1.-.72*fu)*1.9;diffuseColor.rgb=al.rgb;if(sd>.01)diffuseColor.rgb=mix(diffuseColor.rgb,al.rgb,sd);}`});
+  const m=mS=triMat('rock',{sc:.050,sand:0,nk:1.5,zk:'block3',zus:`
+ // Fels, Schichten, Klüfte und Farbtöne: klotz.js. Kleinere Blöcke bekommen dieselbe Zeichnung verkleinert
+ {vec3 kO;float kk=clamp(vKs/700.,.22,1.);diffuseColor.rgb=klotz(vWP/kk,wN,length(vWP-cameraPosition)/kk,vK.x,kO)*${HELL};nO=kO-gN;rr=vec4(1.,.95,0.,1.);sd=0.;}`});
   m.vertexColors=false;const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);s.uniforms.uAb=KO.ab;
-    s.vertexShader='attribute vec4 aK;varying vec4 vK;varying vec3 vKQ,vKB,vKN;\n'+s.vertexShader.replace('wq=modelMatrix*wq;','{float ms=length(modelMatrix[1].xyz);vec3 bl=vec3(.040,.022,.040)*(ms>600.?.5:1.);vKQ=transformed/bl;vKB=bl*ms;vKN=objectNormal;float mi=dot(cross(modelMatrix[0].xyz,modelMatrix[1].xyz),modelMatrix[2].xyz)<0.?1.:0.;vK=vec4(aK.x,mix(aK.y,aK.z,mi),aK.w,0.);}\n wq=modelMatrix*wq;');
-    s.fragmentShader='varying vec4 vK;varying vec3 vKQ,vKB,vKN;uniform float uAb;\n'+s.fragmentShader.replace('directLight.color*=sunFar(vWP);','directLight.color*=sunFar(vWP)*mix(1.,vK.y,uAb);').replace('float ambO=rr.r;','float ambO=rr.r*vK.x;')};
+    s.vertexShader='attribute vec4 aK;varying vec4 vK;varying float vKs;\n'+s.vertexShader.replace('wq=modelMatrix*wq;','{vKs=length(modelMatrix[1].xyz);float mi=dot(cross(modelMatrix[0].xyz,modelMatrix[1].xyz),modelMatrix[2].xyz)<0.?1.:0.;vK=vec4(aK.x,mix(aK.y,aK.z,mi),aK.w,0.);}\n wq=modelMatrix*wq;');
+    s.fragmentShader='varying vec4 vK;varying float vKs;uniform float uAb;\n'+s.fragmentShader.replace('void main() {',KLOTZ.replace('uniform sampler2D tFe,tFn;','#define tFe tA\n#define tFn tN')+'\nvoid main() {').replace('directLight.color*=sunFar(vWP);','directLight.color*=sunFar(vWP)*mix(1.,vK.y,uAb);').replace('float ambO=rr.r;','float ambO=rr.r*vK.x;')};
   // Beton und Stahl der Sperren: Farbkanal trägt die Verdeckung, zweiter Kanal unterscheidet Beton und Bewehrung
   const art_=(t,o)=>{const m=art(t,o);const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n if(vK.w>.5)totalEmissiveRadiance+=vec3(5.2,1.15,.10)*(.55+.45*texture(tNoise,vWP.xy*.004+uTime*.013).r)*(.6+.5*texture(tNoise,vec2(uTime*.09,vWP.x*.01)).g);')};return m};
   const art=(t,o,ton)=>{const m=triMat(t,o);m.vertexColors=false;const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);s.vertexShader='attribute vec4 aK;varying vec4 vK;\n'+s.vertexShader.replace('wq=modelMatrix*wq;','vK=aK;\n wq=modelMatrix*wq;');s.fragmentShader='varying vec4 vK;\n'+s.fragmentShader.replace('float ambO=rr.r;','float ambO=rr.r*vK.x;')};return m};

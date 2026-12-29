@@ -1,0 +1,39 @@
+// Oberfläche der Riesenblöcke (eigener Entwurf): geschichteter Fels aus einem Felsfoto in drei Größen,
+// dazu helle und dunkle Bänke, tiefe Schatten unter den Absätzen, Klüfte, Wasserspuren und helle abgeplatzte Kanten.
+// P, N im eigenen Achsenkreuz des Blocks, Maße in Metern. L = Abstand, ao = vorgerechnete Verdeckung (0 tief in der Ecke bis 1 frei)
+export const KLOTZ=`
+uniform sampler2D tFe,tFn;
+float kh(vec3 p){p=fract(p*.1031+.07);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float kv(vec2 p,float s){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kh(vec3(i,s)),kh(vec3(i+vec2(1,0),s)),f.x),mix(kh(vec3(i+vec2(0,1),s)),kh(vec3(i+vec2(1,1),s)),f.x),f.y);}
+vec3 klotz(vec3 P,vec3 N,float L,float ao,out vec3 nO){
+ vec3 g=pow(abs(N),vec3(6.));g/=g.x+g.y+g.z;vec3 c=vec3(0.),n=N;float hoch=smoothstep(.55,.9,N.y),wd=1.-smoothstep(.5,.85,abs(N.y)),px=L*.0013;
+ vec2 u=abs(N.x)>abs(N.z)?P.zy:P.xy;float ho=P.y,ec=smoothstep(.06,.80,ao);
+ // Felsfoto in drei Größen, jede gedreht und versetzt, damit sich nichts wiederholt
+ float l=1.;vec3 f1=vec3(0.),dP=dFdx(P),dQ=dFdy(P);for(int i=0;i<3;i++){float s=i==0?1./310.:i==1?1./74.:1./17.,o=float(i)*.37;vec3 p=P*s;
+  vec3 a=vec3(0.),x,dx=dP*s,dy=dQ*s;float st=(i==0?1.5:i==1?1.25:.9);
+  if(g.x>.02){a+=textureGrad(tFe,p.zy+o,dx.zy,dy.zy).rgb*g.x;x=textureGrad(tFn,p.zy+o,dx.zy,dy.zy).xyz*2.-1.;n+=vec3(0.,x.y,x.x)*g.x*st;}
+  if(g.y>.02){a+=textureGrad(tFe,p.xz+o,dx.xz,dy.xz).rgb*g.y;x=textureGrad(tFn,p.xz+o,dx.xz,dy.xz).xyz*2.-1.;n+=vec3(x.x,0.,x.y)*g.y*st;}
+  if(g.z>.02){a+=textureGrad(tFe,p.xy+o,dx.xy,dy.xy).rgb*g.z;x=textureGrad(tFn,p.xy+o,dx.xy,dy.xy).xyz*2.-1.;n+=vec3(x.x,x.y,0.)*g.z*st;}
+  float q=dot(a,vec3(.333))/.115;
+  if(i==0)f1=a;l*=mix(1.,q,i==0?.85:i==1?.75:.60);}
+ // Bänke: ungleich dicke Schichten, leicht gewellt, jede mit eigenem Ton, unten im Schatten der Schicht darüber
+ float we=(kv(u*.0061,3.)-.5)*34.+(kv(u*.031,4.)-.5)*9.+(kv(u*.14,5.)-.5)*3.2+(kv(u*.55,8.)-.5)*1.1,ba=0.,sch=1.,ka=0.;
+ for(int i=0;i<2;i++){float H=i==0?74.:21.,y=(ho+we*(i==0?1.:.7)+float(i)*13.)/H,z=floor(y),f=y-z,h=kh(vec3(z,floor((u.x+we*.8)/(H*9.)+kh(vec3(z,1.,9.))*4.),float(i)+5.)),m=kh(vec3(z+1.,floor((u.x+we*.8)/(H*9.)+kh(vec3(z+1.,1.,9.))*4.),float(i)+5.)),da=1.-smoothstep(H*.12,H*.4,px);
+  ba+=(h-.5)*(i==0?.50:.30)*da;float vor=smoothstep(.15,.55,m-h+.25);float ww=max(fwidth(y),.004);sch*=1.-da*wd*vor*smoothstep(0.,ww*1.6,1.-f)*(i==0?.78:.60)*(1.-smoothstep(0.,i==0?.30:.36,1.-f));ka+=da*wd*smoothstep(0.,ww*1.6,f)*(1.-smoothstep(.0,.09,f))*.22*step(.4,h);}
+ // Klüfte: senkrechte, unruhige Spalten, unterschiedlich breit
+ float k1=abs(kv(vec2(u.x*.0125+(kv(u*.02,6.)-.5)*.55,ho*.0022),11.)-.5),k2=abs(kv(vec2(u.x*.047+(kv(u*.07,7.)-.5)*.6,ho*.0085),12.)-.5);
+ float kl=(1.-smoothstep(.004,.030+px*.004,k1))*.9;kl=max(kl,(1.-smoothstep(.004,.045+px*.01,k2))*.55*smoothstep(.40,.65,kv(u*.013,13.)))*wd;
+ // Farbtöne: fast schwarz, Umbra, Rostbraun, Ocker, Asche
+ float t=clamp(.47+ba+(kv(u*.0043,20.)-.5)*.62+(kv(u*.017,21.)-.5)*.34+(ec-.55)*.42,0.,1.);
+ vec3 dk=vec3(.060,.047,.041),um=vec3(.165,.120,.088),ok=vec3(.330,.245,.170),he=vec3(.540,.440,.330);
+ c=t<.33?mix(dk,um,t*3.):t<.66?mix(um,ok,t*3.-1.):mix(ok,he,min(1.,t*3.-2.));
+ c=mix(c,c*vec3(1.30,.74,.50),smoothstep(.55,.80,kv(u*.0068+50.,22.))*.60);c=mix(c,vec3(dot(c,vec3(.36)))*vec3(.96,.99,1.03),smoothstep(.56,.80,kv(u*.0081+90.,23.))*.55);
+ c*=mix(vec3(1.),f1/max(.02,dot(f1,vec3(.333))),.45);c*=clamp(l,.18,2.4);
+ // Wasserspuren
+ float sp=kv(vec2(u.x*.039,ho*.0031),30.)*.6+kv(vec2(u.x*.15,ho*.010),31.)*.4;c*=1.-.58*smoothstep(.54,.74,sp)*wd;c+=vec3(.12,.098,.074)*smoothstep(.68,.88,kv(vec2(u.x*.028+9.,ho*.0040),32.))*wd*l*.6;
+ c*=1.+ka;c*=sch;c*=1.-.90*kl;
+ // Tiefe Ecken fast schwarz, freie Kanten hell, Sand auf den Absätzen
+ c*=mix(.055,1.18,ec*ec*(3.-2.*ec));c+=c*smoothstep(.86,1.,ao)*.35;
+ c=mix(c,vec3(.40,.305,.215)*(.55+.45*l),hoch*.62*ec);
+ nO=normalize(n);return c;}
+`;

@@ -1,4 +1,5 @@
 // Draußen: Rauchhimmel, Dunst mit Streulicht, Bildglättung, Feuer, ferne Industrie
+import {RIS} from './ris.js';
 import {packe,packeStapel} from './pack.js';
 import * as THREE from 'three';
 import {hol,atem} from './lad.js';
@@ -220,12 +221,14 @@ float hh(vec2 P){float a=1.-(1.-h1_(I0,uvL(I0,P),F0x,F0y))*T0,b=1.-(1.-h1_(I1,uv
 // die zwei stärksten Lagen formen das Relief
 void wahl2(){float a=-1.,b=-1.;for(int i=0;i<9;i++){float w=W7[i];if(w>a){b=a;I1=I0;a=w;I0=i;}else if(w>b){b=w;I1=i;}}b=max(b,0.);V1=b/(a+b);V1*=smoothstep(.16,.42,V1);V0=1.-V1;T0=TI[I0];T1=TI[I1];F0x=drL(I0,DX);F0y=drL(I0,DY);F1x=drL(I1,DX);F1y=drL(I1,DY);}
 `;
+// Aufgerissene Platten (ris.js) nur auf der ersten Karte: AU.ris 0 oder 1, Bilder lädt kolosse.js
+{const l=()=>{const t=new THREE.DataTexture(new Uint8Array(4),1,1);t.needsUpdate=true;return t};AU.ris={value:0};AU.tRh={value:l()};AU.tRn={value:l()}}
 export function bodenMat(gel){
   const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0}),RO=[];for(const S of GEL.ro)for(let k=0;k<S.length-1;k++)RO.push(new THREE.Vector4(S[k][0],S[k][1],S[k+1][0],S[k+1][1]));m.defines={NRO:RO.length};if(gel)m.defines.GEL='';
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{...U,uRo:{value:RO},uOrt:{value:new THREE.Vector2(...(GEL.ort||[-110,330]))},gA:AU.gA,gN:AU.gN,uPom:AU.pom,tM1:GEL.tM1,tM2:GEL.tM2,tKr:AU.tKr,uKr:AU.uKr,tNo:GEL.tNo,tHo:GEL.tHo,uSc:{value:1},uSand:{value:0},uNk:{value:1},tA:{value:null},tN:{value:null},tR:{value:null},sA:{value:null},sN:{value:null}});
+    Object.assign(s.uniforms,{...U,uRo:{value:RO},uOrt:{value:new THREE.Vector2(...(GEL.ort||[-110,330]))},gA:AU.gA,gN:AU.gN,uPom:AU.pom,uRis:AU.ris,tRh:AU.tRh,tRn:AU.tRn,tM1:GEL.tM1,tM2:GEL.tM2,tKr:AU.tKr,uKr:AU.uKr,tNo:GEL.tNo,tHo:GEL.tHo,uSc:{value:1},uSand:{value:0},uNk:{value:1},tA:{value:null},tN:{value:null},tR:{value:null},sA:{value:null},sN:{value:null}});
     s.vertexShader=(gel?GELV:'')+'varying vec3 vTP,vTN,vWP,vWN;\n'+(gel?s.vertexShader.replace('#include <begin_vertex>',GELP):s.vertexShader).replace('#include <project_vertex>','#include <project_vertex>\n vWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normal;vTP=vWP;vTN=normal;');
-    s.fragmentShader=sunPatch(s.fragmentShader).replace('*=sunFar(vWP);','*=sunFar(vWP)*pomS;').replace('#include <common>','#include <common>\n'+SKY+TRI.replace('uniform float uFarOn,uStorm,uTime,uWs;','uniform float uFarOn,uWs;')+BODEN)
+    s.fragmentShader=sunPatch(s.fragmentShader).replace('*=sunFar(vWP);','*=sunFar(vWP)*pomS;').replace('#include <common>','#include <common>\n'+SKY+TRI.replace('uniform float uFarOn,uStorm,uTime,uWs;','uniform float uFarOn,uWs;')+BODEN+'uniform float uRis;'+RIS)
     .replace('#include <map_fragment>',`
  vec3 gN_=normalize(vTN),Vw=cameraPosition-vWP;float vd=length(Vw);Vw/=vd;vec2 P=vWP.xz;vec3 X3=dFdx(vWP),Y3=dFdy(vWP);DX=X3.xz;DY=Y3.xz;
  vec2 mu=P/1536.+.5,kN=vec2(0.);float kSt=0.,kSc=0.;vec3 mp=texture(tM1,mu).rgb,mq=vec3(0.,1.,0.);
@@ -245,8 +248,13 @@ vec3 nz=texture(tNoise,P*.0131).rgb,nf=texture(tNoise,P*.11).rgb;float slope=1.-
   mk=smoothstep(.10,.065,ad)*step(fract(rS/9.),.38)*city+smoothstep(.09,.055,abs(ad-4.55))*city*.8;mk*=smoothstep(.42,.70,nf.b*.62+nz.r*.42);}
  {vec2 q=vWP.xz-vec2(-429.,449.);float pl=max(abs(q.x)-24.,abs(q.y)-13.5)+(nf.r-.5)*2.6+(nz.g-.5)*5.;if(pl<0.&&ad>4.9){float br=smoothstep(.40,.66,mp.r+(nf.g-.5)*.4),sb=smoothstep(.40,.68,nz.b*.60+nf.g*.40),a8=smoothstep(0.,-.8,pl)*(1.-br)*(1.-.94*sb);rT=vec2(1.,0.);rO=vec2(-429.,449.);for(int i=0;i<8;i++)W7[i]*=1.-a8;W7[8]=max(W7[8],a8);}}
  float wr=smoothstep(.27,.43,slope+(nf.b-.5)*.14);
+ // Aufgerissener Boden: Platten in drei Lagen, der Sand füllt zuerst die Spalten. Nicht auf Straßen, Hängen und Schutt
+ float rq=texture(tNoise,P*.0031+.17).r*.62+texture(tNoise,P*.0112+.4).g*.26+nf.b*.12,rs_=clamp(smoothstep(.50,.63,rq)*1.12-.10+smoothstep(.55,.95,mp.r)*.55+smoothstep(.2,.6,W7[7]+W7[8])*1.3+wb*.35,0.,1.1),rg_=uRis*(1.-smoothstep(.07,.20,slope));Riss rR;rR.m=0.;rR.sch=1.;
+ if(rg_>.01&&rs_<1.){rR=riss(vWP,DX,DY,gN_,-Vw,uSun,mix(99.,vd,step(.5,uPom)),rs_);rR.m*=rg_;}
+ // unter den Platten ist vom übrigen Boden nichts zu sehen: nur eine Lage rechnen
+ if(rR.m>.96){for(int i=1;i<9;i++)W7[i]=0.;W7[0]=1.;}
  // Relief: Blickstrahl durch die Höhen verfolgen
- float vr=dot(Vw,gN_)/gN_.y,pf=uPom*smoothstep(19.,8.,vd)*(1.-wr)*smoothstep(.36,.22,slope);float D=.075*pf;
+ float vr=dot(Vw,gN_)/gN_.y,pf=uPom*(1.-smoothstep(.5,.9,rR.m))*smoothstep(19.,8.,vd)*(1.-wr)*smoothstep(.36,.22,slope);float D=.075*pf;
  if(pf>.02){wahl2();vec2 st=-Vw.xz/max(vr,.20)*D;float n=floor(mix(22.,9.,clamp(vr*1.4,0.,1.))),dl=1./n,lh=1.,ph=1.;vec2 q=P-st*.28,pq=q;float h=hh(q);for(int i=0;i<24;i++){if(lh<=h||lh<=0.)break;pq=q;ph=h;lh-=dl;q+=st*dl;h=hh(q);}float a=h-lh,b=(lh+dl)-ph;float t=clamp(a/max(a+b,1e-4),0.,1.);P=mix(q,pq,t);float h0=mix(h,ph,t);
   float ur=dot(uSun,gN_)/gN_.y;if(ur>.02){vec2 sl=uSun.xz/max(ur,.22)*D;float m=0.;for(int i=1;i<=9;i++){float t2=float(i)/9.;t2*=t2;float r=(1.-h0)*t2+.004;m=max(m,(hh(P+sl*r)-h0-r)/(.05+r*.35));if(m>1.)break;}pomS=mix(1.,1.-.78*smoothstep(.05,.95,m),min(1.,pf*1.4));}}
  // Mischung nach Höhe: Steine ragen aus dem Staub, Risse füllen sich
@@ -270,6 +278,8 @@ vec3 nz=texture(tNoise,P*.0131).rgb,nf=texture(tNoise,P*.11).rgb;float slope=1.-
    if(tw.z>.02){ga_+=tw.z*textureGrad(gA,vec3(t3_.xy,3.),x3.xy,y3.xy);vec4 q=textureGrad(gN,vec3(t3_.xy,3.),x3.xy,y3.xy);gq+=q*tw.z;go+=tw.z*vec3(q.x*2.-1.,q.y*2.-1.,0.);}
    float gm=smoothstep(.02,.30,ga_.a*.9+lo*.95-.86);ra.rgb=mix(ra.rgb,ga_.rgb,gm);rO=mix(rO,go*.8,gm);rn.w=mix(rn.w,gq.w,gm);ra.a=mix(ra.a,ga_.a,gm);}}
   float wm=smoothstep(-.30,.30,wr*2.-1.+(ra.a-hs)*.55);al=mix(al,ra.rgb,wm);nO=mix(nO,rO*1.7,wm);rg=mix(rg,.95,wm);ao_=mix(ao_,rn.w,wm);}
+ if(rR.m>.004){float w=nz.b,h=smoothstep(.0,.42,rR.h);vec3 k=mix(vec3(.064,.044,.033),vec3(.350,.262,.190),smoothstep(.12,.92,rR.ton));k=mix(k,k*vec3(1.22,.74,.54),smoothstep(.45,.70,nz.g)*.6);k*=(.74+.52*w)*(.84+.32*nf.r)*mix(.04,1.,h);
+  al=mix(al,k,rR.m);nO=mix(nO,vec3(rR.n.x,0.,rR.n.z)*1.25,rR.m);rg=mix(rg,.94,rR.m);ao_=mix(ao_,.25+.75*rR.ao,rR.m);hs=mix(hs,rR.h,rR.m);pomS=mix(pomS,rR.sch,rR.m);}
  // Neigung der feinen Spuren, darüber angewehter Staub, der alles Kleine zudeckt
  {float ks=kSt*(.65+.6*nf.r);ks=clamp(ks*1.25-.10*hs,0.,.92);al=mix(al,vec3(.275,.222,.168)*(.82+.36*nf.g),ks);nO*=1.-.72*ks;rg=mix(rg,.97,ks);nO+=vec3(kN.x,0.,kN.y)*2.1;al*=1.+.40*kSc*(1.-kSt);}
  al*=(.68+.58*nz.r);al=mix(al,al*vec3(1.10,.95,.82),nz.g);

@@ -1,0 +1,13 @@
+// Aufgerissener Boden in drei Lagen (eigene Fläche aus boden/ris.py): der Sehstrahl läuft bis auf den Grund der Spalten, die Platten werfen Schatten.
+// w = Weltort, V = Richtung Auge zum Boden, S = Richtung zur Sonne, L = Abstand, sa = Sandhöhe 0 bis 1 (Sand füllt zuerst die Spalten)
+export const RIS=`
+uniform sampler2D tRh,tRn;const float rMas=6.,rTie=.24;
+struct Riss{float m,ton,ao,sch,h;vec3 n;vec2 v;};
+Riss riss(vec3 w,vec2 dX,vec2 dY,vec3 N,vec3 V,vec3 S,float L,float sa){Riss r;V.y=min(-.001,dot(V,N)/max(N.y,.3));S.y=dot(S,N)/max(N.y,.3);vec2 u=w.xz/rMas,dx=dX/rMas,dy=dY/rMas;float p=1.-smoothstep(18.,42.,L),h;r.sch=1.;r.v=vec2(0.);
+ if(p>.01&&V.y<-.01){float n=floor(mix(24.,9.,min(1.,-V.y*1.6))*mix(.55,1.,p)),z=1./n,k=1.;vec2 d=V.xz/max(-V.y,.13)*rTie/rMas*p*z,q=u;h=textureGrad(tRh,q,dx,dy).r;float ho=h;for(int i=0;i<25;i++){if(k<=max(h,sa))break;k-=z;q+=d;ho=h;h=textureGrad(tRh,q,dx,dy).r;}
+  float a=max(h,sa)-k,b=k+z-max(ho,sa);q-=d*clamp(a/max(a+b,1e-4),0.,1.);{vec2 g=d*.5,A=q;float kk=k+z*clamp(a/max(a+b,1e-4),0.,1.);for(int i=0;i<3;i++){float t=max(textureGrad(tRh,A,dx,dy).r,sa),s=kk<=t?-1.:1.;A+=g*s;kk-=z*.5*s;g*=.5;z*=.5;}q=A;}r.v=(q-u)*rMas;u=q;h=max(textureGrad(tRh,u,dx,dy).r,sa);
+  if(S.y>.02&&p>.25){vec2 e=S.xz/max(S.y,.10)*rTie/rMas*p;float g=0.;for(int i=1;i<=7;i++){float t=float(i)/7.;t*=t;t*=1.-h;g=max(g,(textureGrad(tRh,u+e*t,dx,dy).r-h-t)/(t*.35+.05));}r.sch=1.-clamp(g*1.5,0.,1.)*p;}}
+ vec3 a=textureGrad(tRh,u,dx,dy).rgb;vec2 c=mat2(.8,.6,-.6,.8)*w.xz/(rMas*3.7);mat2 M=mat2(.8,.6,-.6,.8);vec2 cx=M*dX/(rMas*3.7),cy=M*dY/(rMas*3.7);vec3 b=textureGrad(tRh,c,cx,cy).rgb;float f=smoothstep(14.,70.,L);
+ vec3 n=textureGrad(tRn,u,dx,dy).xyz*2.-1.,o=textureGrad(tRn,c,cx,cy).xyz*2.-1.;n.xy=n.xy*(1.-f*.45)*1.1+vec2(o.x*.8+o.y*.6,o.y*.8-o.x*.6)*(.25+.75*f);
+ r.ton=mix(a.b,b.b,.25+.35*f);r.ao=mix(a.g,a.g*.45+b.g*.55,.2+.6*f);h=mix(a.r,b.r,.55*f);r.h=h;r.m=smoothstep(-.05,.07,h-sa);r.n=normalize(vec3(n.x,1.,n.y));return r;}
+`;
