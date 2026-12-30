@@ -63,7 +63,9 @@ function passes(){
   vec3 fd=normalize(vec3(d.x,max(d.y,0.)*.6+.015,d.z)),A=skyAmb(fd),An=skyAmb(normalize(vec3(d.x,max(d.y,0.)*.16+.02,d.z))),G=skyGlow(d);
   float mx=hi?520.:min(L,520.),T=1.,pt=0.,va=0.,vw=0.;vec3 S=vec3(0.),K=vec3(0.);
   vec3 f0=uFe[0].xyz-uCam,f1=uFe[1].xyz-uCam,f2=uFe[2].xyz-uCam,f3=uFe[3].xyz-uCam;vec4 fT_=vec4(dot(f0,d),dot(f1,d),dot(f2,d),dot(f3,d)),fH=sqrt(max(vec4(dot(f0,f0),dot(f1,f1),dot(f2,f2),dot(f3,f3))-fT_*fT_,0.)+5.),fW=max(vec4(uFe[0].w,uFe[1].w,uFe[2].w,uFe[3].w),0.)/fH,fA=atan(-fT_/fH);
-  for(float i=0.;i<uStepN;i++){float k=(i+ig)/uStepN,k1=(i+1.)/uStepN,t=mx*k*k,t1=mx*k1*k1,dt=t1-pt;pt=t1;vec3 p=uCam+d*t;float v=visF(p);if(uWs>0.)v*=wolkS(p);vec2 D=dichte(p,hi?.34:1.)*dt;float e=exp(-D.x),rk=D.y/max(D.x,1e-7);S=(mix(A,An,smoothstep(120.,30.,t))*(.50+.45*v)+G*(.08+1.05*v))*(1.-.62*rk);vec4 fB=atan((t1-fT_)/fH);S+=vec3(.62,.223,.062)*dot(fW,fB-fA)/max(dt,1e-4);fA=fB;K+=T*(1.-e)*S;T*=e;va+=v*dt;vw+=dt;}
+  // zur großen Düne hin ist auch der nahe Dunst dünner, sonst versinkt der Landkreuzer darin
+  float nahk=uRs.w>0.&&!hi?mix(1.,.40,smoothstep(.80,.95,dot(normalize(d.xz+1e-5),vec2(-.970,-.243)))*smoothstep(560.,780.,L)*smoothstep(.02,.10,d.y)):1.;
+  for(float i=0.;i<uStepN;i++){float k=(i+ig)/uStepN,k1=(i+1.)/uStepN,t=mx*k*k,t1=mx*k1*k1,dt=t1-pt;pt=t1;vec3 p=uCam+d*t;float v=visF(p);if(uWs>0.)v*=wolkS(p);vec2 D=dichte(p,hi?.34:nahk)*dt;float e=exp(-D.x),rk=D.y/max(D.x,1e-7);S=(mix(A,An,smoothstep(120.,30.,t))*(.50+.45*v)+G*(.08+1.05*v))*(1.-.62*rk);vec4 fB=atan((t1-fT_)/fH);S+=vec3(.62,.223,.062)*dot(fW,fB-fA)/max(dt,1e-4);fA=fB;K+=T*(1.-e)*S;T*=e;va+=v*dt;vw+=dt;}
   // Sandfahnen: dünne Schicht, die flach über den Boden treibt
   if(!hi&&L<300.){float hh=P.y-bod(P.xz);if(hh<1.8){vec2 w=vec2(.924,.382);float u=dot(P.xz,w),q=dot(P.xz,vec2(-w.y,w.x)),bo=boe(P.xz)*uBoe.x,s1=textureLod(tNoise,vec2(u*.0105-uTime*.058,q*.071+sin(u*.05)*.05),0.).r,s2=textureLod(tNoise,vec2(u*.041-uTime*.265,q*.31+s1*.3),0.).g,s3=textureLod(tNoise,vec2(u*.13-uTime*.92,q*1.05+s2*.5),0.).b;
    float st=smoothstep(.40,.76,s1*.46+s2*.32+s3*.22+(bo-.35)*.13)*(.55+.9*s3),weg=min(.34/max(abs(d.y),.03),5.5)*exp(-max(hh-.05,0.)/.42)*(uRs.w>0.?mix(.22,.80,smoothstep(14.,120.,L)):1.);vec2 gb=vec2(bod(P.xz+vec2(1.5,0.))-bod(P.xz-vec2(1.5,0.)),bod(P.xz+vec2(0.,1.5))-bod(P.xz-vec2(0.,1.5)))/3.;weg*=1.-smoothstep(.22,.62,length(gb));float e=exp(-weg*st*(.034+.24*bo+.4*uStorm)*uBoe.y*smoothstep(300.,150.,L)),v0=vis(P+vec3(0.,.25,0.));e=mix(1.,e,.72);vec3 Sg=(A*(.62+.45*v0)+G*(.12+1.1*v0)+uSunC*.045*v0);K+=T*(1.-e)*Sg;T*=e;}}
@@ -72,8 +74,8 @@ function passes(){
    if(L>900.)f*=mix(1.,mix(1.,mix(.30,.09,smoothstep(1450.,1950.,L)),smoothstep(900.,1300.,L)),smoothstep(.004,.062,d.y));
    // erste Karte: nur die Kronen der beiden Riesenblöcke ragen heraus, unten bleibt es dicht
    if(uRs.w>0.&&L>1150.)f*=mix(1.,.20,smoothstep(.05,.30,d.y));
-   // Landkreuzer am Hang: gegenüber der Sonne ist die Luft über dem Boden klarer
-   if(uRs.w>0.)f*=mix(1.,.16,smoothstep(.45,.85,-dot(normalize(d.xz+1e-5),normalize(uSun.xz)))*smoothstep(560.,780.,L)*smoothstep(.0,.11,d.y));
+   // Landkreuzer auf der Düne im Westen: dorthin ist die Luft über dem Boden klarer
+   if(uRs.w>0.)f*=mix(1.,.10,smoothstep(.62,.90,dot(normalize(d.xz+1e-5),vec2(-.970,-.243)))*smoothstep(560.,780.,L)*smoothstep(.0,.11,d.y));
    
    float e=exp(-min(f,40.));vec3 Hc=A*.86+G*.80;if(uHi.w>.5){vec3 hd=normalize(vec3(d.x,max(d.y,.012)+.012,d.z)),q=vec3(-hd.z,0.,hd.x)*.055;vec4 k=(hiT(normalize(hd+q))+hiT(normalize(hd-q))+hiT(normalize(hd+vec3(0.,.05,0.)))+hiT(hd))*.25;vec3 c=(skyAmb(hd)+G)*(1.-k.a)+uSunC*k.r*k.r*4.*uHi.x+(uZen*.9+uHor*.30)*k.g*k.g*uHi.y*2.;Hc=mix(Hc,min(Hc,c*.96),.80*(1.-uStorm));}K+=T*(1.-e)*Hc;T*=e;}
   // Finsternis: vor der schwarzen Scheibe liegt kaum Dunst

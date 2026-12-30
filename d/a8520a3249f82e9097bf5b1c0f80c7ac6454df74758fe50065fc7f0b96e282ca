@@ -36,13 +36,25 @@ function balkenGeo(L,a,b,sa){const f=new Form;f.ao=p=>Math.min(1,.45+.55*Math.ma
   const O=R[n],c=[0,1,2].map(i=>O.reduce((v,q)=>v+q[i],0)/m-(i==1?.15:0));for(let k=0;k<m;k++){const A=O[k],B=O[(k+1)%m],i=f.pu(A,[0,1,0]);f.pu(B,[0,1,0]);f.pu(c,[0,1,0]);f.I.push(i,i+1,i+2,i,i+2,i+1)}
   return f.geo()}
 // Bauarten: Länge, halbe Dicken, Saat. Danach die Orte: s, v, Bauart, Maßstab, Richtung (PI = kippt nach links), Neigung
-const ARTEN=[[19,.62,.50,3],[13,.80,.42,8],[15,.50,.50,14],[9,.95,.60,21],[4.2,.36,.30,27],[3.0,.42,.26,33]];
+const ARTEN=[[19,.62,.50,3],[13,.80,.42,8],[15,.50,.50,14],[9,.95,.60,21],[4.2,.36,.30,27],[3.0,.42,.26,33],[11,.17,.17,41],[6.5,.13,.13,47]];
 export const BALKEN=[[-3.0,24.5,0,1.0,3.05,.44],[-10.8,23.5,0,.92,3.0,.50],[-8.8,24.6,1,.80,3.2,.36],[-15.6,21.5,3,1.15,2.95,.62],[-14.2,24.5,2,.62,3.3,.14],[1.4,33,2,.82,3.1,.66],[-21,27,1,1.05,3.0,.40],[-27,24,0,.85,2.9,.55],[-32,28,3,1.1,3.2,.35],
+ // einzelne schiefe Pfosten in den Dünen links
+ [-47,34,1,.62,3.0,.20],[-60,20,3,.8,.4,.14],[-72,40,1,.75,2.6,.32],[-95,26,0,.7,3.2,.26],[-118,44,1,.9,2.9,.18],[-54,56,2,.7,3.3,.45],
+ // hinter der Stellung: Fächer aus schiefen Balken am Weg
+ [-9,86,3,1.2,2.7,.30],[-11.5,88,1,.85,3.1,.52],[-14,86.5,2,.75,3.0,.24],[-16.5,89,1,.8,3.3,.62],[-19,87,3,1.0,2.5,.16],[-22,90,1,.95,3.0,.44],[-6.5,89,5,1.6,.3,.30],
  // hinter der Kuppe: lange Balken, fast umgekippt
  [-17,50,0,1.35,3.05,.92],[-13,56,2,1.05,3.1,.72],[-26,58,1,1.4,2.95,1.0],[-9,71,0,1.2,3.1,.70],[24,88,0,1.3,3.0,.62],[31,94,2,1.2,3.2,.80],[-38,78,0,1.5,2.9,.66],
  // kurze Stümpfe auf der Kuppe, jeder anders, nie in einer Reihe
  [-6.9,21.6,5,1.0,3.0,.10],[-5.6,22.9,4,.95,.4,.12],[-4.7,21.8,5,.72,2.0,.22],[-1.2,23.9,4,.78,3.4,.20],[.6,22.7,5,.90,1.2,.08],[2.2,24.6,4,.62,2.9,.30],[3.9,24.0,5,.62,.2,.16],[5.0,26.2,4,.80,3.1,.26],[-12.8,22.2,4,1.1,2.8,.16],[-18.2,21.8,5,1.25,3.3,.12],[-19.6,23.6,4,.9,.9,.10],[-24.2,22.0,5,1.05,2.6,.20],[-29.4,22.8,4,1.0,3.0,.14],[8.0,28.6,5,.8,2.7,.34]];
-export function startplatz({fels,klein,stell,haufen}){const g=new THREE.Group;g.name='startplatz';const rund=(x,z,r,y0,y1)=>W.addCol({x,z,c:1,s:0,hx:r,hz:r,y0,y1,rd:1,sl:0}),tief=(x,z,r)=>{let h=1e9;for(let i=0;i<8;i++)h=Math.min(h,W.hAt(x+Math.cos(i*.785)*r,z+Math.sin(i*.785)*r));return h};
+// Gerüstruine links am Weg (dünne Hölzer) und das Bretterdach der Stellung: wie BALKEN, letzter Wert = Höhe des unteren Endes über dem Boden
+const GERUEST=[];{const g=(s,v)=>{for(const[a,b,r,n]of[[0,0,3.0,.10],[4.4,.3,3.3,.16],[.4,4.2,2.6,.07],[4.7,4.6,3.1,.22],[2.3,2.2,.4,.05]])GERUEST.push([s+a,v+b,6,.9+.25*zu(a*3+b),r,n]);
+  for(const[a,b,r,n,h]of[[-.8,-.2,.05,1.50,3.0],[-.6,.1,.0,1.44,6.1],[0,-.9,-1.57,1.52,3.2],[4.5,-.7,-1.57,1.46,5.9],[-.5,4.3,.02,1.55,3.1],[.3,.2,.0,.98,.4],[4.4,.6,-1.57,1.02,3.3],[-.4,4.2,.03,1.62,7.4],[1.0,2.2,.6,1.40,8.4]])GERUEST.push([s+a,v+b,7,.95+.2*zu(a+b*7),r,n,h])};g(-25,43)}
+// Stellung rechts am Weg: Mitte (s,v). Mauerstücke: Winkel auf dem Bogen, Länge, Höhe
+const STELL={s:19,v:61,r:9.5,mauer:[[-1.36,3.6,1.25],[-.98,3.5,1.35],[-.60,3.6,1.15],[-.20,3.4,1.40],[.22,3.6,1.30],[1.02,3.5,1.25],[1.40,3.6,1.45]],platten:[[-7.6,-3.2,1.35,2.0,2.5],[-2.6,7.6,.1,2.2,2.2],[7.4,3.4,-1.1,1.9,2.6],[8.6,-1.4,-1.45,2.1,1.9]]};
+function mauerGeo(L,H,D,sa){const g=new THREE.BoxGeometry(L,H,D,Math.round(L*5),Math.round(H*6),3).toNonIndexed(),P=g.attributes.position,C=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){let x=P.getX(i),y=P.getY(i),z=P.getZ(i);const o=st(-H*.05,H*.5,y),b=we(x*1.1,0,sa),ab=(b>.62?(b-.62)*1.9:0)*H*o+.06*we(x*5,z*3,sa+1)*o,e=.10*(we(x*2.3,y*2.3+z,sa+2)-.5),ec=st(L/2-.22,L/2,Math.abs(x))*.14*we(y*4,z*4,sa+3);
+  const kw=(1-ec);P.setXYZ(i,x*kw,y-ab+H/2,z*(1+.10*(1-o))+e*Math.sign(z)*.6);const k=mi(.55,1,st(0,H*.45,y+H/2))*(.82+.3*we(x*.9,y*1.4,sa+4));C[i*3]=C[i*3+1]=C[i*3+2]=k}
+  g.setAttribute('color',new THREE.BufferAttribute(C,3));g.deleteAttribute('uv');g.computeVertexNormals();return g}
+export function startplatz({fels,beton,klein,stell,haufen,beute}){const g=new THREE.Group;g.name='startplatz';const rund=(x,z,r,y0,y1)=>W.addCol({x,z,c:1,s:0,hx:r,hz:r,y0,y1,rd:1,sl:0}),tief=(x,z,r)=>{let h=1e9;for(let i=0;i<8;i++)h=Math.min(h,W.hAt(x+Math.cos(i*.785)*r,z+Math.sin(i*.785)*r));return h};
   const dazu=(m,n)=>{m.castShadow=m.receiveShadow=true;m.name=n;m.updateMatrix();m.matrixAutoUpdate=false;g.add(m);return m};
   const FE=START.felsen.map(([s,v,H,a,b,neig,ri,saat,dr])=>{const[x,z]=ort(s,v),y=tief(x,z,a*.6)-1.2,m=new THREE.Mesh(felsGeo({H,a,b,neig,saat,nx:Math.cos(ri),nz:Math.sin(ri),nu:H>20?240:120,nv:H>20?170:80}),fels);m.position.set(x,y,z);dazu(m,'startfels');
    // Kästen: innen ein großer Kreis, außen vier kleinere, unten schmaler als oben
@@ -51,15 +63,24 @@ export function startplatz({fels,klein,stell,haufen}){const g=new THREE.Group;g.
   // Bruchstücke am Fuß des Felsens und auf der Kuppe
   for(const[s,v,r,h,sa_]of START.brocken){const[x,z]=ort(s,v),m=new THREE.Mesh(klein(sa_,5),fels);m.position.set(x,W.hAt(x,z)+h*.18,z);m.scale.set(r,h,r*(.7+.5*zu(sa_)));m.rotation.set(zu(sa_,1)-.5,zu(sa_,2)*6,zu(sa_,3)-.5);dazu(m,'startbrocken');if(r>.8)rund(x,z,r*.80,W.hAt(x,z)-2,W.hAt(x,z)+h*.62)}
   // Balken
-  const M=new THREE.Matrix4,Q=new THREE.Quaternion,L=ARTEN.map(()=>[]),SP=[],ca=Math.cos(START.yaw),sa=Math.sin(START.yaw);BALKEN.forEach(([s,v,n,k,ri,ne],i)=>{const[x,z]=ort(s,v),y=W.hAt(x,z),lang=ARTEN[n][0],d=[Math.cos(ri),-Math.sin(ri)],wx=ca*d[0]-sa*d[1],wz=-sa*d[0]-ca*d[1];
+  const M=new THREE.Matrix4,Q=new THREE.Quaternion,L=ARTEN.map(()=>[]),SP=[],ca=Math.cos(START.yaw),sa=Math.sin(START.yaw);BALKEN.concat(GERUEST).forEach(([s,v,n,k,ri,ne,hoch=0],i)=>{const[x,z]=ort(s,v),y=W.hAt(x,z),lang=ARTEN[n][0],d=[Math.cos(ri),-Math.sin(ri)],wx=ca*d[0]-sa*d[1],wz=-sa*d[0]-ca*d[1];
    // örtlich kippt der Balken nach +x, die Drehung um y bringt ihn in die gewünschte Richtung
-   Q.setFromEuler(new THREE.Euler(0,Math.atan2(-wz,wx),-ne,'YXZ'));const ti=Math.min(1.6,lang*k*.13);M.compose(new THREE.Vector3(x-wx*Math.sin(ne)*ti,y-ti*Math.cos(ne),z-wz*Math.sin(ne)*ti),Q,new THREE.Vector3(k,k,k));L[n].push(M.clone());
+   Q.setFromEuler(new THREE.Euler(0,Math.atan2(-wz,wx),-ne,'YXZ'));const ti=hoch?-hoch:Math.min(1.6,lang*k*.13);M.compose(new THREE.Vector3(hoch?x:x-wx*Math.sin(ne)*ti,hoch?y+hoch:y-ti*Math.cos(ne),hoch?z:z-wz*Math.sin(ne)*ti),Q,new THREE.Vector3(k,k,k));L[n].push(M.clone());
    const MM=M.clone(),an=t=>new THREE.Vector3(0,lang*t,0).applyMatrix4(MM).toArray(),r=ARTEN[n][1]*k*1.05;SP[i]=an;for(let t=0;t<1;t+=Math.max(.06,1.1*r/(lang*k))){const p=an(t);if(p[1]>y+7)break;rund(p[0],p[2],r,p[1]-1.1,p[1]+1.2)}
    if(n<4)haufen(i%2?'h1':'h0',x+(zu(i)-.5)*1.6,z+(zu(i,2)-.5)*1.6,.55*k+.35,.5)});
   ARTEN.forEach((a,n)=>{if(!L[n].length)return;const m=new THREE.InstancedMesh(balkenGeo(...a),stahl(),L[n].length);L[n].forEach((q,i)=>m.setMatrixAt(i,q));m.computeBoundingSphere();m.castShadow=m.receiveShadow=true;m.name='balken'+n;g.add(m)});
   // Kuppe: Panzersperren und Höckersteine, unregelmäßig, mit einer Lücke rechts zum Hinausgehen
   for(const[n,s,v,r,k]of START.sperren){const[x,z]=ort(s,v);stell(n,x,z,r,{k:.6,s:k,h:n=='hoecker'?.15:-.05*k,...(n=='hoecker'?{c:[.60,.56,.48]}:{})})}
   for(const[n,s,v,a,b]of START.schutt){const[x,z]=ort(s,v);haufen(n,x,z,a,b)}
+  // Stellung: Betonbogen zum Schlachtfeld hin, Stahlplatten, Bretterdach, Säcke, Kisten
+  {const S=STELL,o=(a,b)=>ort(S.s+a,S.v+b),kast=(x,z,ry,hx,hz,h)=>W.addCol({x,z,c:Math.cos(ry),s:Math.sin(ry),hx,hz,y0:W.hAt(x,z)-1,y1:W.hAt(x,z)+h,rd:0,sl:0}),setz=(geo,mat,x,z,ry,rx=0,ti=.25,n='stellung')=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,W.hAt(x,z)-ti,z);m.rotation.set(rx,ry,0,'YXZ');dazu(m,n)};
+   S.mauer.forEach(([w,L,H],i)=>{const[x,z]=o(Math.sin(w)*S.r,Math.cos(w)*S.r),ry=START.yaw-w;setz(mauerGeo(L,H+.25,.46,i+3),beton,x,z,ry,.03*(zu(i,9)-.5));kast(x,z,ry,L/2,.30,H-.1)});
+   for(const[a,b,ry,w,h]of S.platten){const[x,z]=o(a,b),f=new Form;f.kasten([0,h/2,0],[w/2,h/2,.05]);for(const e of[-.36,.36])f.kasten([w*e,h/2,-.10],[.05,h/2,.06]);f.kasten([0,h*.8,-.10],[w/2,.05,.05]);setz(f.geo(),stahl(),x,z,START.yaw+ry,.10*(zu(a)-.5),.15,'stellplatte');kast(x,z,START.yaw+ry,w/2,.14,h-.2)}
+   // Dach: vier Pfosten, zwei Unterzüge, Bretter mit Lücken
+   {const f=new Form,[x,z]=o(1.2,1.0),R=(i,s)=>zu(i,s)-.5;for(const[a,b]of[[-2.4,-1.7],[2.5,-1.6],[-2.3,1.8],[2.4,1.7]])f.kasten([a,1.35,b],[.09,1.45,.09],R(a,3)*.3);for(const b of[-1.7,1.75])f.kasten([0,2.84,b],[2.9,.08,.07]);for(let i=0;i<19;i++){if([4,11,12,16].includes(i))continue;const u=-2.75+i*.305,l=2.25+R(i,5)*.7;f.kasten([u,2.97+R(i,7)*.03,R(i,6)*.5],[.13,.022,l],R(i,8)*.10)}f.kasten([-3.0,1.25,-.6],[.03,.9,1.2]);setz(f.geo(),stahl(),x,z,START.yaw+.10,.015,.1,'stelldach');for(const[a,b]of[[-2.4,-1.7],[2.5,-1.6],[-2.3,1.8],[2.4,1.7]]){const c=Math.cos(START.yaw+.1),e=Math.sin(START.yaw+.1);rund(x+a*c+b*e,z-a*e+b*c,.13,W.hAt(x,z)-1,W.hAt(x,z)+2.9)}}
+   for(const[a,b,r]of[[-3.6,6.0,.35],[-1.2,6.9,.12],[4.2,5.6,-.5],[-6.4,1.2,1.4]]){const[x,z]=o(a,b);stell('sackw',x,z,START.yaw+r+1.57,{k:.8,h:-.05})}for(const[a,b]of[[-4.6,4.6],[3.0,6.6],[5.8,.4]]){const[x,z]=o(a,b);stell('sackh',x,z,a,{k:.8})}
+   for(const[n,a,b,r]of[['kiste',.2,1.9,.2],['kiste',2.2,.2,1.5],['koffer',-1.2,.2,.7],['spind',-1.9,1.9,.05]]){const[x,z]=o(a,b);beute?.(n,x,z,START.yaw+r)}
+   for(const[a,b,k]of[[-8.4,-1.0,.8],[6.2,7.4,.9],[9.6,1.6,.7]]){const[x,z]=o(a,b);haufen('h1',x,z,k,.6)}const[lx,lz]=o(1.1,1.0);W.lamps.push({x:lx,y:W.hAt(lx,lz)+2.55,z:lz,c:[1,.50,.18],s:.8})}
   g.add(kloetze());W.group.add(g);return g}
 // ---------- Riesenklötze hinter dem Schlachtfeld: glatte, geborstene Steinplatten, höher als das Bild, im leuchtenden Staub. Sie stehen 1,5 bis 2,3 km weit weg
 // und liegen wie die Finsternis auf der Himmelsebene (kein Tiefenwert, kein Schatten auf der Karte); den Dunst rechnet ihr eigenes Programm. Fern zuerst
@@ -73,6 +94,9 @@ function kloetze(){const P=[],N=[],D=[],I=[];for(const[az,ab,b,t,h,dr,du,sa]of K
     const f=(i,j)=>{const u=i/nu,H=krone(u,s),y=j/nv*H,pl=Math.floor(u*L/74+we(j*.05,s,sa)*.7),ho=Math.floor(y/(120+90*zu(pl,sa+3))),rand=Math.min(u,1-u)*L;let v=-15*zu(pl*3+s*17,sa+4)-9*zu(pl+ho*7+s*31,sa+5)-(zu(pl*5+ho*3+s,sa+6)>.86?16:0)-5*we(u*L*.05,y*.03,sa+7);v-=Math.max(0,14-rand)*.7;v-=y/H*b*.045;
      const lx=x0+(x1-x0)*u+nx*v,lz=z0+(z1-z0)*u+nz*v;return[X+lx*c+lz*e,y-60,Z-lx*e+lz*c,u*L+s*900+sa*333,y,H]};
     const G=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++)G.push(f(i,j));for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const q=[G[j*(nu+1)+i],G[j*(nu+1)+i+1],G[(j+1)*(nu+1)+i+1],G[(j+1)*(nu+1)+i]],k=P.length/3,A=new THREE.Vector3(q[1][0]-q[0][0],q[1][1]-q[0][1],q[1][2]-q[0][2]),B=new THREE.Vector3(q[3][0]-q[0][0],q[3][1]-q[0][1],q[3][2]-q[0][2]),n=A.cross(B).normalize();for(const g of q){P.push(g[0],g[1],g[2]);N.push(n.x,n.y,n.z);D.push(g[3],g[4],g[5],du)}I.push(k,k+1,k+2,k,k+2,k+3)}})}
+  // Rohrbrücken: zwei riesige Leitungen auf Pfeilern quer über den Horizont, stellenweise eingestürzt. x quer, y hoch, z von uns weg, alles in Metern vor dem Start
+  const quader=(m,h,sa,du)=>{const w=[[0,0,1],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0]];for(const n of w){const a=n[0]?[0,0,-n[0]]:[1,0,0],b=n[1]?[0,0,-n[1]]:[0,1,0],k=P.length/3;for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const q=[0,1,2].map(i=>m[i]+h[i]*(n[i]+a[i]*u+b[i]*v));P.push(START.x+q[0],q[1],START.z+q[2]);N.push(...n);D.push(q[0]+q[2]+sa*97,q[1]*3+sa*41,1640,du)}I.push(k,k+1,k+2,k,k+2,k+3)}};
+  for(const[z,y,r,x0,x1,st_,du,sa]of[[-1250,118,17,-1150,1500,190,.46,3],[-880,74,11,-900,620,128,.30,8]]){for(let x=x0,i=0;x<x1;x+=st_,i++){const h=y*(1+.05*Math.sin(i*1.7));if(zu(i,sa)>.14)quader([x,h/2-30,z],[r*.55,h/2+30,r*.8],sa+i,du);if(zu(i,sa)>.30){quader([x+st_/2,h+r*.7,z],[st_/2+2,r,r],sa+i*3,du);quader([x+st_/2,h+r*2.0,z+r*.4],[st_/2,r*.12,r*.5],sa+i*5,du);if(i%4==1)quader([x+st_*.3,h+r*3.4,z],[r*.30,r*2.2,r*.30],sa+i*7,du)}else if(zu(i,sa+1)>.4)quader([x+st_*.22,h+r*.5,z],[st_*.22,r,r],sa+i*3,du)}}
   // „position“ bleibt leer, damit die Klötze in keiner Schattenkarte auftauchen
   const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P.length),3));g.setAttribute('aP',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('aN',new THREE.BufferAttribute(new Float32Array(N),3));g.setAttribute('aD',new THREE.BufferAttribute(new Float32Array(D),4));g.setIndex(new THREE.BufferAttribute(new Uint32Array(I),1));
   const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...U},transparent:true,depthWrite:false,depthTest:true,blending:THREE.NoBlending,

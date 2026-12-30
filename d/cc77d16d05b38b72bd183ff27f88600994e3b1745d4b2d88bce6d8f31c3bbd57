@@ -431,7 +431,7 @@ function pumpe(){const f=new Form,g=new Form,k=new Form;f.ao=p=>Math.min(1,.45+p
 export const EINSTIEG={x:18,z:424};
 export const START={x:26.5,z:418.0,yaw:-.05,
  // s, v, Höhe, Halbmesser quer und längs, Überhang, Richtung des Überhangs, Saat
- felsen:[[29.5,33,36,17.5,19,.20,2.75,3],[45,8,24,15,14,.08,3.0,11],[17.5,43,9,5.5,6.5,.10,3.4,29]],
+ felsen:[[29.5,33,36,17.5,19,.20,2.75,3],[45,8,24,15,14,.08,3.0,11],[17.5,43,9,5.5,6.5,.10,3.4,29],[-3.5,60,13,3.6,3.1,.06,1.2,51]],
  // s, v, Halbmesser, Höhe, Saat
  brocken:[[9.8,24,1.9,1.7,5],[12.5,20.5,1.2,1.0,8],[11.5,15.5,2.6,2.2,14],[7.6,29,.9,.8,19],[19,11,3.0,2.6,23],[-4.5,20,.8,.6,31],[14.8,17,.8,.7,37],[-19,17,1.7,1.3,41],[-29,20,2.4,2.0,43],[9.2,38,1.5,1.3,47],[24,7.5,1.4,1.1,53]],
  sperren:[['igel',-12.4,21.0,5.5,1.7],['hoecker',-17.0,20.2,3.8,1.2],['igel',-6.2,21.4,4.9,2.1],['igel',-2.6,22.2,2.0,1.5],['hoecker',-.2,21.6,3.7,1.35],['igel',2.6,23.2,1.2,1.8],['igel',5.6,24.4,2.5,1.3],['igel',-19.4,21.4,1.8,1.9],['igel',-26.0,21.2,.5,1.6],['hoecker',-22.6,20.4,.0,1.2],['igel',9.0,31.6,4.1,1.6],['igel',-9.4,27.6,.7,1.5]],
@@ -441,20 +441,26 @@ const FELD=[[[60,262],[190,232],40,11,1.05],[[-30,196],[60,210],26,6,.95],[[196,
 // einzelne ganz große, mit Ort, Neigung (Richtung, Winkel), Art und Maßstab
 const RIESEN=[[104,334,2.5,.36,1,1.35],[-34,352,-.7,.50,0,1.2],[142,318,-2.2,.28,2,1.45],[74,292,.6,.42,4,1.3]];
 // Kuppe vor dem Start (Lücke rechts am Fels), Schulter links, Sockel unter dem Fels und die Mulde, in der man steht
-FORM.push([-22,398,20,395,8.5,3.6],[20,395,30,392,6,1.7],[-34,402,-16,404,9,3.2],[44,384,66,386,15,3.4],[27,419,23,413,8,-.9],[-10,372,30,368,12,-1.2]);
+FORM.push([-22,398,20,395,8.5,3.6],[20,395,30,392,6,1.7],[-34,402,-16,404,9,3.2],[44,384,66,386,15,3.4],[27,419,23,413,8,-.9],[-10,372,18,370,10,-1.0],
+ // der Weg weiter: breiter flacher Rücken von der Lücke am Fels zum Wegfels, Absatz unter der Stellung
+ [32,386,26,374,8,1.9],[24,370,18,362,7,1.3],[38,358,52,356,11,.9],
+ // links Dünen, nach Westen immer höher
+ [-40,448,-54,408,16,9.5],[-76,452,-104,408,23,15],[-58,384,-90,378,13,6],[-134,450,-160,402,29,20],[-184,398,-216,440,33,24],[-246,456,-268,404,36,27],[-310,424,-336,458,32,23],[-20,470,-60,486,20,11]);
 const RAEDER=[['knick',132,398,3.35],['liegt',-92,462,1.0],['schief',262,176,2.7],['sinkt',-30,300,2.3],['liegt',236,120,.9],['schief',392,176,-2.6],['sinkt',-262,240,1.9],['liegt',-420,330,2.2],['knick',214,-160,2.9],['sinkt',-440,140,1.2],['schief',560,-60,-1.9],['knick',60,-420,3.0],['blatt',98,446,.4],['blatt',-10,384,2.0],['blatt',86,372,1.2],['blatt',206,330,2.6]];
 // angewehte Erde an den Wracks: Anfang und Ende in Metern vor dem Fuß, seitlicher Versatz, Breite, Höhe
 {const D={liegt:[[6,44,-3.2,6.5,1.9],[14,40,3.4,4.5,.7],[45,76,-1.0,6.5,1.7]],knick:[[26,46,-2.5,8,1.7]],sinkt:[[-46,-14,-2,7,1.5],[-8,7,-1,8,1.9]],schief:[[14,24,-9,7,1.4],[-2,3,0,8,1.0]],blatt:[[-2,2,-1,6,1.0],[4,7,6,4,.7]]};for(const[n,x,z,ry]of RAEDER){const c=Math.cos(ry),e=Math.sin(ry);for(const[a,b,v,r,h]of D[n])FORM.push([x+v*c+a*e,z-v*e+a*c,x+v*c+b*e,z-v*e+b*c,r,h])}}
 const PUMPEN=[[112,392,2.2,1,1.05],[116,428,-2.7,1,.95],[-22,446,1.0,0,1],[226,246,2.4,1,1.0],[262,268,.7,0,1.12],[250,306,-1.2,1,.95],[298,256,2.0,0,1],[22,300,-2.6,1,1.05],[-16,262,.5,0,1.1],[56,300,2.9,1,.9],[160,112,1.3,0,1]];
-const FREI=[[22,424,16],[START.x,START.z,15],[57,384,19],[73,408,15],[28,396,6],[33,380,7],[42,366,22],[165,172,19],[150,140,8],[178,146,8],[60,216,6],[200,222,6],[330,232,6],[-90,222,6]];
+const FREI=[[22,424,16],[START.x,START.z,15],[57,384,19],[73,408,15],[28,396,6],[33,380,7],[46,357,14],[25.5,358,7],[4,372,8],[42,366,22],[165,172,19],[150,140,8],[178,146,8],[60,216,6],[200,222,6],[330,232,6],[-90,222,6]];
 // Aufstellen, bevor der Rest der Karte entsteht: alles Weitere weicht den Kollisionskästen aus
 // Mitte des Landkreuzers und Maßstab (Wanne 370 m mal s)
 // Dreht sich b Bogenmaß aus der Blicklinie zum Spieler, n = Neigung (negativ: Bug kippt schon über den Kamm), v = Stelle der Wanne auf dem Kamm, t = Tiefe im Sand
-// aus:1 = Tristan will ihn vorerst ganz weg haben (28.12.2026, 16:03), Modell und Lage bleiben für später liegen
-export const KREUZER={aus:1,x:-350,z:1040,s:1.25,b:-.42,n:-.05,v:200,t:72};
-const GROSS=[['quader',300,560,1800],['spalt',-260,-1510,1290]];
+// aus:1 = vorerst weg, Tristan will das Modell noch einmal überarbeiten (30.12.2026, 16:55). Platz ist vorbereitet: links vom Start auf der großen Düne, genau zwischen den zwei Riesenblöcken
+export const KREUZER={aus:1,x:-1085,z:150,s:1.75,b:-.42,n:-.05,v:200,t:72};
+const GROSS=[['quader',300,-1640,-880],['spalt',-260,-1900,900]];
+// kleinere Blöcke, die der Düne im Weg standen: Name, alter Ort x, neuer Ort x, z
+const UMZUG=[['spalt',-850,430,1330],['stufen',-860,-420,1380],['tor',-2000,1350,1750]];
 export function kolosseStellen(B){if(!KO.d)return;stoffe();const g=new THREE.Group;g.name='kolosse';const G={},geo=k=>G[k]||=netz(k),nah=n=>KO.halb?n+'f':n;KO.li=[];KO.lauf=[];g.add(finsternis());g.add(sandwand());
-  for(const q of KO.d.i){/* zwei Blöcke genau gegenüber der Sonne über 1000 m hoch, dafür weiter draußen */const gr=GROSS.find(g=>!q.gr&&g[0]==q.n&&g[1]==Math.round(q.x));if(gr){q.gr=1;q.x=gr[2];q.z=gr[3];q.s*=4.6}const fern=!q.gr&&Math.hypot(q.x,q.z)>1250,m=new THREE.Mesh(geo(fern?q.n+'f':nah(q.n)),mS),sp=q.sp?-1:1,in_=Math.abs(q.x)<768&&Math.abs(q.z)<768;let y=1e9;for(const a of[0,1.57,3.14,4.71])y=Math.min(y,bergH(q.x+Math.cos(a)*q.s*.3,q.z+Math.sin(a)*q.s*.3));y-=q.s*.035;m.matrixAutoUpdate=false;m.matrix.copy(drM(q.R,q.s,sp)).setPosition(q.x,y,q.z);m.castShadow=false;m.receiveShadow=true;m.name='block_'+q.n;g.add(m);KO.li.push({n:q.n,x:q.x,y,z:q.z});
+  for(const q of KO.d.i){/* zwei Blöcke links vom Start über 1000 m hoch, sie rahmen den Landkreuzer */const gr=GROSS.find(g=>!q.gr&&g[0]==q.n&&g[1]==Math.round(q.x));if(gr){q.gr=1;q.x=gr[2];q.z=gr[3];q.s*=4.6}const um=!q.gr&&!q.um&&UMZUG.find(g=>g[0]==q.n&&g[1]==Math.round(q.x));if(um){q.um=1;q.x=um[2];q.z=um[3]}const fern=!q.gr&&Math.hypot(q.x,q.z)>1250,m=new THREE.Mesh(geo(fern?q.n+'f':nah(q.n)),mS),sp=q.sp?-1:1,in_=Math.abs(q.x)<768&&Math.abs(q.z)<768;let y=1e9;for(const a of[0,1.57,3.14,4.71])y=Math.min(y,bergH(q.x+Math.cos(a)*q.s*.3,q.z+Math.sin(a)*q.s*.3));y-=q.s*.035;m.matrixAutoUpdate=false;m.matrix.copy(drM(q.R,q.s,sp)).setPosition(q.x,y,q.z);m.castShadow=false;m.receiveShadow=true;m.name='block_'+q.n;g.add(m);KO.li.push({n:q.n,x:q.x,y,z:q.z});
     if(!fern)W.addCol({x:q.x,z:q.z,c:Math.cos(q.a),s:Math.sin(q.a),hx:q.s*.52,hz:q.s*.40,y0:y-20,y1:y+q.s,rd:0,sl:0})}
   const M=new THREE.Matrix4,Q=new THREE.Quaternion,E=new THREE.Euler,V=new THREE.Vector3,S=new THREE.Vector3,R=B?.R||Math.random,weg=[],frei=(x,z,r,st=5)=>FREI.every(q=>Math.hypot(q[0]-x,q[1]-z)>q[2]+r)&&!W.push(new THREE.Vector3(x,W.hAt(x,z),z),r,8,.2)&&ROADS.every(l=>lineD(x,z,l)>r+st)&&lineD(x,z,RAIL)>r+6;
   const viele=(n,ge,mat,L,N,Rf,fern)=>{if(!L.length)return;const m=new THREE.InstancedMesh(ge,mat,L.length);L.forEach((a,i)=>m.setMatrixAt(i,a));m.castShadow=m.receiveShadow=true;m.computeBoundingSphere();m.name=n;g.add(m);(W.viele||(W.viele=[])).push([m,0,N,Rf,...(fern?[fern]:[])]);return m},rund=(x,z,r,y0,y1)=>W.addCol({x,z,c:1,s:0,hx:r,hz:r,y0,y1,rd:1,sl:0});
