@@ -24,7 +24,7 @@ const KV={l_vorbei:1.7,t_erde:.62,t_lauf:.70,t_stein:.55,t_beton:.52,t_platte:.5
  // Walkerschuss und fallende große Hülsen (ElevenLabs, von Tristan ausgesucht; kl/waffen.mp3)
  x_schmerz:.62,x_todm:.66,x_koerf:.85,x_weste:.50,x_fleisch:.52,x_waff:.42,x_bstep:1.7,x_bfern:1.15,x_bak:1.95,x_bakf:1.35,x_bgel:.55,x_tstahl:1.8,x_tkugel:.62,x_tquer:.55,x_triss:1.1,x_tfall:1.25,x_elsch:1.85,x_brrl:1.35,x_brre:1.05,x_elhue:1.15,
  // Panzer, Bomben, schweres Dach-MG
- x_bomb:1.60,x_bmit:1.0,x_tepp:.55,x_ptref:1.30,x_muni:1.25,x_gtritt:1.05,x_gservo:.30,x_pzn:3.0,x_pzf:2.2,x_pzm:1.05,x_gschrei:1.30,x_glauer:1.10,x_ghieb:1.0,x_gbruch:1.0,x_gstoss:.95,x_gauf:.95,x_gtreff:.70,x_gland:1.5,x_sruf:1.9,x_sstep:1.7,x_smot:1.0,x_sfund:1.6,x_sfall:1.35,x_sscan:.62,x_hmg:1.10,x_hmgm:.70,x_hmgf:.55};
+ x_bomb:1.60,x_bmit:1.0,x_tepp:.55,x_ptref:1.30,x_muni:1.25,x_gtritt:1.05,x_gservo:.30,x_pzn:3.0,x_pzf:2.2,x_pzm:1.05,x_gschrei:1.0,x_glauer:.85,x_ghieb:1.0,x_gbruch:1.0,x_gstoss:.95,x_gauf:.95,x_gtreff:.70,x_gland:1.5,x_sruf:1.9,x_sstep:1.7,x_smot:1.0,x_sfund:1.6,x_sfall:1.35,x_sscan:.62,x_hmg:1.10,x_hmgm:.70,x_hmgf:.55};
 // Grundlautstaerke der Schleifen: Luft und Tiefe bleiben leise, damit man Schritte, Feuer und Einschlaege hoert
 const KF={luefter:.80,halle:.80,schleif:.75,schlund:.5,feuer:1.5,dampf:1.3,brumm:1.1,strom:1.0,gen:1.05,pumpe:1.1,leben:1.0,bogen:1.6,funkt:1.2,server:1.2,schweissf:1.7};
 // berechnete Klaenge, fuer die es jetzt Aufnahmen gibt
