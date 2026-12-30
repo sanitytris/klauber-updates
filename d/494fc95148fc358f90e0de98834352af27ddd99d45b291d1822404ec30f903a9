@@ -121,7 +121,7 @@ function haelften(z,dt){const p=z.pkz,o=z.ba,h=o.h;if(!p.H||p.fertig)return;cons
  {const A=p.H[0];for(const w of h.tu)if(A.ruhe<1||p.tR<14){const nah=w.nah.matrixWorld;w.nah.updateWorldMatrix(true,false);const Rm=(w.Rm||(w.Rm=new THREE.Matrix4)).multiplyMatrices(nah,w.KK),K=p.K||(p.K=Array.from({length:3},()=>[0,-999,0,.01]));_a.set(0,11.2,-.3).applyMatrix4(nah);K[0][0]=_a.x;K[0][1]=_a.y;K[0][2]=_a.z;K[0][3]=1.9;_a.set(3.6,12.6,0).applyMatrix4(nah);K[1][0]=_a.x;K[1][1]=_a.y;K[1][2]=_a.z;K[1][3]=1.2;_a.set(-3.6,12.6,0).applyMatrix4(nah);K[2][0]=_a.x;K[2][1]=_a.y;K[2][2]=_a.z;K[2][3]=1.2;w.m.parent.updateWorldMatrix(true,false);w.schritt(Math.min(dt,.05),Rm,K,o.bo||0,_m.copy(w.m.parent.matrixWorld).invert())}}
  // Tüten und Käfige baumeln der Schwerkraft nach
  haenge(o,p,dt);
- const c=p.H[1].c;if(R()<dt*1.3&&p.tR<30)puff({x:c.x+rnd(-1,1),y:c.y+.5,z:c.z+rnd(-1,1),vy:2,s:.8,gs:1.4,l:5,a:.6,fi:.05,c:[.02,.018,.016]});
+ const c=p.H[1].c;if(R()<dt*1.0&&p.tR<16)puff({x:c.x+rnd(-.7,.7),y:c.y+.4,z:c.z+rnd(-.7,.7),vy:1.4,s:.4,gs:.7,l:3.8,a:.34,fi:.12,c:[.08,.072,.065]});
  z.pos.set((p.H[0].c.x+c.x)/2,z.pos.y,(p.H[0].c.z+c.z)/2);if(ruhe&&p.tR>14)p.fertig=1}
 const _g=V(),_h=V(),_i=V();
 function setz(A,z){/* Verschiebung der Hälfte: um c0 drehen, nach c bringen */_m.compose(A.c,A.q,EINS).multiply(_n.makeTranslation(-A.c0.x,-A.c0.y,-A.c0.z));const D=A.D||(A.D=new THREE.Matrix4);D.copy(_m);_n.copy(A.Li).multiply(D).multiply(A.L);for(const[g,M]of A.g){g.matrix.multiplyMatrices(_n,M);g.matrixWorldNeedsUpdate=true}if(A.ak){const[k,M,G,Gi]=A.ak;_n.copy(Gi).multiply(D).multiply(G);k.matrix.multiplyMatrices(_n,M);k.matrixWorldNeedsUpdate=true}}
