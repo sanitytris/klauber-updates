@@ -85,7 +85,8 @@ export function startplatz({fels,beton,klein,stell,haufen,beute}){const g=new TH
 // ---------- Riesenklötze hinter dem Schlachtfeld: glatte, geborstene Steinplatten, höher als das Bild, im leuchtenden Staub. Sie stehen 1,5 bis 2,3 km weit weg
 // und liegen wie die Finsternis auf der Himmelsebene (kein Tiefenwert, kein Schatten auf der Karte); den Dunst rechnet ihr eigenes Programm. Fern zuerst
 // Richtung (Grad, 0 Norden, + Osten), Abstand, Breite, Tiefe, Höhe, Drehung, zusätzlicher Dunst 0..1, Saat
-export const KLOETZE=[[-29,2350,560,320,760,.30,.42,9],[62,2300,600,300,820,.2,.4,17],[-13.5,1950,400,270,1010,-.18,.22,5],[39,1900,430,300,1180,-.35,.18,13],[3.4,1550,455,300,1640,.22,0,2]];
+// Tristan, 30.12., 17:56: die hohen Platten neben der schwarzen Sonne gehören da nicht hin. Liste leer = nur noch die Rohrbrücken am Horizont
+export const KLOETZE=[];
 function kloetze(){const P=[],N=[],D=[],I=[];for(const[az,ab,b,t,h,dr,du,sa]of KLOETZE){const w=az*Math.PI/180,X=START.x+Math.sin(w)*ab,Z=START.z-Math.cos(w)*ab,c=Math.cos(dr-w),e=Math.sin(dr-w),
    krone=(u,s)=>{const i=Math.floor(u*5+s*3);return h*(1-.20*zu(i,sa)-.022*we(u*17,s*7,sa+1)-(zu(i,sa+2)>.72?.16:0))},
    // vier Wände, in senkrechte Platten gebrochen, die gegeneinander versetzt sind
