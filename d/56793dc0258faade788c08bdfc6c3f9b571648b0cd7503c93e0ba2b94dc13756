@@ -1,0 +1,64 @@
+// Verfolgungsjagd der Sturmszene: Scavenger in eigenen Wagen (Bauteile aus auto.js). Sie holen auf, fahren daneben, rammen und schießen. Dazu Felsen und Wracks auf der Ebene
+import * as THREE from 'three';
+import {Wagen,ladeTurm,ladeWagen} from '../auto.js';
+import {brocken} from '../asche/bau.js';
+import {L,F} from './luft.js';
+import {stoff} from './boden.js';
+const V3=THREE.Vector3,PI=Math.PI,R=Math.random,rnd=(a,b)=>a+R()*(b-a),clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,V=(x=0,y=0,z=0)=>new V3(x,y,z);
+// Fünf Wagen, jeder anders bewaffnet
+const ART=[{k:'dornhai',motor:'v8',luft:1,ausp:1,front:2,pz:2,st:2,rad:2,fw:1,dach:0,heck:1,haube:1,lack:2,turm:1},{k:'brecher',motor:'r6',luft:1,ausp:3,front:2,pz:1,st:3,rad:3,fw:2,dach:0,heck:0,haube:1,lack:8,turm:0},{k:'dornhai',motor:'r6',luft:1,ausp:3,front:1,pz:1,st:3,rad:3,fw:2,dach:1,heck:0,haube:0,lack:3,turm:0},{k:'brecher',motor:'v8',luft:1,ausp:1,front:3,pz:2,st:1,rad:2,fw:1,dach:0,heck:1,haube:0,lack:4,turm:5},{k:'dornhai',motor:'v8',luft:2,ausp:2,front:1,pz:1,st:2,rad:2,fw:1,dach:1,heck:0,haube:0,lack:6,turm:0}];
+export async function ladeJagd(r,half){await ladeWagen(r,'dornhai',()=>{},half);await ladeTurm(r,()=>{},half)}
+// ---------- Leuchtspuren
+const NS=48;class Spuren{constructor(){const g=new THREE.InstancedBufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);this.A=new THREE.InstancedBufferAttribute(new Float32Array(NS*4),4);this.B=new THREE.InstancedBufferAttribute(new Float32Array(NS*4),4);g.setAttribute('aA',this.A);g.setAttribute('aB',this.B);this.i=0;this.L=Array.from({length:NS},()=>({t:9}));
+  this.m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,premultipliedAlpha:true,blending:THREE.AdditiveBlending,uniforms:{tD:L.tD,uPx:F.uPx,uNF:L.uNF},vertexShader:`attribute vec4 aA,aB;varying float vA,vZ;varying vec2 vP;void main(){vec4 a=viewMatrix*vec4(aA.xyz,1.),b=viewMatrix*vec4(aB.xyz,1.);vec2 d=normalize(b.xy/max(-b.z,.1)-a.xy/max(-a.z,.1)+1e-6);vec4 q=mix(a,b,position.y);q.xy+=vec2(-d.y,d.x)*position.x*(.025+.0016*-q.z);vP=position.xy;vZ=-q.z;vA=aA.w;gl_Position=projectionMatrix*q;}`,fragmentShader:`uniform sampler2D tD;uniform vec2 uPx,uNF;varying float vA,vZ;varying vec2 vP;void main(){float z=texture2D(tD,gl_FragCoord.xy*uPx).r;float D=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));if(D<vZ)discard;float a=1.-abs(vP.x);gl_FragColor=vec4(vec3(9.,3.6,.9)*a*a*vA*(.25+.75*vP.y),0.);}`}));this.m.frustumCulled=false}
+  neu(p,q,l=.11){const o=this.L[this.i=(this.i+1)%NS];o.p=p.clone();o.d=q.clone().sub(p);o.n=o.d.length();o.d.normalize();o.t=0;o.T=Math.min(.5,o.n/420);void l}
+  schritt(dt){let da=0;this.L.forEach((o,i)=>{o.t+=dt;if(!(o.t<o.T)){this.A.setW(i,0);return}da=1;const s=o.t/o.T*o.n,e=Math.min(o.n,s+9);this.A.setXYZW(i,o.p.x+o.d.x*s,o.p.y+o.d.y*s,o.p.z+o.d.z*s,1);this.B.setXYZW(i,o.p.x+o.d.x*e,o.p.y+o.d.y*e,o.p.z+o.d.z*e,1)});this.m.visible=!!da;this.A.needsUpdate=this.B.needsUpdate=true}}
+// ---------- Hindernisse: feste Streuung über die ganze Ebene, gezeichnet wird nur, was in der Nähe liegt
+const ZELL=58,hash=(i,j,k)=>{const s=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return s-Math.floor(s)};
+function stein(i,j,z0){const z=-j*ZELL+(hash(i,j,1)-.5)*34,x=i*ZELL+(hash(i,j,2)-.5)*40;if(z>z0-170||hash(i,j,3)>.46)return null;const s=.8+hash(i,j,4)**2*3.2;return{x,z,s,w:hash(i,j,5)*6.28,h:.55+hash(i,j,6)*.55}}
+class Steine{constructor(sc){const m=stoff(1);this.m=new THREE.InstancedMesh(brocken(),m,90);this.m.frustumCulled=false;this.m.castShadow=this.m.receiveShadow=true;this.m.count=0;sc.add(this.m);this.L=[]}
+  schritt(x,z,z0){const i0=Math.round(x/ZELL),j0=Math.round(-z/ZELL);if(this.k===i0+','+j0)return;this.k=i0+','+j0;this.L=[];const M=new THREE.Matrix4,Q=new THREE.Quaternion,E=new THREE.Euler;for(let j=j0-3;j<=j0+8;j++)for(let i=i0-3;i<=i0+3;i++){const s=stein(i,j,z0);if(!s||this.L.length>=88)continue;M.compose(V(s.x,s.s*s.h*.22,s.z),Q.setFromEuler(E.set(.2*Math.sin(s.w),s.w,.2)),V(s.s*1.15,s.s*s.h,s.s));this.m.setMatrixAt(this.L.length,M);this.L.push(s)}this.m.count=this.L.length;this.m.instanceMatrix.needsUpdate=true}
+  trifft(x,z,r=1.15){for(const s of this.L){const dx=x-s.x,dz=z-s.z,q=s.s*.92+r;if(dx*dx+dz*dz<q*q)return s}return null}}
+const _p=V(),_q=V(),_d=V();
+export class Jagd{
+ constructor(S){this.S=S;this.sp=new Spuren;S.fx.add(this.sp.m);this.st=new Steine(S.sc);this.J=ART.map((a,i)=>{const w=new Wagen(a);w.licht(8,3,1.25);w.stufe(1);const g=new THREE.Group;g.add(w.m);S.sc.add(g);g.visible=false;return{i,a,w,g,x:0,z:0,y:0,v:40,gi:0,vg:0,lk:0,ix:0,m:'weg',t:0,s:i%2?1:-1,ab:20,off:7,sch:rnd(2,4),sa:0,rx:0,rz:0}})}
+ start(w){this.z0=w.z;this.t=0;this.n=0;this.J.forEach((j,i)=>{j.m='weg';j.g.visible=false});for(const[i,x,z]of[[0,-13,62],[1,11,84],[2,2,112]])this.rein(i,w.x+x,w.z+z,48);this.st.k=''}
+ rein(i,x,z,v){const j=this.J[i];Object.assign(j,{x,z,v,y:0,vy:0,gi:0,vg:0,ix:0,m:'jag',t:rnd(1.5,3.5),hp:1,rx:0,rz:0,ab:rnd(12,24),off:rnd(5,11)*(i%2?1:-1),sch:rnd(1.5,3.5),sa:0,wrx:0,wrz:0,weg:0});j.g.visible=true}
+ lebend(){return this.J.filter(j=>j.m!='weg'&&j.m!='aus'&&j.m!='hoch')}
+ // Aus dem Rennen: überschlägt sich brennend
+ aus(j,ix=0,boom=1){if(j.m=='aus'||j.m=='weg')return;j.m='aus';j.t=0;j.vy=rnd(5,8);j.ix=ix;j.wrx=rnd(1.5,4);j.wrz=(ix>0?-1:1)*rnd(3,6);j.wry=rnd(-2,2);const S=this.S;if(boom){S.feuerball(j.x,.8,j.z,1.05);S.beben(1.6)}S.o.ton?.('knall',{d:Math.hypot(j.x-S.w.x,j.z-S.w.z)})}
+ // vom Wirbel nach oben gerissen
+ hoch(j){j.m='hoch';j.t=0;j.wrx=rnd(-1.4,1.4);j.wrz=rnd(1,2.2);j.wry=rnd(1,2)}
+ funken(x,y,z,n=5){for(let i=0;i<n;i++)this.S.b.neu({x,y,z,vx:rnd(-6,6),vy:rnd(1,6),vz:rnd(-14,-2)-this.S.w.v*.6,s:rnd(.05,.13),gs:.1,l:rnd(.15,.45),a:1,gl:2.6,he:0,frei:1,wi:0,ein:.01})}
+ schritt(dt,innen){const S=this.S,w=S.w,f=V(-Math.sin(w.gier),0,-Math.cos(w.gier)),re=V(-f.z,0,f.x);this.t+=dt;this.st.schritt(w.x,w.z,this.z0);this.sp.schritt(dt);
+  if(this.t>11&&!this.n){this.n=1;this.rein(3,w.x-85,w.z-35,44);this.J[3].off=-6}if(this.t>17&&this.n==1){this.n=2;this.rein(4,w.x+90,w.z-20,44);this.J[4].off=6}
+  const LB=this.lebend();
+  for(const j of this.J){if(j.m=='weg')continue;const W=j.w;
+   if(j.m=='aus'){j.t+=dt;j.vy-=16*dt;j.y+=j.vy*dt;j.v=Math.max(0,j.v-dt*17);j.x+=(j.ix-Math.sin(j.vg)*j.v)*dt;j.z-=Math.cos(j.vg)*j.v*dt;j.ix*=1-dt*.8;j.rx+=j.wrx*dt;j.rz+=j.wrz*dt;j.gi+=j.wry*dt;const tief=.35+Math.abs(Math.sin(j.rz))*.75;if(j.y<tief-.35){j.y=tief-.35;if(j.vy<-2){j.vy*=-.42;for(let i=0;i<5;i++)S.b.neu({x:j.x+rnd(-2,2),y:.5,z:j.z+rnd(-2,2),vx:rnd(-6,6),vy:rnd(1,5),vz:rnd(-8,2),s:1,gs:6,l:rnd(1,2),a:.8,wi:.3})}else j.vy=0;const q=1-Math.min(1,dt*2.4);j.wrx*=q;j.wrz*=q;j.wry*=q}
+    this.brand(j,dt,1.3);j.g.position.set(j.x,j.y,j.z);j.g.rotation.set(j.rx,j.gi+PI,j.rz,'YXZ');if(j.t>7||j.z>w.z+260){j.m='weg';j.g.visible=false}continue}
+   if(j.m=='hoch'){j.t+=dt;const k=Math.min(1,j.t/2.2);j.y+=dt*(4+20*k);const X=L.uW.value[2],a=dt*(.5+k);const dx=j.x-X.x,dz=j.z-X.y;j.x=X.x+dx*Math.cos(a)-dz*Math.sin(a)-dx*dt*.25;j.z=X.y+dx*Math.sin(a)+dz*Math.cos(a)-dz*dt*.25;j.rx+=j.wrx*dt*k*1.4;j.rz+=j.wrz*dt*k;j.gi+=j.wry*dt;this.brand(j,dt,1.5);j.g.position.set(j.x,j.y,j.z);j.g.rotation.set(j.rx,j.gi+PI,j.rz,'YXZ');if(j.t>8){j.m='weg';j.g.visible=false}continue}
+   // Lage zum Spieler: vor (positiv) und quer
+   _d.set(j.x-w.x,0,j.z-w.z);const vor=_d.dot(f),qu=_d.dot(re),D=_d.length();j.t-=dt;
+   if(D>190&&vor<0){j.x=w.x-f.x*120+re.x*j.off;j.z=w.z-f.z*120+re.z*j.off}
+   let zv=-j.ab,zq=j.off;if(j.m=='jag'&&j.t<0){{const u=R();j.m=u<.55?'neben':u<.80?'vorn':'jag'}j.t=j.m=='neben'?rnd(3.5,5.5):j.m=='vorn'?rnd(3.5,6):rnd(1.5,3);j.s=qu<0?-1:1;j.off=j.s*rnd(4.5,11);j.ab=rnd(11,26);/* höchstens zwei gleichzeitig daneben */if(j.m!='jag'&&LB.filter(o=>o!=j&&(o.m=='neben'||o.m=='ramm'||o.m=='vorn')).length>1)j.m='jag'}
+   if(j.m=='vorn'){zv=13+3*Math.sin(S.zeit+j.i);zq=j.s*(3.2+2.6*Math.sin(S.zeit*.8+j.i*2));if(j.t<0){j.m='jag';j.t=rnd(1.5,3)}}
+   if(j.m=='neben'){zv=.4;zq=j.s*4.6;if(Math.abs(vor-zv)<2.4&&Math.abs(qu-zq)<1.6){j.m='ramm';j.t=1.3}else if(j.t<0){j.m='jag';j.t=rnd(2,4)}}
+   if(j.m=='ramm'){zv=.2;zq=-j.s*1.5;if(j.t<0){j.m='jag';j.t=rnd(2.5,5);j.off=j.s*rnd(6,12)}}
+   // Abstand untereinander und Ausweichen vor Steinen
+   for(const o of LB)if(o!=j){const dx=j.x-o.x,dz=j.z-o.z,d=Math.hypot(dx,dz);if(d<6&&d>.01){j.x+=dx/d*(6-d)*dt*2.2;j.z+=dz/d*(6-d)*dt*2.2}}
+   let aw=0;for(const s of this.st.L){const dx=s.x-j.x,dz=j.z-s.z;if(dz>0&&dz<32&&Math.abs(dx)<s.s+2.6)aw+=(dx>0?-1:1)*(1-dz/32)*7}
+   j.v+=(clamp(w.v+(zv-vor)*.75,16,64)-j.v)*Math.min(1,dt*2.2);const soll=w.vg-clamp(((zq-qu)*(j.m=='ramm'?.17:.075))+aw*.09,-.42,.42);j.lk+=(clamp((j.gi-soll)*3,-1,1)-j.lk)*Math.min(1,dt*7);j.gi+=(soll-j.gi)*Math.min(1,dt*3.2);j.vg+=(j.gi-j.vg)*Math.min(1,dt*5);j.ix*=1-Math.min(1,dt*2.6);j.x+=(-Math.sin(j.vg)*j.v+j.ix)*dt;j.z-=Math.cos(j.vg)*j.v*dt;
+   // Berührung mit dem Spieler: Wer schneller von der Seite kommt, teilt aus
+   if(Math.abs(vor)<4.3&&Math.abs(qu)<2.05&&j.y<1){const s=qu<0?-1:1,vq=(-Math.sin(w.vg)*w.v+w.ix)*re.x+(-Math.cos(w.vg)*w.v)*re.z,vj=(-Math.sin(j.vg)*j.v+j.ix)*re.x+(-Math.cos(j.vg)*j.v)*re.z,re_=(vq-vj)*s;j.x+=re.x*s*(2.05-Math.abs(qu));j.z+=re.z*s*(2.05-Math.abs(qu));if(!(j.st>S.zeit)){j.st=S.zeit+.45;const k=clamp(Math.abs(re_)/9,.3,1.4);const aus=w.lk*s>.35&&re_>3;/* Spieler lenkt hinein */w.ix-=s*(aus?1.5:5.5*k);j.ix+=s*(aus?11:3.5);w.sch=(w.sch||0)+(aus?1:4*k);S.beben(aus?1.2:1.4+k);this.funken((w.x+j.x)/2,.8,(w.z+j.z)/2,14);S.o.ton?.('ramme',{k:aus?1:k});if(aus){j.hp-=.5;if(j.hp<=0)this.aus(j,s*9)}else if(j.m=='ramm'){j.m='jag';j.t=rnd(2.5,4.5);j.off=s*rnd(7,12)}}}
+   {const s=this.st.trifft(j.x,j.z);if(s&&j.m!='aus'){this.aus(j,(j.x-s.x)*2)}}if(j.m=='aus')continue;
+   // Schütze am Turm: kurze Salven
+   if(W.turm.turm){const T=W.turm.turm;_p.set(w.x,1.0,w.z);_q.copy(_p).sub(_d.set(j.x,1.7,j.z));const yaw=Math.atan2(_q.x,_q.z)-(j.gi+PI),hz=Math.hypot(_q.x,_q.z);W.richten('turm',Math.atan2(Math.sin(yaw),Math.cos(yaw)),Math.atan2(_q.y,hz));j.sch-=dt;if(j.sch<0&&D<75&&D>6){j.sa=j.a.turm==5?5:11;j.sch=rnd(3,5.5)}if(j.sa>0&&(j.sn=(j.sn||0)-dt)<0){j.sn=j.a.turm==5?.22:.085;j.sa--;const[a,d]=W.muendung('turm',j.sa,V(),V());const st=.018+.010*Math.abs(w.lk);const z=a.clone().addScaledVector(d.add(_d.set(rnd(-st,st),rnd(-st,st)*.6,rnd(-st,st))).normalize(),D+rnd(0,18));const hit=Math.hypot(z.x-w.x,z.z-w.z)<3.0&&R()<.5;if(hit)z.set(w.x+rnd(-.8,.8),rnd(.5,1.4),w.z+rnd(-1.8,1.8));else if(z.y<.1||R()<.8)z.y=.05;this.sp.neu(a,z);S.b.neu({x:a.x,y:a.y,z:a.z,vx:0,vy:0,vz:-j.v,s:.28,gs:1.2,l:.09,a:1,gl:2.4,he:0,frei:1,wi:0,zi:0,ein:.01});if(hit){this.funken(z.x,z.y,z.z,3);w.sch=(w.sch||0)+.25;S.beben(.35);S.o.ton?.('treffer',{})}else for(let q=0;q<2;q++)S.b.neu({x:z.x,y:.3,z:z.z,vx:rnd(-2,2),vy:rnd(3,7),vz:rnd(-6,0),s:.25,gs:3.2,l:rnd(.4,.8),a:.75,wi:.2,ein:.03});S.o.ton?.('schuss',{d:D,g:j.a.turm==5})}}
+   // Stand, Räder, Staubfahne
+   const zt=S.zeit*6+j.i*2;j.y=Math.abs(Math.sin(zt*1.3)*Math.sin(zt*.7))*.05;j.g.position.set(j.x,j.y,j.z);j.g.rotation.set(Math.sin(zt)*.008,j.gi+PI,j.lk*.06+Math.sin(zt*1.7)*.007,'YXZ');for(const a of W.achse)a.position.y=W.R-j.y+Math.max(0,Math.sin(zt*2+a.position.z))*.03;W.rollen(j.v*dt,-j.lk*.25);
+   j.fa=(j.fa||0)+dt*(D<140?26:12);while(j.fa>1){j.fa--;const s=R()<.5?-1:1;S.b.neu({x:j.x+s*.85+Math.sin(j.gi)*1.6,y:.35,z:j.z+Math.cos(j.gi)*1.6,vx:-Math.sin(j.gi)*j.v*.34+s*rnd(.5,3),vy:rnd(.7,2.8),vz:-Math.cos(j.gi)*j.v*.34,s:rnd(.4,.8),gs:rnd(2.8,5),l:rnd(1.6,3),a:rnd(.3,.55),wi:.32,st:rnd(0,.5),ein:.06})}}
+  // Steine treffen auch den Spieler
+  {const s=this.st.trifft(w.x,w.z,1.0);if(s&&!(w.stz>S.zeit)){w.stz=S.zeit+.7;const d=w.x>=s.x?1:-1;w.ix+=d*9;w.v*=.55;w.sch=(w.sch||0)+9;w.hy=.0;w.hv=4.2;S.beben(3);this.funken(w.x-d,.7,w.z,18);S.o.ton?.('ramme',{k:1.5})}}
+  let nd=999;for(const j of LB)nd=Math.min(nd,Math.hypot(j.x-w.x,j.z-w.z));this.nah=nd;void innen}
+ brand(j,dt,k){const S=this.S;j.br=(j.br||0)+dt*24;while(j.br>1){j.br--;S.b.neu({x:j.x+rnd(-.8,.8),y:j.y+rnd(.6,1.5),z:j.z+rnd(-1.4,1.4),vx:rnd(-1,1),vy:rnd(2,4),vz:rnd(-1,1),s:rnd(.5,1)*k,gs:2.4*k,l:rnd(.5,1.3),a:.85,gl:1.2,he:.22,frei:1,ein:.04,wi:.3})}}
+ frei(){for(const j of this.J){j.w.frei();j.g.removeFromParent()}this.sp.m.geometry.dispose();this.st.m.dispose()}
+}

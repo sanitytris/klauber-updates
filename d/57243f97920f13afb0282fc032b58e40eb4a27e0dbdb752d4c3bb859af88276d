@@ -1,0 +1,65 @@
+// Luft des Sandsturms: ferne Wand und Wirbel aus gerechneten Zeitstufen, Staubschichten dicht über dem Boden, dichter Staub innen, Blitzlicht. Dazu die Endbearbeitung (Schein, Bewegungsunschärfe, Farbe).
+// Die Bilder kommen aus werkzeug/sturm (wand.c, bilder.py). Eigener Entwurf
+import * as THREE from 'three';
+import {hol} from '../lad.js';
+const V3=THREE.Vector3,V4=THREE.Vector4,u=v=>({value:v}),auf=n=>new URL(n,import.meta.url).href;
+export const fsV=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+// Bild mit n Stufen untereinander als Schichttextur
+export async function schichten(r,n,stufen,half=1){const b=await createImageBitmap(await(await hol(auf(n))).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),k=half<1?.5:1,W=b.width*k|0,H=b.height/stufen*k|0,c=new OffscreenCanvas(W,H*stufen),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(b,0,0,W,H*stufen);b.close();const d=new Uint8Array(g.getImageData(0,0,W,H*stufen).data.buffer),t=new THREE.DataArrayTexture(d,W,H,stufen);t.format=THREE.RGBAFormat;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;r.initTexture(t);t.source.data.data=null;t.groesse=[W,H,stufen];return t}
+export async function bild(r,n){const b=await createImageBitmap(await(await hol(auf(n))).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=new THREE.Texture(b);t.flipY=false;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;r.initTexture(t);return t}
+// Kachelbares 3D-Rauschen, 48³: r grob, g fein
+export function rausch3(){const N=48,D=new Uint8Array(N*N*N*2);let s=77;const R=()=>(s=(s*16807)%2147483647)/2147483647;const lage=f=>{const g=new Float32Array(f*f*f);for(let i=0;i<g.length;i++)g[i]=R();return(x,y,z)=>{x*=f/N;y*=f/N;z*=f/N;const a=x|0,b=y|0,c=z|0;let u=x-a,v=y-b,w=z-c;u=u*u*(3-2*u);v=v*v*(3-2*v);w=w*w*(3-2*w);const q=(i,j,k)=>g[((a+i)%f)*f*f+((b+j)%f)*f+((c+k)%f)],l=(p,q,t)=>p+(q-p)*t;return l(l(l(q(0,0,0),q(1,0,0),u),l(q(0,1,0),q(1,1,0),u),v),l(l(q(0,0,1),q(1,0,1),u),l(q(0,1,1),q(1,1,1),u),v),w)}},A=[4,8,16,24].map(lage),B=[8,16,24,48].map(lage);
+  for(let i=0,o=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<N;k++){const f=L=>(L[0](k,j,i)*.5+L[1](k,j,i)*.27+L[2](k,j,i)*.15+L[3](k,j,i)*.08);D[o++]=Math.min(255,Math.max(0,(f(A)-.5)*1.7+.5)*255);D[o++]=Math.min(255,Math.max(0,(f(B)-.5)*1.7+.5)*255)}
+  const t=new THREE.Data3DTexture(D,N,N,N);t.format=THREE.RGFormat;t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.unpackAlignment=1;t.needsUpdate=true;return t}
+// ---------- Stellgrößen
+export const L={tC:u(null),tD:u(null),uIV:u(new THREE.Matrix4),uCam:u(new V3),uNF:u(new THREE.Vector2(.05,9000)),uT:u(0),
+  tTa:u(null),tTb:u(null),tWa:u(null),tWb:u(null),tXa:u(null),tXb:u(null),tYa:u(null),tYb:u(null),t3:u(null),tNo:u(null),
+  uArt:u(0),uPf:u(new V3),uPr:u(new V3),uPu:u(new V3),uPo:u(new THREE.Vector2(.92,2.4)),uAb:u(3000),uSei:u(0),
+  uSoC:u(new V3(.78,.30,.085)),uHiC:u(new V3(.050,.020,.0085)),uLue:u(new V3(.34,.265,.215)),uFin:u(.86),uFer:u(new V3(.105,.070,.047)),uFeK:u(.35),
+  uBlS:u(0),uBlC:u(new V3(.80,.90,1.15)),uW:u([new V4,new V4,new V4]),uWC:u(new V3(.34,.075,.014)),
+  uVo:u(new V4(0,.2,1.8,.004)),uVaC:u(new V3(.10,.018,.003)),uWi:u(new V3(.92,.02,.39)),uWv:u(34),
+  uGl:u(Array.from({length:4},()=>new V4)),uGc:u(Array.from({length:4},()=>new V3)),uSp:u(new V3),uSd:u(new V3(0,0,-1)),uSk:u(0),
+  uBo:u(new V4(.5,.0,0,0)),uBoC:u(new V3(.42,.20,.085)),uN:u(16),uAu:u(new V4)};
+export const luftM=()=>new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,depthTest:false,depthWrite:false,uniforms:L,vertexShader:`out vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`precision highp float;precision highp sampler2DArray;precision highp sampler3D;in vec2 vUv;layout(location=0) out vec4 o;
+uniform sampler2D tC,tD,tNo;uniform sampler2DArray tTa,tTb,tWa,tWb,tXa,tXb,tYa,tYb;uniform sampler3D t3;uniform mat4 uIV;uniform vec3 uCam,uPf,uPr,uPu,uSoC,uHiC,uLue,uFer,uBlC,uWC,uVaC,uWi,uSp,uSd,uBoC;uniform vec2 uNF,uPo;uniform float uT,uArt,uAb,uSei,uFin,uFeK,uBlS,uWv,uSk,uN;uniform vec4 uW[3],uVo,uGl[4],uBo;uniform vec3 uGc[4];
+float ss(float a,float b,float x){return smoothstep(a,b,x);}
+// Zeitstufen: jede wird mit ihrer Bewegung verschoben und in die nächste überblendet
+vec4 stufe(sampler2DArray A,sampler2DArray B,vec2 q,float n,float T,float vm,float lod,out float bl){float f=fract(uT/(n*T))*n,i=floor(f),j=mod(i+1.,n);f-=i;vec3 a=textureLod(B,vec3(q,i),0.).rgb,b=textureLod(B,vec3(q,j),0.).rgb;vec2 v=((a.rg+b.rg)-1.)*vm*T;vec4 c=mix(textureLod(A,vec3(q-v*f,i),lod),textureLod(A,vec3(q+v*(1.-f),j),lod),f);bl=mix(a.b*a.b,b.b*b.b,f);c.rgb*=c.rgb;return c;}
+vec3 wand(vec3 d){if(uArt<.5)d.y+=.006;float hoch=max(d.y,0.);vec3 r;vec3 X=d;
+ // offener Himmel: bleich und hell in der Lücke rechts, nach oben und links schwarzbraun
+ float lz=dot(normalize(vec3(d.x,0.,d.z)+1e-5),normalize(vec3(.97,0.,-.24)));vec3 lu=uLue*pow(max(lz*.5+.5,0.),3.2)*exp(-hoch*3.4);float wz=textureLod(tNo,vec2(atan(d.z,d.x)*.7+uT*.002,hoch*1.3),2.).r;lu*=.72+.56*wz;r=lu+uFer*.38*exp(-hoch*2.2);
+ float sr=1.;if(uArt>.5){float az=atan(d.x,-d.z);sr=ss(2.25,1.45,abs(az));if(sr<=0.)return r*uFin;/* im Bogen um den Betrachter */X=vec3(uCam.x-uSei+az*uAb,uCam.y+d.y/max(length(d.xz),1e-4)*uAb-3.,-2700.);}
+ float pz=dot(X,uPf);if(pz<=0.)return r*uFin;vec2 q=vec2(.5+.5*dot(X,uPr)/pz/uPo.x,.5-.5*dot(X,uPu)/pz/uPo.x*uPo.y);float rand=1.;float nb=0.;if(uArt>.5){/* seitlich weiter: Kacheln mit weicher Naht */float n=floor(q.x/.86);q.x-=n*.86;nb=ss(.14,.0,q.x);}else rand=ss(-.02,.02,q.x)*ss(1.02,.98,q.x);
+ float ob=ss(.02,-.35,q.y);q.y=clamp(q.y,.002,.998);float bl,lod=0.;vec4 k=uArt>.5?stufe(tWa,tWb,q,5.,1.25,.04,lod,bl):stufe(tTa,tTb,q,6.,1.25,.04,lod,bl);if(nb>.001){float b2;k=mix(k,stufe(tWa,tWb,q+vec2(.86,0.),5.,1.25,.04,lod,b2),nb);bl=mix(bl,b2,nb);}
+ vec3 c=uSoC*k.r+uHiC*k.g+uBlC*uBlS*(bl*2.6+k.g*.05+k.r*.10);c*=mix(1.,.10,ob);float dk=1.-uFin*pow(ss(uArt>.5?.02:.10,uArt>.5?.62:.50,d.y),.85);
+ c=mix(c,uFer,uFeK*exp(-hoch*5.));r=mix(r,c,k.b*rand*sr*mix(1.,.9,ob));return r*dk;}
+// Wirbel als aufrechte Tafeln, zur Kamera gedreht
+void wirbel(vec3 d,float Lz,float n,inout vec3 c){for(int i=0;i<3;i++){vec4 w=uW[i];if(w.z<.01)continue;vec2 e=w.xy-uCam.xz;float D=length(e);e/=D;float k=dot(d.xz,e);if(k<.05)continue;float t=D/k;if(t>Lz)continue;vec3 p=uCam+d*t;float s=abs(w.z)*1440.;vec2 q=vec2(dot(p.xz-w.xy,vec2(-e.y,e.x))/(s*.75)+.5,1.-(p.y+s*.055)/s);if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)continue;float bl;vec4 m;float lod=log2(max(684./s*D/900.,1.));if(i==1)m=stufe(tYa,tYb,q,12.,1.,.35,lod,bl);else m=stufe(tXa,tXb,q,12.,1.,.35,lod,bl);float a=m.b*w.w*ss(0.,.10,q.y)*ss(0.,.03,q.x)*ss(1.,.97,q.x);vec3 f=uWC*(m.r*1.25+m.g*.10)+uBlC*uBlS*(m.r*.32+m.g*.20+bl*1.3);f=mix(f,uVaC,1.-exp(-D*.00055));c=mix(c,f,a);}}
+void main(){vec4 s=texture(tC,vUv);float z=texture(tD,vUv).r;vec4 h=uIV*vec4(vUv*2.-1.,1.,1.);vec3 d=normalize(h.xyz/h.w-uCam);float Lz=1e6;if(z<.9999999){vec4 q=uIV*vec4(vUv*2.-1.,z*2.-1.,1.);Lz=length(q.xyz/q.w-uCam);}
+ vec3 c;if(Lz>8e5)c=wand(d);else{c=s.rgb;/* Boden und Dinge verschwinden in der Ferne im Staub der Wand */float f=1.-exp(-max(Lz-120.,0.)*uVo.w*.42);if(f>.004){vec3 g=normalize(vec3(d.x,max(d.y,.004),d.z));vec3 w=wand(g);c=mix(c,mix(w,uFer,.45),f);}}
+ wirbel(d,Lz,0.,c);
+ // Staub in Schichten über dem Boden, wie Schnee auf Eis
+ if(uBo.x>.001){vec2 w=normalize(uWi.xz),wq=vec2(-w.y,w.x);for(int i=4;i>=0;i--){float y=min(.07+float(i*i)*.11,uCam.y*.82),t=(y-uCam.y)/d.y;if(d.y>-.002||t<=.2||t>Lz||t>900.)continue;vec2 p=uCam.xz+d.xz*t;vec2 q=vec2(dot(p,w),dot(p,wq));float v=uWv*(.55+.22*float(i));float l=log2(max(t*.05,1.));float a=textureLod(tNo,vec2(q.x*.010-uT*v*.010,q.y*.075+sin(q.x*.05+uT)*.02+float(i)*.31),l).r,b=textureLod(tNo,vec2(q.x*.0031-uT*v*.0031,q.y*.013+float(i)*.17),l*.5).g;float k=ss(.46,.80,a*.62+b*.42)*uBo.x*(1.-float(i)*.13)*exp(-t*.0035)*ss(0.,.045,-d.y);c=mix(c,uBoC*(.35+1.1*a)+uBlC*uBlS*.05*(.2+a),clamp(k,0.,.80));}}
+ // dichter Staub
+ if(uVo.x>.0001){float T=1.,j=fract(52.9829189*fract(dot(gl_FragCoord.xy+floor(uT*60.)*vec2(5.588,3.1),vec2(.06711056,.00583715)))),E=min(Lz,300.),t=0.;vec3 S=vec3(0.);int n=int(uN);for(int i=0;i<n;i++){float a=(float(i)+j)/uN,t1=E*a*a*(.35+.65*a)+.3*a;t1=min(t1,E);float st=t1-t;if(st<=0.)continue;t=t1;vec3 p=uCam+d*t;vec3 m=p-uWi*uT*uWv;float r=textureLod(t3,m*.0085,0.).r*.68+textureLod(t3,p*.041-uWi*uT*uWv*.052,0.).g*.32;float de=uVo.x*(uVo.y+uVo.z*ss(.47,.76,r))*(.45+.55*exp(-max(p.y,0.)*.045));float ab=exp(-de*st);vec3 l=uVaC*(.25+1.5*r*r)*(.55+.45*exp(-t*.006));
+   for(int g=0;g<4;g++){vec4 G=uGl[g];if(G.w<=0.)continue;vec3 e=G.xyz-p;l+=uGc[g]/(1.+dot(e,e)/(G.w*G.w));}
+   if(uSk>0.){vec3 e=p-uSp;float r2=dot(e,e),k=dot(e,uSd)/sqrt(r2);l+=vec3(1.,.62,.30)*uSk*ss(.90,.992,k)/(1.+r2*.006);}
+   S+=T*(1.-ab)*l;T*=ab;if(T<.01)break;}
+  if(Lz>300.)T*=exp(-uVo.x*(uVo.y+uVo.z*.35)*min(Lz-300.,uBo.y));c=c*T+S+(1.-1.)*c;}
+ o=vec4(max(c,0.),s.a);}`});
+// ---------- Endbearbeitung
+export const F={t:u(null),tB:u(null),tZ:u(null),uIV:L.uIV,uAlt:u(new THREE.Matrix4),uCam:L.uCam,uPx:u(new THREE.Vector2),uUn:u(1),uExp:u(1),uKalt:u(0),uBal:u(.12),uBl:u(1),uT:L.uT,uSz:u(0),uRo:u(0),uSee:u(new V3(1,1,1))};
+export const endM=()=>new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:F,vertexShader:fsV,fragmentShader:`uniform sampler2D t,tB,tZ;uniform mat4 uIV,uAlt;uniform vec3 uCam,uSee;uniform vec2 uPx;uniform float uUn,uExp,uKalt,uBal,uBl,uT,uSz,uRo;varying vec2 vUv;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 film(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){vec2 q=vUv;vec4 m=texture2D(t,q);float z=texture2D(tZ,q).r;vec2 v=vec2(0.);{vec4 w=uIV*vec4(q*2.-1.,min(z,.99999)*2.-1.,1.);vec4 a=uAlt*vec4(w.xyz/w.w,1.);if(a.w>0.)v=(q-(a.xy/a.w*.5+.5))*uUn*(1.-step(.9,m.a));}float lv=length(v);if(lv>.05)v*=.05/lv;
+ vec3 c=m.rgb;float n=1.;float j=h(gl_FragCoord.xy+uT)-.5;if(lv>.0008)for(int i=0;i<9;i++){float k=(float(i)+j)/8.-.5;vec4 s=textureLod(t,q+v*k,0.);float w=1.-step(.9,s.a)*(1.-step(.9,m.a));c+=s.rgb*w;n+=w;}c/=n;
+ vec3 b=texture2D(tB,q).rgb;c+=b*.10;c*=uExp;
+ vec2 e=q-.5;float vg=1.-dot(e*vec2(1.,.9),e*vec2(1.,.9))*.95;c*=vg;
+ // im Blitz kippt das Bild für einen Augenblick in kaltes Graublau
+ float l=dot(c,vec3(.36,.48,.16));vec3 k=vec3(.80,.90,1.06)*pow(l*1.75,1.2);c=mix(c,k,uKalt);
+ c=film(c*1.05);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.32);
+ c+=(h(gl_FragCoord.xy*.71+fract(uT)*91.)-.5)*.035*(1.-l*.4);c*=uSee;
+ float ba=step(uBal,q.y)*step(uBal,1.-q.y);gl_FragColor=vec4(clamp(c,0.,1.)*ba*uBl,1.);}`});
+export const runterM=()=>new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:u(null),p:u(new THREE.Vector2),e:u(0)},vertexShader:fsV,fragmentShader:`uniform sampler2D t;uniform vec2 p;uniform float e;varying vec2 vUv;void main(){vec3 c=vec3(0.);for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){vec3 s=min(texture2D(t,vUv+vec2(i,j)*p).rgb,vec3(24.));c+=s*(i==0?2.:1.)*(j==0?2.:1.);}c/=16.;if(e>.5)c*=smoothstep(.35,1.6,max(c.r,max(c.g,c.b)));gl_FragColor=vec4(c,1.);}`});
+export const hochM=()=>new THREE.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,blending:THREE.AdditiveBlending,uniforms:{t:u(null),p:u(new THREE.Vector2)},vertexShader:fsV,fragmentShader:`uniform sampler2D t;uniform vec2 p;varying vec2 vUv;void main(){vec3 c=texture2D(t,vUv).rgb*4.;for(int i=0;i<4;i++){float a=float(i)*1.5708+.785;c+=texture2D(t,vUv+vec2(cos(a),sin(a))*p*1.4).rgb*3.;}gl_FragColor=vec4(c/16.*.9,1.);}`});
