@@ -1,0 +1,34 @@
+// Eintrag der Aschestadt für karten.js: Orte, Ziele, Fronten, Aufbau
+import * as THREE from 'three';
+import {W} from '../world.js';
+import {stell,LACK} from '../hof.js';
+import {FZ} from '../fahrzeug.js';
+import {hol,atem} from '../lad.js';
+import {finsternis,KO} from '../kolosse.js';
+import {teile,linD} from './bau.js';
+import {baueAsche,SCH,KREUZ,BR,HUETT,KLUFT,HOCH,SUED} from './stadt.js';
+const PI=Math.PI,kl=linD([KLUFT],110),nah=(x,z,p,r)=>Math.hypot(x-p[0],z-p[1])<r;
+export const asche=tage=>({n:'Aschestadt',tage,schacht:'Schacht Süd',gel:'asche',fz:[],ris:1,saat:2912,hoch:340,bild:'asche',bilder:['asche'],g:3,
+  u:'Eine Großstadt unter Asche. Eine Maschine liegt als Brücke über der Schlucht.',
+  luft:[[-200,420,1.5708],[260,420,-1.5708],[40,520,1.5708],[-380,600,1.5708],[380,600,-1.5708],[-120,60,1.5708]],
+  POI:[{n:'Schacht Süd',x:SCH[0],z:SCH[1],r:46},{n:'Der Gekreuzigte',x:KREUZ[0],z:KREUZ[1],r:56},{n:'Maschinenbrücke',x:BR[0],z:BR[1],r:74},{n:'Hüttenhang',x:HUETT[0],z:HUETT[1],r:80},{n:'Hochstraße',x:62,z:-60,r:46},{n:'Bunker West',x:-420,z:560,r:46},{n:'Bunker Ost',x:330,z:620,r:46},{n:'Kluftwacht',x:210,z:395,r:44},{n:'Aschetürme',x:-262,z:-300,r:90}],
+  ZIELE:{'Der Gekreuzigte':{t:'Ein Mech hängt an einem Gittermast. Die Lampen am Fuß brennen jede Nacht, und niemand weiß, wer sie anzündet.',b:'Platinen, Glutkern',g:2,k:[['platine',3],['kern',1]]},'Maschinenbrücke':{t:'Eine Maschine hat sich quer über die Schlucht gelegt. Ihr Rücken ist der einzige Weg in die Stadt.',b:'Platten, Kupferdraht',g:3,k:[['platte',2],['draht',4]]},'Hüttenhang':{t:'Gestapelte Buden am Fuß eines Turms. Manche Lampen brennen noch.',b:'Verbandszeug, Filtertuch',g:3,k:[['besteck',2],['stoff',4]]},'Aschetürme':{t:'Hochhausgerippe bis dreihundert Meter. Der Wind pfeift durch die Etagen.',b:'Platinen, Optik',g:4,k:[['platine',4],['optik',1]]},'Bunker West':{t:'Ein Betonbunker in der offenen Asche.',b:'Munition, Verbandszeug',g:2,k:[['a_7',90],['besteck',1]]},'Bunker Ost':{t:'Der letzte Funkspruch kam vor drei Tagen.',b:'Sprengkapseln, Schrott',g:3,k:[['spreng',3],['schrott',6]]}},
+  ROADS:[HOCH.filter(p=>p[1]>-400),SUED,[[SCH[0],SCH[1]-30],[66,560],[52,440]]],RAIL:[[9e3,9e3],[9001,9e3]],
+  HOT:[[-200,430],[170,430],[300,520],[-330,620],[60,420],[-120,660],[420,640],[-460,480],[230,680],[-560,640],[120,350],[-300,380],[60,40],[-60,-60],[150,-160],[-300,-120],[300,-60],[-140,-420]],
+  EDGE:[[[-680,520],[-640,690],[-690,400]],[[690,440],[650,690],[690,560]]],HUND:[[-520,700],[560,700],[-60,40]],
+  riese:[[-600,600],[-300,560],[100,500],[300,560],[600,600]],
+  zufall(R){const s=R()<.62;for(let i=0;i<30;i++){const x=(R()-.5)*1240,z=s?315+R()*390:-600+R()*710;if(!this.gesperrt(x,z,4))return[x,z]}return[200,520]},
+  gesperrt(x,z,r=0){const k=kl(x,z);return !!k&&k[0]<74+r||nah(x,z,SCH,24+r)||nah(x,z,KREUZ,30+r)||nah(x,z,HUETT,70+r)||nah(x,z,BR,20+r)},
+  mauern:26,tonnenZahl:10,glut:10,klein:20,tonnen:[[SCH[0]-9,SCH[1]-12],[SCH[0]+10,SCH[1]-10]],
+  lager:[[SCH[0],SCH[1]-14,26,22,'LAG'],[KREUZ[0]+6,KREUZ[1]+36,26,14,'LAG'],[210,395,20,16,'KRIEG'],[-190,350,20,16,'KRIEG'],[-420,560,20,16,'KRIEG'],[330,620,20,16,'KRIEG'],[-140,-30,40,26,'HAUS'],[60,96,22,12,'KRIEG'],[60,318,24,12,'KRIEG']],
+  async bau(B,prog){const P=async(p,t)=>{await prog(p,t)};await P(.27,'Schacht Süd');B.headframe(SCH[0],SCH[1]);W.exits[0].n='Schacht Süd';
+    for(const[x,z,r,h,n]of[[-19,6,.1,0,'cont'],[-19.4,5,.3,2.6,'cont'],[-22,-8,1.7,0,'conto'],[19,8,-.2,0,'cont'],[23,-3,1.45,0,'conto']])B.box20(SCH[0]+x,SCH[1]+z,r,{n,...(h?{h,k:0}:{}),c:LACK[(Math.abs(x*3)|0)%LACK.length]});B.bags(SCH[0]-9,SCH[1]-30,PI,6,3);B.bags(SCH[0]+11,SCH[1]-28,PI+.2,5,3);
+    const T=await teile(hol);await atem();const G=new THREE.Group;G.name='aschestadt';W.group.add(G);if(KO.d){KO.b=null;W.group.add(finsternis())}
+    const lampen={add(x,y,z,s,f,fl){if(W.lamps.length<90&&f!=0xcfe0ff&&s<200)W.lamps.push({x,y,z,c:[1,.52,.20],s:Math.min(1.2,.4+s*.012)})}};
+    this.sicht=await baueAsche({G,T,FZ,L_:lampen,stell,B_:B,feuerZu:f=>W.fires.push(f),rauchZu:q=>W.schwel.push(q),prog:P});
+    // Beute an den Orten: auf der Brücke, am Kreuz, im Hüttenhang, zwischen den Türmen
+    await P(.76,'Beute');const L=(n,x,z,r)=>{const p={x,y:W.hAt(x,z),z};if(W.push(p,.8,2,.1)&&W.push(p,.8,2,.1))return;B.G.push(p.x,W.hAt(p.x,p.z),p.z);B.loot(n,0,0,0,r);B.G.pop()};
+    for(const[n,x,z,r]of[['kiste',KREUZ[0]-13,KREUZ[1]+10,.4],['tresor',KREUZ[0]+14,KREUZ[1]+6,2],['koffer',KREUZ[0]+2,KREUZ[1]+24,1],['kiste',46,310,.3],['koffer',76,306,2],['kiste',44,100,1.2],['spind',78,104,0],['kiste',-150,-10,.6],['spind',-140,-60,1.5],['koffer',-128,-34,2.2],['kiste',-160,20,.2],['tresor',-262,-262,1],['kiste',-230,-330,.5],['spind',-300,-280,2],['kiste',-100,-250,1],['koffer',120,-60,.7],['kiste',90,-160,2],['kiste',-420,540,.3],['kiste',300,600,1]])L(n,x,z,r);
+    for(let i=0;i<34;i++){const[x,z]=this.zufall(B.R),y=W.hAt(x,z);if(W.nAt(x,z).y<.93||this.gesperrt(x,z,2)||W.push({x,y,z},1.2,2,.1))continue;B.G.push(x,y,z);B.loot(['kiste','kiste','koffer','spind'][B.R()*4|0],0,0,0,B.R()*6);B.G.pop()}
+    for(let i=0,n=0;i<200&&n<10;i++){const[x,z]=this.zufall(B.R),y=W.hAt(x,z);if(W.nAt(x,z).y<.9||this.gesperrt(x,z,10)||W.push({x,y,z},5,3,.3))continue;W.wrecks.push({x,y,z,ry:B.R()*6.28,k:B.R()<.6?0:1,t:(B.R()-.5)*.25});n++}},
+  schritt(p){this.sicht?.(p)}});
