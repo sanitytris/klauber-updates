@@ -334,5 +334,7 @@ export async function buildWorld(prog,K){setKarte(K);AU.ris.value=!K&&AU.ris.an?
   // Hängebrücke über der Grube
   await atem();for(const m of await brueckenBau((k,x,y,z,r)=>{G.push(x,y,z,0);loot(k,0,0,0,r);G.pop()}))stueck(m);
   W.stadt=T;await prog(.96,'Trümmer');for(const m of await streuPlan()){stueck(m);(W.fernAus||(W.fernAus=[])).push(m)}drahtFertig();
+  // auf dem Weg vom Start zur Stellung brennt nichts, sonst verdeckt der Rauch Dünen und Riesenblöcke
+  W.fires.splice(0,W.fires.length,...W.fires.filter(f=>!(f.x>-32&&f.x<62&&f.z>340&&f.z<432)));
   W.tris=G.tris;await prog(1,'');
 }
