@@ -49,7 +49,7 @@ import {luftSchritt,luftWeg,faellt,ruf,LUFT} from './luft.js';
 import * as SU from './schuss.js';
 import {klammern,klammernWeg} from './klammer.js';
 import {zeichne,artVon} from './fk.js';
-import {RAD,radAuf,radZu,radMaus,radOrt,radDreh,radBild,silStil} from './rad.js';
+import {RAD,radAuf,radZu,radMaus,radOrt,radDreh,radBild,silStil,silHud} from './rad.js';
 import * as SZ from './stand.js';
 import {TY,LU,squad,Unit,startWar,clearWar,stepWar,stepArt,Riese,placeWrecks,setFront,fire,boom,flash,hitUnits,spark,WAR,ART,BEAM,beamMat,brandfleck} from './units.js';
 // Plätze am Mann: w1 Gewehr und Flinte, w2 Pistole, w3 Spezial (Maschinengewehr, Scharfschützengewehr)
@@ -428,7 +428,7 @@ const HT={},setz=(id,h)=>{if(HT[id]!==h){HT[id]=h;$(id).innerHTML=h}};
 function hud(dt){hmT-=dt;if(hmT<=0)$('hm').style.opacity=0;else $('hm').style.transform=`scale(${(1+hmT*2.4).toFixed(2)})`;kreuz(dt);if(bigT>0&&(bigT-=dt)<=0)$('big').style.opacity=0;if(subT>0&&(subT-=dt)<=0)$('sub').style.opacity=0;dirs=dirs.filter(d=>{d.t-=dt;d.el.style.opacity=clamp(d.t);d.el.style.transform=`rotate(${-(d.a-yaw-Math.PI)}rad)`;return d.t>0});vital($('bl'),dt,{hp:dead?0:S.hp,max:maxHp(),sta,arm:S.eq.arm?S.eq.arm.d:0,armM:S.eq.arm?IT[S.eq.arm.id].dur_:0,blut:S.blut,stim:stim>0,gefahr:C.seen>.45&&mode=='raid',basis:mode!='raid',z:Zo});if((hudT-=dt)>0)return;hudT=.07;const ra=mode=='raid';findNear();
   $('pr').innerHTML=near&&!panel&&!use&&!srch&&!SD.an?`<kbd>E</kbd>${near.n}`:'';const pg=use||srch;$('pg').classList.toggle('hide',!pg);if(pg)$('pg').firstChild.style.width=pg.t/pg.d*100+'%';if(use)$('pr').textContent=use.n;if(srch)$('pr').textContent='Durchsuche …';
   $('eye').classList.toggle('hide',!ra);$('cmp').classList.toggle('hide',!ra);
-  const j=job();$('hud').classList.toggle('feld',ra);setz('tl',ra&&!AN.an?'':/* im Gefecht bleibt das Bild frei */AN.an?anfZeile():(GA.zeile?.()||'')+(GA.nurTut?.()?'':j?`<b>${j.t}</b><span>${jobText()}</span>`:'<b>Werk Nordsohle</b><span>Alle Aufträge erledigt</span>'));
+  const j=job();$('hud').classList.toggle('feld',ra);setz('bw',(ra||SD.an)&&gun?silHud(gun.it.id):'');setz('tl',ra&&!AN.an?'':/* im Gefecht bleibt das Bild frei */AN.an?anfZeile():(GA.zeile?.()||'')+(GA.nurTut?.()?'':j?`<b>${j.t}</b><span>${jobText()}</span>`:'<b>Werk Nordsohle</b><span>Alle Aufträge erledigt</span>'));
   if(ra){setz('tr',raid.call?`Korb in<br><b style="color:var(--ye)">${Math.ceil(raid.call.t)} s</b>`:'');setz('vs',(RS.n?`<div class="ye">${RS.n}${RS.id?', noch '+Math.ceil(RS.t)+' s':''}</div>`:'')+(S.blut?`<div class="rd"><svg viewBox="0 0 20 24"><path d="M10 1C6 8 3 11.500 3 15.500a7 7 0 0 0 14 0C17 11.500 14 8 10 1z"/></svg>Du blutest <kbd>4</kbd></div>`:''));
     setz('br',gun?`<b>${rel>0?'…':gun.it.a}</b> <small>${slot=='probe'?'unbegrenzt':ammoN()}</small>`:'');
     const s=C.seen,e=$('eye');e.firstChild.textContent=s>=1?'Entdeckt':s>.45?(C.seenBy?.see&&!(C.seenBy.sauer>C.t)?'Zu nah! Geh weg':'Sie suchen dich'):s>.05?(C.seenBy?.see?'Sie sehen dich an':'Etwas regt sich'):'Unbemerkt';const u=e.querySelector('u');u.style.width=clamp(s)*100+'%';u.style.background=s>=1?'var(--rd)':s>.45?'var(--ye)':'var(--tx)';e.style.opacity=s>.05?1:.55;compass()}
