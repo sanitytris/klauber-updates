@@ -428,7 +428,7 @@ export class Gfx{
   blit(m,rt){fsq.material=m;this.r.setRenderTarget(rt);this.r.render(fsS,fsC)}
   // echte Rechenzeit der Grafikkarte (this.gpu in ms, 0 = nicht messbar): jedes siebte Bild
   uhr(an){const r=this.r,gl=r.getContext(),Z=this._z??={x:gl.getExtension('EXT_disjoint_timer_query_webgl2'),n:0,q:null,l:0};if(!Z.x)return;if(!an){if(Z.l){gl.endQuery(Z.x.TIME_ELAPSED_EXT);Z.l=0}return}
-    if(Z.q){if(!gl.getQueryParameter(Z.q,gl.QUERY_RESULT_AVAILABLE))return;const t=gl.getQueryParameter(Z.q,gl.QUERY_RESULT)/1e6;if(!gl.getParameter(Z.x.GPU_DISJOINT_EXT)&&t>0&&t<500)this.gpu=this.gpu?this.gpu+(t-this.gpu)*.25:t;gl.deleteQuery(Z.q);Z.q=null}
+    if(Z.q){if(!gl.getQueryParameter(Z.q,gl.QUERY_RESULT_AVAILABLE))return;const t=gl.getQueryParameter(Z.q,gl.QUERY_RESULT)/1e6;if(t>0&&t<500)this.gpu=this.gpu?this.gpu+(t-this.gpu)*.25:t;gl.deleteQuery(Z.q);Z.q=null}
     if(++Z.n%7)return;Z.q=gl.createQuery();gl.beginQuery(Z.x.TIME_ELAPSED_EXT,Z.q);Z.l=1}
   // Zeitmesser: Rechenzeit je Abschnitt, Prozessor jedes Bild, Grafikkarte reihum ein Abschnitt je Messung (Anzeige mit F9)
   zt(n){const t=performance.now(),q=this._zt??={n:null,t,c:{},g:{},L:[],i:0,z:null};if(q.n)q.c[q.n]=(q.c[q.n]??0)+(t-q.t);if(!n){const E=q.e??={};for(const k in q.c){E[k]=E[k]==null?q.c[k]:E[k]+(q.c[k]-E[k])*.05;q.c[k]=0}}q.n=n;q.t=t;
