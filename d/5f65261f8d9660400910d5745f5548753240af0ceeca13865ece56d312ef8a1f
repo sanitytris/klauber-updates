@@ -118,16 +118,13 @@ export function finsternis(){const g=new THREE.PlaneGeometry(2,2),m=new THREE.Me
     S+=vec3(1.,.012,.0)*(ho*.98*gl(i,mix(.045,.185,ho),1.)+(1.-ho)*.75*gl(i,.040,1.));
     S+=vec3(.25,1.,.01)*(ho*re*.21*gl(i,.14,1.)+ho*ob*.50*gl(i,.070,1.)+ho*.05*gl(i,.05,1.))+vec3(1.,.40,.0)*kh*.95*gl(i,.10,1.);
     // Rand und Schein: rundum blassgelb, oben und rechts breiter, keine Strahlen
-    float b=mix(.070,.105,ho)+.085*kh+.030*ob;vec3 H=vec3(.95,1.,.02)*(2.15+.6*ho+4.6*kh)*gl(o,b,1.35)+vec3(1.,.13,.012)*(1.05+.35*ho)*gl(o,.15+.05*ho,1.);
+    float b=mix(.070,.105,ho)+.085*kh+.030*ob;vec3 H=vec3(1.30,.98,.20)*(2.15+.6*ho+4.6*kh)*gl(o,b,1.35)+vec3(1.,.13,.012)*(1.05+.35*ho)*gl(o,.15+.05*ho,1.);
     // zweiter feiner Bogen unten rechts, davor eine schmale dunklere Fuge
     H*=1.-.45*un*exp(-pow((w-1.062)/.012,2.));H+=vec3(1.,.72,.0)*.62*un*exp(-pow((w-1.094)/.012,2.));
-    // die Luft ringsum glüht gleichmäßig orange, nach links läuft sie ins Rote; lang gezogene Schleier
-    vec4 k=wolken(normalize(vR));vec2 sq=vec2(q.x*.82+q.y*.57,q.y*.82-q.x*.57);float se=smoothstep(-1.,.6,d.x+.35*abs(d.y)),wo=max(w-1.,0.),
-     sl=vn(sq*vec2(.55,2.3)+vec2(t*.006,2.))*.6+vn(sq*vec2(1.3,5.1)+vec2(t*.010,7.))*.4;
-    vec3 L=mix(vec3(1.18,.225,.042),vec3(1.90,.400,.055),se)*exp(-wo*mix(.27,.05,se))*(1.+(sl-.5)*.42*smoothstep(1.05,1.8,w));
-    L*=1.-.40*k.a*uHi.w*smoothstep(1.4,3.,w);L+=vec3(1.,.24,.04)*uHi.w*k.r*1.2*exp(-wo*.6);
-    float au=smoothstep(mix(2.5,3.3,smoothstep(.2,1.,abs(d.x))),1.35,w)*s,h=smoothstep(e,-e,x);h=mix(h,smoothstep(.020,-.020,x),kr);vec3 c=mix(L*au+H*s,S,h);
-    gl_FragColor=vec4(c,mix(au,1.,h));}`}));m.frustumCulled=false;m.renderOrder=-9;m.name='finsternis';KO.finM=m;return m}
+    // die Luft ringsum glüht nur leicht mit, die Wolken der Kuppel bleiben sichtbar (ascheHimmel)
+    float wo=max(w-1.,0.),wx=min(wo/3.6,1.);vec3 L=(vec3(.95,.190,.022)*exp(-wo*2.1)*.62+vec3(.85,.115,.010)*exp(-wo*.72)*.30)*pow(1.-wx*wx,2.);
+    float h=smoothstep(e,-e,x);h=mix(h,smoothstep(.020,-.020,x),kr);vec3 c=mix((L+H)*s,S,h);
+    gl_FragColor=vec4(c,h);}`}));m.frustumCulled=false;m.renderOrder=-9;m.name='finsternis';KO.finM=m;return m}
 // ---------- Sandwand im Westen: Wolkenfront aus fin/sturm.c (r Sonnenlicht, g Himmelslicht, b Deckung), rollt langsam, innen zucken Blitze
 const BLI=[{v:{value:new THREE.Vector4()},t:9,n:3},{v:{value:new THREE.Vector4()},t:9,n:8}];
 function sandwand(){const n=48,g=new THREE.PlaneGeometry(1,1,n,1),P=g.attributes.position,U_=g.attributes.uv,R=4200,mi=Math.atan2(-.60,-.80),br=.60;for(let i=0;i<P.count;i++){const u=U_.getX(i),v=U_.getY(i),a=mi+(u-.5)*2*br;P.setXYZ(i,Math.cos(a)*R,v*1380-60,Math.sin(a)*R)}
