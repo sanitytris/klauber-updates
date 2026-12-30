@@ -370,7 +370,7 @@ export class Gfx{
   // drinnen übernimmt die zeitliche Glättung, dort ohne MSAA
   setInnen(b){b=!!b;this.fin.uniforms.uDirt.value=b?.05:.26;if(b==!!this.innenAn)return;this.innenAn=b;if(this.w0)this.size(this.w0,this.h0)}
   size(w,h){this.w0=w;this.h0=h;
-    const pr=Math.min(Math.min(devicePixelRatio||1,1.5),Math.sqrt((this.q.mp||1)*1e6/Math.max(1,w*h))),W=Math.max(2,Math.round(w*pr)),H=Math.max(2,Math.round(h*pr));this.W=W;this.H=H;const[OW,OH]=this.innenAn||this.aussen?ausgabe(w,h,W,H):[W,H];this.OW=OW;this.OH=OH;this.r.setPixelRatio(1);this.r.setSize(OW,OH,false);
+    const pr=Math.min(this.q.frei?devicePixelRatio||1:Math.min(devicePixelRatio||1,1.5),Math.sqrt((this.q.mp||1)*1e6/Math.max(1,w*h))),W=Math.max(2,Math.round(w*pr)),H=Math.max(2,Math.round(h*pr));this.W=W;this.H=H;const[OW,OH]=this.innenAn||this.aussen?ausgabe(w,h,W,H):[W,H];this.OW=OW;this.OH=OH;this.r.setPixelRatio(1);this.r.setSize(OW,OH,false);
     for(const k of['main','hrt','crt'])this[k]?.dispose();(this.bl||[]).forEach(b=>b.dispose());
     const HF={type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false};
     const dt=new THREE.DepthTexture(W,H,THREE.FloatType);dt.minFilter=dt.magFilter=THREE.NearestFilter;
