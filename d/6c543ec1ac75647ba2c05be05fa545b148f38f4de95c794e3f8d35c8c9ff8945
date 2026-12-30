@@ -90,6 +90,8 @@ export class Gang{
   // Beinrichtung: folgt dem Weg, beim Seitwärtslaufen höchstens gut 70 Grad, sonst rückwärts
   if(this.by==null)this.by=z.gy;let zy=z.gy,rw=0;if(sp>.35){const m=Math.atan2(z.vx,z.vz);let d=wrap(m-z.gy);if(z.frei)zy=m;else{if(Math.abs(d)>1.95){rw=1;d=wrap(d+PI)}zy=z.gy+cl(d,-1.22,1.22)}this.dr=0}else if(z.fest){/* Inventar: die ganze Figur dreht sich ruhig stehend mit, ohne Schritte (Tristan, 29.12.) */this.dr=0}else if(z.frei)zy=this.by;else if(z.lieg>.5)zy=z.gy;else{const d=wrap(z.gy-this.by);if(Math.abs(d)>.80||this.dr>0){if(!(this.dr>0))this.dr=.46;this.dr-=dt}else zy=this.by}
   if(z.hecht>=0&&z.hecht<.8||z.lieg>.5){zy=z.gy;rw=0}ap('rueck',rw,11);const by0=this.by;this.by+=wrap(zy-this.by)*(1-Math.exp(-dt*(z.fest?22:z.hecht>=0?18:z.lieg>.5?6:z.frei?9:sp>.35?9:7)));const by=this.by,dreh=z.frei?0:cl(wrap(z.gy-by),-1.5,1.5),dw=this.dr>0?ss(0,.1,this.dr)*.60:0,om=wrap(by-by0)/Math.max(dt,.004);
+  // Dreht sich der Unterkörper unter der Waffe weg (Seitwärtsgehen), bleiben Waffe und Kopf im Raum stehen: nachlaufende Werte um denselben Winkel zurückdrehen
+  {const db=wrap(by-by0);if(!z.fest&&Math.abs(db)>1e-6){const q=RY(-db);if(this.gp)this.gp=dr(q,this.gp);this.gv=dr(q,this.gv);if(this.gq)this.gq=mul(q,this.gq);this.kopf[0]-=db}this.og=z.frei?om:wrap(z.gy-(this.gy0??z.gy))/Math.max(dt,.004);this.gy0=z.gy}
   // Gangart
   const un=1-w.waf,wL=ss(lp(2.60,2.9,un),lp(3.4,3.8,un),v),wR=ss(3.75,4.9,v);const Dg=1.36*Math.sqrt(cl(v,.55,2.7)),Dr=cl(3.0+(v-4.6)*.35,2.80,3.66);let D=lp(lp(Dg,2.51*Math.pow(cl(v/3.35,.6,1.5),.50),wL),Dr,wR);const R=w.rueck>.5?-1:1;
   const ph=this.ph,at=(q,k,p)=>{let g=(p??ph)+(C[k].ph||0);g-=Math.floor(g);return q.nimm(k,g)},l=this.l;at(l,'mgeh');if(wL>0){at(b,'mtrab');l.misch(b,wL)}if(wR>0){at(b,'mrenn');l.misch(b,wR)}
@@ -105,10 +107,10 @@ export class Gang{
   const sg=this.sg=w.sprint*wR*m0*(1-w.luft),sw=cl((Dr-2.94)/.72),gg_=mv*(1-wL)*m0*(1-w.luft),CS=p=>Math.cos((ph-p)*6.2831853);if(gg_>.01){const m=1+(Dg/1.55-1)*gg_;for(const q of this.weitG.V)if(!q.arm){const o=q.i*4;L.set(weit(q.m,[L[o],L[o+1],L[o+2],L[o+3]],1+(m-1)*(q.g>.15?1:.6)),o)}}
   if(sg>.01){for(const v of this.weite.V){const o=v.i*4;L.set(weit(v.m,[L[o],L[o+1],L[o+2],L[o+3]],1+v.g*sg*(v.arm?1-wa:sw)),o)}py+=(py-this.weite.y)*.28*sg;px+=.026*sg*CS(.20)}
   // Vorlage aus Beschleunigung und Kurve
-  {const ax=(z.vx-this.pv[0])/Math.max(dt,.004),az=(z.vz-this.pv[1])/Math.max(dt,.004);this.pv=[z.vx,z.vz];const c=Math.cos(by),s=Math.sin(by),lx=cl(ax*c-az*s,-16,16),lz=cl(ax*s+az*c,-16,16);this.lx=lx;this.lz=lz;const k=1-Math.exp(-dt*7);this.ax+=(lz*.012-this.ax)*k;this.az+=(cl(-lx*.010-om*v*.022,-.22,.22)-this.az)*k}
+  {const ax=(z.vx-this.pv[0])/Math.max(dt,.004),az=(z.vz-this.pv[1])/Math.max(dt,.004);this.pv=[z.vx,z.vz];const c=Math.cos(by),s=Math.sin(by),lx=cl(ax*c-az*s,-16,16),lz=cl(ax*s+az*c,-16,16);this.lx=lx;this.lz=lz;const k=1-Math.exp(-dt*7);this.ax+=(lz*.012-this.ax)*k;this.az+=(cl(-lx*.010-this.og*v*.022,-.22,.22)*(1-.7*w.ziel)-this.az)*k}
   // Rumpf
   const S=[0,B.spine_01,B.spine_02,B.spine_03],G=[];{let g=null;for(const i of S){const q=[L[i*4],L[i*4+1],L[i*4+2],L[i*4+3]];g=g?mul(g,q):q;G.push(g)}}
-  const mt=this.mit,Mm=S.map((_,k)=>{let q=mt.mgeh[k];if(wL>0)q=mix(q,mt.mtrab[k],wL);if(wR>0)q=mix(q,mt.mrenn[k],wR);return q}),e0=dreh,cs=Math.cos(e0),sn=Math.sin(e0),ny=z.ny*(z.waffe?lp(.30,1,w.ziel):.30);
+  const mt=this.mit,Mm=S.map((_,k)=>{let q=mt.mgeh[k];if(wL>0)q=mix(q,mt.mtrab[k],wL);if(wR>0)q=mix(q,mt.mrenn[k],wR);return q}),e0=dreh,cs=Math.cos(e0),sn=Math.sin(e0),ny_=z.ny*(z.waffe?lp(.30,1,w.ziel):.30),/* der Rumpf biegt sich nur begrenzt, den Rest machen Schultern und Arme */nl_=ny_>0?.62:.74,ny=nl_*Math.tanh(ny_/nl_);
   const wy=[0,.36,.72,1],wn=[0,.26,.56,.86],am=lp(1,h.a,wa),amM=mv*(1-w.hock);const T=[G[0]];
   // Becken lehnt sich mit
   {const n=mul(RX(this.ax*.5),RZ(this.az*.6));T[0]=mul(n,G[0])}
@@ -147,11 +149,12 @@ export class Gang{
   // Schwung: Schritt, Atem, Nachlauf beim Drehen
   const js=mv*(1-w.ziel*.72)*(1-w.hock*.5),sr=w.sprint,wob=Math.sin(SP),wob2=Math.sin(SP*2+.6);
   const o=[h.g[0]+(wob*.010*js+wob*.044*sr),h.g[1]+(wob2*.008*js+wob2*.026*sr)+(at[0]*.0030+at[1]*.002)*st,h.g[2]+(wob2*.004*js-Math.abs(wob)*.012*sr)];
-  const ks=1-Math.exp(-dt*9);this.wy+=(cl(-(om||0)*.030,-.16,.16)-this.wy)*ks;const yw=h.y+.20*(this.kr||0)+wob*(.030*js+.25*sr)+at[1]*.010*st+this.wy*(1-w.ziel*.6),pw=h.p+wob2*(.018*js+.080*sr)+at[0]*.008*st+z.ny*lp(.25,1,w.ziel)*(1-w.sprint),rw=h.r+wob*(.02*js+.13*sr)+.14*(this.kr||0);
+  const ks=1-Math.exp(-dt*9);this.wy+=(cl(-(this.og||0)*.030,-.16,.16)-this.wy)*ks;const yw=h.y+.20*(this.kr||0)+wob*(.030*js+.25*sr)+at[1]*.010*st+this.wy*(1-w.ziel*.6),pw=h.p+wob2*(.018*js+.080*sr)+at[0]*.008*st+z.ny*lp(.25,1,w.ziel)*(1-w.sprint),rw=h.r+wob*(.02*js+.13*sr)+.14*(this.kr||0);
   // Kriechen: Ellbogen greifen im Wechsel vor, die Waffe schwenkt mit
   const kr_=this.kr||0;o[0]+=.022*kr_;o[1]-=.012*Math.abs(kr_);o[2]+=.030*(1-Math.abs(kr_))*(z.lieg||0)*ss(.05,.35,v);
   // Ankerpunkt: folgt der Brust weich
-  const zi=vp(mi,dr(F,o));if(!this.gp)this.gp=zi.slice();{const om_=lp(26,34,w.ziel),n=Math.max(1,Math.ceil(dt/.008)),hh=dt/n;for(let i=0;i<n;i++)for(let j=0;j<3;j++){this.gv[j]+=((zi[j]-this.gp[j])*om_*om_-2*om_*.85*this.gv[j])*hh;this.gp[j]+=this.gv[j]*hh}for(let j=0;j<3;j++)if(Math.abs(zi[j]-this.gp[j])>.14)this.gp[j]=zi[j]-Math.sign(zi[j]-this.gp[j])*.14}
+  // beim Zielen dreht sich der Griff mit um die Schulter: der Schaft bleibt an der Schulter, die Hände vor dem Gesicht
+  const nz_=z.ny*w.ziel*(z.ny<0?.52:1),FN=mul(F,RX(-nz_)),zi=vp(mi,dr(FN,o));this.FE=mul(F,RX(-nz_*.7));if(!this.gp)this.gp=zi.slice();{const om_=lp(26,34,w.ziel),n=Math.max(1,Math.ceil(dt/.008)),hh=dt/n;for(let i=0;i<n;i++)for(let j=0;j<3;j++){this.gv[j]+=((zi[j]-this.gp[j])*om_*om_-2*om_*.85*this.gv[j])*hh;this.gp[j]+=this.gv[j]*hh}for(let j=0;j<3;j++)if(Math.abs(zi[j]-this.gp[j])>.14)this.gp[j]=zi[j]-Math.sign(zi[j]-this.gp[j])*.14}
   const cy=Math.cos(yw),sy=Math.sin(yw),cp=Math.cos(pw),spn=Math.sin(pw),d=dr(F,[sy*cp,spn,cy*cp]),r0=n3(kr(d,[0,1,0])),u0=kr(r0,d),c=Math.cos(rw),s=Math.sin(rw),r1=vp(vs(r0,c),vs(u0,s)),u1=kr(r1,d);let gq=ausR(r1,u1,vs(d,-1));if(this.gq)gq=mix(this.gq,gq,1-Math.exp(-dt*24));this.gq=gq;
   f.rk*=Math.exp(-dt*15);let gg=gq;if(f.rk>.02)gg=mul(gq,RX(Math.min(.16,f.rk*.036)));
   const GR=this.gp.slice(),go=g.griff,ur=vp(GR,dr(gg,[-go[0],-go[1],-go[2]+f.rk*.032]));
@@ -160,11 +163,11 @@ export class Gang{
   const W=H.griff.lage[pi?'p':'g'],ew=wa*(1-kw);
   if(g.ar&&f.gh){this.haendeN(z,h,g,f.gh,gg,GR,go,F,ew,pi);return}if(g.ar)g.ar.m.visible=false;f.haende?.(true);
   // rechte Hand am Griff
-  {const qh=mul(gg,umk(W.r)),t=vm(GR,dr(qh,H.griff.r));this.armN('r',t,qh,dr(F,h.er),ew)}
+  {const qh=mul(gg,umk(W.r)),t=vm(GR,dr(qh,H.griff.r));this.armN('r',t,qh,dr(this.FE,h.er),ew)}
   // linke Hand: Schaft, beim Nachladen Magazin, Tasche, Verschluss
   if(g.links&&!z.linksfrei){let qh=mul(gg,W.l),pw_=g.links.slice();const A=this.pt(B.upperarm_l),G=this.gl.al,mx=(G.l1+G.l2)*.975;
    if(!pi)for(let i=0;i<9;i++){const p=vm(vp(ur,dr(gg,pw_)),dr(qh,H.griff.l));if(vl(vm(p,A))<=mx||pw_[2]>-.185)break;pw_[2]+=.014}
-   let t=vm(vp(ur,dr(gg,pw_)),dr(qh,H.griff.l)),pol=dr(F,h.el);if(z.lad>=0&&w.lad>.02){const x=this.ladeWeg(cl(z.lad),ur,gg,F,mi,t,qh,g,pi);t=x[0];qh=x[1]}this.armN('l',t,qh,pol,ew*(1-(this.stz||0)))}
+   let t=vm(vp(ur,dr(gg,pw_)),dr(qh,H.griff.l)),pol=dr(this.FE,h.el);if(z.lad>=0&&w.lad>.02){const x=this.ladeWeg(cl(z.lad),ur,gg,F,mi,t,qh,g,pi);t=x[0];qh=x[1]}this.armN('l',t,qh,pol,ew*(1-(this.stz||0)))}
   // Waffe an die wirkliche Handlage setzen (falls der Arm nicht reicht)
   const qh=this.kn(B.hand_r),gq2=ew>.98?gg:mul(qh,W.r),hp=vp(this.pt(B.hand_r),dr(qh,H.griff.r)),op=ew>.98?vp(ur,vm(hp,GR)):vp(hp,dr(gq2,[-go[0],-go[1],-go[2]]));this.setz(g,gq2,op)}
  // Inventar: ruhiger, gerader Stand. Füße flach und schulterbreit; die Hände bleiben wie aufgenommen, nur die Verdrehung verteilt sich über den ganzen Arm
@@ -178,9 +181,9 @@ export class Gang{
  // Hände nach den Aufnahmen (arme.js): Handgelenke im Raum der Waffe, Arme greifen danach, Handschuhe hängen an der Waffe und folgen dem wirklichen Handgelenk
  haendeN(z,hp,g,h,gg,GR,go,F,ew,pi){const f=this.f,B=this.B,b=f.breit||[1,1,1],C_=this.cfn(),mal=(p)=>[p[0]*b[0],p[1]*b[1],p[2]*b[2]],tei=p=>[p[0]/b[0],p[1]/b[1],p[2]/b[2]],hr=B.hand_r,hl=B.hand_l;
   let O=vm(mal(GR),dr(gg,[go[0],go[1],go[2]-f.rk*.032]));
-  this.armN('r',tei(vp(O,dr(gg,h.rp))),mul(mul(gg,h.rq),C_[1]),dr(F,hp.er),ew);
+  this.armN('r',tei(vp(O,dr(gg,h.rp))),mul(mul(gg,h.rq),C_[1]),dr(this.FE,hp.er),ew);
   const q1=mul(this.kn(hr),umk(C_[1])),g2=mul(q1,umk(h.rq));O=vm(mal(this.pt(hr)),dr(g2,h.rp));
-  if(!z.linksfrei){const A=this.pt(B.upperarm_l),G=this.gl.al,mx=(G.l1+G.l2)*.985;let lp_=h.lp.slice();for(let i=0;i<9&&vl(vm(tei(vp(O,dr(g2,lp_))),A))>mx;i++)lp_[2]+=.014;this.armN('l',tei(vp(O,dr(g2,lp_))),mul(mul(g2,h.lq),C_[0]),dr(F,hp.el),ew*(1-(this.stz||0)))}
+  if(!z.linksfrei){const A=this.pt(B.upperarm_l),G=this.gl.al,mx=(G.l1+G.l2)*.985;let lp_=h.lp.slice();for(let i=0;i<9&&vl(vm(tei(vp(O,dr(g2,lp_))),A))>mx;i++)lp_[2]+=.014;this.armN('l',tei(vp(O,dr(g2,lp_))),mul(mul(g2,h.lq),C_[0]),dr(this.FE,hp.el),ew*(1-(this.stz||0)))}
   this.setzF(g,g2,O);if(f.ar){this.hf=[h.fl,h.fr,ew];g.ar.m.visible=false;return}const gi=umk(g2),ar=g.ar,an=ew>.35;ar.m.visible=an;f.haende?.(!an);if(an){ar.hand(1,dr(gi,vm(mal(this.pt(hr)),O)),mul(gi,q1),h.fr);ar.hand(0,dr(gi,vm(mal(this.pt(hl)),O)),mul(gi,mul(this.kn(hl),umk(C_[0]))),h.fl);ar.unterarm(1,dr(gi,vm(mal(this.pt(B.lowerarm_r)),O)));ar.unterarm(0,dr(gi,vm(mal(this.pt(B.lowerarm_l)),O)));ar.fertig()}}
  // Waffe genau setzen: q Drehung, O Ursprung im breiten Raum der Figur
  setzF(g,q,O){const f=this.f,m=f.mW;m.makeRotationFromQuaternion(_q.set(q[0],q[1],q[2],q[3]));m.setPosition(O[0],O[1],O[2]);_m.makeRotationFromEuler(f.m.rotation);_m.setPosition(f.m.position);m.premultiply(_m);g.g.matrixAutoUpdate=false;g.g.matrix.copy(m);g.g.matrixWorldNeedsUpdate=true;g.g.updateMatrixWorld(true);f.mz.set(...g.mz).applyMatrix4(m)}
