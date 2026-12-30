@@ -208,7 +208,7 @@ ${self.__schlicht?'':'if(uRs.y>.5){c=himmelR(r);}else '}if(uHi.w>.5){c=himmel(r)
   const o=new THREE.Mesh(new THREE.SphereGeometry(1,64,40),m);o.frustumCulled=false;/* zuletzt: nur dort rechnen, wo wirklich Himmel zu sehen ist */o.renderOrder=50;return o;
 }
 // ---------- Partikel (Rauch, Staub, Feuer, Funken) und Leuchtspuren
-const PN=2200;export const fx={tHo:{value:null},scene:new THREE.Scene(),rauch:new THREE.Scene(),n:0,p:[],lines:[]};
+const PN=2200;export const fx={tHo:{value:null},scene:new THREE.Scene(),rauch:new THREE.Scene(),fern:new THREE.Scene(),n:0,p:[],lines:[]};
 let pGeo,lGeo,jGeo,iA,iB,iC,lA,lB,lC,jA,jB,jC;const JN=64,LN=1300;
 // Naher Rauchkörper (qualm.js): was dahinter liegt, wird von ihm verdeckt
 export const QVER=`uniform sampler2D tQa,tQb;uniform float uQn;float qver(vec2 s,float z){if(uQn<.5)return 1.;return 1.-textureLod(tQa,s,0.).a*smoothstep(-1.,2.5,z-textureLod(tQb,s,0.).r);}\n`;
@@ -244,8 +244,11 @@ export function initFx(){
    vertexShader:'varying vec2 vu;void main(){vu=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
    fragmentShader:DEPTHFN+`uniform sampler2D tH;uniform vec2 uHs;varying vec2 vu;void main(){vec2 q=vu/uHs-.25,b=floor(q-.5)+.5,f=q-b;float ld=min(lin(textureLod(tD,vu,0.).r),3500.),s=0.;vec4 h=vec4(0.);
     for(int i=0;i<4;i++){vec2 o=vec2(float(i&1),float(i>>1)),u=(b+o)*uHs;float g=min(lin(textureLod(tD,u-.25*uHs,0.).r),3500.),w=(mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y)+.002)/(.015+abs(g-ld)/max(ld,.5));h+=textureLod(tH,u,0.)*w;s+=w;}h/=s;if(h.a<.0015&&max(h.r,h.g)<.0015)discard;gl_FragColor=h;}`}));rk.frustumCulled=false;rk.renderOrder=-.2;fx.scene.add(rk);
-  fx.halb=(g,cam)=>{const L=fx.rauch.children;if(!(rk.visible=L.some(o=>o.visible&&o.geometry.instanceCount>0)))return;const w=(g.W+1)>>1,h=(g.H+1)>>1,r=g.r;let t=fx.rt;if(!t||t.width!=w||t.height!=h){t?.dispose();t=fx.rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false})}
-   uH.value.set(1/w,1/h);rk.material.uniforms.tH.value=t.texture;const a=r.getClearAlpha();r.setClearAlpha(0);r.setRenderTarget(t);r.clear(true,false,false);r.setClearAlpha(a);r.render(fx.rauch,cam)};
+  // Zwei Ebenen: ferner Rauch (fx.fern) kommt vor den nahen Ballen aus schwaden.js ins Bild, Staub und Pulverrauch danach. In einer Ebene läge der ferne Rauch über dem nahen
+  const rf=new THREE.Mesh(rk.geometry,rk.material.clone());Object.assign(rf.material.uniforms,{...rk.material.uniforms,tH:{value:null}});rf.frustumCulled=false;rf.renderOrder=-.55;fx.scene.add(rf);
+  const EB=[[fx.fern,rf,null],[fx.rauch,rk,null]];
+  fx.halb=(g,cam)=>{const w=(g.W+1)>>1,h=(g.H+1)>>1,r=g.r;for(const e of EB){const[sz,q]=e;if(!(q.visible=sz.children.some(o=>o.visible&&o.geometry.instanceCount>0)))continue;let t=e[2];if(!t||t.width!=w||t.height!=h){t?.dispose();t=e[2]=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false})}
+   uH.value.set(1/w,1/h);q.material.uniforms.tH.value=t.texture;const a=r.getClearAlpha();r.setClearAlpha(0);r.setRenderTarget(t);r.clear(true,false,false);r.setClearAlpha(a);r.render(sz,cam)}};
   lGeo=new THREE.InstancedBufferGeometry();lGeo.index=q.index;lGeo.attributes.position=q.attributes.position;lGeo.attributes.uv=q.attributes.uv;lA=at(lGeo,'iA',4,LN);lB=at(lGeo,'iB',4,LN);lC=at(lGeo,'iC',4,LN);
   const lm=new THREE.ShaderMaterial({uniforms:un,transparent:true,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:`attribute vec4 iA,iB,iC;varying vec4 vC;varying float vz;varying vec2 vu;
    void main(){vec3 a=(viewMatrix*vec4(iA.xyz,1.)).xyz,b=(viewMatrix*vec4(iB.xyz,1.)).xyz;if(a.z>-.1){float t=(-.1-a.z)/(b.z-a.z);a=mix(a,b,t);}if(b.z>-.1){float t=(-.1-b.z)/(a.z-b.z);b=mix(b,a,t);}
@@ -296,7 +299,7 @@ export function stepFx(dt,cam){
   let n=0;const E=lA.array,F=lB.array,G=lC.array;for(let e=0;e<nw;e++){const p=P[e];if(p.st&&n<LN-280){const o=n*4,q=p.t/p.l,h=Math.min(p.t,.022),w=Math.max(0,1-q*1.5);E[o]=p.x-p.vx*h;E[o+1]=p.y-p.vy*h;E[o+2]=p.z-p.vz*h;E[o+3]=p.s;F[o]=p.x;F[o+1]=p.y;F[o+2]=p.z;F[o+3]=0;G[o]=p.c[0];G[o+1]=p.c[1]*(.25+.75*w);G[o+2]=p.c[2]*w;G[o+3]=p.a*(1-q)*(.7+.3*Math.sin(p.t*37+p.r*9));n++}}
   {const L=fx.lines;let k=0;for(let e=0;e<L.length;e++){const l=L[e];if((l.t+=dt)>=l.l)continue;L[k++]=l;const o=n*4,c=l.c;E[o]=l.a.x;E[o+1]=l.a.y;E[o+2]=l.a.z;E[o+3]=l.w;F[o]=l.b.x;F[o+1]=l.b.y;F[o+2]=l.b.z;F[o+3]=0;G[o]=c[0];G[o+1]=c[1];G[o+2]=c[2];G[o+3]=1-l.t/l.l;n++}L.length=k}
   lGeo.instanceCount=n;teilHoch(lA,n);teilHoch(lB,n);teilHoch(lC,n);
-  zungenSchritt(dt);ballenSchritt(dt,cam,wx,wz);
+  zungenSchritt(dt);ballenSchritt(dt,cam,wx,wz,fx.verdeckt);
   if(dt>0&&fx.jAlt)fx.jets.length=0;fx.jAlt=true;fx.jets.forEach((j,i)=>{jA.array.set(j.slice(0,4),i*4);jB.array.set(j.slice(4,8),i*4);jC.array.set(j.slice(8,12),i*4)});jGeo.instanceCount=fx.jets.length;jA.needsUpdate=jB.needsUpdate=jC.needsUpdate=true;
 }
 // ---------- Renderkette
