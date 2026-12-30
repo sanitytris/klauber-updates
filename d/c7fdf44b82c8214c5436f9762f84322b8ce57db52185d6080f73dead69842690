@@ -3,28 +3,28 @@
 import * as THREE from 'three';
 import {U,SKY,fx,QK} from './gfx.js';
 export const QN=5;const N=QN,v4=()=>Array.from({length:N},()=>new THREE.Vector4),V=new THREE.Vector3;
-export const QU={an:false,q:[],st:104,nah:26,fern:50};
+export const QU={an:false,q:[],st:104,nah:44,fern:84};
 let um=null,pm=null,rt=null,co=null,cu=null;const fsq=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,3,-1,0,-1,3,0]),3)));fsq.frustumCulled=false;const fsS=new THREE.Scene();fsS.add(fsq);const fsC=new THREE.Camera();
 export function qualmBau(t3){
   // qA Fuß und Feuergröße, qB Säulenhöhe/Dichte/Öl/Feuer, qC Neigung/Phase/Stärke/Höhe des Rauchkörpers, qD Helligkeit/Flammenhöhe
-  um={...U,t3:{value:t3},tD:{value:null},uIVP:{value:new THREE.Matrix4},uNF:fx.u.uNF,uCam:{value:new THREE.Vector3},uQz:{value:0},uQs:{value:56},uNa:{value:new THREE.Vector2(26,50)},qA:{value:v4()},qB:{value:v4()},qC:{value:v4()},qD:{value:v4()}};
+  um={...U,t3:{value:t3},tD:{value:null},uIVP:{value:new THREE.Matrix4},uNF:fx.u.uNF,uCam:{value:new THREE.Vector3},uQz:{value:0},uQs:{value:56},uNa:{value:new THREE.Vector2(26,50)},qA:{value:v4()},qB:{value:v4()},qC:{value:v4()},qD:{value:v4()},qE:{value:v4()}};
   pm=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:um,depthTest:false,depthWrite:false,vertexShader:'out vec2 vu;void main(){vu=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`in vec2 vu;layout(location=0) out vec4 oC;layout(location=1) out vec4 oD;
-${SKY}uniform sampler2D tD;uniform highp sampler3D t3;uniform mat4 uIVP;uniform vec2 uNF,uNa;uniform vec3 uCam;uniform int uQz;uniform float uQs;uniform vec4 qA[${N}],qB[${N}],qC[${N}],qD[${N}];
+${SKY}uniform sampler2D tD;uniform highp sampler3D t3;uniform mat4 uIVP;uniform vec2 uNF,uNa;uniform vec3 uCam;uniform int uQz;uniform float uQs;uniform vec4 qA[${N}],qB[${N}],qC[${N}],qD[${N}],qE[${N}];
 float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
 float r3(vec3 p){return textureLod(t3,p,0.).r;}
 // Mitte der Säule in Höhe y, dieselbe Bahn wie das Band in feuer.js
-vec2 mitte(float y,float H,float L,float ph){float t=y/H;for(int i=0;i<2;i++)t=y/(H*max(.3,(1.-.24*L*t)*mix(1.,1./(1.+.55*L*t),.35)));return vec2(.924,.382)*(H*L*(.16*t+.70*t*t))+vec2(-.382,.924)*(H*.050*t*sin(t*4.4-uTime*.19+ph*40.));}
+vec2 mitte(float y,float H,float L,float ph){float t=y/H;for(int i=0;i<2;i++)t=y/(H*max(.3,(1.-.24*L*t)*mix(1.,1./(1.+.55*L*t),.35)));return vec2(.924,.382)*(H*L*(.16*t+.70*t*t))+vec2(-.382,.924)*(H*.055*t*sin(t*4.4-uTime*.20+ph*40.));}
 void main(){float z=textureLod(tD,vu,0.).r;vec4 w=uIVP*vec4(vu*2.-1.,z*2.-1.,1.);vec3 d=w.xyz/w.w-uCam;float Ls=length(d),ld=min(lin(z),3500.);d/=Ls;if(z>=1.)Ls=1e5;
  float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),T=1.,dm=0.,dw=0.;vec3 K=vec3(0.);float mu=max(dot(d,uSun),0.);
- for(int i=0;i<uQz;i++){vec4 A=qA[i],B=qB[i],C=qC[i],D=qD[i];float s=A.w,H=B.x,oel=B.z,fe=B.w,y1=C.w,fh=D.y,r0=.45+1.10*s,kr=mix(.165,.215,oel),rn=.80+.55*s;
-  float Ln=C.x*(1.+uStorm*1.3)*(1.+.16*sin(uTime*.11+C.y*30.));
+ for(int i=0;i<uQz;i++){vec4 A=qA[i],B=qB[i],C=qC[i],D=qD[i],E=qE[i];/* E: Richtung und halbe Länge eines Wracks */float s=A.w,H=B.x,oel=B.z,fe=B.w,y1=C.w,fh=D.y,r0=.45+1.10*s,kr=mix(.165,.215,oel)+(E.w>0.?.13:0.),rn=.80+.55*s;
+  float Ln=C.x*(1.+uStorm*1.3)*(1.+.24*sin(uTime*.21+C.y*30.)+.11*sin(uTime*.57+C.y*11.));
   // Hülle: stehender Zylinder um die ganze Bahn
-  vec2 ct=mitte(y1,H,Ln,C.y),m=A.xz+ct*.5,o=uCam.xz-m;float Rh=length(ct)*.5+(r0+kr*y1)*1.75+.5,a=dot(d.xz,d.xz),b=dot(o,d.xz),c0=dot(o,o)-Rh*Rh,q=b*b-a*c0;if(q<=0.||a<1e-7)continue;q=sqrt(q);float ta=(-b-q)/a,tb=(-b+q)/a;
-  float yb=A.y-.4*s-uCam.y,yt=A.y+y1-uCam.y;if(abs(d.y)>1e-5){float e=yb/d.y,f=yt/d.y;ta=max(ta,min(e,f));tb=min(tb,max(e,f));}else if(yb>0.||yt<0.)continue;
+  vec2 ct=mitte(y1,H,Ln,C.y),m=A.xz+ct*.5,o=uCam.xz-m;float Rh=length(ct)*.5+(r0+kr*y1)*2.3+.5+E.w,a=dot(d.xz,d.xz),b=dot(o,d.xz),c0=dot(o,o)-Rh*Rh,q=b*b-a*c0;if(q<=0.||a<1e-7)continue;q=sqrt(q);float ta=(-b-q)/a,tb=(-b+q)/a;
+  float yb=A.y-(E.w>0.?2.4:.4*s)-uCam.y,yt=A.y+y1-uCam.y;if(abs(d.y)>1e-5){float e=yb/d.y,f=yt/d.y;ta=max(ta,min(e,f));tb=min(tb,max(e,f));}else if(yb>0.||yt<0.)continue;
   ta=max(ta,.15);tb=min(tb,min(Ls,uNa.y));if(tb<=ta)continue;
   float dl=clamp(.085*r0,.09,.26),t=ta+dl*ig;
-  for(float k=0.;k<uQs;k++){if(t>=tb||T<.012)break;vec3 p=uCam+d*t;float y=p.y-A.y,yy=max(y,0.),R=r0+kr*yy;vec2 c=mitte(yy,H,Ln,C.y),e=p.xz-A.xz-c;float r=length(e),st=dl*(1.+.040*yy)*(1.+.020*t);
+  for(float k=0.;k<uQs;k++){if(t>=tb||T<.012)break;vec3 p=uCam+d*t;float y=p.y-A.y,yy=max(y,0.),R=r0+kr*yy;vec2 c=mitte(yy,H,Ln,C.y),e=p.xz-A.xz-c,eo=e;if(E.w>r0)e-=E.xy*dot(e,E.xy)*(1.-r0/E.w)*(1.-smoothstep(.25,1.5,yy/fh));{float sl=Ln*(.16+1.4*min(yy/H,1.));e-=vec2(.924,.382)*dot(e,vec2(.924,.382))*(1.-1./sqrt(1.+sl*sl));}/* quer zur Bahn gemessen: wo der Wind den Rauch umlegt, bleibt er dick */float r=length(e),st=dl*(1.+.040*yy)*(1.+.020*t);
    if(r>1.72*R){t+=max((r-1.72*R)*.70,st);continue;}
    // mitwandernder Raum: steigt mit dem Rauch, die Ballen wachsen nach oben
    float Rn=rn+.085*yy,u=log(Rn/rn)*11.765-uTime*(1.70+.35*fe)/rn;vec3 ph=C.y*vec3(13.7,3.1,7.3),q0=vec3(e.x/Rn,u,e.y/Rn)+ph;
@@ -33,8 +33,8 @@ void main(){float z=textureLod(tD,vu,0.).r;vec4 w=uIVP*vec4(vu*2.-1.,z*2.-1.,1.)
    // f > 0 im Rauch: große Ballen, darauf kleinere, am Rand zerfasert
    float rr=r/R,f=1.-rr+(b1-.30)*1.00+(b2-.30)*.50+(b3-.30)*.24;st=f<0.?clamp(-f*R*.40,st*.45,st*2.4):st*.60;
    // unten brennt es noch: der Qualm schält sich an den Rändern und über den Spitzen aus den Flammen
-   float yf=fe>0.?yy/fh:9.,an=smoothstep(.30,1.15,yf+rr*.40+(n1-.5)*.75)*smoothstep(-.4*s,.25*s,y);
-   float weg=C.z*(1.-smoothstep(uNa.x,uNa.y,t))*smoothstep(.35,2.4,t)*(1.-smoothstep(.66*y1,.97*y1,yy)),dn=smoothstep(0.,mix(.62,.15,oel),f)*B.y*an*weg;
+   float yf=fe>0.?yy/fh:9.,an=smoothstep(.30+.4*D.z,1.15+.5*D.z,yf+rr*.40+(n1-.5)*.75)*smoothstep(-.4*s,.25*s,y);
+   float weg=C.z*(1.-smoothstep(uNa.x,uNa.y,t))*smoothstep(.35,2.4,t)*(1.-smoothstep(mix(.66,.42,min(1.,D.z*2.4))*y1,.98*y1,yy+(n1-.5)*.30*y1*min(1.,D.z*2.4))),dn=smoothstep(0.,mix(.62,.15,oel),f)*B.y*(1.+1.6*D.z)*an*weg;
    // glühendes Gas im Qualm über den Flammenspitzen
    float he=fe>0.?smoothstep(.62,1.02,n1*.35+n2*.40+n3*.25+.36-abs(yf-.72)*.50-rr*.34)*min(fe,1.4)*weg:0.;
    if(dn>.004||he>.004){float si=dn*st,ex=exp(-si);
@@ -42,13 +42,22 @@ void main(){float z=textureLod(tD,vu,0.).r;vec4 w=uIVP*vec4(vu*2.-1.,z*2.-1.,1.)
     vec3 o1=uSun*.42*Rn;vec2 e1=e+o1.xz;vec3 ql=vec3(e1.x/Rn,u+uSun.y*.42,e1.y/Rn)+ph+wa;float l1=abs(r3(ql*.150)*2.-1.),l2=abs(r3(ql*.43-z2)*2.-1.),fl=1.-length(e1)/R+(l1-.30)*1.00+(l2-.30)*.50+(b3-.30)*.24;
     vec3 qo=q1+vec3(0.,.42,0.);float u1=abs(r3(qo*.150)*2.-1.),u2=abs(r3(qo*.43-z2)*2.-1.),fo=(u1-b1)*1.00+(u2-b2)*.50;
     float ls=clamp(.50-(fl-f)*1.05,0.,1.),sh=ls*exp(-max(fl,0.)*mix(1.3,2.0,oel)),ob=clamp(.52-fo*1.10,.04,1.),tf=exp(-max(f-.12,0.)*mix(.9,1.5,oel)),oc=mix(.16,1.,ob)*tf;
-    vec3 al=mix(mix(vec3(.066,.056,.050),vec3(.225,.197,.170),max(D.x,0.)),vec3(.0200,.0168,.0150),oel);
+    vec3 al=mix(mix(vec3(.066,.056,.050),vec3(.225,.197,.170),max(D.x,0.)),vec3(.0340,.0322,.0312),oel);
     vec3 li=al*(uSunC*sh*(2.6+4.6*pow(mu,5.))*(1.-uStorm*.7)+((uZen*1.15+uHor*.50)*1.7+uHor*.45)*oc);
     // Feuerschein von unten, trifft die Unterseiten der Ballen
     if(fe>0.){float dy=max(yy-.55*fh,0.),g=exp(-dy/(.8+.80*fh))*(1.25+.35*sin(uTime*9.+C.y*50.)*sin(uTime*5.7))*min(fe,2.2);li+=vec3(1.,.27,.045)*g*(1.-ob)*(1.-ob)*mix(.85,.46,oel)*(.30+.70*smoothstep(1.4,.3,rr));}
     K+=T*(1.-ex)*li;
     if(he>0.)K+=T*st*he*mix(vec3(1.6,.11,.004),vec3(4.2,.82,.06),he)*.55;
     dm+=T*(1.-ex)*t;dw+=T*(1.-ex);T*=ex;}
+   // Räumliche Flamme (qD.z): weiche Zungen, die sich nach oben zusammenziehen. Bei Wracks (qE) steht sie auf dem ganzen Rumpf. Die Spitzen laufen in den Qualm hinein
+   if(D.z>0.&&yy<fh*1.8&&y>(E.w>0.?-2.4:-.3*s)){/* jede Stelle lodert verschieden hoch */float gh=r3(vec3(eo.x*.055,uTime*.045,eo.y*.055)+C.y*3.7),yk=yy/fh*mix(1.75,.72,smoothstep(.34,.64,gh)),Rf=r0*mix(.86,.34,smoothstep(.0,1.35,yk))*(1.+.12*sin(yk*4.2-uTime*2.7+C.y*20.));
+    vec3 qf=vec3(eo.x*.60,y*.27-uTime*(2.2+.30*s),eo.y*.60)/sqrt(max(s,.6))*1.30+C.y*vec3(5.3,1.7,9.1);qf.xz+=(vec2(r3(qf*.27+.2),r3(qf.zyx*.27+.6))-.5)*(1.1+1.5*yk);
+    float g1=r3(qf*vec3(.22,.13,.22)),g2=r3(qf*vec3(.58,.33,.58)+.4),g3=r3(qf*vec3(1.4,.80,1.4)+.8),zu=g1*.62+g2*.34+(1.-abs(g3*2.-1.))*.16;
+    float ko=1.-r/max(Rf,.05),bo=ko*1.05+(zu-.50)*(2.0+1.1*yk)-.62*smoothstep(.25,1.75,yk)+.10;
+    // weicher Saum, heller Kern: die Dichte wächst langsam vom Rand her
+    float w0=clamp(bo/.95,0.,1.),fd=w0*w0*(3.-2.*w0)*D.z*C.z*(1.-smoothstep(uNa.x,uNa.y,t))*smoothstep(.2,1.4,t);
+    if(fd>.003){float he2=clamp(bo*.62-.10-.16*yk+(g2-.5)*1.7+(g1-.5)*.9+(.5-abs(g3*2.-1.))*.42,0.,1.);vec3 fc=mix(mix(vec3(.85,.045,.002),vec3(4.8,.80,.045),smoothstep(.04,.50,he2)),vec3(13.,5.6,1.05),smoothstep(.48,1.,he2)*smoothstep(.40,1.,he2));float sf=1.-exp(-fd*st*mix(1.15,.75,he2)*mix(.75,1.,smoothstep(-.6,.8,y)));K+=T*fc*sf*.50;dm+=T*sf*t;dw+=T*sf;T*=1.-sf*.92;}
+    st=min(st,dl);}
    t+=st;}
  }
  float a=1.-T;dm=dw>0.?dm/dw:3500.;if(a>.98)a=1.;
@@ -66,8 +75,8 @@ export const qualmMats=()=>pm?[pm]:[];
 // Liste der nahen Brände aus feuer.js: {x,y,z,s,H,dn,oel,fe,nei,ph,hl,fh,v}
 function vor(g,cam){const L=QU.an&&U.uIn.value<.5?QU.q:[],n=Math.min(N,L.length);QK.uQn.value=n?1:0;if(!co)return;co.visible=n>0;if(!n)return;const w=g.W>>1,h=g.H>>1,r=g.r;
   if(!rt||rt.width!=w||rt.height!=h){rt?.dispose();rt=new THREE.WebGLRenderTarget(w,h,{count:2,type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false});rt.textures[0].minFilter=rt.textures[0].magFilter=THREE.LinearFilter;rt.textures[1].minFilter=rt.textures[1].magFilter=THREE.LinearFilter}
-  let x0=1,y0=1,x1=-1,y1=-1,voll=false;for(let i=0;i<n;i++){const q=L[i],ho=Math.min(46,.62*q.H);um.qA.value[i].set(q.x,q.y,q.z,q.s);um.qB.value[i].set(q.H,q.dn,q.oel,q.fe);um.qC.value[i].set(q.nei,q.ph,q.v,ho);um.qD.value[i].set(q.hl,q.fh,0,0);
-    const R=(.45+1.10*q.s+.215*ho)*1.8+1,t=ho/q.H*1.35,W=q.H*q.nei*1.2*(.16*t+.7*t*t)*(1+U.uStorm.value*1.3);for(let k=0;k<8;k++){V.set(q.x+(k&1?R+W*.93:-R),q.y+(k&2?ho:-1.5),q.z+(k&4?R+W*.40:-R)).applyMatrix4(cam.matrixWorldInverse);if(V.z>-.2){voll=true;break}V.applyMatrix4(cam.projectionMatrix);x0=Math.min(x0,V.x);y0=Math.min(y0,V.y);x1=Math.max(x1,V.x);y1=Math.max(y1,V.y)}}
+  let x0=1,y0=1,x1=-1,y1=-1,voll=false;for(let i=0;i<n;i++){const q=L[i],ho=Math.min(46,.62*q.H);um.qA.value[i].set(q.x,q.y,q.z,q.s);um.qB.value[i].set(q.H,q.dn,q.oel,q.fe);um.qC.value[i].set(q.nei,q.ph,q.v,ho);um.qD.value[i].set(q.hl,q.fh,q.fl||0,0);um.qE.value[i].set(q.ax||0,q.az||0,0,q.len||0);
+    const R=(.45+1.10*q.s+(q.len?.345:.215)*ho)*2.3+1+(q.len||0),t=ho/q.H*1.35,W=q.H*q.nei*1.45*(.16*t+.7*t*t)*(1+U.uStorm.value*1.3);for(let k=0;k<8;k++){V.set(q.x+(k&1?R+W*.93:-R),q.y+(k&2?ho:-2.6),q.z+(k&4?R+W*.40:-R)).applyMatrix4(cam.matrixWorldInverse);if(V.z>-.2){voll=true;break}V.applyMatrix4(cam.projectionMatrix);x0=Math.min(x0,V.x);y0=Math.min(y0,V.y);x1=Math.max(x1,V.x);y1=Math.max(y1,V.y)}}
   if(voll){x0=y0=-1;x1=y1=1}else{x0=Math.max(-1,x0);y0=Math.max(-1,y0);x1=Math.min(1,x1);y1=Math.min(1,y1)}if(x1<=x0||y1<=y0){co.visible=false;QK.uQn.value=0;return}
   cu.uRc.value.set(x0,y0,x1,y1);cu.uPx.value.set(1/w,1/h);um.uQz.value=n;um.uQs.value=QU.st*(g.q.steps<12?.62:g.q.steps<16?.8:1);um.uNa.value.set(QU.nah,QU.fern);um.tD.value=fx.u.tD.value;um.uCam.value.setFromMatrixPosition(cam.matrixWorld);um.uIVP.value.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).invert();
   fsq.material=pm;r.setRenderTarget(rt);r.render(fsS,fsC);QK.tQa.value=rt.textures[0];QK.tQb.value=rt.textures[1]}
