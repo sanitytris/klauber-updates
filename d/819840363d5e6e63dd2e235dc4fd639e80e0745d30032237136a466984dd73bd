@@ -3,6 +3,7 @@
 // Läuft auch unter Windows (keine Volumenrechnung, keine Texturen im Vertex-Shader)
 import * as THREE from 'three';
 import {U,SKY,fx} from './gfx.js';
+import {W} from './world.js';
 const MB=2000,MS=12;let me=null,A,B,D;const at=()=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(MB*4),4);a.setUsage(THREE.DynamicDrawUsage);return a};
 export const SW={an:false};const st=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},z1=n=>{const v=Math.sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v)};
 export function schwadenBau(){const q=new THREE.InstancedBufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);A=at();B=at();D=at();q.setAttribute('iA',A);q.setAttribute('iB',B);q.setAttribute('iD',D);q.instanceCount=0;
@@ -11,7 +12,7 @@ export function schwadenBau(){const q=new THREE.InstancedBufferGeometry();q.setA
    // iB.z unter 0: brennender Ballen, Betrag = Hitze. iB.w = 3: Lichthof, färbt die Luft um das Feuer
    vertexShader:`attribute vec4 iA,iB,iD;varying vec2 v;varying vec3 vR,vO,vF,vW;varying vec4 vB,vD;varying float vz,vr;void main(){vec3 f=normalize(cameraPosition-iA.xyz),r=normalize(cross(vec3(0.,1.,0.),f)+vec3(1e-5,0.,0.)),o=cross(f,r);vec3 p=iA.xyz+(r*position.x+o*position.y)*iA.w*1.25;v=position.xy*1.25;vR=r;vO=o;vF=f;vW=p;vB=iB;vD=iD;vr=iA.w;vec4 m=viewMatrix*vec4(p,1.);vz=-m.z;gl_Position=projectionMatrix*m;}`,
    fragmentShader:SKY+`uniform sampler2D tD,tNoise;uniform vec2 uNF,uHs;varying vec2 v;varying vec3 vR,vO,vF,vW;varying vec4 vB,vD;varying float vz,vr;float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
-   void main(){float r2=dot(v,v);if(uIn>.5||r2>1.55||vz<.3)discard;if(vB.w>2.5){float sh=lin(texture2D(tD,(gl_FragCoord.xy-.25)*uHs).r),f=max(0.,1.-r2/1.5);f*=f;gl_FragColor=vec4(vec3(1.,.20,.028)*f*f*vB.x*clamp((sh-vz+vr*.7)/(vr*.7),0.,1.)*(1.+.12*sin(uTime*9.1+vB.y*40.)*sin(uTime*5.3)),0.);return;}float zz=sqrt(max(0.,1.-min(r2,1.)));
+   void main(){float r2=dot(v,v);if(uIn>.5||r2>1.55||vz<.3)discard;if(vB.w>2.5){float sh=lin(texture2D(tD,(gl_FragCoord.xy-.25)*uHs).r),f=max(0.,1.-r2/1.5);f*=f;gl_FragColor=vec4(vec3(1.,.15,.016)*f*f*vB.x*clamp((sh-vz+vr*.7)/(vr*.7),0.,1.)*(1.+.12*sin(uTime*9.1+vB.y*40.)*sin(uTime*5.3)),0.);return;}float zz=sqrt(max(0.,1.-min(r2,1.)));
     float sd=lin(texture2D(tD,(gl_FragCoord.xy-.25)*uHs).r),so=smoothstep(0.,1.,(sd-vz)/(.35+vr*.45))/* hinter einer Wand nichts */*smoothstep(.6,1.2+vr*.9,vz);if(so<=.002)discard;
     vec3 n=normalize(vR*v.x+vO*v.y+vF*(zz+.12)),w=n*n;w/=w.x+w.y+w.z;
     // Oberfläche hängt an der Richtung in der Welt, nicht am Bild: aus drei Ansichten gemischt
@@ -20,7 +21,7 @@ export function schwadenBau(){const q=new THREE.InstancedBufferGeometry();q.setA
     float oi=step(1.,vB.w),er=fract(vB.w);float b1=abs(g.r*2.-1.),b2=abs(h.g*2.-1.),bu=1.-b1*1.25-b2*.55,ra=sqrt(r2);
     float a=smoothstep(.03+er*.55,.60+er*.85,1.-ra+(bu-.46)*(.60+er*.30)+(h.b-.5)*(.13+er*.12))*vB.x*so;if(a<.004)discard;
     if(vB.z<0.){// brennender Ballen: heller Kern, orange Flanken, dunkelroter Saum, kühlt nach oben zu Ruß ab
-      float hz=-vB.z,te=clamp(hz*1.12-.34+(bu-.42)*1.00+(h.r-.5)*.50+(1.-ra)*.28,0.,1.);vec3 fc=mix(mix(vec3(.16,.012,.002),vec3(3.6,.52,.028),smoothstep(.08,.46,te)),vec3(9.,3.6,.62),smoothstep(.50,1.,te));float Tf=exp(-vz*(uFog.x*.55+uFog.z)*.5);gl_FragColor=vec4(fc*a*Tf,a*mix(.95,.70,te));return;}
+      float hz=-vB.z,te=clamp(hz*1.25-.38+(bu-.42)*.46+(h.r-.5)*.62+(g.b-.5)*.55+(1.-ra)*.30,0.,1.);vec3 fc=mix(mix(vec3(.16,.012,.002),vec3(3.6,.52,.028),smoothstep(.08,.46,te)),vec3(13.,6.2,1.7),smoothstep(.52,1.,te));float Tf=exp(-vz*(uFog.x*.55+uFog.z)*.5);gl_FragColor=vec4(fc*a*Tf,a*mix(.95,.70,te));return;}
     n=normalize(n*1.05+(g-.5)*1.1+(h.brg-.5)*.75);vec3 V=-vF;float s=clamp(dot(n,uSun)*.6+.4,0.,1.),au=clamp(dot(vD.xyz,uSun)*.5*vD.w+.55,0.,1.),m=max(dot(V,uSun),0.),oc=clamp(.22+bu*.95,.10,1.)*mix(.62,1.,vD.w);
     vec3 al=mix(vec3(.074,.066,.060),vec3(.0360,.0342,.0332),oi),c=al*(uSunC*s*s*au*oc*(4.6+4.*pow(m,5.))*(1.-uStorm*.7)+((uZen*1.15+uHor*.50)*2.2*(.5+.5*n.y)+uHor*.5)*oc);
     // Feuerschein trifft die Unterseiten, die Falten bleiben dunkel
@@ -28,19 +29,27 @@ export function schwadenBau(){const q=new THREE.InstancedBufferGeometry();q.setA
     float T=exp(-vz*(uFog.x*.55+uFog.z)*mix(.72,.20,oi));vec3 H=skyAmb(vec3(V.x,.04,V.z))+skyGlow(V)*.6;gl_FragColor=vec4(mix(H,c,T)*a,a);}`}));
   me.frustumCulled=false;me.renderOrder=-.45;fx.scene.add(me);SW.an=true}
 // L: Säulen aus feuer.js mit q.sw = Deckung 0..1, c Kamera
-// Brennende Ballen auf Wracks: lösen sich ringsum vom Rumpf, rollen hoch, legen sich in den Wind und gehen in den Rauch über; dazu ein Lichthof
-function feuer(S,c,t,sto,k){for(const q of S){const f=q.f;if(!f?.gross)continue;const v=f.k??1,s=f.s*(.45+.55*v);if(v<.08)continue;const n=q.d<60?96:q.d<120?60:30,le=f.len||s*.7,br=f.breit||s*.6,Fh=3.7*s,wi=q.nei*(1+sto*1.3)*(1+.24*Math.sin(t*.21+q.ph*30)+.11*Math.sin(t*.57+q.ph*11));
+// Feuer auf Wracks: ein breiter heller Teppich, daraus steigen im Takt Feuerpilze; dazu ein roter Lichthof
+const bo=f=>f.boden??=W.hAt(f.x,f.z)-f.y+.15;
+function feuer(S,c,t,sto,k){for(const q of S){const f=q.f;if(!f?.gross)continue;const v=f.k??1,s=f.s*(.45+.55*v);if(v<.08)continue;const le=f.len||s*.7,br=f.breit||s*.6,Fh=3.7*s,wi=q.nei*(1+sto*1.3)*(1+.24*Math.sin(t*.21+q.ph*30)+.11*Math.sin(t*.57+q.ph*11));
   const setz=(x,y,z,R,al,id,hz,w)=>{if(k>=MB)return;const e=P[k]??=new Float32Array(13);e[0]=x;e[1]=y;e[2]=z;e[3]=R;e[4]=al;e[5]=id;e[6]=hz;e[7]=w;e[8]=0;e[9]=1;e[10]=0;e[11]=1;e[12]=(x-c.x)**2+(y-c.y)**2+(z-c.z)**2;k++};
-  for(let i=0;i<n;i++){const lz=1.9+1.3*z1(i*3.7),w=t/lz+z1(i*9.1),ru=Math.floor(w),a=w-ru,id=i*2.17+ru*.91+q.ph*7,z=z1(id),z2=z1(id+3.3),z3=z1(id+7.7),z4=z1(id+13.1);
-   const o=(z*2-1)*le*.88,qu=(z2*2-1)*br*.95,m=1-.45*Math.abs(o)/le,hh=Fh*m*(.42+.95*z3*Math.sqrt(z3))*Math.pow(a,.82),y0=(f.mech?-.1+.5*z4:-1.2+1.3*z4)*(f.mech?s*.5:1),y=y0+hh,dr=wi*(.16*hh+.034*hh*hh)*1.35,tu=.30*s*a*(z4*2-1);
-   const x=f.x+f.ax*o+f.az*qu*(1-.35*a)+.924*dr-.382*tu,zz=f.z+f.az*o-f.ax*qu*(1-.35*a)+.382*dr+.924*tu;
-   setz(x,f.y+y,zz,s*(.27+.21*z3)*(.60+1.30*a),st(0,.10,a)*(1-st(.56,1,a))*.96*Math.min(1,v*1.6)*q.sw,z1(id+21),-(1-.80*Math.pow(a,1.15))*(.80+.35*z2),0)}
-  setz(f.x+.924*s*.5,f.y+Fh*.34,f.z+.382*s*.5,Fh*1.5,.11*Math.min(1,v)*q.sw,q.ph,0,3)}return k}
+  const an=Math.min(1,v*1.6)*q.sw,nah=q.d<70?1:q.d<130?.6:.35;
+  // Teppich: breit über Wrack und Boden, fast weiß, niedrig, zuckt schnell
+  const nt=Math.round(96*nah);for(let i=0;i<nt;i++){const lz=.55+.45*z1(i*3.7),w=t/lz+z1(i*9.1),ru=Math.floor(w),a=w-ru,id=i*2.17+ru*.91+q.ph*7,z=z1(id),z2=z1(id+3.3),z3=z1(id+7.7),z4=z1(id+13.1),wi0=z*6.283,re=Math.sqrt(z2);
+   const o=Math.cos(wi0)*re*le*1.12,qu=Math.sin(wi0)*re*(br+.42*s),m=1-.55*re*re,hh=s*(.12+1.0*z3)*m*Math.pow(a,.8),dr=wi*.30*hh;
+   const x=f.x+f.ax*o+f.az*qu+.924*dr,zz=f.z+f.az*o-f.ax*qu+.382*dr,yb=re<.55?(f.mech?-.15*s:-.35):bo(f);setz(x,f.y+yb+hh,zz,s*(.25+.17*z4)*(.75+.7*a)*(1.1-.35*re),st(0,.12,a)*(1-st(.62,1,a))*an,z1(id+21),-(1.12-.42*a*a-.16*re),0)}
+  // Pilze: lösen sich im Takt aus dem Teppich, rollen hoch, gehen auf und kühlen von Gelb über Orange zu Dunkelrot ab
+  const tk=.46,le2=1.35+.10*s,nb=Math.ceil(le2/tk),ng=Math.round(18*nah);for(let b=0;b<nb;b++){const w=t/tk+q.ph*9,ru=Math.floor(w)-b,al=(w-Math.floor(w)+b)*tk,a=al/le2;if(a>=1)continue;const id=ru*1.73+q.ph*13,z=z1(id),z2=z1(id+3.3),z3=z1(id+7.7),z4=z1(id+13.1),gr=.70+.60*z3;
+   const o=(z*2-1)*le*.62,qu=(z2*2-1)*br*.8,hh=s*(.35+2.35*(.75+.45*z4)*Math.pow(a,.78)),dr=wi*(.16*hh+.034*hh*hh)*1.2,rb=s*gr*(.34+.86*Math.pow(a,.55)),cx=f.x+f.ax*o+f.az*qu+.924*dr,cz=f.z+f.az*o-f.ax*qu+.382*dr,cy=f.y+hh-(f.mech?0:.4);
+   for(let i=0;i<ng;i++){const e=i*2.399963+z*6.28,u=(i+.5)/ng,el=1-1.35*u,rr=Math.sqrt(Math.max(0,1-el*el)),y1=z1(id+i*3.1),y2=z1(id+i*5.7),ro=a*1.5;// Kuppe oben hell und dicht, unten franst sie aus
+    const px=Math.cos(e)*rr*rb*(.75+.5*y1),pz=Math.sin(e)*rr*rb*(.75+.5*y1),py=el*rb*.72*(1-.25*ro*rr)-rr*rr*rb*.28*ro;
+    setz(cx+px,cy+py,cz+pz,rb*(.46+.28*y2),st(0,.07,a)*(1-st(.60,1,a+.12*(y1-.5)))*an,z1(id+i*7.9+21),-Math.max(.05,1.04-1.02*Math.pow(a,.62)+.16*(el*.5)+.16*(y2-.5)),0)}}
+  setz(f.x+.924*s*.5,f.y+Fh*.20,f.z+.382*s*.5,Fh*1.45,.24*Math.min(1,v)*q.sw,q.ph,0,3)}return k}
 const P=[];export function schwadenSchritt(L,c){if(!me)return;const t=U.uTime.value,sto=U.uStorm.value,S=L.filter(q=>q.sw>.01).sort((a,b)=>a.d-b.d).slice(0,MS);let k=0;
   for(const q of S){const g=q.f?.gross,v=q.f?.k??1,s=q.f?q.f.s*(.45+.55*v):.75,o=q.hl<0?1:0,H=q.H*(.30+.70*v),h=.62*H,fh=(g?3.3:2.2)*s*(.35+.65*v),n=g?120:Math.round(Math.min(92,26+.95*.62*q.H)),lz=(g?9.5:8)*Math.sqrt(.62*q.H/19)/* fest je Feuer, sonst springen die Ballen */,le=q.f?.len||0,ax=q.f?.ax||0,az=q.f?.az||0;
    const Ln=q.nei*(1+sto*1.3)*(1+.24*Math.sin(t*.21+q.ph*30)+.11*Math.sin(t*.57+q.ph*11)),mi=y=>{let u=y/H;for(let i=0;i<2;i++)u=y/(H*Math.max(.3,(1-.24*Ln*u)*(.65+.35/(1+.55*Ln*u))));const a=H*Ln*(.16*u+.70*u*u),b=H*.055*u*Math.sin(u*4.4-t*.20+q.ph*40);return[.924*a-.382*b,.382*a+.924*b]};
    for(let i=0;i<n&&k<MB;i++){if(q.d>110&&i%3==2)continue;const w=t/lz+i/n+q.ph,ru=Math.floor(w),a=w-ru,id=i*1.37+ru*.73+q.ph*19,z=z1(id),z2=z1(id+3.3),z3=z1(id+7.7),z4=z1(id+13.1),y=h*(.06+(.86+.42*z4)*Math.pow(a,.80));
-    const da=q.fe>0?st(g?.32:.34,g?.80:.86,y/Math.max(fh,.4)+(z4-.5)*.25):st(0,.12,a),er=st(.38,1,a),de=da*(1-st(.72,1,a))*q.sw*Math.min(1,v*1.8)*(g?.97:o?.94:.86);if(de<.01)continue;
+    const da=q.fe>0?st(g?.16:.34,g?.46:.86,y/Math.max(fh,.4)+(z4-.5)*.25):st(0,.12,a),er=st(.38,1,a),de=da*(1-st(.72,1,a))*q.sw*Math.min(1,v*1.8)*(g?.97:o?.94:.86);if(de<.01)continue;
     const sp=(.50*s+(g?.235:.165)*y),wi=z*6.283+.5*Math.sin(t*.35+z2*9),re=Math.sqrt(z2),R=(.66*s+(g?.215:.165)*y)*(.72+.62*z3)*(1+.45*er),m=mi(y),lo=(z4*2-1)*le*.8*(1-st(.4,2.2,y/Math.max(fh,.5)));
     const dx=Math.cos(wi)*re,dz=Math.sin(wi)*re,dy=(z3-.5)*1.1,x=q.x+m[0]+dx*sp+ax*lo,Y=q.y+y+dy*sp,Z=q.z+m[1]+dz*sp+az*lo,e=P[k]??=new Float32Array(13);
     e[0]=x;e[1]=Y;e[2]=Z;e[3]=R;e[4]=de;e[5]=z1(id+21);e[6]=q.fe>0?Math.exp(-Math.max(0,y-.75*fh)/(.7+.55*fh))*Math.min(q.fe*v,2.2)*.55:0;e[7]=o+Math.min(.98,er);const l=Math.hypot(dx,dy,dz)||1;e[8]=dx/l;e[9]=dy/l;e[10]=dz/l;e[11]=Math.min(1,re);e[12]=(x-c.x)**2+(Y-c.y)**2+(Z-c.z)**2;k++}}
