@@ -1,0 +1,31 @@
+// Räumlicher Staub und Pulverrauch: Jede Wolke ist eine beleuchtete, klumpige Kugel, deren Oberfläche fest in der Welt steht. Die Sonnenseite ist hell, Falten und Unterseiten sind dunkel,
+// der Rand zerfranst beim Verfliegen, statt nur durchsichtig zu werden. Ersetzt die flachen Bildchen dort, wo man genau hinsieht (Panzerschuss)
+import * as THREE from 'three';
+const N=900,L=[],R=Math.random;let G=null,A,B,D,E,hAt=null,PL=[];
+export const setzBoden=f=>hAt=f;
+// o: x y z vx vy vz, r Halbmesser, gr Wachstum und gd wie schnell es nachlässt, d Bremse, l Leben, a Dichte 0..1, c Farbe, ro wie stark die Wolke in sich rollt, ax az Richtung nach außen (für Schatten)
+export function ballen(o){if(L.length>=N)L.shift();L.push({vx:0,vy:0,vz:0,r:.3,gr:0,gd:1,d:1.5,l:2,a:.8,c:[.7,.545,.385],ro:.5,ax:0,az:0,g:0,...o,t:0,s:R(),w:R()})}
+export const ballenZahl=()=>L.length;
+export function ballenSchritt(dt,cam,wx=2.2,wz=.9){if(!G)return;let j=0;for(let i=0;i<L.length;i++){const p=L[i];p.t+=dt;if(p.t>=p.l)continue;const k=Math.exp(-p.d*dt),w=Math.min(1,p.t*.45)*.8;p.vx*=k;p.vz*=k;p.vy=p.vy*k-p.g*dt;p.x+=(p.vx+wx*w)*dt;p.z+=(p.vz+wz*w)*dt;p.y+=p.vy*dt;p.r+=p.gr*dt;p.gr*=Math.exp(-p.gd*dt);
+  // liegt auf dem Boden auf und quillt daran hoch, statt darin zu versinken
+  if(hAt&&(i+(p.t*30|0))%3==0)p.b=hAt(p.x,p.z);if(p.b!=null&&p.y<p.b+p.r*.34)p.y+=(p.b+p.r*.34-p.y)*Math.min(1,dt*9);L[j++]=p}
+ L.length=j;const c=cam.position;PL.length=0;for(const p of L){p.q=(p.x-c.x)**2+(p.y-c.y)**2+(p.z-c.z)**2;PL.push(p)}PL.sort((a,b)=>b.q-a.q);let i=0;for(const p of PL){const o=i++*4,q=p.t/p.l,h=p.b==null?1:Math.min(1,(p.y-p.b)/(p.r*1.6+.4));A.array[o]=p.x;A.array[o+1]=p.y;A.array[o+2]=p.z;A.array[o+3]=p.r;B.array[o]=p.a*Math.min(1,p.t/.05);B.array[o+1]=p.s;B.array[o+2]=q;B.array[o+3]=p.t*p.ro;D.array[o]=p.c[0];D.array[o+1]=p.c[1];D.array[o+2]=p.c[2];D.array[o+3]=h;E.array[o]=p.ax;E.array[o+1]=.35;E.array[o+2]=p.az;E.array[o+3]=p.w}
+ G.instanceCount=i;for(const a of[A,B,D,E]){a.clearUpdateRanges();if(i){a.addUpdateRange(0,i*4);a.needsUpdate=true}}}
+// un: gemeinsame Werte des Spiels, uH Größe des halben Bildes, sky und tf Hilfsfunktionen. Ohne un (Schau): sun Richtung zur Sonne, noise Rauschbild
+export function bauBallen(un,uH,sky,tf,schau){const at=n=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4);a.setUsage(THREE.DynamicDrawUsage);G.setAttribute(n,a);return a};G=new THREE.InstancedBufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));G.setIndex([0,1,2,0,2,3]);A=at('iA');B=at('iB');D=at('iD');E=at('iE');G.instanceCount=0;
+ const m=new THREE.Mesh(G,new THREE.ShaderMaterial({uniforms:un?{...un,uHs:uH}:{tNoise:{value:schau.noise},uSun:{value:schau.sun}},transparent:true,depthTest:!un,depthWrite:false,fog:false,toneMapped:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
+  vertexShader:`attribute vec4 iA,iB,iD,iE;varying vec2 v;varying vec3 vR,vO,vF,vW,vL;varying vec4 vB,vD,vE;varying float vz,vr;void main(){vec3 f=normalize(cameraPosition-iA.xyz),r=normalize(cross(vec3(0.,1.,0.),f)+vec3(1e-5,0.,0.)),o=cross(f,r);vec3 p=iA.xyz+(r*position.x+o*position.y)*iA.w*1.28;v=position.xy*1.28;vR=r;vO=o;vF=f;vW=p;vB=iB;vD=iD;vE=iE;vr=iA.w;vec4 m=viewMatrix*vec4(p,1.);vz=-m.z;gl_Position=projectionMatrix*m;}`,
+  fragmentShader:(un?sky+tf+`\nuniform sampler2D tNoise;uniform vec2 uHs;\n#define WEICH(zz) clamp((lin(texture2D(tD,(gl_FragCoord.xy-.25)*uHs).r)-vz+(zz)*vr*.7)/(vr*.8),0.,1.)\n#define SONNE uSunC*(1.35-uStorm*.9)\n#define OBEN (uZen*1.45+uHor*.75)\n#define UNTEN (uHor*.95)\n`
+   :`uniform sampler2D tNoise;uniform vec3 uSun;\n#define WEICH(zz) smoothstep(-.02,.30*vr+.05,vW.y+(zz)*vr*.3)\n#define SONNE vec3(1.10,.88,.62)\n#define OBEN vec3(.30,.30,.31)\n#define UNTEN vec3(.30,.20,.12)\n`)+`varying vec2 v;varying vec3 vR,vO,vF,vW;varying vec4 vB,vD,vE;varying float vz,vr;
+  vec3 dreh(vec3 p,float a){float c=cos(a),s=sin(a);vec3 k=normalize(vec3(-vE.z,.0001,vE.x)+vec3(.001,0.,0.));return p*c+cross(k,p)*s+k*dot(k,p)*(1.-c);}
+  vec3 tri(vec3 q,vec3 w){return texture2D(tNoise,q.yz).rgb*w.x+texture2D(tNoise,q.zx).rgb*w.y+texture2D(tNoise,q.xy).rgb*w.z;}
+  void main(){float r2=dot(v,v);if(r2>1.63||vz<.25)discard;float zz=sqrt(max(0.,1.-min(r2,1.))),so=WEICH(zz)*smoothstep(.4,1.+vr*.9,vz);if(so<=.003)discard;
+   vec3 n=normalize(vR*v.x+vO*v.y+vF*(zz+.10)),nd=dreh(n,vB.w),w=nd*nd;w/=w.x+w.y+w.z;
+   // drei Größen von Klumpen; je älter, desto stärker reißt die Wolke auf
+   vec3 q=nd*.105+vB.y*vec3(7.3,3.1,5.7),g=tri(q,w),h=tri(q*2.4+g*.10,w),f=tri(q*5.3+h*.06,w);float e=vB.z,b1=abs(g.r*2.-1.),b2=abs(h.g*2.-1.),b3=abs(f.b*2.-1.),bu=1.-b1*1.05-b2*.42-b3*.10,ra=sqrt(r2);
+   float dk=1.-ra+(bu-.46)*(.50+.40*e)-e*e*.50,a=smoothstep(-.02,.86,dk);a=a*(1.55-.55*a)*vB.x*1.12*(1.-e)*(1.+.45*e-.6*e*e)*so;a=min(a,.93);if(a<.004)discard;
+   vec3 N=normalize(n*1.0+(g-.5)*1.05+(h.brg-.5)*.50+(f.gbr-.5)*.12);float s=clamp(dot(N,uSun)*.62+.38,0.,1.),oc=clamp(.52+bu*.58,.42,1.)*mix(.58,1.,smoothstep(.0,.9,vD.w+N.y*.35)),d1=1.-smoothstep(.0,.55,dk);
+   // dünne Ränder leuchten gegen die Sonne auf
+   float ge=pow(max(dot(-vF,uSun),0.),6.)*d1;vec3 al=vD.rgb*(.90+.22*(g.g-.5)+.16*(h.r-.5)),c=al*(SONNE*(s*s*oc*1.75+ge*.55)+(OBEN*(.5+.5*N.y)+UNTEN*(.5-.5*N.y))*oc*.95);
+   `+(un?`vec3 V=-vF;float T=exp(-vz*(uFog.x*.55+uFog.z)*.75);vec3 H=skyAmb(vec3(V.x,.04,V.z))+skyGlow(V)*.6;gl_FragColor=vec4(mix(H,c,T)*a,a);}`:`gl_FragColor=vec4(pow(1.-exp(-c*1.1),vec3(.4545))*a,a);}`)}));
+ m.frustumCulled=false;m.renderOrder=un?.5:5.5;m.castShadow=m.receiveShadow=false;m.name='staubballen';return m}

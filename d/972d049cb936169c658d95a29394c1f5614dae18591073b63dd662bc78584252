@@ -1,6 +1,7 @@
 // Grafikkern: Texturen, Materialien, Himmel, Schatten, Nebel, Partikel, Nachbearbeitung
 import * as THREE from 'three';
 import {bauZungen,zungenSchritt} from './mfeuer.js';
+import {bauBallen,ballenSchritt} from './ballen.js';
 import {verdeckt,sonneFest,VD} from './verdeckt.js';
 import {hol,atem} from './lad.js';
 import {ausgabe,tiefe} from './hoch.js';
@@ -238,7 +239,7 @@ export function initFx(){
    else gl_FragColor=vec4(c*a*(.4+t.g)*mix(T,1.,.5),a*.25);}`});
   const pm_=new THREE.Mesh(pGeo,pm);pm_.frustumCulled=false;fx.scene.add(pm_);
   // Rauchebene: Rauch und Staub sind weich und liegen in vielen Lagen übereinander. Sie werden in halber Auflösung gerechnet und mit der vollen Tiefe wieder kantengenau eingesetzt
-  const pr=new THREE.ShaderMaterial({uniforms:{...un,uHs:uH,uTeil:{value:0}},vertexShader:pm.vertexShader,fragmentShader:pm.fragmentShader,transparent:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});const pr_=new THREE.Mesh(pGeo,pr);pr_.frustumCulled=false;fx.rauch.add(pr_);
+  const pr=new THREE.ShaderMaterial({uniforms:{...un,uHs:uH,uTeil:{value:0}},vertexShader:pm.vertexShader,fragmentShader:pm.fragmentShader,transparent:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor});const pr_=new THREE.Mesh(pGeo,pr);pr_.frustumCulled=false;fx.rauch.add(pr_);fx.rauch.add(bauBallen(un,uH,SKY,DEPTHFN));
   const rk=fx.rk=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{tH:{value:null},tD:un.tD,uNF:un.uNF,uHs:uH},transparent:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
    vertexShader:'varying vec2 vu;void main(){vu=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
    fragmentShader:DEPTHFN+`uniform sampler2D tH;uniform vec2 uHs;varying vec2 vu;void main(){vec2 q=vu/uHs-.25,b=floor(q-.5)+.5,f=q-b;float ld=min(lin(textureLod(tD,vu,0.).r),3500.),s=0.;vec4 h=vec4(0.);
@@ -295,7 +296,7 @@ export function stepFx(dt,cam){
   let n=0;const E=lA.array,F=lB.array,G=lC.array;for(let e=0;e<nw;e++){const p=P[e];if(p.st&&n<LN-280){const o=n*4,q=p.t/p.l,h=Math.min(p.t,.022),w=Math.max(0,1-q*1.5);E[o]=p.x-p.vx*h;E[o+1]=p.y-p.vy*h;E[o+2]=p.z-p.vz*h;E[o+3]=p.s;F[o]=p.x;F[o+1]=p.y;F[o+2]=p.z;F[o+3]=0;G[o]=p.c[0];G[o+1]=p.c[1]*(.25+.75*w);G[o+2]=p.c[2]*w;G[o+3]=p.a*(1-q)*(.7+.3*Math.sin(p.t*37+p.r*9));n++}}
   {const L=fx.lines;let k=0;for(let e=0;e<L.length;e++){const l=L[e];if((l.t+=dt)>=l.l)continue;L[k++]=l;const o=n*4,c=l.c;E[o]=l.a.x;E[o+1]=l.a.y;E[o+2]=l.a.z;E[o+3]=l.w;F[o]=l.b.x;F[o+1]=l.b.y;F[o+2]=l.b.z;F[o+3]=0;G[o]=c[0];G[o+1]=c[1];G[o+2]=c[2];G[o+3]=1-l.t/l.l;n++}L.length=k}
   lGeo.instanceCount=n;teilHoch(lA,n);teilHoch(lB,n);teilHoch(lC,n);
-  zungenSchritt(dt);
+  zungenSchritt(dt);ballenSchritt(dt,cam,wx,wz);
   if(dt>0&&fx.jAlt)fx.jets.length=0;fx.jAlt=true;fx.jets.forEach((j,i)=>{jA.array.set(j.slice(0,4),i*4);jB.array.set(j.slice(4,8),i*4);jC.array.set(j.slice(8,12),i*4)});jGeo.instanceCount=fx.jets.length;jA.needsUpdate=jB.needsUpdate=jC.needsUpdate=true;
 }
 // ---------- Renderkette

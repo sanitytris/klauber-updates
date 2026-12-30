@@ -1,0 +1,59 @@
+// Panzer fahren und kämpfen wie eine Besatzung: vorausschauend lenken statt kreiseln, im Keil marschieren und sich gegenseitig decken, eine Feuerstellung suchen, die Wanne schräg zum Gegner stellen,
+// schießen, zum Nachladen rückwärts in Deckung rollen, die Stellung wechseln, angeschlagen im Rückwärtsgang hinter Nebel verschwinden
+import {V,clamp} from './geo.js';
+import {W} from './world.js';
+import {C} from './ctx.js';
+const R=Math.random,rnd=(a,b)=>a+R()*(b-a),PI=Math.PI,wrap=a=>{while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a},A=V(),B=V(),D=V();
+const frei=(x,z,h=.6)=>Math.max(Math.abs(x),Math.abs(z))<700&&W.nAt(x,z,D).y>.9&&!W.push(D.set(x,W.hAt(x,z)+.3,z),2.9,2.3,h);
+const pzr=u=>u.t.k=='tank';
+function stand(u){return u.fk||(u.fk={ph:'marsch',z:null,rw:false,v:0,yr:0,h:u.yaw,pt:R()*.5,ht:0,st:0,sc:0,su:R()*9,w:0,bt:rnd(25,45),se:R()<.5?1:-1,cd0:9,n:0,bann:null,fs:0})}
+// ---- Stellung aussuchen: Schusslinie vom Turm, Wanne möglichst verdeckt, Deckung gleich dahinter, Flanke des Gegners, Abstand zu den eigenen
+function stellung(u,p,ziel,nah,weit){const o=u.pos,dw=Math.hypot(p.x-o.x,p.z-o.z),gy=ziel?.yaw??null;let best=null,bs=-1e9;for(let i=0;i<30;i++){const zu=Math.atan2(p.x-o.x,p.z-o.z),a=dw>weit?zu+rnd(-1,1):dw<nah?zu+PI+rnd(-1.1,1.1):zu+(R()<.5?1:-1)*rnd(.5,2.1),q=i?rnd(12,dw>weit?64:46):0,x=o.x+Math.sin(a)*q,z=o.z+Math.cos(a)*q;if(i&&!frei(x,z))continue;
+  const h=W.hAt(x,z),d=Math.hypot(p.x-x,p.z-z);if(d<nah*.75)continue;A.set(p.x,p.y+1.8,p.z);if(!W.los(B.set(x,h+2.35,z),A))continue;/* steht er schon gut, bleibt er; weite Kehren kosten */let s=i?-q*.022-(1-Math.abs(Math.cos(a-u.yaw)))*.9-(Math.cos(a-u.yaw)<0?.35:0):C.t-(u.fk.tr||-9)<6?-2.5:.9;s-=d>weit?(d-weit)*.03:d<nah?(nah-d)*.05:0;if(!W.los(B.set(x,h+.95,z),A))s+=1.7;const bx=(x-p.x)/d,bz=(z-p.z)/d,X=x+bx*11,Z=z+bz*11;let dk=0;if(frei(X,Z)){s+=.35;if(!W.los(B.set(X,W.hAt(X,Z)+1.9,Z),A)){s+=1.3;dk=1}}
+  if(gy!=null)s+=.9*Math.abs(Math.sin(Math.atan2(x-p.x,z-p.z)-gy));s+=clamp((h-p.y)*.07,-.5,.8);for(const m of C.units)if(m!=u&&!m.dead&&m.f==u.f&&pzr(m)){const e=Math.hypot((m.fk?.z?.[0]??m.pos.x)-x,(m.fk?.z?.[1]??m.pos.z)-z);if(e<17)s-=(17-e)*.2}s+=R()*.5;if(s>bs){bs=s;best=[x,z,dk]}}return best}
+// Rückwärts weg vom Gegner, am liebsten dorthin, wo er nicht mehr hinsieht
+function zurueck(u,p,q0,q1,muss){const o=u.pos,w=u.yaw+PI;let best=null,bs=-1e9;for(let i=0;i<9;i++){const a=w+(i-4)*.13,q=rnd(q0,q1),x=o.x+Math.sin(a)*q,z=o.z+Math.cos(a)*q;if(!frei(x,z)||!frei((x+o.x)/2,(z+o.z)/2))continue;const ver=!W.los(A.set(x,W.hAt(x,z)+2.2,z),B.set(p.x,p.y+2,p.z)),s=(ver?3:0)-Math.abs(i-4)*.25-q*.03;if(muss&&!ver)continue;if(s>bs){bs=s;best=[x,z,ver?1:0]}}return best}
+// ---- Lenken: alle halbe Sekunde 13 Richtungen vorausschauend abtasten und die beste nehmen. Die alte Richtung hat Vorrang, damit nichts pendelt
+function richtung(u,k){const o=u.pos,dx=k.z[0]-o.x,dz=k.z[1]-o.z,d=Math.hypot(dx,dz),zu=Math.atan2(dx,dz),wy=k.rw?wrap(u.yaw+PI):u.yaw;let best=zu,bs=1e9,zuB=0;for(let i=-6;i<=6;i++){const h=zu+i*.24;let s=Math.abs(i)*.24+Math.abs(wrap(h-wy))*.30+Math.abs(wrap(h-k.h))*.5;if(k.bann&&C.t<k.bann[1]&&Math.abs(wrap(h-k.bann[0]))<.5)s+=3;
+  for(const q of[5,10,16,23]){if(q>d+3)break;const x=o.x+Math.sin(h)*q,z=o.z+Math.cos(h)*q,g=1/(1+q*.09);if(Math.max(Math.abs(x),Math.abs(z))>705||W.nAt(x,z,D).y<.84)s+=5*g;if(W.push(D.set(x,W.hAt(x,z)+.3,z),2.5,2.2,.9))s+=6*g;for(const m of C.units)if(m!=u&&!m.dead&&(m.t.r||0)>1.2&&m.t.k!='auge'){const e=Math.hypot(m.pos.x-x,m.pos.z-z);if(e<7.5)s+=(7.5-e)*.7*g}}
+  if(s<bs){bs=s;best=h;zuB=s}}k.h=wrap(best);k.eng=zuB>5}
+// Fahrgestell: träge Beschleunigung, weiche Lenkung, in Kurven langsamer, auf der Stelle nur aus dem Stand
+function kette(u,k,soll,dt){let v=soll,yr=0;if(soll){const e=wrap(k.h-(k.rw?u.yaw+PI:u.yaw)),a=Math.abs(e);if(a>1.15)v=0;else v*=1-.62*a/1.15;if(k.eng)v*=.6;yr=a>1.15&&Math.abs(k.v)>.7?0:clamp(e*1.3,-.42,.42)}
+ else if(k.front!=null){const e=wrap(k.front-u.yaw);if(Math.abs(e)>(k.dreht?.04:.16)){k.dreht=1;yr=clamp(e*1.1,-.30,.30)}else k.dreht=0}
+ const s=k.rw?-1:1,z=v*s,r=(z*k.v<0||Math.abs(z)<Math.abs(k.v))?2.6:1.25;k.v+=clamp(z-k.v,-r*dt,r*dt);k.yr+=clamp(yr-k.yr,-.55*dt,.55*dt);u.yaw=wrap(u.yaw+k.yr*dt);
+ u.dodge=0;u.stk=0;const g=Math.sign(k.v)||1,w=Math.abs(k.v);u.go(u.pos.x+Math.sin(u.yaw)*20*g,u.pos.z+Math.cos(u.yaw)*20*g,w<.05?0:w,dt);
+ // hängt fest: ein Stück in die andere Richtung, dann einen anderen Weg nehmen
+ if(w>1&&u.sp<w*.3){if((k.st+=dt)>1){k.st=0;k.bann=[k.h,C.t+9];k.los_=C.t+2.6;k.rw0=k.rw;k.v=0;k.pt=0}}else k.st=Math.max(0,k.st-dt)}
+// Eingeklemmt: Wer fahren will und in zehn Sekunden nicht vom Fleck kommt, wühlt sich langsam zum nächsten freien Platz durch
+function klemmt(u,k,dt){const o=u.pos;if(k.aus){const x=k.aus[0]-o.x,z=k.aus[1]-o.z,d=Math.hypot(x,z);if(d<.4){k.aus=null;k.kx=null;k.v=0;return false}const q=Math.min(d,1.8*dt);o.x+=x/d*q;o.z+=z/d*q;o.y+=(W.hAt(o.x,o.z)-o.y)*Math.min(1,dt*6);const v=wrap(Math.atan2(x,z)-u.yaw),rw=Math.abs(v)>PI/2;u.yaw=wrap(u.yaw+clamp(rw?wrap(v+PI):v,-.35*dt,.35*dt));u.sp=1.8;k.v=rw?-1.8:1.8;u.vel.set(0,0,0);return true}
+ if(!k.will){k.kx=null;return false}if(!k.kx||Math.hypot(o.x-k.kx[0],o.z-k.kx[1])>3){k.kx=[o.x,o.z];k.kt=0;return false}if((k.kt+=dt)<10)return false;k.kt=4;for(let q=4;q<30;q+=2.5)for(let i=0;i<14;i++){const a=u.yaw+(i&1?1:-1)*Math.ceil(i/2)*.449,x=o.x+Math.sin(a)*q,z=o.z+Math.cos(a)*q;if(frei(x,z)&&!C.units.some(m=>m!=u&&!m.dead&&(m.t.r||0)>1&&Math.hypot(m.pos.x-x,m.pos.z-z)<6)){k.aus=[x,z];k.los_=0;return true}}return false}
+export function fahrePanzer(u,dt){const k=stand(u),t=u.t,tg=u.tgt,sq=u.sq,o=u.pos;if(klemmt(u,k,dt))return;let soll=0;k.front=null;k.pt-=dt;const pz=tg&&tg!=C.p&&(pzr(tg)||tg.t.k=='lauf'||tg.t.mech&&tg.t.h>4),V0=t.v;
+ if(tg){const q=tg==C.p?u.last:tg.pos;(k.p||(k.p=V())).copy(q);k.pt_=C.t;k.pz=pz}
+ const feind=k.p&&C.t-k.pt_<(k.pz?14:7),schuss=u.cd>k.cd0+1;k.cd0=u.cd;if(u.hp<(k.hp??u.hp)-20)k.tr=C.t;k.hp=u.hp;
+ // freifahren
+ if(k.los_>C.t){k.rw=!k.rw0;k.h=wrap(u.yaw+(k.rw?PI:0));k.eng=false;kette(u,k,V0*.6,dt);return}else if(k.los_){k.los_=0;k.rw=k.rw0}
+ if(feind){const p=k.p,dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz),zu=Math.atan2(dx,dz),nah=k.pz?85:55,weit=k.pz?175:115,front=()=>{const e=wrap(u.yaw-zu);if(Math.abs(e)>.1)k.se=Math.sign(e);k.front=wrap(zu+k.se*.38)};
+  if(k.ph=='marsch'||k.ph=='halt'){k.ph='sucht';k.n=0;k.nm=2+(R()*2|0);k.dk=0;k.ht=0}
+  // schwer angeschlagen: rückwärts raus aus der Sicht, die Front bleibt beim Gegner
+  if(k.pz&&u.hp<t.hp*.36&&!k.weg){k.weg=1;if(!u.neb&&!u.ne){u.neb=1;u.nebel()}const z=zurueck(u,p,18,42,false);if(z){k.z=z;k.rw=true;k.ph='weg';k.pt=0}}
+  if(k.ph=='sucht'){k.rw=false;const z=stellung(u,p,tg,nah,weit);if(z){k.z=z;k.ph='stell';k.pt=0;k.fs=C.t+26;const q=Math.hypot(z[0]-o.x,z[1]-o.z);k.rw=q<26&&Math.abs(wrap(Math.atan2(z[0]-o.x,z[1]-o.z)-u.yaw))>2}else if(d>weit){k.z=[p.x,p.z];k.ph='stell';k.fs=C.t+6;k.pt=0}else{k.ph='feuer';k.ht=C.t+rnd(5,8)}}
+  if(k.ph=='stell'){const q=Math.hypot(k.z[0]-o.x,k.z[1]-o.z);
+   // Schießhalt: geladen und Ziel in Sicht, kurz stehen, schießen, weiter
+   if(tg&&u.cd<.8&&d<t.rng&&(k.sh=(k.sh||0)+dt)<4){soll=0}else{if(u.cd>1)k.sh=0;soll=u.rec>.25?0:V0*(k.rw?.75:1.3)}if(q<4){k.ph='feuer';k.ht=C.t+rnd(18,30)}else if(C.t>k.fs)k.ph='sucht'}
+  else if(k.ph=='feuer'){front();if(schuss)k.n++;if(schuss&&(k.n>=k.nm||C.t-(k.tr||-9)<5)){const z=k.dk<2&&zurueck(u,p,7,15,true);k.nm=2+(R()*3|0);k.n=0;if(z){k.alt=[o.x,o.z];k.z=z;k.rw=true;k.ph='deck';k.dk++;k.pt=0;k.fs=C.t+12}else{k.dk=0;k.ph='sucht'}}else if(!tg&&C.t-k.pt_>5||C.t>k.ht)k.ph='sucht';if(!k.pz&&d<38){const z=zurueck(u,p,14,26,false);if(z){k.z=z;k.rw=true;k.ph='deck';k.alt=null;k.pt=0;k.fs=C.t+10}}}
+  // nachladen in Deckung, dann wieder vorrollen
+  else if(k.ph=='deck'){const q=Math.hypot(k.z[0]-o.x,k.z[1]-o.z);if(q>2.5&&C.t<k.fs)soll=u.rec>.35?0:V0*.8;else{front();if(u.cd<1.6||u.cd<=0){u.cd=Math.min(u.cd,1.6);if(k.alt){k.z=k.alt;k.rw=false;k.ph='stell';k.fs=C.t+12;k.pt=0}else k.ph='sucht'}}}
+  else if(k.ph=='weg'){const q=Math.hypot(k.z[0]-o.x,k.z[1]-o.z);if(q>3)soll=V0;else{front();k.ph='feuer';k.n=0;k.ht=C.t+rnd(14,22)}}
+ }else{if(k.ph!='marsch'&&k.ph!='halt'){k.ph='marsch';k.rw=false;k.z=null;k.pt=0;k.bt=C.t+rnd(20,40)}
+  if(sq){const L=sq.u.filter(m=>!m.dead&&pzr(m)),i=L.indexOf(u),f=L[0];let zx=sq.x+(u.ox||0),zz=sq.z+(u.oz||0);const dq=Math.hypot(sq.x-o.x,sq.z-o.z);
+   // Keil: die anderen fahren schräg hinter dem ersten
+   if(i>0&&dq>45){const s=i%2?1:-1,r=Math.ceil(i/2),y=Math.atan2(sq.x-f.pos.x,sq.z-f.pos.z),l=s*15*r,b=-13*r+6;zx=f.pos.x+Math.sin(y)*b+Math.cos(y)*l;zz=f.pos.z+Math.cos(y)*b-Math.sin(y)*l}
+   const q=Math.hypot(zx-o.x,zz-o.z);if(!k.z||Math.hypot(k.z[0]-zx,k.z[1]-zz)>5){k.z=[zx,zz]}
+   // Sprungweise: einer beobachtet, die anderen rollen vor
+   if(C.t>k.bt&&k.ph=='marsch'&&i==(sq.wa|0)%L.length){k.ph='halt';k.ht=C.t+rnd(4,8);sq.wa=(sq.wa|0)+1}
+   if(k.ph=='halt'){if(C.t>k.ht){k.ph='marsch';k.bt=C.t+rnd(24,45)}}else if(q>(k.da?16:7)){k.da=0;k.rw=false;const fz=sq.u.some(m=>!m.dead&&m.t.k=='bip');soll=V0*(fz?1:1.4)*(i>0&&dq>45?clamp(.55+q*.05,.7,1.2):1)*clamp(q/14,.35,1)}else k.da=1}
+ }
+ if(soll&&k.z&&k.pt<=0){k.pt=rnd(.4,.6);richtung(u,k)}
+ // Turm sucht beim Fahren und Beobachten langsam die Umgebung ab
+ k.su+=dt*(soll?.22:.32);k.sc=tg?0:feind?wrap(Math.atan2(k.p.x-o.x,k.p.z-o.z)-u.yaw):Math.sin(k.su)*(soll?.55:1.35);
+ k.will=soll>0&&!!k.z;kette(u,k,k.z?soll:0,dt)}

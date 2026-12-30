@@ -78,7 +78,7 @@ export class Maschine{
     // Einzelhandlung: Treffer, Nachladen
     if(this.zu&&(this.zst||this.zu[1]||this.zu[3]||this.zu[5]||this.zu[7]))this.zuckt(dt);
     if(this.mensch)this.rueck(dt,z);const RS=this.mensch?this.rs||R0:R0,anp=this.mensch?(this.anp||0)*zi:0,LE=this.mensch&&Math.abs(z.lehn||0)>.02?z.lehn:0,sn=this.mensch?(this.sn||0)*zi:0;
-    let kw=0;const k=this.akt;if(k){k.t+=dt;const q=cl(k.t/k.d);nimm(pB,k.c,q);kw=ss(0,.12,k.t)*ss(1,1-.18/k.d,q);misch(pA,pB,kw,k.c=='lad'?T.arme:this.nah?T.brust:T.oben);if(this.nah)kette(pA.q,ga);if(q>=1)this.akt=null}
+    let kw=0;const k=this.akt;if(k){k.t+=dt;const q=cl(k.t/k.d);nimm(pB,k.c,q);kw=ss(0,.12,k.t)*ss(1,1-(this.nah?.30:.18)/k.d,q);misch(pA,pB,kw,k.c=='lad'?T.arme:this.nah?T.brust:T.oben);if(this.nah&&k.c!='treff'){/* im Stand schlägt der ganze Körper zu, im Lauf nur der Rumpf */const g=kw*ss(3.6,1.2,v);if(g>0){misch(pA,pB,g,T.beine);for(let i=0;i<3;i++)pA.p[i]=lp(pA.p[i],pB.p[i],g)}}if(this.nah)kette(pA.q,ga);if(q>=1)this.akt=null}
     // aus dem Dreck hoch: liegt bäuchlings, stemmt sich auf
     if(au<1){nimm(pB,'mauf',ss(0,1,au));if(au<0){nimm(pU,'ein',1+au);misch(pB,pU,ss(0,-.30,au)||0)}misch(pA,pB,ss(1,.86,au));kette(pA.q,ga)}
     const M=T.hm;for(let i=0;i<NM;i++){const o=M[i]*4;L[o]=pA.q[i*4];L[o+1]=pA.q[i*4+1];L[o+2]=pA.q[i*4+2];L[o+3]=pA.q[i*4+3]}
