@@ -1,0 +1,49 @@
+// Mündungsfeuer: Flammenzungen aus zerfetztem, glühendem Gas. Maschinengewehre blasen es durch die Schlitze am Laufende schräg nach außen (X von vorn), dazu eine Zunge nach vorn und ein weißglühender Kern.
+// Kein Schuss gleicht dem anderen: Längen, Lücken und Risse werden jedes Mal neu gewürfelt. Netz und Schritt hängt gfx.js ein
+import * as THREE from 'three';
+import {C} from './ctx.js';
+const R=Math.random,rnd=(a,b)=>a+R()*(b-a),V3=THREE.Vector3,_r=new V3,_u=new V3,_d=new V3,UP=new V3(0,1,0);
+// l Länge der Zunge nach vorn, b ihre Breite, x Winkel der Seitenstrahlen (Grad um den Lauf, 0 rechts, 90 oben), xl Länge, xb Breite, vo wie weit sie nach vorn geneigt sind, lu Anteil, der ausfällt, kern Größe des Kerns
+const ART={
+ mg:{l:1.75,b:.46,x:[45,135,225,315],xl:1.5,xb:.40,vo:.42,lu:.04,kern:.62},
+ gewehr:{l:1.45,b:.40,x:[45,135,225,315],xl:.86,xb:.32,vo:.62,lu:.22,kern:.50},
+ pistole:{l:1.35,b:.55,x:[70,110],xl:.60,xb:.34,vo:.9,lu:.45,kern:.62},
+ schrot:{l:1.75,b:.95,x:[],xl:0,xb:0,vo:0,lu:0,kern:.85},
+ bremse:{l:1.15,b:.42,x:[8,172,48,132],xl:1.55,xb:.46,vo:-.10,lu:0,kern:.66},
+ kanone:{l:1.9,b:.62,x:[0,180,45,135,225,315],xl:1.25,xb:.46,vo:.12,lu:.05,kern:.80}};
+// m Mündung, d Richtung, g Größe in Metern, art siehe oben, k Stärke, v Geschwindigkeit des Schützen
+export function feuerstoss(m,d,g,art='gewehr',k=1,v){const A=ART[art]||ART.gewehr;_d.copy(d).normalize();_r.crossVectors(_d,UP);if(_r.lengthSq()<1e-4)_r.set(1,0,0);_r.normalize();_u.crossVectors(_r,_d);
+ const w=R()<.16?rnd(.50,.70):rnd(.82,1.18),G=g*w,L=(typ,dx,dy,dz,l,b,s,z=0)=>ZL.length<ZN&&ZL.push({x:m.x-_d.x*z,y:m.y-_d.y*z,z:m.z-_d.z*z,dx,dy,dz,l,b,k:s,typ,s:R(),t:0,d:rnd(.040,.058),vx:v?.x||0,vy:v?.y||0,vz:v?.z||0});
+ L(2,_d.x,_d.y,_d.z,G*2.1,G*2.1,k);L(0,_d.x,_d.y,_d.z,G*A.l*rnd(.72,1.2),G*A.b*rnd(.85,1.2),k);const dr=rnd(-7,7);
+ for(const a0 of A.x){if(R()<A.lu)continue;const a=(a0+dr+rnd(-5,5))*Math.PI/180,c=Math.cos(a),s=Math.sin(a),vo=A.vo+rnd(-.10,.10);let x=_r.x*c+_u.x*s+_d.x*vo,y=_r.y*c+_u.y*s+_d.y*vo,z=_r.z*c+_u.z*s+_d.z*vo;const n=1/Math.hypot(x,y,z);L(0,x*n,y*n,z*n,G*A.xl*rnd(.70,1.22),G*A.xb*rnd(.8,1.2),k*rnd(.80,1.05),G*.07)}
+ L(1,_d.x,_d.y,_d.z,G*A.kern,G*A.kern,k);return G}
+// Pulverdampf, der aus denselben Schlitzen quillt
+export function dampf(puff,m,d,g,art,f,v){const A=ART[art]||ART.gewehr;for(const a0 of A.x.length?A.x:[90]){if(R()<.45)continue;const a=a0*Math.PI/180,c=Math.cos(a),s=Math.sin(a),q=rnd(.8,2.2);puff({x:m.x,y:m.y,z:m.z,vx:(_r.x*c+_u.x*s)*q+d.x*q+(v?.x||0),vy:(_r.y*c+_u.y*s)*q+d.y*q+.15,vz:(_r.z*c+_u.z*s)*q+d.z*q+(v?.z||0),s:.05+g*.12,gs:.6+g*.9,l:rnd(.35,.85),a:.10,d:4,c:f})}}
+// ---------- Zeichnen. un: gemeinsame Werte mit Tiefenbild (tD), tf: Funktion lin() dazu; ohne beides prüft die Grafikkarte die Tiefe selbst
+const ZN=168,ZL=[];let G=null,A,B,D;
+export function bauZungen(un,tf){const q=new THREE.PlaneGeometry(1,1);G=new THREE.InstancedBufferGeometry();G.index=q.index;G.attributes.position=q.attributes.position;G.instanceCount=0;const at=n=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(ZN*4),4);a.setUsage(THREE.DynamicDrawUsage);G.setAttribute(n,a);return a};A=at('iA');B=at('iB');D=at('iC');
+ const m=new THREE.ShaderMaterial({uniforms:un||{},transparent:true,depthTest:!un,depthWrite:false,fog:false,toneMapped:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,side:THREE.DoubleSide,vertexShader:`attribute vec4 iA,iB,iC;varying vec2 v;varying vec4 vC;varying float vz,ax;
+   void main(){v=vec2(position.x*2.,position.y+.5);vC=iC;vec3 o=iA.xyz,r=iB.xyz,z=normalize(cameraPosition-o);ax=abs(dot(z,r));float q=iC.w,g=mix(.62,1.16,sqrt(q));vec3 p;
+    if(iC.y<.5){vec3 s=cross(r,z);float l=length(s);s=l>.001?s/l:vec3(1.,0.,0.);p=o+r*((v.y*g+q*.10)*iA.w)+s*v.x*iB.w*mix(.85,1.2,q);}
+    else{vec3 s=normalize(cross(vec3(0.,1.,.001),z)),u=cross(z,s);p=o+z*.02+r*iA.w*.10+(s*v.x+u*(position.y*2.))*iB.w*(iC.y<1.5?g:1.);v.y=position.y*2.;}
+    vec4 m=viewMatrix*vec4(p,1.);vz=-m.z;gl_Position=projectionMatrix*m;}`,
+   fragmentShader:(un?tf+'\n#define TIEFE clamp((lin(texture2D(tD,gl_FragCoord.xy/vec2(textureSize(tD,0))).r)-vz)/.05,0.,1.)\n#define TON(x) (x)\n':'#define TIEFE 1.\n#define TON(x) pow(1.-exp(-(x)*.62),vec3(.4545))\n')+`varying vec2 v;varying vec4 vC;varying float vz,ax;
+   float h(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*9.73);}
+   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+   float fb(vec2 p){return n(p)*.54+n(p*2.13+7.)*.29+n(p*4.4+3.)*.17;}
+   // Glut: dunkelroter Rand, Orange, Gelb, fast weiß
+   vec3 glut(float i){return mix(vec3(.50,.035,.004),vec3(3.4,.78,.09),smoothstep(.06,.50,i))*smoothstep(0.,.26,i)+vec3(6.2,3.0,.75)*smoothstep(.46,.92,i)+vec3(6.2,5.9,4.7)*smoothstep(.90,1.22,i);}
+   void main(){float we=smoothstep(.06,.30,vz)*TIEFE;if(we<=0.)discard;float s=vC.x*61.,q=vC.w,i=0.,k=vC.z;
+    if(vC.y<.5){float y=v.y,x=v.x;x+=(fb(vec2(y*3.4-s*3.,s*7.))-.5)*.85*y;
+     // eng am Schlitz, dann bauchig, vorn in Fetzen
+     float w=.10+.66*pow(y,.70)*pow(max(1.-y,0.),.50),a=fb(vec2(x*3.1+s*3.,y*4.2-s*1.7-q*1.4)),b=fb(vec2(x*8.5+s,y*8.-q*3.));
+     i=1.20-abs(x)/w*(.70+.45*y)-(a-.34)*(.50+2.5*y)-(b-.5)*.8*y-pow(y,2.)*(.62+.75*q);
+     i+=.60*exp(-x*x*70.)*exp(-y*3.4)*(1.-q*.7);i-=q*.75*(1.-smoothstep(0.,.45,y));
+     i*=smoothstep(0.,.045,y)*smoothstep(1.,.84,y)*smoothstep(1.,.78,abs(v.x))*(1.-smoothstep(.90,.995,ax));}
+    else if(vC.y<1.5){float r=length(v);i=1.42*exp(-r*r*5.5)-(fb(v*3.6+s)-.42)*(.35+1.7*r)-q*.55;i*=smoothstep(1.,.62,r);}
+    else{float r=length(v);gl_FragColor=vec4(TON(vec3(1.,.40,.10)*.17*k*(1.-q)*pow(max(1.-r,0.),3.2))*we,0.);return;}
+    i=clamp(i,0.,1.25);gl_FragColor=vec4(TON(glut(i)*k*(1.-q*q*.55))*we,clamp(i*1.2,0.,.55)*we);}`});
+ const o=new THREE.Mesh(G,m);o.zl=ZL;o.frustumCulled=false;o.renderOrder=un?2.5:7;o.castShadow=o.receiveShadow=false;o.name='muendungsfeuer';return o}
+export function zungenSchritt(dt){if(!G)return;const a=A.array,b=B.array,c=D.array;let k=0;for(let e=0;e<ZL.length;e++){const f=ZL[e];/* der erste gezeichnete Augenblick ist immer das volle Aufflammen */if(f.n)f.t+=Math.min(dt,.03);f.n=1;if(f.t>=f.d)continue;f.x+=f.vx*dt;f.y+=f.vy*dt;f.z+=f.vz*dt;ZL[k]=f;const o=k*4;k++;a[o]=f.x;a[o+1]=f.y;a[o+2]=f.z;a[o+3]=f.l;b[o]=f.dx;b[o+1]=f.dy;b[o+2]=f.dz;b[o+3]=f.b;c[o]=f.s;c[o+1]=f.typ;c[o+2]=f.k;c[o+3]=f.t/f.d}
+ ZL.length=k;G.instanceCount=k;for(const x of[A,B,D]){x.clearUpdateRanges();if(k){x.addUpdateRange(0,k*4);x.needsUpdate=true}}}
+C.mfeuer=globalThis.__mf=feuerstoss;

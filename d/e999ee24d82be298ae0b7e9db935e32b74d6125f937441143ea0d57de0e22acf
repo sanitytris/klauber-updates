@@ -207,8 +207,8 @@ export class Unit{
  muzzle(o){if(this.ma&&this.pos.distanceToSquared(C.cam.position)<200*200){this.m.updateWorldMatrix(true,false);if(this.ma.pw>.9){const w=this.ma.T.H.pistole.muendung;return this.ma.punkt('pistole',w[0],w[1],w[2],o)}const w=this.ma.T.H.waffe.muendung;return this.ma.punkt('waffe',w[0],w[1],w[2],o)}const s=this.m.scale.x||1;if(this.t.k=='bip'&&this.pos.distanceToSquared(C.cam.position)<120*120){this.m.b[13].updateWorldMatrix(true,false);return o.set(0,.075,this.t.s=='lanze'?1.02:.86).applyMatrix4(this.m.b[13].matrixWorld)}return o.set(this.pos.x+Math.sin(this.yaw+this.tw)*.8*s,this.pos.y+this.t.h*(this.cr>.5?.52:.72),this.pos.z+Math.cos(this.yaw+this.tw)*.8*s)}
  // Schuss eines Soldaten: Stoß in den Körper, Feuerzunge nach vorn, Pulverdampf, Hülse
  schussMensch(m,dir,t,pi_){const e=m.distanceToSquared(C.cam.position),s=this.type,mg=s=='sB'&&!pi_,sn=s=='sS'&&!pi_,a=this.ma;a.schuss(pi_?.95:sn?2.7:mg?.72:1);const g=(pi_?.16:sn?.34:mg?.33:.26)*rnd(.72,1.25),v=this.vel;C.flashes.push({p:m.clone(),c:[1,.55,.2],i:7*rnd(.7,1.2),d:.05,t:0});
-  puff({x:m.x+dir.x*g*.25,y:m.y+dir.y*g*.25,z:m.z+dir.z*g*.25,k:3,s:g*1.9,gs:g*5,l:.045,a:1.1,fi:.01,vr:0,c:[8,3.7,1.2]});puff({x:m.x,y:m.y,z:m.z,k:2,s:g*2.2,l:.06,a:.7,fi:.01,c:[3,1.4,.45]});
-  if(e<8100){line(m.clone(),V(m.x+dir.x*g*1.5,m.y+dir.y*g*1.5,m.z+dir.z*g*1.5),g*.17,[8.5,3.9,1.2],.036);if(R()<.55||sn)puff({x:m.x+dir.x*.12,y:m.y,z:m.z+dir.z*.12,vx:dir.x*rnd(1,3)+rnd(-.4,.4),vy:rnd(.1,.5),vz:dir.z*rnd(1,3)+rnd(-.4,.4),s:.05,gs:sn?.9:.5,l:rnd(.5,1.1),a:sn?.26:.13,d:3,c:[.55,.51,.45]});
+  C.mfeuer?.(m,dir,g*1.15,mg?'mg':sn?'bremse':pi_?'pistole':'gewehr',1,v);
+  if(e<8100){if(R()<.55||sn)puff({x:m.x+dir.x*.12,y:m.y,z:m.z+dir.z*.12,vx:dir.x*rnd(1,3)+rnd(-.4,.4),vy:rnd(.1,.5),vz:dir.z*rnd(1,3)+rnd(-.4,.4),s:.05,gs:sn?.9:.5,l:rnd(.5,1.1),a:sn?.26:.13,d:3,c:[.55,.51,.45]});
    if(R()<.4)for(let i=0;i<2;i++){const q=rnd(6,15);puff({x:m.x,y:m.y,z:m.z,vx:dir.x*q+rnd(-2,2),vy:dir.y*q+rnd(-1,2),vz:dir.z*q+rnd(-2,2),k:2,st:1,s:rnd(.003,.006),l:rnd(.05,.14),a:1.1,g:4,d:5,fi:.01,c:[8,3.6,.9]})}
    if(e<560){const w=a.T.H[pi_?'pistole':'waffe'];if(LU.huelse&&w){const h=a.punkt(pi_?'pistole':'waffe',-.02,w.muendung[1]-.012,pi_?.04:.13,V()),q=this.yaw+this.tw,k=rnd(1.7,2.9);LU.huelse(h,V(-Math.cos(q)*k+v.x,rnd(1.2,2.3),Math.sin(q)*k+v.z),sn?1:0)}}}
   snd.at(pi_?t.s:t.s=='m4'?(this.f==3?'gk':'scar'):t.s=='svd'?'svd':this.f==3?'pk':t.s,m,330)}
@@ -250,7 +250,7 @@ export class Unit{
  dachSchuss(p,g,z){const m=p.dmuend(new THREE.Vector3),D2=m.distanceTo(C.cam.position),dir=V(z.x-m.x,z.y-m.y,z.z-m.z).normalize(),s=.0125+.004*Math.min(1,g.r);dir.x+=(R()+R()-1)*s;dir.y+=(R()+R()-1)*s;dir.z+=(R()+R()-1)*s;dir.normalize();g.i=(g.i|0)+1;g.r=Math.min(1.3,g.r+1);
   // jeder zweite Schuss leuchtet: Westen rot, Osten grün
   fire(m,dir,300,15,this,p.dost?[2.2,8.5,1.5]:[9.5,3.0,.8],g.i%2?.055:0,1.9);snd.at('hmg',m,900,1,rnd(.97,1.03));if(D2>700)return;
-  flash(m,[1,.62,.25],16,.05,.62);if(D2<260){for(let i=0;i<3;i++)puff({x:m.x+dir.x*.25*i,y:m.y+dir.y*.25*i,z:m.z+dir.z*.25*i,vx:dir.x*rnd(2,6),vy:dir.y*rnd(2,6),vz:dir.z*rnd(2,6),k:3,s:rnd(.16,.30),gs:rnd(1.4,3),l:rnd(.04,.075),a:1,fi:.005,vr:9,c:[9,4.4,1.3]});
+  C.flashes.push({p:m.clone(),c:[1,.60,.24],i:16,d:.05,t:0});C.mfeuer?.(m,dir,.62,'mg',1.05);if(D2<260){
    if(g.i%2)puff({x:m.x+dir.x*.4,y:m.y+dir.y*.4,z:m.z+dir.z*.4,vx:dir.x*rnd(1,3)+rnd(-.4,.4),vy:rnd(.2,.9),vz:dir.z*rnd(1,3)+rnd(-.4,.4),s:.16,gs:1.1,l:rnd(.7,1.4),a:.20,d:2,c:[.52,.46,.40]})}
   if(D2<45){p.dg.getWorldPosition(T1);const a=this.yaw+this.ty+g.y,cx=Math.cos(a),cz=-Math.sin(a);puff({x:T1.x-cx*.12,y:T1.y+.16,z:T1.z-cz*.12,vx:-cx*rnd(1.6,2.8),vy:rnd(1,2.2),vz:-cz*rnd(1.6,2.8),s:.032,l:1.1,a:1.4,g:9.8,d:.1,fi:.01,vr:14,c:[.62,.42,.13]})}
   if(D2<30)C.shake=Math.max(C.shake,(1-D2/30)*.16)}

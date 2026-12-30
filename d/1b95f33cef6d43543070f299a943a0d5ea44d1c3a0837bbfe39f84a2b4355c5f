@@ -1,0 +1,28 @@
+// Zielklammern um Gegner: vier feine Ecken. Weiß und offen, solange er dich nicht kennt; schöpft er Verdacht, ziehen sich die Ecken zu und ein feiner Balken füllt sich; entdeckt: rot, eng, mit Einrastruck, nach zwei Sekunden nur noch schwach.
+// Nur was man wirklich sieht (Sichtlinie), höchstens zehn auf einmal. Eigener Entwurf (Wunsch Tristan, 30.12.2026)
+import * as THREE from 'three';
+const V3=THREE.Vector3,_a=new V3,_b=new V3,_c=new V3,cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,Z=new WeakMap;let cv=null,cx=null,px=0,leer=1;
+const WEISS=[232,238,240],ROT=[255,52,38],mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),rgb=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a.toFixed(3)})`;
+function flaeche(){if(!cv){cv=document.createElement('canvas');cv.id='klammern';cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2';(document.getElementById('hud')?.parentNode||document.body).insertBefore(cv,document.getElementById('hud')||null);cx=cv.getContext('2d')}const p=Math.min(self.devicePixelRatio||1,2),w=Math.round(innerWidth*p),h=Math.round(innerHeight*p);if(cv.width!=w||cv.height!=h||px!=p){cv.width=w;cv.height=h;px=p}}
+export function klammernWeg(){if(!leer&&cx){cx.clearRect(0,0,cv.width,cv.height);leer=1}}
+// U Einheiten, cam Kamera, auge Standort des Spielers, sicht(u,ziel) freie Sichtlinie, o {nah: Reichweite Fußvolk, gross: Reichweite Mechs, k: Stärke 0..1}
+export function klammern(dt,U,cam,auge,sicht,o={}){flaeche();cx.setTransform(px,0,0,px,0,0);cx.clearRect(0,0,innerWidth,innerHeight);leer=1;const k0=o.k??1;if(k0<=.01)return;
+ const L=[];for(const u of U){if(u.dead||u.f==9||u.fallt||u.kl===0)continue;const d=u.pos.distanceTo(auge),gr=u.t.h>4||u.t.k=='tank',ro=u.aware>=1,R=(gr?o.gross??190:o.nah??85)*(ro?1.5:1);let z=Z.get(u);if(d>R){if(z)z.a=0;continue}L.push([d-(ro?60:0),u,d,R,gr])}L.sort((a,b)=>a[0]-b[0]);L.length=Math.min(L.length,10);
+ for(const[,u,d,R,gr]of L){let z=Z.get(u);if(!z)Z.set(u,z={a:0,s:0,w:0,t:0,frei:0,r:0,x:0,y:0,b:0,h:0});
+  const li=u.kr||u.liegt>0||u.auf!=null&&u.auf<.4||u.fallt,hoch=li?.7:u.t.h*(u.cr>.5?.74:1),tief=u.t.k=='auge'?-.35:0;
+  // Sichtlinie nicht jedes Bild prüfen
+  if((z.w-=dt)<0){z.w=.16+Math.random()*.08;_a.set(u.pos.x,u.pos.y+hoch*.72,u.pos.z);z.frei=sicht(u,_a)?1:0}
+  _a.set(u.pos.x,u.pos.y+tief,u.pos.z).project(cam);_b.set(u.pos.x,u.pos.y+hoch,u.pos.z).project(cam);_c.setFromMatrixPosition(cam.matrixWorld);const vor=_a.z<1&&_b.z<1&&Math.abs(_b.x)<1.05&&Math.abs(_b.y)<1.25;
+  const nah=cl((R-d)/(R*.18)),v=cl(u.aware),ro=u.aware>=1;
+  // Blickmitte 0..1: unbemerkte Gegner nur dort, wo man hinschaut; Verdacht und Entdeckung überall im Bild
+  const mx=(_a.x+_b.x)*.5*cam.aspect,my=(_a.y+_b.y)*.5,hb=Math.abs(_b.y-_a.y)*.5,blick=1-cl((Math.hypot(mx,Math.max(0,Math.abs(my)-hb))-.28)/.38);
+  const soll=z.frei&&vor?nah*(ro?1:Math.max(blick,cl((v-.12)/.3))):0;z.a+=(soll-z.a)*Math.min(1,dt*(soll>z.a?7:4));if(z.a<.015||!vor)continue;
+  if(ro&&!z.r){z.r=1;z.t=0}else if(!ro&&u.aware<.9)z.r=0;z.t+=dt;z.s+=((ro?1:v*.55)-z.s)*Math.min(1,dt*(ro?14:5));
+  const W=innerWidth,H=innerHeight,y0=(1-_b.y)*.5*H,y1=(1-_a.y)*.5*H,xm=(_a.x+_b.x+2)*.25*W,hh=Math.max(20,y1-y0),br=li?hh*2.2:hh*(gr?.92:u.t.k=='tank'?1.9:.56),ein=z.r&&z.t<.28?1-z.t/.28:0,luft=(1-z.s)*.12+.05+ein*ein*.34,x=xm-br*(.5+luft),b=br*(1+luft*2),y=y0-hh*(luft*.62+.02),h=hh*(1+luft*1.24+.04),e=Math.max(6,Math.min(b,h)*(.17+.07*z.s)),
+   f=ro?mix(ROT,[255,255,255],ein*.8):WEISS,ruhe=ro?cl((z.t-1.6)/1.2):0/* nach dem Einrasten tritt Rot zurück */,a=k0*z.a*(ro?.88-.54*ruhe:.52+.38*v),q=ro?1.6-.3*ruhe:1.2;leer=0;
+  // Ecken mit gekappter Spitze
+  cx.lineWidth=q;cx.lineCap='butt';const ecken=()=>{const c=Math.min(4,e*.28);cx.beginPath();for(const[X,Y,i,j]of[[x,y,1,1],[x+b,y,-1,1],[x+b,y+h,-1,-1],[x,y+h,1,-1]]){cx.moveTo(X,Y+j*e);cx.lineTo(X,Y+j*c);cx.lineTo(X+i*c,Y);cx.lineTo(X+i*e,Y)}cx.stroke()};
+  if(ro){cx.strokeStyle=rgb(ROT,a*.22);cx.lineWidth=q+4;ecken();cx.lineWidth=q}cx.strokeStyle=rgb([0,0,0],a*.34);cx.save();cx.translate(.8,.8);ecken();cx.restore();cx.strokeStyle=rgb(f,a);ecken();
+  if(!ro&&v>.12){/* Verdacht: feiner Balken füllt sich unter der Klammer */const l=b*.5,Y=y+h+5;cx.fillStyle=rgb(f,a*.30);cx.fillRect(x+b*.25,Y,l,1.5);cx.fillStyle=rgb(f,a);cx.fillRect(x+b*.25,Y,l*v,1.5)}
+  if(ro){// kurze Marken in den Mitten
+   cx.beginPath();const m=e*.32;cx.moveTo(x-1,y+h/2);cx.lineTo(x+m,y+h/2);cx.moveTo(x+b+1,y+h/2);cx.lineTo(x+b-m,y+h/2);cx.stroke();}}}

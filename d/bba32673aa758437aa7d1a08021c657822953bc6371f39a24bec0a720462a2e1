@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {C} from './ctx.js';
 import {puff,line,U} from './gfx.js';
+import {feuerstoss,dampf} from './mfeuer.js';
 import {W} from './world.js';
 import {snd,SW} from './snd.js';
 import {mUnit} from './models.js';
@@ -12,6 +13,8 @@ const V3=THREE.Vector3,R=Math.random,rnd=(a,b)=>a+R()*(b-a),clamp=(x,a=0,b=1)=>x
 // r: Klettern in Grad je Schuss [am Anfang, später, Übergang in Schüssen, seitlicher Ausschlag, Schüsse je Welle]; e Erholung (1/s)
 // b/bm: Aufweitung je Schuss und höchstens (rad); z/n/w: Stoß der Waffe nach hinten (m/s), Nicken und Drehen (rad/s); k Kamerastoß
 // f: Feuer [Größe in m, Stärke]; l Licht; h Hülse [Länge, Halbmesser, Art 0 Messing 1 Stahl 2 Schrot]; o Auswurf [seitlich, vor dem Griff]; t jede wievielte Patrone leuchtet
+// Form des Mündungsfeuers je Waffe (mfeuer.js)
+const FART={mg:'mg',pkm:'mg',niet:'pistole',adler:'pistole',fn:'pistole',pist:'pistole',hammer:'pistole',vektor:'pistole',p90:'pistole',schlot:'schrot',aa:'schrot',saiga:'schrot',lang:'bremse',barrett:'bremse',svd:'gewehr',rpg:'schrot',m32:'schrot'};
 export const GEF={
  niet:{r:[1.45,1.35,9,.17,7],e:8.5,b:.0024,bm:.014,z:1.15,n:3.3,w:1.0,k:.46,f:[.20,.95],l:15,h:[.023,.0062,0],o:[.020,.01],t:0},
  adler:{r:[3.4,3.2,9,.38,5],e:6,b:.0045,bm:.022,z:2.1,n:5.4,w:1.7,k:.92,f:[.38,1.2],l:30,h:[.033,.0070,0],o:[.022,.01],t:0},
@@ -86,10 +89,8 @@ function teileSchritt(dt){if(!mesh)return;const inn=U.uIn.value>.5,sc=C.scene;if
 const _l=[0,0,0];export const farbe=(p,a,k=1.5)=>{if(U.uIn.value<.5)return a;hell(p.x,p.y,p.z,_l);return[_l[0]*k*a[0]*1.6+.004,_l[1]*k*a[1]*1.6+.004,_l[2]*k*a[2]*1.6+.004]};
 // ---------- Mündungsfeuer: kurzer Stern, Zunge nach vorn, Schein, ein Hauch Rauch. Jeder Schuss sieht anders aus
 export function feuer(mz,dir,id,nah,vel,sd){const g=GEF[id],s=g.f[0],k=sd?0:g.f[1],inn=U.uIn.value>.5;
-  if(k){const z=R()<.24?rnd(.40,.62):rnd(.8,1.15),G=s*z*(nah?.70:1),c=[8.2*k,3.9*k,1.25*k];
-    puff({x:mz.x+dir.x*G*.22,y:mz.y+dir.y*G*.22,z:mz.z+dir.z*G*.22,k:3,s:G*1.75,gs:G*5,l:.044,a:1.1,fi:.01,vr:0,c});
-    line(_v.copy(mz).clone(),_w.copy(mz).addScaledVector(dir,G*rnd(.95,1.55)).clone(),G*.15,[c[0]*1.1,c[1]*1.05,c[2]],.036);
-    puff({x:mz.x,y:mz.y,z:mz.z,k:2,s:G*2.1,l:.055,a:.42,fi:.01,c:[c[0]*.30,c[1]*.30,c[2]*.30]});
+  if(k){const z=R()<.24?rnd(.40,.62):rnd(.8,1.15),G=s*z*(nah?.70:1); 
+    const ar=FART[id]||'gewehr';feuerstoss(mz,dir,G*1.12,ar,k,vel);if(ar=='mg')dampf(puff,mz,dir,G,ar,farbe(mz,[.62,.58,.52]),vel);
     if(R()<.5*k)for(let i=0,n=1+R()*3*k|0;i<n;i++){const v=rnd(7,19);puff({x:mz.x,y:mz.y,z:mz.z,vx:dir.x*v+rnd(-2,2),vy:dir.y*v+rnd(-1.4,2),vz:dir.z*v+rnd(-2,2),k:2,st:1,s:rnd(.0025,.006),l:rnd(.05,.15),a:1.1,g:4,d:5,fi:.01,c:[8,3.6,.9]})}
     if(inn)RG.mf={x:mz.x+dir.x*.12,y:mz.y+dir.y*.12,z:mz.z+dir.z*.12,w:g.l*.19*z,t:.048};else C.flashes.push({p:mz.clone(),c:[1,.58,.26],i:g.l*.36*z,d:.055,t:0})}
   const n=id=='barrett'?9:id=='rpg'?8:id=='schlot'||id=='lang'||id=='svd'||id=='saiga'||id=='m32'?5:id=='aa'?3:2,f=farbe(mz,[.70,.65,.58]);for(let i=0;i<n;i++){const v=rnd(1,5.5);puff({x:mz.x,y:mz.y,z:mz.z,vx:dir.x*v+(vel?.x||0),vy:dir.y*v+rnd(.05,.45),vz:dir.z*v+(vel?.z||0),s:.045+.03*k,gs:.55+.35*k,l:rnd(.35,.95),a:(.07+.07*k)*(n>2?1.3:1),d:4.2,c:f})}}
