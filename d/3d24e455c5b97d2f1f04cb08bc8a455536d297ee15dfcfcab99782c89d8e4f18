@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import {grob,Geo,V,rng,clamp,lerp,ss,vn,fbm,mat4} from './geo.js';
 import {U,TRI,sunPatch,triMat} from './gfx.js';
-import {W,POI,MATS,RAIL,ROADS,GR,lineD,solidFrom,rubble,mauer,haufen,stachelA} from './world.js';
+import {W,POI,MATS,RAIL,ROADS,GR,lineD,solidFrom,rubble,mauer,haufen} from './world.js';
+import {draht,drahtPfosten} from './draht.js';
 import {bauteil,RU as RUI} from './ruinen.js';
 import {GEL,stapel,schutt} from './aussen.js';
 import {HA} from './w/halle.js';
@@ -38,7 +39,7 @@ async function verbau(G,GL=GRABEN,wabe=null){for(const g of GL){await atem();con
     if(vn(i*.09+3,g[1])>.36)stell('rost',x,z,ry+(R()-.5)*.08,{k:.9,h:.02,frei:1,c:g_()});
     if(R()<.045)setz('leiter',x-tz*(b-.25),z+tx*(b-.25),{ry:ry+Math.PI/2*(1)+Math.PI,rx:-.26,t:.1,eben:1});if(R()<.20)setz(wahl(['kistem','kiste1','ammo','kang','kanp','kiste2','spaten','latern','eimer','konserve','sack','maske','stiefel']),x-tz*(R()-.5)*.9,z+tx*(R()-.5)*.9,{ry:ry+(R()<.5?0:1.57)+(R()-.5)*.6,frei:1,rx:0})}
     // Drahtverhau davor
-    {await atem();const D=mitte(g,.26);let Z=[];const zu=async()=>{if(Z.length>6)await stachelA(G,Z.filter((_,i)=>i%4==0||i==Z.length-1),RU,Z[0][0]*.1);Z=[]};for(const[i,[x,z]]of D.entries()){if(i<2||i>D.length-3)continue;const a=D[i-2],c=D[i+2],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1,tx=(c[0]-a[0])/l,tz=(c[1]-a[1])/l,s=1,w=8.5+vn(i*.02,g[1])*3;if(vn(i*.011+g[1],7)<.36){await zu();continue}const X=x-tz*s*w,Y=z+tx*s*w;Z.push([X,Y]);if(i%13==0)G.pipe('steel',[X,W.hAt(X,Y)-.3,Y],[X+(R()-.5)*.3,W.hAt(X,Y)+1.15,Y+(R()-.5)*.3],.022,4,{c:RU,open:1})}await zu()}}}
+    {await atem();const D=mitte(g,.26);let Z=[];const zu=async()=>{if(Z.length>6){draht(Z.filter((_,i)=>i%4==0||i==Z.length-1),Z[0][0]*.1);await atem()}Z=[]};for(const[i,[x,z]]of D.entries()){if(i<2||i>D.length-3)continue;const a=D[i-2],c=D[i+2],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1,tx=(c[0]-a[0])/l,tz=(c[1]-a[1])/l,s=1,w=8.5+vn(i*.02,g[1])*3;if(vn(i*.011+g[1],7)<.36){await zu();continue}const X=x-tz*s*w,Y=z+tx*s*w;Z.push([X,Y]);if(i%13==0)drahtPfosten(X,Y,i,(R()-.5)*.25,(R()-.5)*.25)}await zu()}}}
 // Freileitung aus Holzmasten an den Wegen, teils umgeknickt
 function masten(G){for(const[L,sd]of[[ROADS[0],1],[ROADS[1],-1],[ROADS[2],1],[ROADS[3],-1]]){if(!L)continue;let vor=null,rest=0;for(let k=0;k<L.length-1;k++){const a=L[k],b=L[k+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/l,tz=(b[1]-a[1])/l;for(let d=rest;d<l;d+=31){const x=a[0]+tx*d-tz*sd*7.5,z=a[1]+tz*d+tx*sd*7.5;rest=d+31-l;const pit=Math.hypot(x-GR.x,z-GR.z)<GR.R+14;if(pit||!frei(x,z,1.2)||R()<.10){vor=null;continue}const y=W.hAt(x,z),f=R(),c=[.40,.33,.27],ry=Math.atan2(tx,tz);G.push(x,y-.6,z,ry,(R()-.5)*.16,(R()-.5)*.24);
       if(f<.15){const h=1.4+R()*2.2;G.pipe('holz',[0,0,0],[0,h,0],.15,9,{r1:.14,c});G.pop();const w=R()*6.28,px=x+Math.cos(w)*1.2,pz=z+Math.sin(w)*1.2;G.push(px,W.hAt(px,pz)+.3,pz,w,1.52+R()*.1);G.pipe('holz',[0,0,0],[0,6.2,0],.14,9,{r1:.11,c});G.box('holz',0,5.6,0,1.8,.12,.12,{c,b:.01});G.pop();vor=null;continue}

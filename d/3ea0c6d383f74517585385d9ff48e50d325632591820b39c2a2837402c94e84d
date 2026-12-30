@@ -1,0 +1,48 @@
+// NATO-Draht (eigenes Modell nach den Maßen der Bauart BTO-22, für das Spiel kräftiger): ein Stahlband um den Kerndraht, darauf gleichmäßig Doppelklingen.
+// Jede Klingenseite ist ein Trapez: schmal am Draht, außen eine lange gerade Schneide, leicht hochgebogen. Einmal gerechnet, dann als Stücke aneinandergesetzt.
+// Stufen: nah mit Anschliff, mittel nur flache Klingen, weit ein schmales Band. Gezeichnet über W.viele (streu.js), dort auch Schatten und Blickfeld.
+import * as THREE from 'three';
+import {W} from './world.js';
+import {triMat} from './gfx.js';
+import {rng,vn,clamp,lerp} from './geo.js';
+class Netz{constructor(){this.p=[];this.n=[];this.k=[]}
+ tri(a,b,c,ka,kb,kc){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.hypot(x,y,z);if(l<1e-12)return;x/=l;y/=l;z/=l;this.p.push(...a,...b,...c);this.n.push(x,y,z,x,y,z,x,y,z);this.k.push(...ka,...kb,...kc)}
+ quad(a,b,c,d,ka,kb,kc,kd){this.tri(a,b,c,ka,kb,kc);this.tri(a,c,d,ka,kc,kd)}
+ glatt(a,b,c,na,nb,nc,ka,kb,kc){this.p.push(...a,...b,...c);this.n.push(...na,...nb,...nc);this.k.push(...ka,...kb,...kc)}
+ get dreiecke(){return this.p.length/9}}
+function rahmen(Q,ref=null){const T=[],U=[];let u=[0,1,0];const nn=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]},X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];for(let i=0;i<Q.length;i++){const a=Q[Math.max(0,i-1)],b=Q[Math.min(Q.length-1,i+1)],t=nn([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);if(ref)u=X(t,ref);if(Math.abs(t[0]*u[0]+t[1]*u[1]+t[2]*u[2])>.95)u=[1,0,0];const d=t[0]*u[0]+t[1]*u[1]+t[2]*u[2];u=nn([u[0]-t[0]*d,u[1]-t[1]*d,u[2]-t[2]*d]);T.push(t);U.push(u)}return Q.map((q,i)=>({q,t:T[i],u:U[i],v:X(T[i],U[i])}))}
+const M={L:.0385,H:.0295,hals:.0130,band:.0072,q:.0235,w:.0184,abst:.102,bieg:.34},ST=6,GA=.26,R0=.52,LEN=ST*GA; // sechs Windungen je Stück
+// Klinge: Platte und schräger Anschliff ringsum
+function klinge(N,F,R,fein){const o=M,j=()=>1+(R()-.5)*.05,b1=o.bieg*(.6+.8*R()),b2=o.bieg*(.6+.8*R()),h=(u,v)=>Math.max(0,Math.abs(v)-o.band)*(v>0?b1:b2)+.0035,P=[[-o.hals,-o.band],[-o.q,-o.w],[-o.L*j(),-o.H],[o.L*j(),-o.H],[o.q,-o.w],[o.hals,-o.band],[o.hals,o.band],[o.q,o.w],[o.L*j(),o.H],[-o.L*j(),o.H],[-o.q,o.w],[-o.hals,o.band]],e=[2.7,2.7,2.6],m=()=>{const a=.82+.3*R();return[a,a,a]};
+ if(!fein){const q=P.map(p=>F(p[0],p[1],h(...p))),k=[1.12,1.12,1.10];for(const[a,b,c]of[[0,2,3],[0,3,5],[6,8,9],[6,9,11]])N.tri(q[a],q[b],q[c],k,k,k);return}
+ const o1=P.map(p=>F(p[0],p[1],h(...p)-.0026)),I=P.map(([u,v])=>[u*.86,Math.abs(v)>o.w*1.1?v*.85:v]),q=I.map(p=>F(p[0],p[1],h(...p))),K=I.map(m);for(let a=0;a<12;a++){if(a==5||a==11)continue;const b=(a+1)%12;N.quad(o1[a],o1[b],q[b],q[a],e,e,K[b],K[a])}
+ for(const[a,b,c]of[[0,1,4],[0,4,5],[1,2,3],[1,3,4],[6,7,10],[6,10,11],[7,8,9],[7,9,10]])N.tri(q[a],q[b],q[c],K[a],K[b],K[c])}
+function stueck(stufe){const R=rng(41),N=new Netz,n=[30,18,10][stufe],m=ST*n,Q=[];for(let i=0;i<=m;i++){const s=i/m,w=s*ST*6.28318,r=R0*(1+.035*Math.sin(w*2/3)+.02*Math.sin(w*.5));Q.push([s*LEN+.022*Math.sin(w/3),R0*1.0+Math.sin(w)*r,Math.cos(w)*r+.018*Math.sin(w/6*2)])}
+ const L=rahmen(Q,[1,0,0]),ro=l=>.30*Math.sin(l/LW*6.28318*3)+.22*Math.sin(l/LW*6.28318*7+1);let LW=0;for(let i=1;i<=m;i++)LW+=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1],Q[i][2]-Q[i-1][2]);
+ const dreh=(o,l)=>{const w=ro(l),c=Math.cos(w),e=Math.sin(w);return[[0,1,2].map(j=>o.u[j]*c+o.v[j]*e),[0,1,2].map(j=>-o.u[j]*e+o.v[j]*c)]};
+ let l=0;const S=L.map((o,i)=>{if(i)l+=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1],Q[i][2]-Q[i-1][2]);const[a,b]=dreh(o,l);return{q:o.q,t:o.t,a,b,l}});
+ if(stufe==2){// weit: Band in der Windung, so breit wie Draht und Klingen im Mittel
+  for(let i=0;i<m;i++){const A=S[i],B=S[i+1],f=(o,s)=>[0,1,2].map(j=>o.q[j]+o.a[j]*s*.0162),k=[.92,.92,.92];N.quad(f(A,-1),f(B,-1),f(B,1),f(A,1),k,k,k,k)}return netzGeo(N)}
+ const sei=stufe?3:6,f=(o,j)=>{const w=(j+.5)/sei*6.28318,x=Math.cos(w)*M.band*1.1,y=Math.sin(w)*.0070,nx=Math.cos(w)*.7,ny=Math.sin(w),d=Math.hypot(nx,ny);return[[0,1,2].map(i=>o.q[i]+o.a[i]*x+o.b[i]*y),[0,1,2].map(i=>(o.a[i]*nx+o.b[i]*ny)/d)]},k=[.9,.9,.9];
+ for(let i=0;i<m;i++)for(let j=0;j<sei;j++){const[a,na]=f(S[i],j),[b,nb]=f(S[i+1],j),[c,nc]=f(S[i+1],j+1),[d,nd]=f(S[i],j+1);N.glatt(a,c,b,na,nc,nb,k,k,k);N.glatt(a,d,c,na,nd,nc,k,k,k)}
+ const z=Math.round(LW/M.abst);let i=0;for(let q=0;q<z;q++){const x=(q+.5)/z*LW;while(i<m-1&&S[i+1].l<x)i++;const A=S[i],B=S[i+1],s=(x-A.l)/(B.l-A.l),o=[0,1,2].map(j=>lerp(A.q[j],B.q[j],s)),[V,U]=dreh(L[i],x+(R()-.5)*.02);klinge(N,(u,v,h)=>[0,1,2].map(j=>o[j]+A.t[j]*u+V[j]*v+U[j]*h),R,!stufe)}
+ return netzGeo(N)}
+function netzGeo(N){const g=new THREE.BufferGeometry;for(const[n,a]of[['position',N.p],['normal',N.n],['color',N.k]])g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(a),3));g.computeBoundingSphere();return g}
+// Pfosten aus Winkelstahl, oben schräg abgetrennt
+function pfosten(){const N=new Netz,b=.075,t=.010,h=1.45,k=[.62,.50,.42],K=[1.5,1.45,1.4],P=[[0,0],[b,0],[b,t],[t,t],[t,b],[0,b]],f=(q,y)=>[q[0]-b/3,y>h*.9?y+q[0]*1.4-q[1]*.6:y,q[1]-b/3],Y=[-.45,.4,h];for(let i=0;i<2;i++)for(let j=0;j<6;j++){const m=(j+1)%6;N.quad(f(P[j],Y[i]),f(P[j],Y[i+1]),f(P[m],Y[i+1]),f(P[m],Y[i]),k,k,k,k)}for(const[a,c,d]of[[0,1,2],[0,2,3],[0,3,4],[0,4,5]])N.tri(f(P[a],h),f(P[d],h),f(P[c],h),K,K,K);return netzGeo(N)}
+let stoff=null,GE=null,S_=[],P_=[];
+const mat=()=>stoff||(stoff=triMat('steel',{sc:.9,sand:0,nk:.35,ds:1,env:1.5,zk:'draht',zus:`
+ {float l=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 n1=texture(tNoise,vWP.xz*.31+vWP.y*.17).rgb,n2=texture(tNoise,vWP.zy*2.3+vWP.x*1.7).rgb;float ro=smoothstep(.50,.66,n1.r*.55+n2.g*.45);
+  diffuseColor.rgb=mix(vec3(.56,.555,.54)*(.75+l*.8)*(.80+.40*n2.r),vec3(.150,.072,.036)*(.6+.8*n2.b),ro*.85);rr.g=mix(.40,.88,ro);rr.b=mix(.42,.05,ro);rr.r=1.;}`}));
+export function drahtLeeren(){S_=[];P_=[]}
+const E=new THREE.Matrix4,X=new THREE.Vector3,Y=new THREE.Vector3,Z=new THREE.Vector3;
+// Rolle längs der Mittellinie P=[[x,z],...]. lagen 1: eine Rolle, 2: zwei nebeneinander, 3: dazu eine obenauf
+export function draht(P,sd=0,lagen=0){const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const T=L[L.length-1];if(T<LEN)return;
+ const ort=l=>{l=clamp(l,0,T-1e-4);let k=0;while(k<P.length-2&&L[k+1]<l)k++;const d=L[k+1]-L[k]||1,u=(l-L[k])/d,a=P[k],b=P[k+1];return[lerp(a[0],b[0],u),lerp(a[1],b[1],u),(b[0]-a[0])/d,(b[1]-a[1])/d]},n=Math.floor(T/LEN);
+ const bahn=(quer,hoch,l)=>{const[x,z,tx,tz]=ort(l),e=quer+(vn(l*.22,sd+quer*7)-.5)*.34,px=x-tz*e,pz=z+tx*e;let y=1e9;for(const q of[-.16,0,.16])y=Math.min(y,W.hAt(px-tz*q,pz+tx*q));if(hoch){const h=Math.max(W.hAt(x-tz*.50,z+tx*.50),W.hAt(x+tz*.50,z-tx*.50));y=h+hoch}return[px,y-.012,pz]};
+ for(let i=0;i<n;i++){const l=i*LEN,v=lagen||(vn(l*.045+sd,sd+3)>.56?3:vn(l*.045+sd,sd+3)>.36?2:1),B=v==1?[[0,0]]:v==2?[[-.50,0],[.50,0]]:[[-.52,0],[.52,0],[0,.80]];
+  for(const[q,h]of B){const a=bahn(q,h,l),b=bahn(q,h,l+LEN);X.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).divideScalar(LEN);const s=1-.13*vn(l*.3,sd+q*3+h);Y.set(0,1,0).addScaledVector(X,-X.y/X.lengthSq()).normalize();Z.crossVectors(X,Y).normalize().multiplyScalar(s*(1+.10*vn(l*.4,sd+9+q)));Y.multiplyScalar(s);E.makeBasis(X,Y,Z);E.setPosition(...a);S_.push(E.clone())}}}
+export function drahtPfosten(x,z,ry=0,nx=0,nz=0){E.makeRotationFromEuler(new THREE.Euler(nx,ry,nz,'YXZ'));E.setPosition(x,W.hAt(x,z),z);P_.push(E.clone())}
+// nach dem Aufbau der Karte: alles Gesammelte in die Zeichenlisten
+export function drahtFertig(){if(!S_.length)return;GE||(GE=[stueck(0),stueck(1),stueck(2),pfosten()]);const m=mat(),neu=(g,L,farbe)=>{const im=new THREE.InstancedMesh(g,m,L.length),c=new THREE.Color;L.forEach((M,i)=>{im.setMatrixAt(i,M);if(farbe){const a=.86+.28*vn(i*.7,5);im.setColorAt(i,c.setRGB(a*1.01,a,a*.98))}});im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();W.group.add(im);return im};
+ (W.viele||(W.viele=[])).push([neu(GE[0],S_,1),0,8,260,GE[1],'draht',0,GE[2],30]);if(P_.length)W.viele.push([neu(GE[3],P_),0,60,200,GE[3],'drahtpfosten']);W.drahtN=S_.length;S_=[];P_=[]}

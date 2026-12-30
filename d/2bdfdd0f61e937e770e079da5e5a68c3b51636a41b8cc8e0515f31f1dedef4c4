@@ -1,4 +1,5 @@
 // Die Wüste: Gelände, Schauplätze, Kollision, Sichtlinien
+import {draht,drahtPfosten,drahtFertig,drahtLeeren} from './draht.js';
 import * as THREE from 'three';
 import {Geo,V,rng,clamp,lerp,ss,vn,fbm,mat4} from './geo.js';
 import {triMat,U} from './gfx.js';
@@ -23,7 +24,7 @@ const KALK={POI:[...POI],RAIL:[...RAIL],ROADS:[...ROADS]};
 export function setKarte(K){W.K=K||null;for(const[a,n]of[[POI,'POI'],[RAIL,'RAIL'],[ROADS,'ROADS']])a.splice(0,a.length,...(K||KALK)[n]);Object.assign(GR,K?{x:9e3,z:9e3,R:1,D:0}:{x:-60,z:-70,R:165,D:42})}
 // alte Karte abbauen, bevor die nächste entsteht
 const stueck=m=>{W.group.add(m);if(m.st)(W.stuecke||(W.stuecke=[])).push(m)};
-export function weltLeeren(){W.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();else o.geometry?.dispose()});W.group.removeFromParent();W.group=new THREE.Group();W.cols=[];W.grid=makeGrid();W.noTer=false;for(const k of['loot','fires','exits','wrecks','lamps','dyn'])W[k].length=0;for(const k of['schwel','viele','fernAus','stuecke','auto','oben','stadt'])delete W[k];HOF.plan={};HO.mehr.length=0;RUI.plan={}}
+export function weltLeeren(){drahtLeeren();W.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();else o.geometry?.dispose()});W.group.removeFromParent();W.group=new THREE.Group();W.cols=[];W.grid=makeGrid();W.noTer=false;for(const k of['loot','fires','exits','wrecks','lamps','dyn'])W[k].length=0;for(const k of['schwel','viele','fernAus','stuecke','auto','oben','stadt'])delete W[k];HOF.plan={};HO.mehr.length=0;RUI.plan={}}
 const segD=(px,pz,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((px-a[0])*dx+(pz-a[1])*dz)/(dx*dx+dz*dz));return[Math.hypot(px-a[0]-dx*t,pz-a[1]-dz*t),t]};
 export const lineD=(x,z,L)=>{let m=1e9;for(let i=0;i<L.length-1;i++)m=Math.min(m,segD(x,z,L[i],L[i+1])[0]);return m};
 const ix=(i,j)=>j*(N+1)+i;
@@ -226,15 +227,8 @@ function bunker(x,z,ry){const y=stell('bunker',x,z,ry);G.push(x,y,z,ry);loot('ki
 function bags(x,z,ry,r,h){const c=()=>{const g=.86+R()*.24;return[g*1.02,g,g*.95]},ein=[0,-.42,-.28,-.14,0,0][Math.min(5,h+1)]*(.6+R()*.5);if(r<3.6){stell('sackb',x,z,ry-Math.PI/2,{h:ein,k:.8,c:c()})}else{const n=Math.max(2,Math.round(r*1.9/2.4));for(let i=0;i<n;i++){if(R()<.10){stell('sackh',x+Math.sin(ry+(i-(n-1)/2)*2.4/r)*r-Math.sin(ry)*r*.6,z+Math.cos(ry+(i-(n-1)/2)*2.4/r)*r-Math.cos(ry)*r*.6,R()*6.28,{k:.8,c:c()});continue}const a=ry+(i-(n-1)/2)*2.42/r;stell('sackw',x+Math.sin(a)*r-Math.sin(ry)*r*.6,z+Math.cos(a)*r-Math.cos(ry)*r*.6,a+Math.PI/2,{h:ein+(R()-.5)*.06,k:.8,c:c()})}}if(R()<.6){const a=R()*6.28;stell('sackh',x+Math.cos(a)*1.4,z+Math.sin(a)*1.4,R()*6.28,{k:.8,c:c()})}}
 function hedge(x,z){stell('igel',x,z,R()*6,{k:.75,h:-.03})}
 function teeth(x,z,ry,n){const c=Math.cos(ry),s=Math.sin(ry);for(let i=0;i<n;i++)for(let j=0;j<3;j++){if(R()<.14)continue;const a=(i-n/2)*2.6+(j%2)*1.3,b=j*2.3,px=x+a*c+b*s,pz=z-a*s+b*c;const u=(i*7+j*13+(x|0))%10,g=.84+((i*5+j*3)%7)*.045;stell(u<2?'hoeckerb':'hoecker',px,pz,ry+(R()-.5)*.26+u*1.5708,{rx:(R()-.5)*.16,rz:(u-4.5)*.016,h:-.06-(u%4)*.07,c:[g*1.02,g,g*.95]})}}
-// Stacheldrahtrolle: P = Mittellinie [[x,z],...]; Windungen im Abstand von einem halben Meter, unten aufliegend, mit Widerhaken
-export function stachel(G,P,c,sd=0){for(const _ of stachelG(G,P,c,sd));}
-export async function stachelA(G,P,c,sd=0){for(const _ of stachelG(G,P,c,sd))await atem()}
-function*stachelG(G,P,c,sd){const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const T=L[L.length-1];if(T<1.2)return;for(const wi of[1,-1]){const st=.62,n=Math.max(8,Math.round(T/st*16)),Q=[];let k=0;
-  for(let j=0;j<=n;j++){const l=T*j/n;while(k<P.length-2&&L[k+1]<l)k++;const d=L[k+1]-L[k]||1,u=(l-L[k])/d,a=P[k],b=P[k+1],x=lerp(a[0],b[0],u),z=lerp(a[1],b[1],u),tx=(b[0]-a[0])/d,tz=(b[1]-a[1])/d,w=wi*(l/st*6.2832+.7*Math.sin(l*.8+sd))+(wi<0?.6:0),r=.36+.10*vn(l*.55,sd+1)+.03*Math.sin(l*3.1),q=(vn(l*1.3,sd+5+wi)-.5)*.22,e=(vn(l*.35,sd+9)-.5)*.5,lx=Math.cos(w)*r+e,y=W.hAt(x-tz*lx,z+tx*lx)+Math.max(.012,r*.93+Math.sin(w)*r);Q.push([x-tz*lx+tx*q,y,z+tx*lx+tz*q])}yield;
-  const A=V(),B=V(),C=V(),D=V(),f=(j,h)=>{const p=Q[Math.max(0,j-1)],q=Q[Math.min(n,j+1)];A.set(q[0]-p[0],q[1]-p[1],q[2]-p[2]).normalize();B.set(0,1,0);if(Math.abs(A.y)>.9)B.set(1,0,0);C.crossVectors(A,B).normalize();D.crossVectors(A,C);const o=h*2.0944,u=.0056;return[Q[j][0]+(C.x*Math.cos(o)+D.x*Math.sin(o))*u,Q[j][1]+(C.y*Math.cos(o)+D.y*Math.sin(o))*u,Q[j][2]+(C.z*Math.cos(o)+D.z*Math.sin(o))*u]};
-  for(let s=0;s<n;s+=220){const m=Math.min(220,n-s);G.grid('steel',3,m,(i,j)=>f(s+j,i%3),{wrap:1,flip:1,c});yield}
-  for(let j=2;j<n;j+=3){f(j,0);const o=j*1.9,u=.026,x=(C.x*Math.cos(o)+D.x*Math.sin(o))*u+A.x*.012,y=(C.y*Math.cos(o)+D.y*Math.sin(o))*u+A.y*.012,z=(C.z*Math.cos(o)+D.z*Math.sin(o))*u+A.z*.012,p=Q[j];G.pipe('steel',[p[0]-x,p[1]-y,p[2]-z],[p[0]+x,p[1]+y,p[2]+z],.0030,3,{c,open:1});if(j%50==0)yield}}}
-function wire(a,b){const L=Math.hypot(b[0]-a[0],b[1]-a[1]);{const P=[],m=Math.round(L/1.5);for(let i=0;i<=m;i++){const t=i/m,o=(vn(i*.3,a[0]*.01)-.5)*.9;P.push([lerp(a[0],b[0],t)-(b[1]-a[1])/L*o,lerp(a[1],b[1],t)+(b[0]-a[0])/L*o])}stachel(G,P,RU,a[0]*.1)}for(let i=0;i<=L/4;i++){const t=i/(L/4),x=lerp(a[0],b[0],t),z=lerp(a[1],b[1],t);G.pipe('steel',[x,W.hAt(x,z)-.2,z],[x+(R()-.5)*.2,W.hAt(x,z)+1.1,z],.03,5,{c:RU})}}
+// Drahtverhau: NATO-Draht aus draht.js, dazu Pfosten
+function wire(a,b){const L=Math.hypot(b[0]-a[0],b[1]-a[1]);{const P=[],m=Math.round(L/1.5);for(let i=0;i<=m;i++){const t=i/m,o=(vn(i*.3,a[0]*.01)-.5)*.9;P.push([lerp(a[0],b[0],t)-(b[1]-a[1])/L*o,lerp(a[1],b[1],t)+(b[0]-a[0])/L*o])}draht(P,a[0]*.1)}for(let i=0;i<=L/4;i++){const t=i/(L/4);drahtPfosten(lerp(a[0],b[0],t),lerp(a[1],b[1],t),i*1.7,(R()-.5)*.2,.06*Math.sin(i*2.3))}}
 function pylon(x,z,ry,fall){const y=W.hAt(x,z);G.push(x,y,z,ry,fall?Math.PI/2-.12:0);const S='steel',c=[.66,.62,.58];G.truss(S,[0,0,0],[0,40,0],6.4,6.4,13,.2,{end:.16});for(const[h,w]of[[27,9],[33,7]])for(const s of[-1,1]){G.beam(S,[0,h,.5],[s*w,h,0],.18,.18,{c});G.beam(S,[0,h,-.5],[s*w,h,0],.18,.18,{c});G.beam(S,[0,h+2.6,0],[s*w,h,0],.14,.14,{c});G.pipe(S,[s*w,h,0],[s*w,h-1.7,0],.09,6,{c:DK})}G.pop();if(!fall)for(const s of[-2.8,2.8])for(const t of[-2.8,2.8])solidFrom(mat4(x+s,y+2,z+t),.6,4,.6)
   const e=(h,w)=>[x+w*Math.cos(ry),y+h,z-w*Math.sin(ry)];return fall?null:[e(25.3,-9),e(25.3,9),e(31.3,-7),e(31.3,7),e(40,0)]}
 function cables(A,B){if(!A||!B)return;A.forEach((a,i)=>{const b=B[i],n=12;if(R()<.12){let p=a;for(let k=1;k<=8;k++){const t=k/8,q=[lerp(a[0],b[0],t*.3),0,lerp(a[2],b[2],t*.3)];q[1]=Math.max(W.hAt(q[0],q[2])+.05,a[1]-(a[1]-W.hAt(q[0],q[2]))*Math.sqrt(t));G.pipe('steel',p,q,.035,3,{c:DK,open:1});p=q}return}let p=a;for(let k=1;k<=n;k++){const t=k/n,q=[lerp(a[0],b[0],t),lerp(a[1],b[1],t)-Math.sin(t*Math.PI)*6,lerp(a[2],b[2],t)];G.pipe('steel',p,q,.035,3,{c:DK,open:1});p=q}})}
@@ -290,7 +284,7 @@ async function bauKarte(prog,K){R=rng(K.saat||777);W.H=GEL.H;await prog(.1,K.n);
   for(let v=0;v<3;v++){await atem();const g=rockGeo(v*7+3,v==0?3:2),n=v==0?70:380,im=new THREE.InstancedMesh(g,mats.rock,n);let k=0;const c=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();for(let i=0;i<n*3&&k<n;i++){const x=(R()-.5)*1420,z=(R()-.5)*1420,s=v==0?1.3+R()*R()*5.5:.18+R()*R()*.62;const sl=W.nAt(x,z).y;if((v==0?Math.max(Math.abs(x),Math.abs(z))<560:(R()<.35&&sl>.96))||K.gesperrt?.(x,z,s+2))continue;const y=W.hAt(x,z);if(W.push(V(x,y,z),s*1.1+.5,6,.05)||ROADS.some(L=>lineD(x,z,L)<s+3))continue;e.set((R()-.5)*.5,R()*6.28,(R()-.5)*.5);c.compose(V(x,y+s*.12,z),q.setFromEuler(e),V(s*(1+R()*.5),s*(.7+R()*.6),s*(1+R()*.4)));im.setMatrixAt(k++,c);if(s>.6)W.addCol({x,z,c:1,s:0,hx:s*.92,hz:s*.92,y0:y-1,y1:y+s*.62,rd:1,sl:0})}im.count=k;im.castShadow=im.receiveShadow=true;im.computeBoundingSphere();W.group.add(im);(W.viele||(W.viele=[])).push([im,0,80,v==0?1100:210])}
   // Wracks brennen oder schwelen
   W.wrecks.forEach((w,i)=>{const f=(i*7+3)%10;if(W.fires.some(q=>Math.hypot(q.x-w.x,q.z-w.z)<9))return;if(f<4&&!W.fires.some(q=>Math.hypot(q.x-w.x,q.z-w.z)<60))W.fires.push({x:w.x+.3,y:w.y+1.05,z:w.z-.2,s:.82+.13*f});else if(f<8)W.schwel.push({x:w.x,y:w.y+1.0,z:w.z,H:14+f*2.2})});
-  await prog(.92,'Trümmer');for(const m of await streuPlan()){stueck(m);(W.fernAus||(W.fernAus=[])).push(m)}W.tris=G.tris;await prog(1,'')}
+  await prog(.92,'Trümmer');for(const m of await streuPlan()){stueck(m);(W.fernAus||(W.fernAus=[])).push(m)}drahtFertig();W.tris=G.tris;await prog(1,'')}
 export async function buildWorld(prog,K){setKarte(K);AU.ris.value=!K&&AU.ris.an?1:0;if(K)return bauKarte(prog,K);
   R=rng(20261);const Rp=rng(77);
   // Stadtplan
@@ -336,6 +330,6 @@ export async function buildWorld(prog,K){setKarte(K);AU.ris.value=!K&&AU.ris.an?
    for(let i=0,k=0;i<90&&k<16;i++){const x=((i*.61803+.13)%1-.5)*1240,z=((i*.75487+.41)%1-.5)*1240,y=W.hAt(x,z);if(W.nAt(x,z).y<.95||Math.hypot(x+430,z-470)<55||W.push(V(x,y,z),2.2,3,.3)||W.schwel.some(q=>Math.hypot(q.x-x,q.z-z)<95)||nah(x,z,60))continue;W.schwel.push({x,y:y-.1,z,H:12+(i%5)*2.5,dn:.30,r:10});k++}}
   // Hängebrücke über der Grube
   await atem();for(const m of await brueckenBau((k,x,y,z,r)=>{G.push(x,y,z,0);loot(k,0,0,0,r);G.pop()}))stueck(m);
-  W.stadt=T;await prog(.96,'Trümmer');for(const m of await streuPlan()){stueck(m);(W.fernAus||(W.fernAus=[])).push(m)}
+  W.stadt=T;await prog(.96,'Trümmer');for(const m of await streuPlan()){stueck(m);(W.fernAus||(W.fernAus=[])).push(m)}drahtFertig();
   W.tris=G.tris;await prog(1,'');
 }
