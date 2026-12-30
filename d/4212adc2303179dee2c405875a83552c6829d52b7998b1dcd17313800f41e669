@@ -107,7 +107,7 @@ try{const men=document.getElementById('men'),pan=document.getElementById('pan');
 
 // ---------- Titelszene: Der Klauber steht oben in einem zerschossenen Turm über dem Schlachtfeld, jeder Menüpunkt hat seine eigene Kamera.
 // Ort je Karte: Fußpunkt x, z, Blickrichtung (Drehung um y, 0 = +z) und Höhe über Grund
-const ORT={kalk:[72,352,3.02,29],asche:null,anfang:[-46,238,2.95,24]};
+const ORT={kalk:[72,352,3.02,29],asche:[64,470,3.15,24],anfang:[-46,238,2.95,24]};
 // Kameras im Maß des Turms: [rechts, hoch, vorn] von ihm aus, Blickpunkt, Bildwinkel
 // Die Schrift liegt auf einer Fläche, die 13 Grad (Fenster: 8 Grad) nach rechts in die Tiefe kippt. Die Kameras sind um denselben Winkel gegen
 // die Achsen des Turms gedreht: Menü, Turmkante und seine Schultern laufen so auf denselben Fluchtpunkt zu

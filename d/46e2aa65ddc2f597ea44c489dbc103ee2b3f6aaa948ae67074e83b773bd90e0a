@@ -1,0 +1,24 @@
+// Himmel über der Aschestadt: schwarze Sonne in zerrissenen, blutroten Wolken (info/11_Sonne.md), nachts dunkel mit pinker Glut am Horizont. Eigene Kuppel über dem gerechneten Himmel, Bild aus programm/bilder/finsterhimmel.py
+// Bild r: Helligkeit auf der Farbrampe, g: Deckung, b: Helligkeit des Nachthimmels. Mitte des Bildes = Richtung der Sonne
+import * as THREE from 'three';
+import {U,SKY} from './gfx.js';
+import {finsternis} from './kolosse.js';
+export function ascheHimmel(){const g=new THREE.Group;g.name='aschehimmel';
+ const m=new THREE.Mesh(new THREE.SphereGeometry(1,64,24,0,Math.PI*2,0,Math.PI*.58),new THREE.ShaderMaterial({uniforms:{...U},transparent:true,depthWrite:false,depthTest:true,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.ZeroFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
+  vertexShader:`uniform float uAsP;varying vec3 vR;void main(){vR=position;/* nur für die Tageszeiten, die diesen Himmel wollen */if(uAsP<-.5){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.);gl_Position=vec4(p.xy,p.w*.9999993,p.w);}`,
+  fragmentShader:SKY+`uniform sampler2D tAs,tNoise;uniform float uAsP;varying vec3 vR;
+  // Farbrampe des Himmels: Schwarzrot, Blutrot, Orange, Goldgelb (Lichtwerte, aus den Messungen zurückgerechnet)
+  vec3 rampe(float t){vec3 c=mix(vec3(.0427,.0147,.0050),vec3(.0905,.0205,.0045),smoothstep(0.,.15,t));c=mix(c,vec3(.1898,.0249,.0040),smoothstep(.15,.30,t));c=mix(c,vec3(.4141,.0368,.0030),smoothstep(.30,.42,t));c=mix(c,vec3(.6427,.0819,.0040),smoothstep(.42,.55,t));
+   c=mix(c,vec3(.9290,.1478,.0136),smoothstep(.55,.68,t));c=mix(c,vec3(1.3528,.2696,.0468),smoothstep(.68,.80,t));c=mix(c,vec3(1.9724,.4555,.0619),smoothstep(.80,.90,t));return mix(c,vec3(2.5744,.8388,.1055),smoothstep(.90,1.,t));}
+  // zweite Rampe für die Nacht: Violettgrau, darunter Pinkrot
+  vec3 rosa(float t){vec3 c=vec3(0.0101,0.0096,0.0157);c=mix(c,vec3(0.0603,0.0275,0.0429),smoothstep(0.00,0.20,t));c=mix(c,vec3(0.1214,0.0488,0.0691),smoothstep(0.20,0.35,t));c=mix(c,vec3(0.1888,0.0717,0.0922),smoothstep(0.35,0.50,t));c=mix(c,vec3(0.2997,0.0944,0.1152),smoothstep(0.50,0.62,t));c=mix(c,vec3(0.4923,0.0918,0.0967),smoothstep(0.62,0.75,t));c=mix(c,vec3(0.9509,0.1065,0.1087),smoothstep(0.75,0.87,t));c=mix(c,vec3(1.3655,0.2752,0.1539),smoothstep(0.87,1.00,t));return c;}
+  void main(){vec3 d=normalize(vR);vec2 s=normalize(uSun.xz);float az=atan(dot(d.xz,vec2(-s.y,s.x)),dot(d.xz,s))*.15915494+.5,el=asin(clamp(d.y,0.,1.))*.63661977,h=degrees(asin(clamp(d.y,-1.,1.)));
+   vec2 u=vec2(az,1.-pow(max(el,1e-5),.70));
+   // die Wolken fließen sehr langsam: zwei versetzte Runden, weich überblendet
+   float p=fract(uTime/110.),q=fract(p+.5),b=abs(p*2.-1.);vec2 w=vec2(.0042,.0)*(.35+.65*smoothstep(1.,.2,u.y));vec3 k1=textureLod(tAs,vec2(fract(u.x-w.x*(p-.5)),u.y),0.).rgb,k2=textureLod(tAs,vec2(fract(u.x-w.x*(q-.5)),u.y),0.).rgb,k=mix(k1,k2,b);
+   float fe=textureLod(tNoise,vec2(u.x*22.,u.y*7.),0.).r*.6+textureLod(tNoise,vec2(u.x*51.+.3,u.y*17.),0.).g*.4,t=k.r+(fe-.5)*.055*(.3+k.g),t2=k.b+(fe-.5)*.045;
+   vec3 c=uAsP>.5?rosa(clamp(t2,0.,1.))*(1.+.75*smoothstep(12.,2.,h)):rampe(clamp(t,0.,1.));
+   // unten schluckt der Aschedunst alles
+   c=mix(uHor*.95+skyGlow(normalize(vec3(d.x,max(d.y,0.),d.z)))*.75,c,smoothstep(.4,mix(7.5,1.9,uAsP),h));c*=1.-.35*smoothstep(-1.,-9.,h);
+   c=mix(c,uHor*1.25,uStorm*.85);gl_FragColor=vec4(c,1.);}`}));
+ m.frustumCulled=false;m.renderOrder=-9.5;m.name='aschekuppel';g.add(m,finsternis());return g}

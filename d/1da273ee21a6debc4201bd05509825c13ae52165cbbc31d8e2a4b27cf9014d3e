@@ -64,18 +64,18 @@ function passes(){
   float mx=hi?520.:min(L,520.),T=1.,pt=0.,va=0.,vw=0.;vec3 S=vec3(0.),K=vec3(0.);
   vec3 f0=uFe[0].xyz-uCam,f1=uFe[1].xyz-uCam,f2=uFe[2].xyz-uCam,f3=uFe[3].xyz-uCam;vec4 fT_=vec4(dot(f0,d),dot(f1,d),dot(f2,d),dot(f3,d)),fH=sqrt(max(vec4(dot(f0,f0),dot(f1,f1),dot(f2,f2),dot(f3,f3))-fT_*fT_,0.)+5.),fW=max(vec4(uFe[0].w,uFe[1].w,uFe[2].w,uFe[3].w),0.)/fH,fA=atan(-fT_/fH);
   // zur großen Düne hin ist auch der nahe Dunst dünner, sonst versinkt der Landkreuzer darin
-  float nahk=uRs.w>0.&&!hi?mix(1.,.40,smoothstep(.80,.95,dot(normalize(d.xz+1e-5),vec2(-.970,-.243)))*smoothstep(560.,780.,L)*smoothstep(.02,.10,d.y)):1.;
+  float nahk=uKg>.5&&!hi?mix(1.,.40,smoothstep(.80,.95,dot(normalize(d.xz+1e-5),vec2(-.970,-.243)))*smoothstep(560.,780.,L)*smoothstep(.02,.10,d.y)):1.;
   for(float i=0.;i<uStepN;i++){float k=(i+ig)/uStepN,k1=(i+1.)/uStepN,t=mx*k*k,t1=mx*k1*k1,dt=t1-pt;pt=t1;vec3 p=uCam+d*t;float v=visF(p);if(uWs>0.)v*=wolkS(p);vec2 D=dichte(p,hi?.34:nahk)*dt;float e=exp(-D.x),rk=D.y/max(D.x,1e-7);S=(mix(A,An,smoothstep(120.,30.,t))*(.50+.45*v)+G*(.08+1.05*v))*(1.-.62*rk);vec4 fB=atan((t1-fT_)/fH);S+=vec3(.62,.223,.062)*dot(fW,fB-fA)/max(dt,1e-4);fA=fB;K+=T*(1.-e)*S;T*=e;va+=v*dt;vw+=dt;}
   // Sandfahnen: dünne Schicht, die flach über den Boden treibt
   if(!hi&&L<300.){float hh=P.y-bod(P.xz);if(hh<1.8){vec2 w=vec2(.924,.382);float u=dot(P.xz,w),q=dot(P.xz,vec2(-w.y,w.x)),bo=boe(P.xz)*uBoe.x,s1=textureLod(tNoise,vec2(u*.0105-uTime*.058,q*.071+sin(u*.05)*.05),0.).r,s2=textureLod(tNoise,vec2(u*.041-uTime*.265,q*.31+s1*.3),0.).g,s3=textureLod(tNoise,vec2(u*.13-uTime*.92,q*1.05+s2*.5),0.).b;
-   float st=smoothstep(.40,.76,s1*.46+s2*.32+s3*.22+(bo-.35)*.13)*(.55+.9*s3),weg=min(.34/max(abs(d.y),.03),5.5)*exp(-max(hh-.05,0.)/.42)*(uRs.w>0.?mix(.22,.80,smoothstep(14.,120.,L)):1.);vec2 gb=vec2(bod(P.xz+vec2(1.5,0.))-bod(P.xz-vec2(1.5,0.)),bod(P.xz+vec2(0.,1.5))-bod(P.xz-vec2(0.,1.5)))/3.;weg*=1.-smoothstep(.22,.62,length(gb));float e=exp(-weg*st*(.034+.24*bo+.4*uStorm)*uBoe.y*smoothstep(300.,150.,L)),v0=vis(P+vec3(0.,.25,0.));e=mix(1.,e,.72);vec3 Sg=(A*(.62+.45*v0)+G*(.12+1.1*v0)+uSunC*.045*v0);K+=T*(1.-e)*Sg;T*=e;}}
+   float st=smoothstep(.40,.76,s1*.46+s2*.32+s3*.22+(bo-.35)*.13)*(.55+.9*s3),weg=min(.34/max(abs(d.y),.03),5.5)*exp(-max(hh-.05,0.)/.42)*(uKg>.5?mix(.22,.80,smoothstep(14.,120.,L)):1.);vec2 gb=vec2(bod(P.xz+vec2(1.5,0.))-bod(P.xz-vec2(1.5,0.)),bod(P.xz+vec2(0.,1.5))-bod(P.xz-vec2(0.,1.5)))/3.;weg*=1.-smoothstep(.22,.62,length(gb));float e=exp(-weg*st*(.034+.24*bo+.4*uStorm)*uBoe.y*smoothstep(300.,150.,L)),v0=vis(P+vec3(0.,.25,0.));e=mix(1.,e,.72);vec3 Sg=(A*(.62+.45*v0)+G*(.12+1.1*v0)+uSunC*.045*v0);K+=T*(1.-e)*Sg;T*=e;}}
   if(!hi&&L>mx){float hh=uFog.y,q=d.y*(L-mx)/hh,y0=max(uCam.y+d.y*mx-uGr,-14.);float f=((uFog.x*exp(-y0/hh)*(abs(q)>1e-3?(1.-exp(-q))/q:1.)*.95+uFog.z)*(1.+7.*uStorm)+uStorm*uStorm*.035)*(L-mx)*uDu;
    // die Kolosse weit hinter dem Horizont ragen als Schemen aus dem Dunst
    if(L>900.)f*=mix(1.,mix(1.,mix(.30,.09,smoothstep(1450.,1950.,L)),smoothstep(900.,1300.,L)),smoothstep(.004,.062,d.y));
    // erste Karte: nur die Kronen der beiden Riesenblöcke ragen heraus, unten bleibt es dicht
-   if(uRs.w>0.&&L>1150.)f*=mix(1.,.20,smoothstep(.05,.30,d.y));
+   if(uKg>.5&&L>1150.)f*=mix(1.,.20,smoothstep(.05,.30,d.y));
    // Landkreuzer auf der Düne im Westen: dorthin ist die Luft über dem Boden klarer
-   if(uRs.w>0.)f*=mix(1.,.10,smoothstep(.62,.90,dot(normalize(d.xz+1e-5),vec2(-.970,-.243)))*smoothstep(560.,780.,L)*smoothstep(.0,.11,d.y));
+   if(uKg>.5)f*=mix(1.,.10,smoothstep(.62,.90,dot(normalize(d.xz+1e-5),vec2(-.970,-.243)))*smoothstep(560.,780.,L)*smoothstep(.0,.11,d.y));
    
    float e=exp(-min(f,40.));vec3 Hc=A*.86+G*.80;if(uHi.w>.5){vec3 hd=normalize(vec3(d.x,max(d.y,.012)+.012,d.z)),q=vec3(-hd.z,0.,hd.x)*.055;vec4 k=(hiT(normalize(hd+q))+hiT(normalize(hd-q))+hiT(normalize(hd+vec3(0.,.05,0.)))+hiT(hd))*.25;vec3 c=(skyAmb(hd)+G)*(1.-k.a)+uSunC*k.r*k.r*4.*uHi.x+(uZen*.9+uHor*.30)*k.g*k.g*uHi.y*2.;Hc=mix(Hc,min(Hc,c*.96),.80*(1.-uStorm));}K+=T*(1.-e)*Hc;T*=e;}
   // Finsternis: vor der schwarzen Scheibe liegt kaum Dunst
@@ -141,11 +141,14 @@ export async function ladeAussen(gfx,prog=()=>{},half=1){if(AU.an)return;HA.un.t
   gfx.aussen=kette;gfx.fernBild=an=>AU.fernBild?.(an);AU.an=true;if(gfx.w0&&!gfx.innenAn)gfx.size(gfx.w0,gfx.h0)}
 // Riesensonne mit der zerborstenen Ringfeste davor (b/aus/station.py)
 let sonP=null;export const sonneDatei=()=>B0+'sonne.webp',ladeSonne=()=>sonP??=einfach('sonne.webp',1).then(t=>{t.anisotropy=4;U.tRs.value=t}).catch(e=>{sonP=null;console.warn('Sonne',String(e))});
+// Bilder, die nur einzelne Karten brauchen: Sandwand (Kalkgrund), Wolkenkuppel mit schwarzer Sonne (Aschestadt)
+let ascP=null;const ladeAsche=()=>ascP??=einfach('finster.webp',0).then(t=>{U.tAs.value=t}).catch(e=>{ascP=null;console.warn('Aschehimmel',String(e))});
+export const tagDateien=d=>[...(d.wand?[sonneDatei()]:[]),...(d.fin||d.rosa?[B0+'finster.webp']:[])],ladeTag=async d=>{if(d.wand)await ladeSonne();if(d.fin||d.rosa)await ladeAsche()};
 // Himmel einer Tageszeit; im Speicher bleibt immer nur einer
 const hiL={};export async function ladeHimmel(n,half=1){if(!AU.hi[n])await(hiL[n]||=himmelBild(n,half).catch(e=>console.warn('Himmel',n,String(e))).finally(()=>{delete hiL[n]}));for(const k in AU.hi)if(k!=n&&AU.hi[n]){const t=AU.hi[k];if(U.tHi.value==t)U.tHi.value=null;RE.getContext().deleteTexture(RE.properties.get(t).__webglTexture);RE.properties.remove(t);delete AU.hi[k]}}
 export const himmelDa=n=>!!AU.hi[n],himmelDatei=n=>B0+`hi_${n}.webp`,ketteMats=()=>[PF,PC,TA,TC,...(PFh?[PFh,PR]:[]),...qualmMats()];
 export const aussenDateien=gel=>[...(AU.an?[]:['bo_a.webp','bo_n.webp','st_a.webp','st_n.webp']),...['_h.png','_m1.webp','_m2.webp'].map(x=>gel+x)].map(f=>B0+f);
-export function setzeTag(gfx,world,k,d){const t=AU.hi[k];if(t){U.tHi.value=t;U.uHi.value.set(...(d.hi||[.34,.30,.35]),1)}else U.uHi.value.w=0;U.uWs.value=d.ws??.7;U.uHd.value=d.hd||0;AU.neu();}
+export function setzeTag(gfx,world,k,d){const t=AU.hi[k];if(t){U.tHi.value=t;U.uHi.value.set(...(d.hi||[.34,.30,.35]),1)}else U.uHi.value.w=0;U.uKg.value=d.wand?1:0;U.uAsP.value=d.fin?0:d.rosa?1:-1;if(d.fin||d.rosa)U.uHi.value.w=0;/* eigene Wolkenkuppel, siehe finsternis.js */U.uWs.value=d.ws??.7;U.uHd.value=d.hd||0;AU.neu();}
 export function schritt(dt,cam,gfx){const c=cam.position;kachelWahl(cam);streuSchritt(cam);ruinenSchritt(cam);if(W.stuecke)stueckSicht(W.stuecke,c,2*Math.tan(cam.fov*Math.PI/360)/gfx.H);ku.uGr.value+=((W.noTer?0:W.hAt(c.x,c.z))*.6-ku.uGr.value)*Math.min(1,dt*.5);const F=W.fires.map(f=>[Math.hypot(f.x-c.x,f.z-c.z),f]).sort((a,b)=>a[0]-b[0]);AU.fe.forEach((v,i)=>{const f=F[i]?.[1];if(f&&F[i][0]<320)v.set(f.x,f.y+1.8*f.s,f.z,(5+1.2*Math.sin(C.t*2.9+i*2)*Math.sin(C.t*1.7+i))*Math.min(f.s,3.2)*(f.k??1)*(C.night?.85:.42));else v.w=0})
   // Rauchfelder am Boden: die nächsten Brand- und Schwelstellen, etwas mit dem Wind versetzt
   const Q=F.filter(q=>q[1].s>=.55&&!q[1].tonne).slice(0,6).map(([d,f])=>[d,f.x,f.z,13+15*Math.min(1.6,f.s),(.010+.011*Math.min(1.5,f.s))*(f.oel?.22:1)]);for(const q of W.schwel||[]){const d=Math.hypot(q.x-c.x,q.z-c.z);if(d<260)Q.push([d,q.x,q.z,q.r||12,.020])}Q.sort((a,b)=>a[0]-b[0]);AU.qu.forEach((v,i)=>{const q=Q[i];if(q&&q[0]<330)v.set(q[1]+q[3]*.50,q[2]+q[3]*.21,q[3],q[4]);else v.w=0})}
