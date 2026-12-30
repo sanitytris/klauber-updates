@@ -20,24 +20,32 @@ export const REIFEN=[null,{n:'Straßenreifen',d:'Schmal und abgefahren. Schwimmt
 export const FAHRWERK=[{n:'Serienfahrwerk',d:'Müde Blattfedern.',weg:.13,d_:1,kg:0},{n:'Verstärkte Federn',d:'Mehr Blätter, neue Dämpfer, fünf Zentimeter höher.',weg:.20,d_:1.25,kg:26,preis:{mark:190,platte:2,servo:1}},{n:'Langhub',d:'Elf Zentimeter mehr Höhe. Springt über Gräben und bleibt gerade.',weg:.30,d_:1.55,kg:48,preis:{mark:520,platte:3,servo:4,rohr:4}}];
 export const DACH=[{n:'Kein Dachträger',kg:0,l:0},{n:'Dachträger',d:'Vier Lampen, Kisten und Planen. Platz für 24 Felder mehr.',l:24,kg:74,licht:1,preis:{mark:160,rohr:6,stoff:4}}];
 export const HECK=[{n:'Leerer Kofferdeckel',kg:0,l:0},{n:'Heckgepäck',d:'Reserverad und vier Kanister. Repariert dich einmal unterwegs, Platz für 12 Felder mehr.',l:12,flick:1,kg:66,preis:{mark:120,rohr:2,schrott:6}}];
+// Geschütztürme: Dach (nach vorn, dreht rundum) und Heck (deckt nach hinten). fs Schaden je Schuss, takt Schüsse je Sekunde, weit Reichweite in Metern
+const G_=[{n:'Kein Geschütz',kg:0},
+ {n:'Schweres MG',d:'Ein Lauf hinter einem schrägen Schild, der Munitionskasten hängt links. Einfach und zäh.',kg:92,fs:34,takt:9,weit:260,art:'mg',preis:{mark:260,platte:2,rohr:3,servo:2}},
+ {n:'Zwillings-MG',d:'Geschlossener Panzerkopf, außen je ein MG mit eigener Trommel. Beide feuern abwechselnd.',kg:176,fs:30,takt:18,weit:240,art:'mg',preis:{mark:560,platte:5,rohr:5,servo:4}},
+ {n:'Drehrohrkanone',d:'Sechs Läufe vor einer großen Trommel. Braucht einen Moment zum Anlaufen, dann sägt sie.',kg:214,fs:22,takt:44,weit:200,art:'mg',preis:{mark:980,rohr:8,servo:6,platine:2,kern:1}},
+ {n:'Maschinenkanone',d:'Keilturm aus Panzerstahl mit langem Rohr. Langsam, aber jeder Treffer reißt ein Loch.',kg:438,fs:190,takt:2.6,weit:420,art:'kanone',preis:{mark:1480,platte:12,rohr:6,servo:6,kern:2}},
+ {n:'Raketenwerfer',d:'Acht Rohre in zwei Reihen. Leert sich in vier Sekunden und lädt dann lange nach.',kg:246,fs:320,takt:2,weit:340,art:'rakete',schuss:8,laden:9,preis:{mark:1240,platte:5,rohr:10,pulver:14,platine:3}}];
+export const TURM=G_.map((q,i)=>i?{...q,ohne:'Dachträger'}:q),HTURM=G_.map((q,i)=>i?{...q,kg:q.kg+22,ohne:'Heckgepäck'}:q);
 export const HAUBE=[{n:'Haube ab',d:'Zeigt den Motor. Er bekommt Luft und Sand.'},{n:'Haube drauf',d:'Hält Staub ab. Hohe Motoren bekommen einen Ausschnitt.'}];
 export const LACK=[['Knochen',0],['Wüstensand',20],['Ruß',20],['Ochsenblut',30],['Olivgrau',20],['Signalgelb',30],['Stahlblau',0],['Grünspan',30],['Mennige',20]];
 // Reihenfolge der Reiter
-export const REITER=[['karo','Karosserie'],['motor','Motor'],['luft','Lader'],['ausp','Auspuff'],['front','Front'],['pz','Panzerung'],['st','Stacheln'],['rad','Reifen'],['fw','Fahrwerk'],['dach','Dach'],['heck','Heck'],['haube','Haube'],['lack','Lack']];
-export const liste=(k,a)=>k=='karo'?Object.entries(KAROS).map(([i,q])=>({i,...q})):k=='motor'?Object.entries(MOTOR).map(([i,q])=>({i,...q})):k=='luft'?LUFT[a.an.motor].map((q,i)=>({i,...q})):k=='lack'?LACK.map(([n,p],i)=>({i,n,preis:p?{mark:p}:null})):({ausp:AUSPUFF,front:FRONT,pz:PANZER,st:STACHELN,rad:REIFEN,fw:FAHRWERK,dach:DACH,heck:HECK,haube:HAUBE})[k].map((q,i)=>q&&({i,...q})).filter(Boolean);
-export const neuAuto=()=>({v:1,k:'brecher',an:{motor:'r4',luft:0,ausp:0,front:0,pz:0,st:0,rad:1,fw:0,dach:0,heck:0,haube:1,lack:6},hat:{karo:['brecher'],motor:['r4'],luft:{r4:[0],r6:[0],v8:[0]},ausp:[0],front:[0],pz:[0],st:[0],rad:[1],fw:[0],dach:[0],heck:[0],haube:[0,1],lack:[0,6]},hp:100,km:0,platt:0});
+export const REITER=[['karo','Karosserie'],['motor','Motor'],['luft','Lader'],['ausp','Auspuff'],['front','Front'],['pz','Panzerung'],['st','Stacheln'],['rad','Reifen'],['fw','Fahrwerk'],['dach','Dach'],['heck','Heck'],['turm','Dachgeschütz'],['hturm','Heckgeschütz'],['haube','Haube'],['lack','Lack']];
+export const liste=(k,a)=>k=='karo'?Object.entries(KAROS).map(([i,q])=>({i,...q})):k=='motor'?Object.entries(MOTOR).map(([i,q])=>({i,...q})):k=='luft'?LUFT[a.an.motor].map((q,i)=>({i,...q})):k=='lack'?LACK.map(([n,p],i)=>({i,n,preis:p?{mark:p}:null})):({ausp:AUSPUFF,front:FRONT,pz:PANZER,st:STACHELN,rad:REIFEN,fw:FAHRWERK,dach:DACH,heck:HECK,turm:TURM,hturm:HTURM,haube:HAUBE})[k].map((q,i)=>q&&({i,...q})).filter(Boolean);
+export const neuAuto=()=>({v:1,k:'brecher',an:{motor:'r4',luft:0,ausp:0,front:0,pz:0,st:0,rad:1,fw:0,dach:0,heck:0,turm:0,hturm:0,haube:1,lack:6},hat:{karo:['brecher'],motor:['r4'],luft:{r4:[0],r6:[0],v8:[0]},ausp:[0],front:[0],pz:[0],st:[0],rad:[1],fw:[0],dach:[0],heck:[0],turm:[0],hturm:[0],haube:[0,1],lack:[0,6]},hp:100,km:0,platt:0});
 // Probewagen: Kopie des eigenen, alles liegt bereit. Der eigene Wagen bleibt unberührt
-export const allesAuto=a=>{const b=JSON.parse(JSON.stringify(a)),n=L=>L.map((q,i)=>q?i:-1).filter(i=>i>=0);b.hp=100;b.platt=0;b.kof=null;b.hat={karo:Object.keys(KAROS),motor:Object.keys(MOTOR),luft:Object.fromEntries(Object.entries(LUFT).map(([k,L])=>[k,n(L)])),ausp:n(AUSPUFF),front:n(FRONT),pz:n(PANZER),st:n(STACHELN),rad:n(REIFEN),fw:n(FAHRWERK),dach:n(DACH),heck:n(HECK),haube:[0,1],lack:LACK.map((q,i)=>i)};return b};
-export const besitzt=(a,k,i)=>k=='luft'?a.hat.luft[a.an.motor].includes(i):(a.hat[k]||[]).includes(i);
-export const aktiv=(a,k)=>k=='karo'?a.k:a.an[k];
-export const kaufen=(a,k,i)=>{const L=k=='luft'?a.hat.luft[a.an.motor]:(a.hat[k]??=[]);if(!L.includes(i))L.push(i)};
+export const allesAuto=a=>{const b=JSON.parse(JSON.stringify(a)),n=L=>L.map((q,i)=>q?i:-1).filter(i=>i>=0);b.hp=100;b.platt=0;b.kof=null;b.hat={karo:Object.keys(KAROS),motor:Object.keys(MOTOR),luft:Object.fromEntries(Object.entries(LUFT).map(([k,L])=>[k,n(L)])),ausp:n(AUSPUFF),front:n(FRONT),pz:n(PANZER),st:n(STACHELN),rad:n(REIFEN),fw:n(FAHRWERK),dach:n(DACH),heck:n(HECK),turm:n(TURM),hturm:n(HTURM),haube:[0,1],lack:LACK.map((q,i)=>i)};return b};
+export const besitzt=(a,k,i)=>k=='luft'?a.hat.luft[a.an.motor].includes(i):(a.hat[k]||[0]).includes(i);
+export const aktiv=(a,k)=>k=='karo'?a.k:a.an[k]??0;/* ältere Spielstände kennen neue Plätze noch nicht */
+export const kaufen=(a,k,i)=>{const L=k=='luft'?a.hat.luft[a.an.motor]:(a.hat[k]??=[0]);if(!L.includes(i))L.push(i)};
 // Einbauen; beim Motorwechsel kommt die beste vorhandene Ansaugung mit
-export const einbauen=(a,k,i)=>{if(k=='karo')a.k=i;else a.an[k]=i;if(k=='motor')a.an.luft=Math.max(...a.hat.luft[i])};
+export const einbauen=(a,k,i)=>{if(k=='karo')a.k=i;else a.an[k]=i;for(const[x,y]of[['turm','dach'],['hturm','heck']]){/* Geschütz und Gepäck brauchen denselben Platz; das andere bleibt in deinem Besitz */if(k==x&&i)a.an[y]=0;if(k==y&&i)a.an[x]=0}if(k=='motor')a.an.luft=Math.max(...a.hat.luft[i])};
 // ---------- Fahrwerte. ROLL: Rollwiderstand im Sand, LW: Luftwiderstand
 export const ROLL=.062,LW=.88;
-export function werte(a){const c=a.an,K=KAROS[a.k],M=MOTOR[c.motor],L=LUFT[c.motor][c.luft],A=AUSPUFF[c.ausp],F=FRONT[c.front],Z=PANZER[c.pz],T=STACHELN[c.st],R=REIFEN[c.rad],W=FAHRWERK[c.fw],D=DACH[c.dach],H=HECK[c.heck];
-  const f=L.f*A.f*(c.haube?1:1.02),ps=M.ps*f,nm=M.nm*f,kg=K.kg+M.kg+L.kg+A.kg+F.kg+Z.kg+T.kg+R.kg+W.kg+D.kg+H.kg,cw=K.cw+(c.front>1?.35:0)+(c.dach?.18:0)+c.pz*.05;
-  const w={ps,nm,kg,cw,M,L,A,F,Z,T,R,W,grip:R.g,weg:W.weg,ramm:F.r*(1+(R.r||0))+T.r,schutz:Z.s,frontschutz:F.schutz??1,laut:A.laut*(M.zyl/6),laden:12+D.l+H.l,licht:F.licht||D.licht?1:0,flick:H.flick?1:0};
+export function werte(a){const c=a.an,K=KAROS[a.k],M=MOTOR[c.motor],L=LUFT[c.motor][c.luft],A=AUSPUFF[c.ausp],F=FRONT[c.front],Z=PANZER[c.pz],T=STACHELN[c.st],R=REIFEN[c.rad],W=FAHRWERK[c.fw],D=DACH[c.dach],H=HECK[c.heck],TD=TURM[c.turm||0],TH=HTURM[c.hturm||0];
+  const f=L.f*A.f*(c.haube?1:1.02),ps=M.ps*f,nm=M.nm*f,kg=K.kg+M.kg+L.kg+A.kg+F.kg+Z.kg+T.kg+R.kg+W.kg+D.kg+H.kg+TD.kg+TH.kg,cw=K.cw+(c.front>1?.35:0)+(c.dach?.18:0)+(c.turm?.14:0)+(c.hturm?.08:0)+c.pz*.05;
+  const w={feuer:(TD.fs||0)*(TD.takt||0)*(TD.schuss?.35:1)+(TH.fs||0)*(TH.takt||0)*(TH.schuss?.35:1),TD,TH,ps,nm,kg,cw,M,L,A,F,Z,T,R,W,grip:R.g,weg:W.weg,ramm:F.r*(1+(R.r||0))+T.r,schutz:Z.s,frontschutz:F.schutz??1,laut:A.laut*(M.zyl/6),laden:12+D.l+H.l,licht:F.licht||D.licht?1:0,flick:H.flick?1:0};
   // Höchsttempo im Sand und Zeit bis 80 km/h
   let v=8;for(let i=0;i<200;i++){const z=ps*735.5*.80/Math.max(v,3)-kg*9.81*ROLL-LW*cw*v*v;v+=z/900}w.vmax=v;let t=0,u=0;const gr=kg*9.81*.62*R.g;while(u<22.2&&t<40){const z=Math.min(gr,ps*735.5*.80/Math.max(u,3.2)*(L.ab?.86:1))-kg*9.81*ROLL-LW*cw*u*u;if(z<=0){t=40;break}u+=z/kg*.05;t+=.05}w.t80=t;return w}
 export const flickPreis=a=>{const f=100-a.hp;return f<1?null:{schrott:Math.max(1,Math.round(f/14)),...(f>45?{rohr:1}:{}),...(a.platt?{platte:1}:{})}};

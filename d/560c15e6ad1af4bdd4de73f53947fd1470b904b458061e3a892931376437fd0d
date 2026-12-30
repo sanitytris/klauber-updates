@@ -4,13 +4,17 @@ import {FZ,ladeFz,fuegen,stoffF} from './fahrzeug.js';
 const V3=THREE.Vector3,M4=THREE.Matrix4,PI=Math.PI;
 // ---------- Katalog
 export const LACKE=[['Knochen','#b9ad92',1],['Wüstensand','#9c7444',1],['Ruß','#1b1a19',.92],['Ochsenblut','#571310',.86],['Olivgrau','#50523a',1],['Signalgelb','#b87a12',.9],['Stahlblau','#26394a',.88],['Grünspan','#3f6b5a',.95],['Mennige','#a63c14',.95]];
-export const LEER={k:'brecher',motor:'r4',luft:0,ausp:0,front:0,pz:0,st:0,rad:1,fw:0,dach:0,heck:0,haube:1,lack:0};
+export const LEER={k:'brecher',motor:'r4',luft:0,ausp:0,front:0,pz:0,st:0,rad:1,fw:0,dach:0,heck:0,turm:0,hturm:0,haube:1,lack:0};
 // Ansaugung je Motor: Serie, Lader, großer Lader
 export const LUFT={r4:['s','t'],r6:['s','t','tt'],v8:['s','t','k']};
 const HOCH={v8:[0,0,1]};   // ragt durch die Haube
 const sRGB=h=>new THREE.Color(h);   // Hex ist sRGB, Color rechnet nach linear um
 export const PAKETE=k=>['au_teile','au_anbau','au_'+k];
-export const ladeWagen=(r,k,prog,half=1)=>ladeFz(r,PAKETE(k),prog,half);
+// Geschütztürme liegen in einem eigenen Paket, das nur geladen wird, wenn eins am Wagen sitzt
+export const TURMP='au_turm',turmDa=()=>!!FZ.typ[TURMP],ladeTurm=(r,prog,half=1)=>ladeFz(r,[TURMP],prog,half);
+export const ladeWagen=(r,k,prog,half=1,an=null)=>ladeFz(r,[...PAKETE(k),...(an?.turm||an?.hturm?[TURMP]:[])],prog,half);
+// Montagefläche am Aufbau: Dach und Heck
+export const TPLATZ={brecher:{turm:[0,1.385,-.36],hturm:[0,.945,-2.24]},dornhai:{turm:[0,1.735,-.26],hturm:[0,1.335,-1.30]}};
 // Welche Gruppen gehören zu diesem Aufbau: [Paket, Gruppe, Ort, fest am Aufbau?]
 export function gruppen(c){const K='au_'+c.k,A=c.k+':',H=FZ.typ[K].H,L=[],b=(g)=>FZ.typ[K].geo[g]&&L.push([K,g,H.ur[g]||[0,0,0]]),UA=FZ.typ.au_anbau.H.ur,a=g=>FZ.typ.au_anbau.geo[A+g]&&L.push(['au_anbau',A+g,UA[A+g]||[0,0,0]]),m=g=>FZ.typ.au_teile.geo[g]&&L.push(['au_teile',g,H.mot]);
   b('rumpf');b('unten');b('innen');a('rumpf');if(!c.front)b('front0');if(!c.ausp)b('ausp0');if(c.haube)b(HOCH[c.motor]?.[c.luft]&&FZ.typ[K].geo.haube2?'haube2':'haube');if(c.pz<3)a('heck0');if(c.rad>1)a('kotf');if(c.front)a('front'+c.front);if(c.ausp)a('ausp'+c.ausp);if(c.pz)a('pz'+c.pz);for(let i=1;i<=c.st;i++){a('st'+i);if(i==2&&c.rad<2){/* Stacheln der Bögen brauchen die Bögen */}}if(c.dach)a('dach1');if(c.heck)a('heck1');
@@ -18,7 +22,7 @@ export function gruppen(c){const K='au_'+c.k,A=c.k+':',H=FZ.typ[K].H,L=[],b=(g)=
 export const radR=n=>FZ.typ.au_teile.H.rr['rad'+n];
 // Höhe des Fahrwerks: große Räder brauchen Platz im Radlauf
 export const hub=c=>Math.max([0,.03,.06][c.rad-1],0)+[0,.05,.11][c.fw];
-export const HELL={au_teile:3.6,au_anbau:2.2};const _m=new M4;
+export const HELL={au_teile:3.6,au_anbau:2.2,au_turm:2.1};const _m=new M4;
 export class Wagen{
   // welt: Stoffe für draußen oder für die Halle (stoff(paket) -> Material)
   constructor(c,stoff=null){this.m=new THREE.Group;this.leib=new THREE.Group;this.m.add(this.leib);this.la={uLa:{value:new THREE.Vector4(1,1,1,1)},uLi:{value:new V3(0,.12,.6)}};this.mat={};this.eig=stoff;this.weg=[];this.st=0;this.umbau(c)}
@@ -30,6 +34,8 @@ export class Wagen{
     const D={};for(const[p,g,o]of gruppen(c))(D[p]??=[]).push([p,g,o]);for(const p in D){const g=[0,1,2].map(s=>fuegen(D[p].map(([,k,o])=>[FZ.typ[p].geo[k][s],_m.clone().makeTranslation(...o)])));const m=this.netz(g,p,this.leib);for(const x of g)this.weg.push({geometry:x})}
     // Lüfter und Walze drehen sich
     const lo=TT.H.luefter,mo=H.mot;this.luefter=this.netz(TT.geo.luefter,'au_teile',this.leib);this.luefter.position.set(mo[0]+lo[0],mo[1]+lo[1],mo[2]+lo[2]);this.walze=null;if(c.front==3){this.walze=this.netz(TA.geo[A+'walze'],'au_anbau',this.leib);this.walze.position.set(...TA.H.ur[A+'walze'])}
+    // Geschütze: Kranz fest, darüber dreht der Turm (dreh), darin hebt sich die Waffe (heb), bei der Drehrohrkanone laufen die Rohre (lauf)
+    this.turm={};const TU=FZ.typ[TURMP];if(TU)for(const[k,rueck]of[['turm',0],['hturm',1]]){const a=c[k]|0,T=TU.H;if(!a||!TU.geo['t'+a])continue;const u=TPLATZ[c.k][k],sk=rueck?'bock':'kranz',f=this.netz(TU.geo[sk],TURMP,this.leib),t=new THREE.Group,r=new THREE.Group,o={a,rueck,dreh:t,heb:r,lauf:null,mz:T.mz[a],y:0,x:0};f.position.set(...u);t.position.set(u[0],u[1]+T.dreh[sk],u[2]);if(rueck)f.rotation.y=Math.PI;this.leib.add(t);t.add(r);r.position.set(...T.achse[a]);this.netz(TU.geo['t'+a],TURMP,t);this.netz(TU.geo['r'+a],TURMP,r);if(a==3)o.lauf=this.netz(TU.geo.l3,TURMP,r);this.turm[k]=o;this.richten(k,0,.04)}
     // Achsen mit Rädern: Gruppe je Achse, sie federn unter dem Aufbau
     this.R=radR(c.rad);this.hub=hub(c);this.achse=['achsV','achsH'].map((n,i)=>{const o=new THREE.Group,u=H.rad[i];o.position.set(0,this.R,u[2]);o.u=u;this.m.add(o);const y=H.ur[n]?.[1]??u[1];for(const[p,g]of[[K,n],['au_anbau',A+n]])if(FZ.typ[p].geo[g])this.netz(FZ.typ[p].geo[g],p,o);
       o.rad=[1,-1].map(s=>{const l=new THREE.Group,r=new THREE.Group;l.position.set(s*(u[0]+(this.R-.335)*.25),0,0);o.add(l);l.add(r);const w=this.netz(TT.geo['rad'+c.rad],'au_teile',r);if(s<0)w.scale.x=-1;l.roll=r;return l});return o});
@@ -40,6 +46,10 @@ export class Wagen{
   // auf den Boden stellen: h(x,z) Höhe; Neigung aus den vier Aufstandspunkten, jede Achse folgt dem Boden
   aufsetzen(h,x,z,yaw,ein=1){const c=Math.cos(yaw),s=Math.sin(yaw),b=this.H.rad[0][0],z0=this.H.rad[0][2],z1=this.H.rad[1][2],p=(a,o)=>h(x+a*c+o*s,z-a*s+o*c),fl=p(b,z0),fr=p(-b,z0),hl=p(b,z1),hr=p(-b,z1),nick=Math.atan2((hl+hr-fl-fr)/2,z0-z1),roll=Math.atan2((fl+hl-fr-hr)/2,2*b);
     this.m.rotation.set(nick,yaw,roll,'YXZ');this.m.position.set(x,((fl+fr)/2*-z1+(hl+hr)/2*z0)/(z0-z1)-.035,z);const q=Math.atan2((fl-fr)/2-(hl-hr)/2,2*b)*.8;this.achse[0].rotation.z=q;this.achse[1].rotation.z=-q;this.leib.position.y=this.ruhe*ein;this.m.updateMatrixWorld(true);return this}
+  // Turm richten: seit Winkel zur eigenen Grundrichtung (Dach vorn, Heck hinten), hoch Höhenwinkel. Das Heckgeschütz schwenkt nicht durch die Fahrerkabine
+  richten(k,seit,hoch){const o=this.turm[k];if(!o)return;if(o.rueck)seit=Math.max(-1.95,Math.min(1.95,seit));o.y=seit;o.x=Math.max(-.14,Math.min(o.a==5?.95:.70,hoch));o.dreh.rotation.y=seit+(o.rueck?Math.PI:0);o.heb.rotation.x=-o.x}
+  // Mündung i in Weltkoordinaten: [Ort, Richtung]
+  muendung(k,i=0,p=new V3,d=new V3){const o=this.turm[k];o.heb.updateWorldMatrix(true,false);p.fromArray(o.mz[i%o.mz.length]).applyMatrix4(o.heb.matrixWorld);d.set(0,0,1).transformDirection(o.heb.matrixWorld);return[p,d]}
   licht(vorn,hinten,staub){const u=this.la.uLi.value;u.x=vorn;u.y=hinten;if(staub!=null)u.z=staub}
   frei(){for(const g of this.weg)g.geometry.dispose();for(const k in this.mat)this.mat[k].dispose();this.m.removeFromParent()}
 }

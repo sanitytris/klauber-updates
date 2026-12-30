@@ -1,0 +1,39 @@
+// Tod des Sammlers: Treffer reißt ihn zurück, er taumelt, die Beine geben nach, er kracht auf die Knie, schwankt und kippt nach vorn. Beim Aufschlag brechen Käfige und Beutel auf, die Gefangenen purzeln nacheinander heraus.
+// Das Gerüst läuft dabei weiter (o.update): Mantel, Käfige und Arme schwingen mit. Gekippt wird über einen eigenen Halter K unter o.g
+import * as THREE from 'three';
+import {C} from './ctx.js';
+import {W} from './world.js';
+import {puff} from './gfx.js';
+import {snd} from './snd.js';
+import {spark} from './units.js';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.random,rnd=(a,b)=>a+R()*(b-a),cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},_p=V(),_a=V(),_b=V(),_m=new THREE.Matrix4,_q=new THREE.Quaternion,_r=new THREE.Quaternion;
+export const TKN=1.75,TKI=2.85,TAUF=4.25;   // Knie am Boden, beginnt zu kippen, Aufschlag
+const KIPP=1.16,DREH=1.5;                     // Endwinkel, Drehpunkt vor der Mitte (Knie)
+const nah=p=>p.distanceTo(C.cam.position);
+function staub(p,k,n){for(let i=0;i<n;i++){const a=R()*6.283,v=rnd(1.5,6)*k;puff({x:p.x+Math.cos(a)*rnd(.2,1.6)*k,y:W.hAt(p.x,p.z)+.25,z:p.z+Math.sin(a)*rnd(.2,1.6)*k,vx:Math.cos(a)*v,vy:rnd(.3,1.8)*k,vz:Math.sin(a)*v,s:rnd(.5,1.1)*k,gs:rnd(1.6,3)*k,l:rnd(1.6,3.4),a:.42,d:1.4,c:[.66,.52,.37]})}}
+function qualm(p,n=1,g=1){for(let i=0;i<n;i++)puff({x:p.x+rnd(-.6,.6),y:p.y+rnd(-.4,.6),z:p.z+rnd(-.6,.6),vx:rnd(-.5,.5),vz:rnd(-.5,.5),vy:rnd(.8,2),s:rnd(.35,.7)*g,gs:rnd(.8,1.4)*g,l:rnd(2,4),a:.42,d:.6,fi:.08,c:[.065,.058,.052]})}
+function platzer(p,k=1){C.flashes?.push({p:p.clone(),c:[1,.62,.28],i:60*k,d:.10,t:0});for(let i=0;i<4;i++)spark(_b.copy(p).add(_a.set(rnd(-.5,.5),rnd(-.5,.5),rnd(-.5,.5))).clone(),[9,4.6,1.2],6);for(let i=0;i<7;i++){const a=R()*6.283,v=rnd(2,7)*k;puff({x:p.x,y:p.y,z:p.z,vx:Math.cos(a)*v,vy:rnd(-1,5),vz:Math.sin(a)*v,k:3,s:rnd(.25,.55)*k,gs:rnd(1,2)*k,l:rnd(.10,.26),a:1,fi:.02,c:[9,4.2,1.2]})}qualm(p,4,k)}
+const punkt=(o,h,out,x=0,z=0)=>{o.K.updateWorldMatrix(true,true);return out.set(x,h,z).applyMatrix4(o.h.g.matrixWorld)};
+export function start(u){const o=u.ba;u.tgt=u.op=null;if(!o){u.wreck();return}o.fang=null;o.ziel=null;o.mgt=null;o.salve=0;o.hieb_=null;u.stotR=rnd(-.10,.10);u.stT_=0;
+ const h=o.h,K=o.K=new THREE.Group;o.g.add(K);K.add(h.g);const alt=h.schritt;o.sz_={hock:0,hun:.1,hit:0,wd:0,wr:0,kopf:0};
+ h.schritt=function(dt,z){const q=o.sz_;alt.call(h,dt,{...z,v:0,ziel:0,halt:null,hock:Math.max(z.hock||0,q.hock),hun:Math.max(z.hun||0,q.hun),hit:q.hit,wd:q.wd,wr:q.wr,kopf:q.kopf})};
+ punkt(o,8.5,_p);platzer(_p,1.25);snd.weit?.('ptref',_p,.86,1,800);snd.ort1?.('x_sruf',[_p.x,_p.y,_p.z],620,1.5,.74,0,4200,.5);C.shake=Math.max(C.shake||0,cl(1-nah(_p)/90)*.7)}
+export function samTot(u,dt){const o=u.ba,t=u.dead;if(!o?.K||o.fertig)return;const q=o.sz_,alt=o.tt||0;o.tt=t;const bei=x=>alt<x&&t>=x,h=o.h;
+ const kn=cl((t-.95)/(TKN-.95)),kq=kn*kn,ki=cl((t-TKI)/(TAUF-TKI)),kf=Math.pow(ki,2.7);
+ q.hit=t<.5?1-t*1.2:.25*(1-kq);q.hock=kq;q.wd=.30*kq+(t>TKN?-.07*Math.exp(-(t-TKN)*7)*Math.cos((t-TKN)*17):0);q.hun=.1+.30*ss(.2,1.2,t)+.22*ss(TKN,TKI,t)+.25*kf;q.kopf=ss(.6,2.4,t);q.wr=Math.sin(t*3.1+u.id)*.05*(1-kf)*ss(.1,.7,t)+u.stotR*ss(TKN,TAUF,t);
+ // kippen um die Knie; nach dem Aufschlag ein kleiner Nachfederer
+ const nach=t>TAUF?-.055*Math.exp(-(t-TAUF)*5.5)*Math.abs(Math.sin((t-TAUF)*9)):0,w=KIPP*kf+nach,K=o.K;K.rotation.set(w,0,u.stotR*1.6*kf);K.position.set(0,DREH*.62*Math.sin(w),DREH*(1-Math.cos(w)));
+ o.lauf?.(0,u.yaw);o.ziel=null;o.salve=0;o.fang=null;o.yaw=u.yaw;const pux=u.pos.x,puz=u.pos.z;o.update(Math.min(dt,.05));u.pos.x=pux;u.pos.z=puz;
+ // Käfige und Beutel hängen der Schwerkraft nach, bis sie aufliegen
+ if(w>.08)for(const s of o.saecke||[]){const g=s.g;if(s.ob||!g?.parent)continue;g.updateWorldMatrix(true,false);_q.setFromRotationMatrix(_m.extractRotation(g.matrixWorld)).invert();_a.set(0,-1,0).applyQuaternion(_q).normalize();_r.setFromUnitVectors(_b.set(0,-1,0),_a);s.hq||(s.hq=s.w.quaternion.clone());s.hq.slerp(_r,Math.min(1,dt*(t<TAUF?3.4:1.2)));s.w.quaternion.copy(s.hq)}
+ // Augen flackern und verlöschen
+ const li=t<TAUF?(R()<.25+t*.12?.15:1)*(1-t/TAUF*.5):Math.max(0,.4-(t-TAUF)*.6);o.rot?.color.setRGB(2.3*li+.05,.036*li+.004,.013*li+.003);
+ if(bei(.52)){punkt(o,10,_p,1.6,.4);platzer(_p,.9);snd.ort1?.('x_truem',[_p.x,_p.y,_p.z],260,1.1,.85)}
+ if(bei(1.0))snd.ort1?.('x_smot',[u.pos.x,u.pos.y+5,u.pos.z],240,1.3,.62);
+ if(bei(TKN)){staub(u.pos,1.0,16);snd.weit?.('sturz',u.pos,1.12,.8,620);snd.ort1?.('x_sfall',[u.pos.x,u.pos.y+1,u.pos.z],300,1.6,.62);C.shake=Math.max(C.shake||0,cl(1-nah(u.pos)/110)*.95)}
+ if(bei(TKI-.25)){punkt(o,9,_p);snd.ort1?.('x_sruf',[_p.x,_p.y,_p.z],480,1.1,.56,0,2600,.5)}
+ if(bei(TAUF)){punkt(o,8,_p);staub(_p,1.7,30);staub(u.pos,1.1,12);platzer(_p,.8);snd.weit?.('sturz',_p,.86,1.2,900);snd.ort1?.('x_triss',[_p.x,_p.y,_p.z],420,1.3,.62,.03);snd.ort1?.('x_truem',[_p.x,_p.y,_p.z],420,1.4,.78,.10);C.shake=Math.max(C.shake||0,cl(1-nah(_p)/150)*1.5)}
+ if((u.stT_-=dt)<0){u.stT_=rnd(.10,.24);if(t<9){punkt(o,rnd(5,10),_p);qualm(_p,1,t<TAUF?.8:1.1);if(R()<.35)spark(_p.clone(),[9,4.6,1.2],4)}}
+ if(t>8.5)o.fertig=1}
+// Wann der i-te Gefangene freikommt
+export const freiAb=(u,i)=>u.zerr?.15+i*.22:u.ba?.K?TAUF+.12+i*.34:0;

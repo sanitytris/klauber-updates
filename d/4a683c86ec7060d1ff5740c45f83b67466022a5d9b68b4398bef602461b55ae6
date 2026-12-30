@@ -10,7 +10,7 @@ import {fx} from './gfx.js';
 import {MODS} from './inv.js';
 import {W} from './world.js';
 import {FZ,LACKGL} from './fahrzeug.js';
-import {Wagen,ladeWagen,LUFT,HELL,radR} from './auto.js';
+import {Wagen,ladeTurm,ladeWagen,LUFT,HELL,radR} from './auto.js';
 import {SG,STAND,ort,MOTORBOCK,FRONTPLATZ,RADPLATZ} from './w/schrauberdat.js';
 import {wagenSchatten,lichtNeu,uL} from './w/wagenlicht.js';
 const V3=THREE.Vector3,M4=THREE.Matrix4,PI=Math.PI;
@@ -38,7 +38,9 @@ export const GA={an:false,w:null,g:null,platz:new V3(CX,STAND.y,CZ),fehler:null}
 let S_=null,lager=null,abl=[],lst=9;
 // eine andere Karosserie nachladen, falls sie noch fehlt
 export const daK=k=>!!FZ.typ['au_'+k];let gfx_=null,holt=null;export const holeK=k=>holt??=ladeWagen(gfx_.r,k,()=>{},gfx_.halb_||1).finally(()=>{holt=null});
-export async function ladeGarage(gfx,auto,half=1,prog){gfx_=gfx;gfx.halb_=half;try{await ladeWagen(gfx.r,auto.k,prog,half);S_=auto;stelle(auto);GA.an=true}catch(e){GA.fehler=String(e?.stack||e);console.warn('Garage',GA.fehler)}}
+// Geschütze nachladen, sobald das erste angesehen wird
+let holtT=null;export const holeT=()=>holtT??=ladeTurm(gfx_.r,()=>{},gfx_.halb_||1).finally(()=>{holtT=null});
+export async function ladeGarage(gfx,auto,half=1,prog){gfx_=gfx;gfx.halb_=half;try{await ladeWagen(gfx.r,auto.k,prog,half,auto.an);S_=auto;stelle(auto);GA.an=true}catch(e){GA.fehler=String(e?.stack||e);console.warn('Garage',GA.fehler)}}
 // Wagen nach dem Spielstand aufbauen; dazu alles, was dir gehört und gerade nicht dran ist, auf die Ablagen
 export function stelle(auto){S_=auto;const c={...auto.an,k:auto.k};if(!GA.g){GA.g=new THREE.Group;GA.g.name='Wagen';HA.scene.add(GA.g)}if(!GA.w){GA.w=new Wagen(c,(n,la)=>werkStoff(n,la));GA.w.m.position.set(CX,STAND.y,CZ);GA.w.m.rotation.y=STAND.yaw;GA.g.add(GA.w.m)}else GA.w.umbau(c);GA.w.licht(0,.10,.35);ablage(auto);GA.g.updateMatrixWorld(true);lichtNeu();lst=9;return GA.w}
 function ablage(a){for(const m of abl)m.removeFromParent();abl=[];const w=GA.w,h=a.hat||{},set=(p,k,x,y,z,ry,o)=>{const T=FZ.typ[p];if(!T.geo[k])return;const m=new THREE.Mesh(T.geo[k][0],w.stoff(p));m.lod=T.geo[k];m.position.set(x,y,z);m.rotation.set(o?.rx||0,ry,o?.rz||0,'YXZ');GA.g.add(m);abl.push(m);return m};

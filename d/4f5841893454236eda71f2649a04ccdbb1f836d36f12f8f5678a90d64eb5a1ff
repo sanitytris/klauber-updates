@@ -211,7 +211,7 @@ async function waermen(prog){const g=new THREE.Group,E=[];g.name='probe';drin(tr
 // im Hintergrund bauen, bis die gewählte Karte steht
 function draussen(){if(DR.p)return DR.p;return DR.p=(async()=>{await 0;/* sonst bliebe DR.p stehen, wenn die Karte schon da ist */try{for(let n=0;KA!=kz()&&n<9;n++)try{await baueKarte(kz())}catch(e){if(!(e instanceof Umgewaehlt))throw e}}finally{AT.vor&&drin(false);DR.p=null}})()}
 // Der eigene Wagen steht auf der Grube, sobald seine Teile geladen sind
-const auto=()=>S.opt.probe?(S.autoP||(S.autoP=TU.allesAuto(S.auto))):S.auto;
+const auto=()=>S.opt.probe?(S.autoP?.hat.turm?S.autoP:(S.autoP=TU.allesAuto(S.autoP||S.auto))):S.auto;
 let wgP=null;const wagenDa=()=>wgP??=ladeGarage(gfx,auto(),halb()).then(()=>GA.an&&gfx.warm(BASE.scene,[GA.g])).catch(e=>console.error('Garage',e));
 const nebenher=()=>draussen().catch(e=>{console.error('Außenwelt',e);DR.fehler=String(e.message||e)});
 let wahlT=0;const kartenWahl=k=>{S.karte=k;save();if(KA!=k){vorholen(dateien(k,dayK));clearTimeout(wahlT);wahlT=setTimeout(()=>{if(KA!=kz()&&mode!='raid')nebenher()},DR.p?0:3500)}};
