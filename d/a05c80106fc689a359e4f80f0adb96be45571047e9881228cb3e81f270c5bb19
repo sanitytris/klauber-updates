@@ -423,16 +423,19 @@ function pumpe(){const f=new Form,g=new Form,k=new Form;f.ao=p=>Math.min(1,.45+p
   for(const s of[-1,1]){k.stab(eck(.10,.42),[s*1.72,0,0],[s*1.72,-3.7,0],{hoch:[0,0,1]});k.zug([[-1.5,0],[-1.2,-1.1],[0,-1.6],[1.2,-1.1],[1.5,0],[.9,.5],[-.9,.5]],[s*1.55,s*2.15].map(x=>({p:[x,-3.1,0],x:[0,0,1],y:[0,1,0]})))}
   return{fest:f.geo(),balken:g.geo(),kurbel:k.geo()}}
 // Einstieg mitten im Pfahlfeld. Blick durch die Gasse nach Norden, in die Finsternis
-export const EINSTIEG={x:18,z:424,yaw:-.36};
+// Der Einsatz beginnt im Schatten: Ein Felsblock steht genau zwischen Start und Sonne, davor eine Kante mit Panzersperren als dunkle Reihe vor dem hellen Dunst (Aufbau: info/10_Startplatz.md)
+export const EINSTIEG={x:18,z:424,yaw:.32};
+export const START={x:26.5,z:418.0,fels:[37.8,393.5],kante:[15.6,411.7,26.5,404.8]};
 // Pfahlgruppen: Anfang, Ende, Breite (m), Anzahl, Maßstab
 const FELD=[[[60,262],[190,232],40,11,1.05],[[-30,196],[60,210],26,6,.95],[[196,300],[250,250],24,6,1.1],[[-300,112],[-220,190],26,6,1],[[250,-560],[520,-585],40,14,1.05],[[480,-10],[610,8],34,8,1.05],[[-620,296],[-500,316],30,7,1],[[220,565],[320,590],28,5,1],[[-590,-320],[-600,-230],28,6,1]];
 // einzelne ganz große, mit Ort, Neigung (Richtung, Winkel), Art und Maßstab
-const RIESEN=[[104,334,2.5,.36,1,1.35],[-34,352,-.7,.50,0,1.2],[142,318,-2.2,.28,2,1.45],[74,292,.6,.42,4,1.3]];
+const RIESEN=[[104,334,2.5,.36,1,1.35],[-34,352,-.7,.50,0,1.2],[142,318,-2.2,.28,2,1.45],[74,292,.6,.42,4,1.3],/* schräge Pfähle am Start */[16.1,407.9,0.9,0.52,0,0.4],[14.9,403.0,-2.4,0.36,1,0.4],[19.7,398.1,0.6,0.5,2,0.46],[24.5,401.1,2.9,0.34,3,0.36],[13.7,409.2,1.7,0.22,0,0.27],[19.2,406.1,-0.6,0.4,1,0.22],[19.6,404.1,2.2,0.16,3,0.24],[23.3,403.8,0.3,0.28,0,0.2],[9.3,404.3,-1.2,0.44,2,0.4]];
+FORM.push([...START.kante,3.0,1.15]);
 const RAEDER=[['knick',132,398,3.35],['liegt',-92,462,1.0],['schief',262,176,2.7],['sinkt',-30,300,2.3],['liegt',236,120,.9],['schief',392,176,-2.6],['sinkt',-262,240,1.9],['liegt',-420,330,2.2],['knick',214,-160,2.9],['sinkt',-440,140,1.2],['schief',560,-60,-1.9],['knick',60,-420,3.0],['blatt',62,414,.4],['blatt',-10,384,2.0],['blatt',86,372,1.2],['blatt',206,330,2.6]];
 // angewehte Erde an den Wracks: Anfang und Ende in Metern vor dem Fuß, seitlicher Versatz, Breite, Höhe
 {const D={liegt:[[6,44,-3.2,6.5,1.9],[14,40,3.4,4.5,.7],[45,76,-1.0,6.5,1.7]],knick:[[26,46,-2.5,8,1.7]],sinkt:[[-46,-14,-2,7,1.5],[-8,7,-1,8,1.9]],schief:[[14,24,-9,7,1.4],[-2,3,0,8,1.0]],blatt:[[-2,2,-1,6,1.0],[4,7,6,4,.7]]};for(const[n,x,z,ry]of RAEDER){const c=Math.cos(ry),e=Math.sin(ry);for(const[a,b,v,r,h]of D[n])FORM.push([x+v*c+a*e,z-v*e+a*c,x+v*c+b*e,z-v*e+b*c,r,h])}}
 const PUMPEN=[[70,396,2.2,1,1.05],[96,424,-2.7,1,.95],[-22,446,1.0,0,1],[226,246,2.4,1,1.0],[262,268,.7,0,1.12],[250,306,-1.2,1,.95],[298,256,2.0,0,1],[22,300,-2.6,1,1.05],[-16,262,.5,0,1.1],[56,300,2.9,1,.9],[160,112,1.3,0,1]];
-const FREI=[[22,424,16],[42,366,22],[165,172,19],[150,140,8],[178,146,8],[60,216,6],[200,222,6],[330,232,6],[-90,222,6]];
+const FREI=[[22,424,16],[START.x,START.z,15],[...START.fels,17],[42,366,22],[165,172,19],[150,140,8],[178,146,8],[60,216,6],[200,222,6],[330,232,6],[-90,222,6]];
 // Aufstellen, bevor der Rest der Karte entsteht: alles Weitere weicht den Kollisionskästen aus
 // Mitte des Landkreuzers und Maßstab (Wanne 370 m mal s)
 // Dreht sich b Bogenmaß aus der Blicklinie zum Spieler, n = Neigung (negativ: Bug kippt schon über den Kamm), v = Stelle der Wanne auf dem Kamm, t = Tiefe im Sand
