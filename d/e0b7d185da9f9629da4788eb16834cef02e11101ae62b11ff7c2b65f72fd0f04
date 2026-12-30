@@ -1,0 +1,104 @@
+// Augen der Spielfigur: gewölbte Hornhaut, Iris liegt dahinter in der Tiefe (Lichtbrechung), Lederhaut mit Äderchen, feuchter Lidrand, einzelne Wimpern.
+// Eigener Aufbau nach den Maßen eines echten Auges; Bilder werden beim Laden gezeichnet, keine Dateien. Ersetzt die aufgemalten Augen im Gesicht (kleid.js)
+import * as THREE from 'three';
+import {FI,kleidStoff,FG} from './figur.js';
+const R=.0135,C=[.0308,1.8904,.1037],PI=Math.PI,ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+// Lidränder der linken Seite (mm vom Augmittelpunkt): innen nach außen, gemessen am Gesichtsnetz
+const OB=[[-8.7,-3.3,13.4],[-7.2,-1.6,16.1],[-5.6,-.8,16.7],[-4.1,-.3,17],[-2.6,.1,17.2],[-.9,.3,17.4],[.6,.4,17.6],[2.1,.4,17.4],[3.7,.3,17.2],[5.2,.1,17],[6.8,-.2,16.7],[8.3,-.6,16.1],[9.8,-1.1,15.2],[11.4,-1.6,13.9],[12.9,-2.6,11.4]],
+ UN=[[-8.7,-4.2,11.9],[-7.2,-5.2,11.8],[-5.6,-5.7,13],[-4.1,-5.9,13.9],[-2.6,-6.3,15.1],[-.9,-6.4,15.2],[.6,-6.4,14.9],[2.1,-6.6,15.2],[3.7,-6.6,15],[5.2,-6.4,14.4],[6.8,-6.2,13.3],[8.3,-5.9,12.5],[9.8,-5.6,11.6],[11.4,-4.8,10],[12.9,-3.4,7.6]];
+const wuerfel=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const an=(L,t)=>{const u=t*(L.length-1),i=Math.min(L.length-2,u|0),f=u-i;return[0,1,2].map(k=>L[i][k]+(L[i+1][k]-L[i][k])*f)};
+// ---- Bilder
+function flaeche(n){const c=document.createElement('canvas');c.width=c.height=n;return[c,c.getContext('2d',{willReadFrequently:true})]}
+function irisBild(n){const[c,x]=flaeche(n),z=wuerfel(41),h=n/2,A=n*.48,rg=(a,b)=>a+(b-a)*z();
+ let g=x.createRadialGradient(h,h,A*.28,h,h,A*1.04);for(const[t,f]of[[0,'#4a3a26'],[.10,'#6b5635'],[.22,'#6f6a52'],[.36,'#64736f'],[.62,'#566a72'],[.82,'#3c4c55'],[.93,'#1d262b'],[1,'#0a0d0f']])g.addColorStop(t,f);x.fillStyle=g;x.fillRect(0,0,n,n);
+ // Wellen, damit benachbarte Fasern gemeinsam schwingen
+ const W=Array.from({length:9},(_,i)=>[rg(0,6.3),3+i*2.3|0,rg(.3,1)/(1+i*.5)]),biege=(a,r)=>{let s=0;for(const[p,k,m]of W)s+=m*Math.sin(a*k+p+r*4);return s*.022},pt=(a,r)=>{const q=a+biege(a,r);return[h+Math.cos(q)*r*A,h+Math.sin(q)*r*A]};
+ const faser=(a,r0,r1,w,f,al,dr=0)=>{x.strokeStyle=f;x.globalAlpha=al;x.lineWidth=w*n/1024;x.beginPath();for(let i=0;i<=9;i++){const t=i/9,r=r0+(r1-r0)*t,p=pt(a+dr*Math.sin(t*3.1),r);i?x.lineTo(...p):x.moveTo(...p)}x.stroke()};x.lineCap='round';
+ for(let i=0;i<900;i++)faser(rg(0,6.2832),rg(.29,.6),rg(.6,.99),rg(2,6),z()<.5?'#141a1d':'#8a9a9c',rg(.04,.13),rg(-.03,.03));
+ for(let i=0;i<2600;i++){const a=rg(0,6.2832),r0=z()<.6?rg(.30,.50):rg(.45,.7),r1=Math.min(.97,r0+rg(.18,.52)),hell=z();faser(a,r0,r1,rg(.6,2.3),hell<.36?'#0e1416':hell<.72?'#a9b9b9':hell<.9?'#d5dcd4':'#b89a63',rg(.10,.42),rg(-.035,.035))}
+ // Krause: der gezackte Kranz, dort setzen die Fasern an
+ x.lineJoin='round';for(let k=0;k<5;k++){x.beginPath();x.strokeStyle=k%2?'#c9b98d':'#2a2417';x.globalAlpha=k%2?.30:.34;x.lineWidth=rg(1.4,4)*n/1024;for(let i=0;i<=150;i++){const a=i/150*6.2832,p=pt(a,.47+.028*Math.sin(a*11+k)+.03*Math.sin(a*23+k*2)*Math.sin(a*5)+rg(-.007,.007)+k*.006);i?x.lineTo(...p):x.moveTo(...p)}x.stroke()}
+ // Krypten: dunkle Rauten zwischen den Fasern mit hellem Rand
+ for(let i=0;i<64;i++){const a=rg(0,6.2832),r=z()<.7?rg(.49,.64):rg(.34,.45),l=rg(.03,.085),b=rg(.010,.030),P=[pt(a,r-l),pt(a+b/r,r),pt(a,r+l),pt(a-b/r,r)];const weg=()=>{x.beginPath();x.moveTo(...P[0]);x.quadraticCurveTo(...P[1],...P[2]);x.quadraticCurveTo(...P[3],...P[0])};x.globalAlpha=rg(.28,.62);x.fillStyle='#0b0f10';weg();x.fill();x.globalAlpha=.36;x.strokeStyle='#c3cdc9';x.lineWidth=1.5*n/1024;weg();x.stroke()}
+ for(const r of[.70,.77,.84,.90]){x.globalAlpha=.13;x.strokeStyle='#070a0b';x.lineWidth=5*n/1024;for(let k=0;k<9;k++){const a0=rg(0,6.28),d=rg(.3,1.1);x.beginPath();for(let i=0;i<=20;i++){const p=pt(a0+d*i/20,r+.008*Math.sin(i*.7));i?x.lineTo(...p):x.moveTo(...p)}x.stroke()}}
+ for(let i=0;i<9;i++){const p=pt(rg(0,6.28),rg(.5,.9));x.globalAlpha=.5;x.fillStyle='#5b3d1e';x.beginPath();x.ellipse(...p,rg(3,9)*n/1024,rg(2,6)*n/1024,rg(0,3),0,7);x.fill()}
+ // Pupillensaum und dunkler Außenring
+ x.globalAlpha=1;g=x.createRadialGradient(h,h,A*.70,h,h,A*1.04);g.addColorStop(0,'rgba(6,9,11,0)');g.addColorStop(.62,'rgba(6,9,11,.42)');g.addColorStop(1,'rgba(4,6,7,.98)');x.fillStyle=g;x.fillRect(0,0,n,n);
+ for(let i=0;i<110;i++){const a=i/110*6.2832+rg(-.02,.02);x.globalAlpha=.75;x.fillStyle='#1c120a';x.beginPath();x.arc(h+Math.cos(a)*A*.302,h+Math.sin(a)*A*.302,rg(4,8)*n/1024,0,7);x.fill()}
+ x.globalAlpha=1;x.fillStyle='#000';x.beginPath();x.arc(h,h,A*.297,0,7);x.fill();return c}
+function hautBild(n){const[c,x]=flaeche(n),z=wuerfel(7),h=n/2,rg=(a,b)=>a+(b-a)*z();x.fillStyle='#d3c8bc';x.fillRect(0,0,n,n);
+ for(let i=0;i<150;i++){const a=rg(0,6.28),r=rg(.25,1)*h,p=[h+Math.cos(a)*r,h+Math.sin(a)*r],w=rg(.05,.2)*n,f=[[196,160,120],[205,120,104],[214,216,218],[188,170,150]][z()*4|0],g=x.createRadialGradient(...p,0,...p,w);g.addColorStop(0,`rgba(${f},${rg(.05,.17)})`);g.addColorStop(1,`rgba(${f},0)`);x.fillStyle=g;x.fillRect(0,0,n,n)}
+ // Rötung zu den Augenwinkeln
+ for(const s of[-1,1]){const g=x.createRadialGradient(h+s*h*.92,h,0,h+s*h*.92,h,h*.62);g.addColorStop(0,'rgba(178,72,58,.55)');g.addColorStop(1,'rgba(178,72,58,0)');x.fillStyle=g;x.fillRect(0,0,n,n)}
+ // Äderchen: laufen von außen zur Iris, verzweigen sich, je tiefer desto blasser und breiter
+ let y_=x;const ader=(px,py,a,w,l,al,f,ti)=>{const x=y_;x.lineCap='round';let k=rg(-.05,.05);for(let i=0;i<l;i++){k=k*.86+rg(-.16,.16);a+=k*.5;const zi=Math.atan2(h-py,h-px);a+=Math.sin(zi-a)*.05;const nx=px+Math.cos(a)*n*.0062,ny=py+Math.sin(a)*n*.0062,d=Math.hypot(nx-h,ny-h)/h;if(d<.35)break;x.globalAlpha=al*ss(.34,.56,d)*(1-.5*i/l);x.strokeStyle=f;x.lineWidth=Math.max(.35,w*(1-.65*i/l))*n/1024;x.beginPath();x.moveTo(px,py);x.lineTo(nx,ny);x.stroke();if(ti<3&&z()<.055)ader(nx,ny,a+rg(.35,.9)*(z()<.5?-1:1),w*.62,l*.55,al*.85,f,ti+1);px=nx;py=ny}};
+ const[c2,x2]=flaeche(n/4|0);x2.scale(.25,.25);y_=x2;for(let i=0;i<34;i++){const a=rg(0,6.28);ader(h+Math.cos(a)*h*.98,h+Math.sin(a)*h*.8,a+PI+rg(-.5,.5),rg(3,6),70,.26,'#9c4a46',0)}y_=x;x.globalAlpha=1;x.imageSmoothingQuality='high';x.drawImage(c2,0,0,n,n);
+ for(let i=0;i<78;i++){const s=z()<.5?0:PI,a=s+rg(-.75,.75);ader(h+Math.cos(a)*h*rg(.7,1),h+Math.sin(a)*h*rg(.6,1),a+PI+rg(-.7,.7),rg(1,2.7),rg(26,80),rg(.35,.8),z()<.7?'#a52a24':'#7d2a34',0)}x.globalAlpha=1;return c}
+const bild=(r,c)=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;r?.initTexture(t);return t};
+// ---- Netz: beide Augen und die Wimpern, alles am Kopfknochen. aE: Ort im Auge (Augradius = 1), dazu Seite (+-1 Auge, +-2 Wimper)
+function netz(){const P=[],N=[],U=[],E=[],I=[],z=wuerfel(19),rg=(a,b)=>a+(b-a)*z();
+ for(const s of[1,-1]){const o=P.length/3,nu=56,nv=26;for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const a=j/nv*1.62,b=i/nu*2*PI;let n=[Math.sin(a)*Math.cos(b),Math.sin(a)*Math.sin(b),Math.cos(a)];const p=.185;n=[n[0],n[1]*Math.cos(p)-n[2]*Math.sin(p),n[1]*Math.sin(p)+n[2]*Math.cos(p)];const r=1+.034*ss(.50,.0,a);P.push(s*C[0]+n[0]*r*R,C[1]+n[1]*r*R,C[2]+n[2]*r*R);N.push(...n);U.push(0,0);E.push(n[0]*r,n[1]*r,n[2]*r,s)}
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=o+j*(nu+1)+i,b=a+nu+1;I.push(a,b,b+1,a,b+1,a+1)}
+  // Wimpern: oben dicht und lang, nach außen länger, in kleinen Büscheln; unten kurz und dünn
+  for(const[L,n,la,ob]of[[OB,96,6.0,1],[UN,40,3.4,0]])for(let i=0;i<n;i++){const t=.09+.88*(i+rg(-.35,.35))/n,p=an(L,t),bu=Math.sin(i*1.15)*.24+Math.sin(i*.43+1)*.16,ll=la*(.52+.62*ss(0,.75,t)*(1-.35*ss(.88,1,t)))*rg(.45,1.12),aus=(t-.42)*1.25+bu+rg(-.10,.10),w=ob?rg(.044,.066):rg(.028,.042),rn=z(),m=5;
+   const q=[p[0],p[1]+(ob?.10:.05)+rg(-.12,.18),p[2]-(ob?.55:.05)+rg(-.25,.15)],K=[];for(let k=0;k<=m;k++){const u=k/m,hoch=ob?-.30*u+1.02*u*u:.12*u-.62*u*u*1.0;K.push([q[0]+aus*ll*.62*u,q[1]+(ob?hoch*ll*.78:(-.42*u-.10*u*u)*ll),q[2]+ll*(ob?.92*u-.36*u*u:.85*u-.30*u*u)])}
+   const o2=P.length/3;for(let k=0;k<=m;k++){const a=K[Math.max(0,k-1)],b=K[Math.min(m,k+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),d=[s*(b[0]-a[0])/l,(b[1]-a[1])/l,(b[2]-a[2])/l],br=w*(1-.86*(k/m)**1.6);for(const e of[-1,1]){P.push(s*C[0]+s*K[k][0]/1e3,C[1]+K[k][1]/1e3,C[2]+K[k][2]/1e3);N.push(...d);U.push(e*br/1e3,k/m);E.push(rn,ob,0,2*s)}if(k<m){const a=o2+k*2;I.push(a,a+1,a+3,a,a+3,a+2)}}}}
+ const n=P.length/3,g=new THREE.BufferGeometry,hd=FI.B.head,si=new Uint8Array(n*4),sw=new Uint8Array(n*4);for(let i=0;i<n;i++){si[i*4]=hd;sw[i*4]=255}const F=(a,k)=>new THREE.BufferAttribute(new Float32Array(a),k);g.setAttribute('position',F(P,3));g.setAttribute('normal',F(N,3));g.setAttribute('uv',F(U,2));g.setAttribute('aE',F(E,4));g.setAttribute('aG',F(new Float32Array(n),1));g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4,true));g.setIndex(I);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1,0),2.2);return g}
+// ---- Schattierer
+const V_=v=>v.map(q=>q.toFixed(5)).join(',');
+const VK=`attribute vec4 aE;varying vec4 vE;varying vec3 vK;varying mat3 vM;
+// Wimpern: Band zur Kamera, nie dünner als gut ein halber Bildpunkt; aus der Ferne dafür entsprechend weniger Haare
+vec3 augOrt(mat4 M,vec3 p,vec3 d,vec2 u,vec4 e,vec3 cw,float p11){vM=mat3(M);vE=e;vec3 k=(inverse(M)*vec4(cw,1.)).xyz;if(abs(e.w)>1.5){vec3 z=k-p;float px=length(z)*2./(p11*1000.),w=max(abs(u.x),px*.34);if(e.x>abs(u.x)*(1.+u.y)/w+.02)w=0.;p+=normalize(cross(d,z))*sign(u.x)*w;vK=normalize(z);}else vK=(k-vec3(sign(e.w)*${C[0]},${C[1]},${C[2]}))/${R};return p;}`;
+const FK=`uniform sampler2D tIr,tSk;uniform vec4 uBlick;varying vec4 vE;varying vec3 vK;varying mat3 vM;
+float lidO(float x){return ${(.4/13.5).toFixed(4)}-.0148*x-.235*x*x-.06*x*x*x*x;}float lidU(float x){return ${(-6.5/13.5).toFixed(4)}-.075*x+.165*x*x+.20*x*x*x*x;}
+struct Aug{vec3 a,n,nc;float ro,ao,co,h;};
+Aug auge(){Aug o;if(abs(vE.w)>1.5){o.a=vec3(.030,.019,.013);o.n=o.nc=normalize(vK+vec3(0.,.4,0.));o.ro=.42;o.ao=vE.y>.5?.75:.8;o.co=0.;o.h=0.;return o;}
+ float s=sign(vE.w),g1=uBlick.x+.185,g2=uBlick.y-s*.030,c1=cos(g1),s1=sin(g1),c2=cos(g2),s2=sin(g2);mat3 G=mat3(c2,0.,-s2, 0.,1.,0., s2,0.,c2)*mat3(1.,0.,0., 0.,c1,s1, 0.,-s1,c1);
+ // G: Zeilen und Spalten so, dass L*G in den Blickraum führt
+ vec3 L=vE.xyz,p=L*G,v=normalize(L-vK)*G;float rr=length(p.xy);vec3 nk=normalize(p-vec3(0.,0.,.425)),ns=normalize(p);
+ vec3 T=refract(v,nk,.7485);float t=(.80-p.z)/min(T.z,-.18);vec2 h=p.xy+T.xy*t;float rho=length(h)/.452,pr=uBlick.z,r2=rho<pr?rho*.30/pr:.30+(rho-pr)/(1.-pr)*.70;vec2 di=h/max(length(h),1e-4);
+ vec3 ir=texture2D(tIr,.5+.48*di*min(r2,1.03)).rgb;ir=mix(vec3(dot(ir,vec3(.3,.55,.15))),ir,.62)*vec3(.98,.95,.86)*.82*smoothstep(1.10,.90,rho);
+ // Bündelung: das Licht sammelt sich auf der gegenüberliegenden Seite der Iris
+ vec3 ni=normalize(vec3(-h*1.55,1.));
+ float an=min(acos(clamp(ns.z,-1.,1.))/1.45,.99);vec2 dp=p.xy/max(rr,1e-4);vec3 sk=texture2D(tSk,.5+.5*dp*an).rgb;
+ float li=smoothstep(.482,.432,rr),ho=smoothstep(.53,.44,rr);sk*=mix(vec3(1.),vec3(.62,.66,.70),smoothstep(.62,.47,rr));
+ float x=L.x*s,dO=lidO(x)-L.y,dU=L.y-lidU(x);
+ // Augenwinkel innen: Tränenwärzchen, rosig und feucht
+ float wi=smoothstep(-.44,-.60,x),wa=smoothstep(.62,.92,x);sk=mix(sk,vec3(.46,.17,.13),wi*.85);sk=mix(sk,sk*vec3(.84,.62,.56),wa*.6);
+ float fe=smoothstep(.085,.015,dU)*(1.-.4*wi)*(1.-smoothstep(.45,.75,x));sk=mix(sk,vec3(.52,.24,.19),smoothstep(.07,.0,dU)*.6);
+ o.a=mix(sk,ir,li);o.h=li;
+ vec3 nl=mix(ns,ni,li);nl=G*nl;nl=normalize(nl);o.n=nl;
+ float wo=sin(p.x*61.+sin(p.y*47.))*sin(p.y*53.+sin(p.x*39.));vec3 nc=normalize(mix(normalize(ns+vec3(wo*.010,wo*.013,0.)),nk,ho));nc=normalize(G*nc+vec3(0.,.95,.25)*fe*fe+vec3(sin(L.y*70.),cos(L.x*66.),0.)*.10*wi);o.nc=nc;
+ o.ro=mix(.13,.035,ho);
+ o.ao=(.10+.90*smoothstep(-.03,.36,dO))*(.50+.50*smoothstep(-.01,.13,dU))*(1.-.45*wa)*(1.-.35*wi);
+ // Oberlid, Braue und Wimpern spiegeln sich dunkel in der oberen Hälfte
+ vec3 rf=reflect(normalize(L-vK),nc);o.co=mix(.14,1.,smoothstep(.80,.42,rf.y))*smoothstep(-.02,.09,dO);return o;}`;
+let ST=null;
+function stoff(r){if(ST)return ST;const tIr=bild(r,irisBild(1024)),tSk=bild(r,hautBild(1024)),un={tIr:{value:tIr},tSk:{value:tSk},uBlick:{value:new THREE.Vector4(0,0,.30,0)}};
+ const mw=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:1,metalness:0,clearcoat:1,clearcoatRoughness:.05,side:THREE.DoubleSide,envMapIntensity:1});
+ mw.onBeforeCompile=s=>{Object.assign(s.uniforms,un,{uWeg:FG.uWeg});s.vertexShader=VK+'\n'+s.vertexShader.replace('#include <begin_vertex>','mat4 mA=modelMatrix*bindMatrixInverse*boneMatX*bindMatrix;vec3 transformed=augOrt(mA,position,normal,uv,aE,cameraPosition,projectionMatrix[1][1]);');
+  s.fragmentShader='uniform float uWeg;\n'+FK+'\n'+s.fragmentShader.replace('#include <map_fragment>','if(uWeg>0.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))<uWeg)discard;Aug A_=auge();diffuseColor.rgb=A_.a;').replace('#include <roughnessmap_fragment>','float roughnessFactor=abs(vE.w)>1.5?.45:.9;').replace('#include <normal_fragment_maps>','normal=normalize((viewMatrix*vec4(vM*A_.n,0.)).xyz);').replace('#include <clearcoat_normal_fragment_maps>','clearcoatNormal=normalize((viewMatrix*vec4(vM*A_.nc,0.)).xyz);')
+   .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat=A_.co;material.clearcoatRoughness=max(A_.ro,.03);material.specularColor*=abs(vE.w)>1.5?1.:.15;')
+   .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=A_.ao;reflectedLight.directDiffuse*=mix(1.,A_.ao,.75);clearcoatSpecularIndirect*=mix(1.,A_.ao,.5);').replace('#include <dithering_fragment>','#include <dithering_fragment>\n gl_FragColor.a=2.;')};mw.customProgramCacheKey=()=>'auge';
+ // im Werk: gleiche Rechnung mit dem Hallenlicht
+ const mb=kleidStoff(tIr,tIr).mb,g3=s=>s.replace(/attribute /g,'in ').replace(/texture2D/g,'texture');
+ mb.vertexShader=mb.vertexShader.replace('void main(){',g3(VK).replace(/varying /g,'out ')+'void main(){').replace('S*vec4(position,1.)','S*vec4(augOrt(modelMatrix*S,position,normal,uv,aE,inverse(viewMatrix)[3].xyz,projectionMatrix[1][1]),1.)');
+ const f=mb.fragmentShader,a=f.indexOf('vec3 Ng=normalize(vN)'),e=f.lastIndexOf('}');mb.fragmentShader=(f.slice(0,a)+`Aug A_=auge();vec3 V=normalize(uCam-vP),N=normalize(vM*A_.n),Nc=normalize(vM*A_.nc);bool wi=abs(vE.w)>1.5;vec3 c=licht(vP,N,N,V,A_.a,wi?.45:.95,0.,A_.ao);if(!wi)c+=licht(vP,Nc,Nc,V,vec3(0.),max(A_.ro,.05),0.,1.)*A_.co*1.8;o=vec4(c*(uFg<2.5?1.5:1.),uFg);`+f.slice(e)).replace('void main(){',g3(FK).replace(/varying /g,'in ')+'void main(){');Object.assign(mb.uniforms,un);mb.side=THREE.DoubleSide;
+ return ST={mw,mb,un}}
+// Blick: ruhige Punkte mit kleinen, schnellen Sprüngen; Pupille atmet
+const BL={t:0,x:0,y:0,zx:0,zy:0,n:0};
+function blick(){const j=performance.now()/1e3,dt=Math.min(.1,j-BL.t);BL.t=j;if(!ST||dt<=0)return;if(j>BL.n){BL.n=j+.35+Math.random()*1.9;const w=Math.random()<.25?.10:.028;BL.zx=(Math.random()-.5)*w;BL.zy=(Math.random()-.5)*w*1.6}const e=1-Math.exp(-dt*46);BL.x+=(BL.zx-BL.x)*e;BL.y+=(BL.zy-BL.y)*e;if(!self.__blick)ST.un.uBlick.value.set(BL.x,BL.y,.30+.012*Math.sin(j*.9)+.008*Math.sin(j*2.3),0)}
+let NE=null;
+// neues Augenpaar für eine Figur, gebunden an dasselbe Skelett wie das Gesicht
+export function augenpaar(r,sk,innen){const s=stoff(r),m=new THREE.SkinnedMesh(NE||=netz(),innen?s.mb:s.mw);m.bindMode='detached';m.bind(sk,new THREE.Matrix4);m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;m.sg=null;m.userData={kw:s.mw,kb:s.mb,id:'augen'};m.onBeforeRender=blick;return m}
+// aufgemalte Augen aus dem Gesichtsnetz nehmen
+export function ohneAugen(g){const u=g.attributes.uv.array,p=g.attributes.position.array,ix=g.index.array,z=[],a=i=>u[i*2]>.80&&u[i*2+1]>.89&&u[i*2]<.99&&u[i*2+1]<.995&&p[i*3+2]>.09;for(let i=0;i<ix.length;i+=3)if(!(a(ix[i])&&a(ix[i+1])&&a(ix[i+2])))z.push(ix[i],ix[i+1],ix[i+2]);g.setIndex(new THREE.BufferAttribute(new Uint32Array(z),1));return g}
+// Haut aus der Nähe: Poren und feine Fältchen, blenden in der Ferne von selbst aus
+const POR=`float pz_(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float pv_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(pz_(i),pz_(i+vec2(1.,0.)),f.x),mix(pz_(i+vec2(0.,1.)),pz_(i+1.),f.x),f.y);}
+vec2 pc_(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(float(x),float(y)),o=vec2(pz_(i+g),pz_(i+g+71.));a=min(a,length(g+o-f)*(1.+.8*pz_(i+g+13.)));}return vec2(a,0.);}
+float ph_(vec2 u){vec2 p=u*vec2(520.,1040.);float l=abs(pv_(p*vec2(1.6,.55)+pv_(p*.35)*3.)*2.-1.);return smoothstep(.0,.42,pc_(p).x)*.62+smoothstep(.0,.30,l)*.30+pv_(p*2.7)*.22;}
+vec4 poren(vec2 u){float w=length(fwidth(u*vec2(520.,1040.))),k=smoothstep(1.1,.25,w);float e=.00026,h=ph_(u);return vec4((h-ph_(u+vec2(e,0.)))*k,(h-ph_(u+vec2(0.,e*.5)))*k,h,k);}`;
+export function hautNah(q){if(q.nah)return;q.nah=1;const alt=q.mw.onBeforeCompile;q.mw.onBeforeCompile=s=>{alt(s);s.fragmentShader=s.fragmentShader.replace('void main() {',POR+'\nvoid main() {').replace('diffuseColor.rgb*=pA.rgb;','vec4 po=poren(vMapUv);diffuseColor.rgb*=pA.rgb*mix(1.,.86+.17*po.z,po.w);').replace('mapN.xy=pN.xy*2.-1.;','mapN.xy=pN.xy*2.-1.+po.xy*.62;').replace('float roughnessFactor=clamp(pN.b,.06,1.);','float roughnessFactor=clamp(pN.b*mix(1.,1.22-.34*po.z,po.w),.06,1.);')};q.mw.customProgramCacheKey=()=>'figurhaut';
+ const f=q.mb.fragmentShader;q.mb.fragmentShader=f.replace('void main(){',POR+'\nvoid main(){').replace('vec3 m=vec3(q.xy*2.-1.,0.);','vec4 po=poren(vU);a.rgb*=mix(1.,.86+.17*po.z,po.w);vec3 m=vec3(q.xy*2.-1.+po.xy*.62,0.);')}
