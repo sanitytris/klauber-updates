@@ -92,7 +92,7 @@ vec3 nass(vec2 q,vec3 c,float na){vec3 P=wp(q),V=normalize(P-uCam);vec2 w=(textu
  // Startplatz: tiefer Schatten hinter Fels und Kuppe, fast farblos dunkel, davor leuchtet der Staub (startplatz.js)
  if(uSn.w>0.&&z<1.&&ld<90.){vec3 P=wp(vu);vec2 q=P.xz-uSn.xy;float cs=cos(uSn.z),sn=sin(uSn.z),s=cs*q.x-sn*q.y,v=-sn*q.x-cs*q.y,ra=textureLod(tNoise,P.xz*.021,0.).r;
   float sh=uSn.w*(1.-smoothstep(21.,34.,v+(ra-.5)*7.))*smoothstep(-52.,-30.,v)*smoothstep(-66.,-34.,s)*(1.-smoothstep(44.,62.,s));
-  c.rgb*=mix(vec3(1.),vec3(.34,.52,.66),sh*(1.-smoothstep(.45,2.2,lm)));h.rgb*=1.-.72*sh;h.a=mix(h.a,1.,.6*sh);}
+  c.rgb*=mix(vec3(1.),vec3(.42,.70,.90),sh*(1.-smoothstep(.45,2.2,lm)));h.rgb*=1.-.72*sh;h.a=mix(h.a,1.,.6*sh);}
  c.rgb=max(c.rgb*h.a+h.rgb,0.);if(!gut(c.rgb))c.rgb=vec3(0.);o=vec4(min(c.rgb,vec3(400.)),fg>1.5?2.:1.);}`,ku);
   const TX=GUT+`uniform sampler2D tN,tH,tD;uniform mat4 uIVP,uVPc,uPVP,uFM;uniform vec2 uPf,uNF;uniform float uRe;out vec4 o;
 float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
@@ -143,7 +143,7 @@ let sonP=null;export const sonneDatei=()=>B0+'sonne.webp',ladeSonne=()=>sonP??=e
 const hiL={};export async function ladeHimmel(n,half=1){if(!AU.hi[n])await(hiL[n]||=himmelBild(n,half).catch(e=>console.warn('Himmel',n,String(e))).finally(()=>{delete hiL[n]}));for(const k in AU.hi)if(k!=n&&AU.hi[n]){const t=AU.hi[k];if(U.tHi.value==t)U.tHi.value=null;RE.getContext().deleteTexture(RE.properties.get(t).__webglTexture);RE.properties.remove(t);delete AU.hi[k]}}
 export const himmelDa=n=>!!AU.hi[n],himmelDatei=n=>B0+`hi_${n}.webp`,ketteMats=()=>[PF,PC,TA,TC,...(PFh?[PFh,PR]:[]),...qualmMats()];
 export const aussenDateien=gel=>[...(AU.an?[]:['bo_a.webp','bo_n.webp','st_a.webp','st_n.webp']),...['_h.png','_m1.webp','_m2.webp'].map(x=>gel+x)].map(f=>B0+f);
-export function setzeTag(gfx,world,k,d){const t=AU.hi[k];if(t){U.tHi.value=t;U.uHi.value.set(...(d.hi||[.34,.30,.35]),1)}else U.uHi.value.w=0;U.uWs.value=d.ws??.7;AU.neu();}
+export function setzeTag(gfx,world,k,d){const t=AU.hi[k];if(t){U.tHi.value=t;U.uHi.value.set(...(d.hi||[.34,.30,.35]),1)}else U.uHi.value.w=0;U.uWs.value=d.ws??.7;U.uHd.value=d.hd||0;AU.neu();}
 export function schritt(dt,cam,gfx){const c=cam.position;kachelWahl(cam);streuSchritt(cam);ruinenSchritt(cam);if(W.stuecke)stueckSicht(W.stuecke,c,2*Math.tan(cam.fov*Math.PI/360)/gfx.H);ku.uGr.value+=((W.noTer?0:W.hAt(c.x,c.z))*.6-ku.uGr.value)*Math.min(1,dt*.5);const F=W.fires.map(f=>[Math.hypot(f.x-c.x,f.z-c.z),f]).sort((a,b)=>a[0]-b[0]);AU.fe.forEach((v,i)=>{const f=F[i]?.[1];if(f&&F[i][0]<320)v.set(f.x,f.y+1.8*f.s,f.z,(5+1.2*Math.sin(C.t*2.9+i*2)*Math.sin(C.t*1.7+i))*Math.min(f.s,3.2)*(f.k??1)*(C.night?.85:.42));else v.w=0})
   // Rauchfelder am Boden: die nächsten Brand- und Schwelstellen, etwas mit dem Wind versetzt
   const Q=F.filter(q=>q[1].s>=.55&&!q[1].tonne).slice(0,6).map(([d,f])=>[d,f.x,f.z,13+15*Math.min(1.6,f.s),(.010+.011*Math.min(1.5,f.s))*(f.oel?.22:1)]);for(const q of W.schwel||[]){const d=Math.hypot(q.x-c.x,q.z-c.z);if(d<260)Q.push([d,q.x,q.z,q.r||12,.020])}Q.sort((a,b)=>a[0]-b[0]);AU.qu.forEach((v,i)=>{const q=Q[i];if(q&&q[0]<330)v.set(q[1]+q[3]*.50,q[2]+q[3]*.21,q[3],q[4]);else v.w=0})}
