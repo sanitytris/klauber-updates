@@ -14,7 +14,7 @@ import {ruinenSchritt} from './ruinen.js';
 import {flammenBau,flammenTeile,saeulenBau,feuerSchritt} from './feuer.js';
 import {qualmBau,qualmMats} from './qualm.js';
 const V3=THREE.Vector3,B0=new URL('au/',import.meta.url).href;
-export const AU={hi:{},an:false,fe:Array.from({length:4},()=>new THREE.Vector4(0,-999,0,0)),qu:Array.from({length:6},()=>new THREE.Vector4(0,0,1,0))};
+export const AU={sn:new THREE.Vector4(0,0,0,0),hi:{},an:false,fe:Array.from({length:4},()=>new THREE.Vector4(0,-999,0,0)),qu:Array.from({length:6},()=>new THREE.Vector4(0,0,1,0))};
 const bmp=async(u,o={})=>{const r=await hol(B0+u);if(!r.ok)throw Error(u+' '+r.status);return createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none',...o})};
 // Unter Windows bricht der Grafiktreiber beim Übersetzen des Rauchkörpers ab: dort bleiben Säule und Rauchballen
 const OHNE_QUALM=/Windows/i.test(navigator.userAgent)&&!/[?&]qualm/.test(location.search);
@@ -40,7 +40,7 @@ float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}vec3 wp(vec2 u){f
 float ign(vec2 p){int x=int(p.x)&3,y=int(p.y)&3,a=x&1,b=y&1,c=x>>1,e=y>>1,v=((a^b)<<3)|(b<<2)|((c^e)<<1)|e;return fract((float(v)+.5)/16.+.6180340*mod(uFrame,64.));}\n`;
 let PF,PC,TA,TC,ku,tu,PFh=null,PR=null;
 function passes(){
-  ku={...U,uVPn:{value:new THREE.Matrix4},tD:{value:null},tC:{value:null},tF:{value:null},tG:{value:null},tNear:{value:null},t3:{value:t3},uNearM:{value:null},uIVP:{value:new THREE.Matrix4},uCam:{value:new V3},uPx:{value:new THREE.Vector2},uNF:{value:new THREE.Vector2},uProj:{value:1},uFrame:{value:0},uStepN:{value:20},uAO:{value:1},uFe:{value:AU.fe},uDu:{value:1},uGr:{value:0},tHo:GEL.tHo,uBoe:U.uBoe,uQu:{value:AU.qu}};
+  ku={...U,uVPn:{value:new THREE.Matrix4},tD:{value:null},tC:{value:null},tF:{value:null},tG:{value:null},tNear:{value:null},t3:{value:t3},uNearM:{value:null},uIVP:{value:new THREE.Matrix4},uCam:{value:new V3},uPx:{value:new THREE.Vector2},uNF:{value:new THREE.Vector2},uProj:{value:1},uFrame:{value:0},uStepN:{value:20},uAO:{value:1},uFe:{value:AU.fe},uDu:{value:1},uGr:{value:0},tHo:GEL.tHo,uBoe:U.uBoe,uQu:{value:AU.qu},uSn:{value:AU.sn}};
   PF=pass(`#include <packing>
  layout(location=0) out vec4 oF;layout(location=1) out vec4 oA;
  uniform sampler2D tNear,tNoise;uniform highp sampler3D t3;uniform mat4 uNearM,uFarM;uniform highp sampler2DShadow uFar;uniform float uFarOn,uStepN,uProj,uWs,uDu,uGr;uniform vec4 uFe[4],uQu[6];uniform vec2 uBoe;uniform highp sampler2D tHo;
@@ -79,7 +79,7 @@ function passes(){
   // Finsternis: vor der schwarzen Scheibe liegt kaum Dunst
   if(hi&&uRs.w>0.)K*=mix(.22,1.,smoothstep(.985,1.05,acos(clamp(dot(d,uSun),-1.,1.))/uRs.w));
   if(!gut(K)||!(T>=0.&&T<=1.)){K=vec3(0.);T=1.;}if(!(ao>=0.&&ao<=1.))ao=1.;oF=vec4(K,T);oA=vec4(ao,min(ld,3500.),0.,1.);}`,ku);
-  PC=pass(`out vec4 o;uniform sampler2D tC,tF,tG,tNoise;uniform float uAO;uniform mat4 uVPn;${GEM}
+  PC=pass(`out vec4 o;uniform vec4 uSn;uniform sampler2D tC,tF,tG,tNoise;uniform float uAO;uniform mat4 uVPn;${GEM}
 // Pfützen spiegeln, was im Bild steht: Strahl durch den Tiefenpuffer, sonst bleibt der Himmel stehen
 vec3 nass(vec2 q,vec3 c,float na){vec3 P=wp(q),V=normalize(P-uCam);vec2 w=(texture(tNoise,P.xz*.9+uTime*.02).rg-.5)*.020+(texture(tNoise,P.xz*3.1-uTime*.03).rg-.5)*.008;vec3 N=normalize(vec3(w.x,1.,w.y)),R=reflect(V,N);R.y=abs(R.y)+.004;float fr=.03+.97*pow(1.-max(-V.y,0.),5.),t=.25,dt=.35,pt=0.;vec2 hq=vec2(-1.);
  for(int i=0;i<34;i++){vec4 h=uVPn*vec4(P+R*t,1.);if(h.w<=.05)break;vec2 s=h.xy/h.w*.5+.5;if(s.x<0.||s.y<0.||s.x>1.||s.y>1.)break;float zs=textureLod(tD,s,0.).r,ls=lin(zs);if(zs<1.&&h.w>ls+.04&&h.w<ls+max(1.4,dt*2.6)){float a=pt,b=t;vec4 g;for(int k=0;k<5;k++){float m=(a+b)*.5;g=uVPn*vec4(P+R*m,1.);if(g.w>lin(textureLod(tD,g.xy/g.w*.5+.5,0.).r)+.02)b=m;else a=m;}g=uVPn*vec4(P+R*b,1.);hq=g.xy/g.w*.5+.5;break;}pt=t;dt*=1.16;t+=dt;}
@@ -88,7 +88,12 @@ vec3 nass(vec2 q,vec3 c,float na){vec3 P=wp(q),V=normalize(P-uCam);vec2 w=(textu
  vec4 c=textureLod(tC,uv,0.);float fg=textureLod(tC,vu,0.).a;if(!gut(c.rgb)){c=vec4(0.);for(int i=0;i<4;i++){vec4 e=textureLod(tC,vu+uPx*vec2((i&1)==0?-1.:1.,i<2?-1.:1.),0.);if(gut(e.rgb)){c=e;break;}}}
  vec4 h=vec4(0.);float ws=0.,ao=0.;for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec2 q=vu+(vec2(x,y)-1.5)*uPx;vec2 g=textureLod(tG,q,0.).rg;float w=1./(.012+abs(g.g-ld)/max(ld,.5));h+=textureLod(tF,q,0.)*w;ao+=g.r*w;ws+=w;}h/=ws;ao/=ws;
  if(fg<.985&&fg>.4&&z<1.)c.rgb=nass(vu,c.rgb,clamp((1.-fg)*2.,0.,1.));
- float lm=dot(c.rgb,vec3(.33));if(z<1.)c.rgb*=mix(1.,ao,uAO*(1.-smoothstep(1.2,4.,lm)*.7));c.rgb=max(c.rgb*h.a+h.rgb,0.);if(!gut(c.rgb))c.rgb=vec3(0.);o=vec4(min(c.rgb,vec3(400.)),fg>1.5?2.:1.);}`,ku);
+ float lm=dot(c.rgb,vec3(.33));if(z<1.)c.rgb*=mix(1.,ao,uAO*(1.-smoothstep(1.2,4.,lm)*.7));
+ // Startplatz: tiefer Schatten hinter Fels und Kuppe, fast farblos dunkel, davor leuchtet der Staub (startplatz.js)
+ if(uSn.w>0.&&z<1.&&ld<90.){vec3 P=wp(vu);vec2 q=P.xz-uSn.xy;float cs=cos(uSn.z),sn=sin(uSn.z),s=cs*q.x-sn*q.y,v=-sn*q.x-cs*q.y,ra=textureLod(tNoise,P.xz*.021,0.).r;
+  float sh=uSn.w*(1.-smoothstep(21.,34.,v+(ra-.5)*7.))*smoothstep(-52.,-30.,v)*smoothstep(-66.,-34.,s)*(1.-smoothstep(44.,62.,s));
+  c.rgb*=mix(vec3(1.),vec3(.34,.52,.66),sh*(1.-smoothstep(.45,2.2,lm)));h.rgb*=1.-.72*sh;h.a=mix(h.a,1.,.6*sh);}
+ c.rgb=max(c.rgb*h.a+h.rgb,0.);if(!gut(c.rgb))c.rgb=vec3(0.);o=vec4(min(c.rgb,vec3(400.)),fg>1.5?2.:1.);}`,ku);
   const TX=GUT+`uniform sampler2D tN,tH,tD;uniform mat4 uIVP,uVPc,uPVP,uFM;uniform vec2 uPf,uNF;uniform float uRe;out vec4 o;
 float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
 vec3 tm(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}vec3 itm(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b)),.002);}vec3 yc(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));}vec3 cy(vec3 c){float t=c.x-c.z;return vec3(t+c.y,c.x+c.z,t-c.y);}\n${HGL}`;
