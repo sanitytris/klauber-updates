@@ -1,3 +1,4 @@
+import {BC} from './pack.js';
 // Dateien holen, auf Vorrat und nach Bedarf; Arbeit im Hintergrund in kurze Stücke teilen
 const VR=new Map;
 const holen=async(u,o)=>{let r=await fetch(u,o);if(u.endsWith('.avif')&&(!r.ok||/html/.test(r.headers.get('content-type')||'')))r=await fetch(u.slice(0,-4)+'webp',o);return r};
@@ -14,7 +15,7 @@ const bildAb=()=>new Promise(r=>{let f=0;const z=()=>{if(!f){f=1;r()}};if(eilig(
 export async function atem(){const n=performance.now();if(self.__fein)(self.__LANG||(self.__LANG=[])).push([n,new Error().stack.split('\n').slice(2,4).join('|')]);if(n-AT.t<(document.hidden?300:eilig()?70:AT.ms))return;AT.pausen++;AT.vor?.();try{await bildAb()}finally{AT.nach?.();AT.t=performance.now()}}
 // Pakete nacheinander aufbauen: Während eins entsteht, wird das nächste schon entpackt. Fehlt eins, kommen die übrigen trotzdem
 const TIEF=Math.max(2,Math.min(4,(navigator.hardwareConcurrency||4)>>1));/* so viele Pakete werden gleichzeitig entpackt */
-export async function reihe(L,holen,bauen,prog){const V=[];let k=0,f=0,err=null;for(;;){while(V.length<TIEF&&k<L.length){const n=L[k++];V.push([n,holen(n).then(d=>({d}),e=>({e}))])}const q=V.shift();if(!q)break;const{d,e}=await q[1];if(e)err??=e;else try{await atem();await bauen(q[0],d)}catch(x){err??=x}prog?.(++f/L.length);await atem()}if(err)throw err}
+export async function reihe(L,holen,bauen,prog){const V=[];let k=0,f=0,err=null;for(;;){while(V.length<TIEF&&k<L.length){const n=L[k++];V.push([n,holen(n).then(d=>({d}),e=>({e}))])}const q=V.shift();if(!q)break;const{d,e}=await q[1];if(e)err??=e;else try{await atem();await bauen(q[0],d);await BC.platz()}catch(x){err??=x}prog?.(++f/L.length);await atem()}if(err)throw err}
 // Beschreibungen der Modelle eines Ordners liegen zusammen in alle.json; eine einzelne Datei gilt nur noch als Rückfall
 const PK={};export const beschr=async(ordner,n)=>{const b=String(ordner),j=await(PK[b]||=hol(new URL('alle.json',b).href).then(r=>r.ok?r.json():null).catch(()=>{delete PK[b];return null}));if(j?.[n])return structuredClone(j[n]);const r=await hol(new URL(n+'.json',b).href);if(!r.ok)throw Error(n+' '+r.status);return r.json()};
 export const packListe=ordner=>PK[String(ordner)]?[]:[new URL('alle.json',ordner).href];

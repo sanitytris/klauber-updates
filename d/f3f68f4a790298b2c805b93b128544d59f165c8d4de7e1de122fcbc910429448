@@ -3,7 +3,7 @@ import {schwadenBau,schwadenSchritt,SW,verdeckt,WU,WN} from './schwaden.js';
 import * as THREE from 'three';
 import {U,SKY,TRI,sunPatch,fx,puff,QVER} from './gfx.js';
 import {QU,QN} from './qualm.js';
-import {W} from './world.js';
+import {W} from './world.js';import {atem} from './lad.js';
 import {C} from './ctx.js';
 import {WA} from './wanderer.js';import {BO} from './boeen.js';
 import {lerp,ss} from './geo.js';
@@ -154,7 +154,9 @@ vec3 kohl(vec2 p){vec2 n=floor(p),f=p-n;float a=8.,b=8.,k=0.;for(int j=-1;j<=1;j
 function bettForm(f){const P=new Float32Array(BV*3),N=new Float32Array(BV*3),B=new Float32Array(BV*3),R=bettR(f),e=.035,y=(x,z)=>{const dx=x-f.x,dz=z-f.z,q=Math.hypot(dx,dz)/(R*rand(f,Math.atan2(dz,dx)));return bod(f,x,z)+hoehe(f,x,z,q)};let k=0;const kz=hs2(f.x,f.z,5);
  for(let i=0;i<=BR;i++)for(let j=0;j<=BS;j++){const a=j%BS/BS*6.28319,q=Math.pow(i/BR,.86)*1.06,l=q*R*rand(f,a),x=f.x+Math.cos(a)*l,z=f.z+Math.sin(a)*l,h=y(x,z),nx=y(x-e,z)-y(x+e,z),nz=y(x,z-e)-y(x,z+e),w=1/Math.hypot(nx,2*e,nz),mu=klump(x*4.3+f.x,z*4.3);
   P.set([x,q>=1?bod(f,x,z)-.10:h,z],k*3);N.set([nx*w,2*e*w,nz*w],k*3);B.set([Math.min(1,q),Math.max(0,1.12-.86*q*q-.16*q)*(1.14-.36*mu),kz],k*3);k++}return{P,N,B}}
-function bettSchritt(F){if(!bt){if(!C.scene||!W.H)return;bettBau()}if(bt.parent!=C.scene)C.scene.add(bt);const L=[];for(const f of F){if(f.d>95||L.length>=BN)break;if(bettJa(f))L.push(f)}const t=L.map(f=>f.x.toFixed(1)+f.z.toFixed(1)).sort().join();if(t==btT)return;btT=t;const g=bt.geometry,A=g.attributes;L.forEach((f,i)=>{const b=f.bett??=bettForm(f);A.position.array.set(b.P,i*BV*3);A.normal.array.set(b.N,i*BV*3);A.aB.array.set(b.B,i*BV*3)});A.position.needsUpdate=A.normal.needsUpdate=A.aB.needsUpdate=true;g.setDrawRange(0,L.length*BS*BR*6)}
+// schon beim Bauen der Karte rechnen, jede Form kostet einige Millisekunden
+export async function bettVor(){for(const f of W.fires)if(!f.bett&&bettJa(f)){f.bett=bettForm(f);await atem()}}
+function bettSchritt(F){if(!bt){if(!C.scene||!W.H)return;bettBau()}if(bt.parent!=C.scene)C.scene.add(bt);const L=[];/* Formen auf Vorrat rechnen, höchstens eine je Bild, damit beim Laufen nichts stockt. Nur nach einem Sprung (viele fehlen) alle auf einmal */{let fe=0,a=null,n=0;for(const f of F){if(f.d>150)break;if(bettJa(f)&&!f.bett){a??=f;if(f.d<60)fe++}if(++n>60)break}if(a&&fe<4)a.bett=bettForm(a);else if(a)for(const f of F){if(f.d>60)break;if(bettJa(f))f.bett??=bettForm(f)}}for(const f of F){if(f.d>95||L.length>=BN)break;if(f.bett&&bettJa(f))L.push(f)}const t=L.map(f=>f.x.toFixed(1)+f.z.toFixed(1)).sort().join();if(t==btT)return;btT=t;const g=bt.geometry,A=g.attributes;L.forEach((f,i)=>{const b=f.bett;A.position.array.set(b.P,i*BV*3);A.normal.array.set(b.N,i*BV*3);A.aB.array.set(b.B,i*BV*3)});A.position.needsUpdate=A.normal.needsUpdate=A.aB.needsUpdate=true;g.setDrawRange(0,L.length*BS*BR*6)}
 const bettJa=f=>!f.tonne&&!f.wand&&!f.dyn&&!f.ruhig&&!f.fest&&f.s>=.3&&f.s<3.6&&Math.abs(f.y-bod(f,f.x,f.z))<.45;
 // ---------- Aschebett: rund um die Feuer und an den Schwelstellen liegt verkohlter Boden mit Kohlestücken, in den Fugen glüht es und der Wind facht es an
 const AN=16,AQ=26,AE=2.1;let as=null,asT='',AP=null;const AC=new Map;/* Form je Stelle nur einmal rechnen */

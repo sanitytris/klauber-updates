@@ -1,0 +1,34 @@
+// Flüssig bleiben: Kein Bild soll warten, weil die Grafikkarte erst noch ein Programm übersetzen muss.
+// Zwei Teile, beide ändern nichts am Aussehen:
+//  1. tiefenArten: Three benutzt im Schattenbild ein einziges Material für alles. Wechseln sich dort Einzelteile, Vielfachteile und
+//     Figuren ab, sucht es bei jedem Wechsel das passende Programm neu heraus und übersetzt sogar neue Spielarten. Hier bekommt jede Art ihr eigenes.
+//     Leere Vielfachteile werden gar nicht erst angefasst.
+//  2. waechter: Taucht im Spiel doch etwas auf, dessen Programm noch nicht fertig ist, wird es im Hintergrund übersetzt und das Teil
+//     so lange ausgelassen (meist wenige Bilder). Früher stand in der Zeit das ganze Bild.
+import * as THREE from 'three';
+const TA=new Map,leer={get:()=>null,set(){},enumerable:true,configurable:true};
+const tiefe=a=>{let m=TA.get(a);if(!m){TA.set(a,m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}));m.name='tiefe'+a;Object.defineProperty(m,'map',leer);Object.defineProperty(m,'alphaMap',leer)}return m};
+const eigen=m=>m.alphaTest>0&&(m.map||m.alphaMap)||m.displacementMap||m.alphaToCoverage||m.clipShadows;
+Object.defineProperty(THREE.Object3D.prototype,'customDepthMaterial',{configurable:true,set(v){if(v!==undefined||this._tief!==undefined)this._tief=v},get(){if(this._tief!==undefined)return this._tief;const m=this.material,g=this.geometry;if(!m||!g||this.isBatchedMesh||this.morphTexture)return undefined;
+  if(Array.isArray(m)){for(const q of m)if(q&&eigen(q))return undefined}else if(eigen(m))return undefined;
+  return tiefe((this.isInstancedMesh?1:0)|(this.isInstancedMesh&&this.instanceColor?2:0)|(this.isSkinnedMesh?4:0)|(g.morphAttributes.position?8:0))}});
+
+const art=(o,g,m)=>(o.isInstancedMesh?1:0)|(o.isInstancedMesh&&o.instanceColor?2:0)|(o.isSkinnedMesh?4:0)|(m.vertexColors&&g.attributes.color?.itemSize==4?8:0);
+const wer=o=>{const N=[];for(let q=o;q&&N.length<3;q=q.parent)if(q.name)N.push(q.name);return N.join('<')||o.type};
+// gibt den Wächter zurück. an: gerade wird das Spielbild gezeichnet; sz, cam: womit
+export function waechter(r){const pr=r.properties,roh=r.renderBufferDirect,D=new WeakSet,W={roh,an:false,sz:null,cam:null,S:new Set,neu:0,weg:0,L:[]};
+  const bereit=(s,g,m,o,a)=>{const k=a|(s===null?0:m.side<<4),F=m._fp??=new Map;let p=F.get(k);
+    if(!p||!p.program){const q=Object.create(o,{material:{value:m},children:{value:[]}});r.compile(q,W.cam,s||W.sz);p=pr.get(m).currentProgram;if(!p)return true;F.set(k,p);if(!p.isReady()){W.neu++;if(W.L.length<60)W.L.push((s?'':'Schatten ')+m.type+' '+(m.name||'')+' '+wer(o))}}
+    if(!p.isReady()){W.weg++;return false}F.delete(k);return true};
+  r.renderBufferDirect=function(c,s,g,m,o,gr){/* Vielfachteile ohne ein einziges sichtbares Stück: Three stellt dafür trotzdem alles um, auf der Karte waren das vier von zehn Aufrufen */if(o.isInstancedMesh?o.count===0:g.isInstancedBufferGeometry&&g.instanceCount===0)return;const z=m.transparent&&!m.forceSinglePass;let K=m._fk;if(!K||!z&&m._fv!==m.version){K=m._fk=[0,0,0];m._fv=m.version}
+    const a=art(o,g,m),b=1<<a,i=s===null?0:m.side;if(!(K[i]&b)){if(W.an&&(s===null||s===W.sz||W.S.has(s))&&!bereit(s,g,m,o,a))return;K[i]|=b;roh.call(r,c,s,g,m,o,gr);m._pi=pr.get(m).currentProgram?.id||0;/* Ergebnis der Übersetzung ist hier schon bekannt, die Frage kostet nichts */if(!r.debug.checkShaderErrors){const p=pr.get(m).currentProgram,gl=r.getContext();if(p?.program&&!D.has(p)){D.add(p);if(!gl.getProgramParameter(p.program,gl.LINK_STATUS))r.debug.onShaderError(gl,p.program,p.vertexShader,p.fragmentShader)}}return}
+    return roh.call(r,c,s,g,m,o,gr)};
+  return W}
+// Schon einmal gezeichnet, also Programm fertig?
+export const bekannt=o=>[].concat(o.material).every(m=>m&&m._fk&&(m._fk[0]|m._fk[1]|m._fk[2])&1<<art(o,o.geometry,m));
+// Programm fertig übersetzt? Weggeworfene zählen als fertig, sonst wartet man auf etwas, das es nicht mehr gibt
+export const fertig=(r,m)=>{const p=r.properties.get(m).currentProgram;return!p||!p.program||p.isReady()};
+// Reihenfolge der festen Teile: grob von vorn nach hinten (jede Stufe doppelt so weit), innerhalb einer Stufe nach Programm und Stoff.
+// So muss die Grafikkarte seltener umgestellt werden, gezeichnet wird genau dasselbe
+const stu=z=>z<1?0:32-Math.clz32(z);
+export const reihung=gro=>(a,b)=>{const A=a.material,B=b.material;return a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||gro(a)-gro(b)||stu(a.z)-stu(b.z)||(A._pi|0)-(B._pi|0)||A.id-B.id||(a.object.isInstancedMesh?1:0)-(b.object.isInstancedMesh?1:0)||a.z-b.z||a.id-b.id};

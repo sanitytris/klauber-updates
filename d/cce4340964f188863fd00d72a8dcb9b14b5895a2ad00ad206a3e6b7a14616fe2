@@ -1,7 +1,7 @@
 // Draußen: Rauchhimmel, Dunst mit Streulicht, Bildglättung, Feuer, ferne Industrie
 import {RIS} from './ris.js';
 import {HR,HGL,versatz} from './hoch.js';
-import {packe,packeStapel} from './pack.js';
+import {packe,packeStapel,BC} from './pack.js';
 import * as THREE from 'three';
 import {hol,atem} from './lad.js';
 import {U,SKY,BOE,TEX,TRI,sunPatch,fx,puff} from './gfx.js';
@@ -157,7 +157,7 @@ export async function stapel(r,url,[S0,C,n],half,srgb,zu){const S=S0/half,bh=asy
   const gl=r.getContext(),t=gl.createTexture(),lv=Math.floor(Math.log2(S))+1;r.state.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,lv,srgb?gl.SRGB8_ALPHA8:gl.RGBA8,S,S,n+(zu?zu[2]:0));for(const[k,v]of[[gl.UNPACK_FLIP_Y_WEBGL,false],[gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false],[gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE],[gl.UNPACK_ALIGNMENT,4],[gl.UNPACK_ROW_LENGTH,0]])gl.pixelStorei(k,v);
   const auf=(b,C,n,o)=>{for(let k=0;k<n;k++){gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,k%C*S);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,(k/C|0)*S);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,k+o,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,b)}b.close()};auf(b,C,n,0);if(zu)auf(b2,zu[1],zu[2],n);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);
   gl.generateMipmap(gl.TEXTURE_2D_ARRAY);for(const[a,c]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,a,c);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D_ARRAY,e.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-  const x=new THREE.DataArrayTexture(null,1,1,1);x.version=0;const p=r.properties.get(x);p.__webglTexture=packeStapel(r,t,S,n+(zu?zu[2]:0),lv,srgb);p.__webglInit=true;p.__version=0;r.resetState();return x}
+  const x=new THREE.DataArrayTexture(null,1,1,1);x.version=0;const p=r.properties.get(x);p.__webglTexture=t;p.__webglInit=true;p.__version=0;r.resetState();packeStapel(r,x,S,n+(zu?zu[2]:0),lv,srgb,8);await BC.platz();return x}
 AU.gA={value:null};AU.gN={value:null};AU.pom={value:1};
 // ---------- Gelände: 2049 x 2049 Höhen im Abstand von 75 cm, dazu Normalen und Masken
 export async function roh(u){const b=await bmp(u),c=new OffscreenCanvas(b.width,b.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);b.close();const d=x.getImageData(0,0,c.width,c.height).data,n=d[0]|d[1]<<8|d[2]<<16|d[4]<<24>>>0,o=new Uint8Array(n);for(let i=0,p=5;i<n;p++){if((p&3)==3)p++;o[i++]=d[p]}return o}
