@@ -98,32 +98,36 @@ function radStoff(){const m=triMat('steel',{sc:.10,sand:0,nk:.35,ds:1,env:1.3,zk
   m.vertexColors=false;const f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);rostAn(s);s.vertexShader='attribute vec4 aK;attribute vec3 aU;varying vec4 vK;varying vec3 vU;\n'+s.vertexShader.replace('wq=modelMatrix*wq;','vK=aK;vU=aU;\n wq=modelMatrix*wq;');s.fragmentShader='varying vec4 vK;varying vec3 vU;\n#define fwU .0011\n'+s.fragmentShader.replace('float ambO=rr.r;','float ambO=rr.r*vK.x;')};return m}
 const drM=(R,s,sp)=>new THREE.Matrix4().set(R[0]*s*sp,R[1]*s,R[2]*s,0,R[3]*s*sp,R[4]*s,R[5]*s,0,R[6]*s*sp,R[7]*s,R[8]*s,0,0,0,0,1);
 const grund=(x,z,r)=>{let h=W.hAt(x,z);for(let i=0;i<8;i++)h+=W.hAt(x+Math.cos(i*.785)*r,z+Math.sin(i*.785)*r);return h/9};
-// ---------- Sonnenfinsternis: Tafel am Himmel hinter allem, Bild aus fin/finsternis.py (r Strahlen, g Glut, b Risse). Eigenes Netz statt Himmelsprogramm, das läuft auch unter Direct3D
+// ---------- Sonnenfinsternis: Tafel am Himmel hinter allem, ganz gerechnet (info/11_Sonne.md: Maße und Farben). Eigenes Netz statt Himmelsprogramm, das läuft auch unter Direct3D
 function finsternis(){const g=new THREE.PlaneGeometry(2,2),m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...U,uFin:KO.fin},transparent:true,depthWrite:false,depthTest:true,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
   vertexShader:`uniform vec3 uSun;uniform float uFin;varying vec2 q;varying vec3 vR;void main(){vec3 S=normalize(uSun),X=normalize(cross(S,vec3(0.,1.,0.))),Y=cross(X,S);q=position.xy*5.;vR=S+(X*q.x+Y*q.y)*tan(uFin);vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.);gl_Position=vec4(p.xy,p.w*.999999,p.w);}`,
-  fragmentShader:SKY+`uniform sampler2D tRs,tNoise;varying vec2 q;varying vec3 vR;
-   vec2 dreh(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(p.x*c-p.y*s,p.x*s+p.y*c);}
-   float ra(vec2 u){return textureLod(tNoise,u,0.).r;}
-   vec3 son(vec2 u){return texture2D(tRs,clamp(u,.001,.999)*vec2(.5,.6666667)).rgb;}
-   void main(){float w=length(q),an=atan(q.y,q.x)*.15915494,t=uTime,s=1.-uStorm*.9,e=fwidth(w)+.0015;
-   // zwei Lagen Strahlen, die gegeneinander wandern und nach außen ziehen
-   float v1=ra(vec2(an*3.,w*.11-t*.016)),v2=ra(vec2(an*7.+.3,w*.19-t*.031)),v3=ra(vec2(an*2.+.6,t*.011));vec2 b=(vec2(ra(q*.06+t*.004),ra(q*.06+.5-t*.005))-.5)*.34*smoothstep(1.,2.6,w);
-   vec3 a1=son(dreh(q+b,t*.0035)*.1+.5),a2=son(dreh(q*(.86+.05*sin(t*.11))-b,-t*.0055+2.2)*.1+.5);
-   float co=a1.r*a1.r*(.45+1.25*v1)+a2.r*a2.r*.55*(.35+1.4*v2);co*=.62+.85*v3;float gl=a1.g*a1.g*(.55+.95*ra(vec2(an*5.,t*.05)));
-   // Rand: ungleich hell, eine Stelle bricht durch und wandert langsam
-   float pf=cos((an-.14-.018*sin(t*.05))*6.2831853),rand=exp(-abs(w-1.)*mix(34.,13.,smoothstep(.55,1.,pf)))*(.10+.42*smoothstep(-.6,.9,pf)+3.2*pow(max(pf,0.),26.));
-   vec4 k=wolken(normalize(vR));float ka=k.a*uHi.w,v=1.-.42*ka;
-   vec3 c=mix(vec3(1.,.30,.07),vec3(1.,.60,.24),clamp(co*1.5,0.,1.))*co*.85*smoothstep(2.6,1.,w)*v+vec3(1.,.24,.030)*gl*2.2*v+vec3(1.,.50,.18)*rand*5.*v;
-   {float wo=max(w-1.,0.),au=smoothstep(5.,3.2,w);c+=vec3(1.,.215,.012)*(exp(-wo*.85)*1.15+exp(-wo*5.)*1.5)*(.88+.18*v3)*au*step(1.,w);
-    // die Wolken rundherum glühen von hinten auf
-    c+=vec3(1.,.20,.010)*uHi.w*(k.r*5.+k.g*1.1)*exp(-wo*.50)*au*step(1.,w);}
-   // Scheibe: Kugel im Gegenlicht, mit zerfurchter Oberfläche, die sich langsam dreht; am Rand kriecht Licht herum
-   float h=1.-smoothstep(1.-e*1.5,1.+e*1.5,w),z=sqrt(max(1.-w*w,0.));vec3 n=vec3(q,z);vec2 m=vec2(atan(n.x,z+.35)*.42+t*.0022,asin(clamp(n.y,-1.,1.))*.42);
-   float r0=ra(m)*.6+ra(m*2.7+.3)*.4,rx=ra(m+vec2(.006,0.))*.6+ra(m*2.7+.3+vec2(.016,0.))*.4-r0,ry=ra(m+vec2(0.,.006))*.6+ra(m*2.7+.3+vec2(0.,.016))*.4-r0;n=normalize(n+vec3(rx,ry,0.)*4.5*z);
-   float li=max(dot(n,normalize(vec3(.62,.62,.10))),0.),um=pow(1.-z,3.2);vec3 d=vec3(.0035,.0022,.0020)+vec3(1.,.27,.06)*(li*li*.050*(.4+r0)+um*(.05+.30*smoothstep(-.3,1.,pf))*(.5+r0));
-   // Dunstfetzen ziehen davor vorbei
-   float dz=smoothstep(.50,.78,ra(vec2(q.x*.05-t*.0045,q.y*.13+.2))*.6+ra(vec2(q.x*.12-t*.009,q.y*.31))*.4)*.30;d+=vec3(1.,.30,.08)*dz*.10;
-   c=mix(c,d,h);float dk=exp(-max(w-1.,0.)*1.3)*.5*smoothstep(5.,3.,w);gl_FragColor=vec4(c*mix(s,1.,h),mix(dk*s,1.,h));}`}));m.frustumCulled=false;m.renderOrder=-9;m.name='finsternis';KO.finM=m;return m}
+  fragmentShader:SKY+`varying vec2 q;varying vec3 vR;
+   float hs(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.31);}
+   float vn(vec2 u){vec2 i=floor(u),f=u-i;f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+1.),f.x),f.y);}
+   float gl(float x,float b,float n){return exp(-pow(max(x,0.)/b,n));}
+   void main(){float w=length(q),t=uTime,s=1.-uStorm*.9;vec2 d=q/max(w,1e-4);float e=fwidth(w)+.004;
+    // Seiten: ho oben rechts (55 Grad, dort steht die Sonne fast über dem Rand), ob oben, re rechts, un unten rechts
+    float co=dot(d,vec2(.574,.819)),ho=smoothstep(-.6,.75,co),ob=smoothstep(.55,1.,d.y),re=.5+.5*d.x,un=smoothstep(.05,.75,dot(d,vec2(.50,-.866)));
+    // Kerbe: drei runde Bissen, weich verschmolzen und aus der Scheibe gezogen (echter Abstand, sonst läuft innen ein Strahl zur Mitte)
+    float k1=length(q-vec2(.474,.858))-.108,k2=length(q-vec2(.585,.776))-.095,k3=length(q-vec2(.695,.720))-.034,ke=-log(exp(-k1*38.)+exp(-k2*38.)+exp(-k3*38.)+1e-20)/38.;
+    float x=max(w-1.,-ke),kr=smoothstep(.12,.0,ke),o=max(x,0.),i=max(-x,0.);
+    float kh=exp(-dot(q-vec2(.52,.84),q-vec2(.52,.84))*13.);
+    // Scheibe: dunkles Rot, weiche Flecken treiben langsam durch; oben und rechts kriecht das Licht über den Rand herein
+    vec2 u=q*1.55+vec2(7.3-t*.018,3.1+t*.005);u+=(vec2(vn(u*.9+t*.012),vn(u*.9+9.-t*.010))-.5)*.9;float fl=vn(u)*.60+vn(u*2.1+4.)*.28+vn(u*4.3+1.7)*.12;fl=smoothstep(.22,.74,fl);
+    vec3 S=vec3(1.,.0,.0)*mix(.31,.74,fl)*(.94+.24*dot(d,vec2(.7,.5))*min(w,1.));
+    S+=vec3(1.,.012,.0)*(ho*.98*gl(i,mix(.045,.185,ho),1.)+(1.-ho)*.75*gl(i,.040,1.));
+    S+=vec3(.25,1.,.01)*(ho*re*.21*gl(i,.14,1.)+ho*ob*.50*gl(i,.070,1.)+ho*.05*gl(i,.05,1.))+vec3(1.,.40,.0)*kh*.95*gl(i,.10,1.);
+    // Rand und Schein: rundum blassgelb, oben und rechts breiter, keine Strahlen
+    float b=mix(.070,.105,ho)+.085*kh+.030*ob;vec3 H=vec3(.95,1.,.02)*(2.15+.6*ho+4.6*kh)*gl(o,b,1.35)+vec3(1.,.13,.012)*(1.05+.35*ho)*gl(o,.15+.05*ho,1.);
+    // zweiter feiner Bogen unten rechts, davor eine schmale dunklere Fuge
+    H*=1.-.45*un*exp(-pow((w-1.062)/.012,2.));H+=vec3(1.,.72,.0)*.62*un*exp(-pow((w-1.094)/.012,2.));
+    // die Luft ringsum glüht gleichmäßig orange, nach links läuft sie ins Rote; lang gezogene Schleier
+    vec4 k=wolken(normalize(vR));vec2 sq=vec2(q.x*.82+q.y*.57,q.y*.82-q.x*.57);float se=smoothstep(-1.,.6,d.x+.35*abs(d.y)),wo=max(w-1.,0.),
+     sl=vn(sq*vec2(.55,2.3)+vec2(t*.006,2.))*.6+vn(sq*vec2(1.3,5.1)+vec2(t*.010,7.))*.4;
+    vec3 L=mix(vec3(1.18,.225,.042),vec3(1.90,.400,.055),se)*exp(-wo*mix(.27,.05,se))*(1.+(sl-.5)*.42*smoothstep(1.05,1.8,w));
+    L*=1.-.40*k.a*uHi.w*smoothstep(1.4,3.,w);L+=vec3(1.,.24,.04)*uHi.w*k.r*1.2*exp(-wo*.6);
+    float au=smoothstep(mix(3.0,4.7,smoothstep(.2,1.,abs(d.x))),1.5,w)*s,h=smoothstep(e,-e,x);h=mix(h,smoothstep(.020,-.020,x),kr);vec3 c=mix(L*au+H*s,S,h);
+    gl_FragColor=vec4(c,mix(au,1.,h));}`}));m.frustumCulled=false;m.renderOrder=-9;m.name='finsternis';KO.finM=m;return m}
 // ---------- Sandwand im Westen: Wolkenfront aus fin/sturm.c (r Sonnenlicht, g Himmelslicht, b Deckung), rollt langsam, innen zucken Blitze
 const BLI=[{v:{value:new THREE.Vector4()},t:9,n:3},{v:{value:new THREE.Vector4()},t:9,n:8}];
 function sandwand(){const n=48,g=new THREE.PlaneGeometry(1,1,n,1),P=g.attributes.position,U_=g.attributes.uv,R=4200,mi=Math.atan2(-.60,-.80),br=.60;for(let i=0;i<P.count;i++){const u=U_.getX(i),v=U_.getY(i),a=mi+(u-.5)*2*br;P.setXYZ(i,Math.cos(a)*R,v*1380-60,Math.sin(a)*R)}

@@ -112,7 +112,7 @@ const ORT={kalk:[72,352,3.02,29],sperre:null,hochwerk:null,anfang:[-46,238,2.95,
 // Die Schrift liegt auf einer Fläche, die 13 Grad (Fenster: 8 Grad) nach rechts in die Tiefe kippt. Die Kameras sind um denselben Winkel gegen
 // die Achsen des Turms gedreht: Menü, Turmkante und seine Schultern laufen so auf denselben Fluchtpunkt zu
 // [Ort rechts, hoch, vorn], Blickachse (0 vorn, 1 nach hinten, 2 nach links), Neigung in Grad, Bildwinkel, Schräge
-const SICHT={start:[[-1.10,1.52,-1.34],0,-3.4,48,13],opt:[[2.62,1.15,4.9],1,-2.5,40,8],hilfe:[[4.6,1.15,-2.75],2,-2.5,40,8],von:[[-6.5,8.6,-19],0,-11,46,13],los:[[-.75,1.70,-.9],0,-3,62,4]};
+const SICHT={start:[[-1.10,1.52,-1.34],0,1.2,52,13],opt:[[2.62,1.15,4.9],1,-2.5,40,8],hilfe:[[4.6,1.15,-2.75],2,-2.5,40,8],von:[[-6.5,8.6,-19],0,-11,46,13],los:[[-.75,1.70,-.9],0,-3,62,4]};
 for(const k in SICHT){const S=SICHT[k],r=Math.PI/180,w=[0,Math.PI,-Math.PI/2][S[1]]+S[4]*r,n=S[2]*r;S[1]=[S[0][0]+Math.sin(w)*30,S[0][1]+Math.tan(n)*30,S[0][2]+Math.cos(w)*30];S.splice(2,1)}
 export const TI={an:false,karte:'',g:null,fig:null,p:null,feuer:null,los:0,t:0,m:[0,0],mz:[0,0],sicht:SICHT,ort:ORT};
 const v3=()=>new THREE.Vector3,ka=v3(),kb=v3();let kf=50,frisch=1;

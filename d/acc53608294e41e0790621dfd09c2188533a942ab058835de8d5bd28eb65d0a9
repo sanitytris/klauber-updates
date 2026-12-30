@@ -76,7 +76,7 @@ function kloetze(){const P=[],N=[],D=[],I=[];for(const[az,ab,b,t,h,dr,du,sa]of K
   // „position“ bleibt leer, damit die Klötze in keiner Schattenkarte auftauchen
   const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P.length),3));g.setAttribute('aP',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('aN',new THREE.BufferAttribute(new Float32Array(N),3));g.setAttribute('aD',new THREE.BufferAttribute(new Float32Array(D),4));g.setIndex(new THREE.BufferAttribute(new Uint32Array(I),1));
   const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...U},transparent:true,depthWrite:false,depthTest:true,blending:THREE.NoBlending,
-   vertexShader:`attribute vec3 aP,aN;attribute vec4 aD;varying vec3 vR,vN;varying vec4 vD;void main(){vR=aP-cameraPosition;vN=aN;vD=aD;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.);gl_Position=vec4(p.xy,p.w*.9999985,p.w);}`,
+   vertexShader:`attribute vec3 aP,aN;attribute vec4 aD;varying vec3 vR,vN;varying vec4 vD;void main(){/* wandern nur zu 15 % mit, sonst schieben sie sich weiter vorn vor die Sonne */vR=aP-mix(vec3(${START.x.toFixed(1)},cameraPosition.y,${START.z.toFixed(1)}),cameraPosition,.15);vN=aN;vD=aD;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.);gl_Position=vec4(p.xy,p.w*.9999985,p.w);}`,
    fragmentShader:SKY+`uniform sampler2D tNoise;varying vec3 vR,vN;varying vec4 vD;
    vec3 ns(vec2 u,float l){return textureLod(tNoise,u,l).rgb;}
    void main(){vec3 d=normalize(vR),n=normalize(vN);vec2 q=vD.xy;float h=vD.y/vD.z,fw=log2(max(length(vR)*.0011,1.));
