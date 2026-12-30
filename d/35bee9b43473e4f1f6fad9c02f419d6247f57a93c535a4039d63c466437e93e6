@@ -102,7 +102,7 @@ export class Unit{
   if(t.k=='tank')this.uTank(dt,near);else if(t.mech)this.uMech(dt,near);else if(t.k=='lauf')this.uLauf(dt,near);else if(t.k=='auge')this.uAuge(dt);else if(t.k=='dog')this.uDog(dt,near);else if(t.nah)this.kr?this.uKriech(dt,near):this.uNah(dt,near);else this.uBip(dt,near)}
  // ---- Nahkämpfer: liegt nach dem Aufprall im Dreck, stemmt sich hoch, schreit und rennt los. Keine Waffe, nur die Hände
  // Stimme: immer nur ein Klang auf einmal, stiZ = bis wann er noch läuft
- schrei(k=1,vor=0){if(C.t<(this.st_||0)&&!vor)return;this.st_=C.t+rnd(4,8);this.laut_('x_gschrei',50,k,vor)}
+ schrei(k=1,vor=0){if(C.t<(this.st_||0)&&!vor)return;this.st_=C.t+rnd(4,8);this.laut_('x_gschrei',45,k,vor)}
  // Knurren beim Lauern, beim Anrennen und während sie auf einen Gegner einschlagen
  knurr(a,b,k=1){if((this.gl_??=C.t+rnd(.4,b))>C.t)return;this.gl_=C.t+(this.laut_('x_glauer',30,k)?rnd(a,b):.5)}
  // sanfte, tiefe Laute aus den Aufnahmen des Sammlers. Eine Horde redet nie durcheinander: höchstens einer je knappe Sekunde, nur wer gerade einen Gegner entdeckt, darf dazwischen (vor)
