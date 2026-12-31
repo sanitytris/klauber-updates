@@ -201,6 +201,7 @@ export function nach(o,dt){minigun(o,dt);o.voll||(o.voll=[]);const A=o.arm,F=o.f
 // ---------- Im Einsatz: Einheit der KI-Seite (f:1), nutzt das Beinwerk und den Tod der großen Schreiter über u.ba
 export const STYP={f:1,hp:6200,v:3.0,run:6.6,rng:120,sicht:190,cd:[2.5,4.5],dmg:34,h:11.4,r:2.5,k:'lauf',mech:'richter',tr_:.6,w:{},gg:[1,1,1],n:'Sammler',tod:samStart};
 const SA={naechst:0,vor:null,tot:0};
+export const sammlerAb=t=>{SA.naechst=t};
 export const sammlerZeit=()=>{matschWeg();SA.naechst=C.t+rnd(50,95);SA.vor=SA.vor||null};
 const taugt=(u,z)=>z&&!z.dead&&(!z.fallt||z.fallt.verw&&z.fallt.ph)&&z.f!=u.f&&z.t.mensch&&!z.pkz&&z.ma;
 // Stimme: der dunkle Ruf trägt weit über das Gelände, beim Suchen tastet er hörbar umher

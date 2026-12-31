@@ -447,7 +447,7 @@ const RAEDER=[['knick',132,398,3.35],['liegt',-92,462,1.0],['schief',262,176,2.7
 // angewehte Erde an den Wracks: Anfang und Ende in Metern vor dem Fuß, seitlicher Versatz, Breite, Höhe
 {const D={liegt:[[6,44,-3.2,6.5,1.9],[14,40,3.4,4.5,.7],[45,76,-1.0,6.5,1.7]],knick:[[26,46,-2.5,8,1.7]],sinkt:[[-46,-14,-2,7,1.5],[-8,7,-1,8,1.9]],schief:[[14,24,-9,7,1.4],[-2,3,0,8,1.0]],blatt:[[-2,2,-1,6,1.0],[4,7,6,4,.7]]};for(const[n,x,z,ry]of RAEDER){const c=Math.cos(ry),e=Math.sin(ry);for(const[a,b,v,r,h]of D[n])FORM.push([x+v*c+a*e,z-v*e+a*c,x+v*c+b*e,z-v*e+b*c,r,h])}}
 const PUMPEN=[[112,392,2.2,1,1.05],[116,428,-2.7,1,.95],[-22,446,1.0,0,1],[226,246,2.4,1,1.0],[262,268,.7,0,1.12],[250,306,-1.2,1,.95],[298,256,2.0,0,1],[22,300,-2.6,1,1.05],[-16,262,.5,0,1.1],[56,300,2.9,1,.9],[160,112,1.3,0,1]];
-const FREI=[[22,424,16],[START.x,START.z,15],[57,384,19],[73,408,15],[28,396,6],[33,380,7],[46,357,14],[25.5,358,7],[4,372,8],[42,366,22],[165,172,19],[150,140,8],[178,146,8],[60,216,6],[200,222,6],[330,232,6],[-90,222,6]];
+const FREI=[[22,424,16],[START.x,START.z,15],[57,384,19],[73,408,15],[28,396,6],[33,380,7],[46,357,14],[25.5,358,7],[4,372,8],[42,366,22],[165,172,19],[150,140,8],[178,146,8],[124,226,6],[22,210,33],[56,209,33],[200,222,6],[330,232,6],[-90,222,6]];
 // Aufstellen, bevor der Rest der Karte entsteht: alles Weitere weicht den Kollisionskästen aus
 // Mitte des Landkreuzers und Maßstab (Wanne 370 m mal s)
 // Dreht sich b Bogenmaß aus der Blicklinie zum Spieler, n = Neigung (negativ: Bug kippt schon über den Kamm), v = Stelle der Wanne auf dem Kamm, t = Tiefe im Sand
@@ -480,4 +480,4 @@ export function kolosseStellen(B){if(!KO.d)return;stoffe();const g=new THREE.Gro
    for(const[a,b,br,n,gr]of FELD){const dx=b[0]-a[0],dz=b[1]-a[1],D=Math.hypot(dx,dz),nx=-dz/D,nz=dx/D,vor=Math.atan2(nx,nz)+Math.PI;for(let i=0,k=0;i<n*8&&k<n;i++){const t=R(),q=(R()-.5)*br,x=a[0]+dx*t+nx*q,z=a[1]+dz*t+nz*q;if(!ok(x,z,7))continue;k++;const f=R(),ty=f<.32?0:f<.56?1:f<.74?2:f<.88?3:4,ri=R()<.62?vor+(R()-.5)*1.5:R()*6.283,w=R()<.16?R()*.10:.22+R()*.55,s=gr*(.62+R()*R()*.85);setz(x,z,ri,w,ty,s);if(R()<.16)setz(x+(R()-.5)*3,z+(R()-.5)*3,ri+1.6+R()*3,.35+R()*.45,R()*3|0,s*.8)}}
    ge.forEach((q,i)=>viele('pfahl'+i,q,mT,L[i],1e4,1200));KO.zahl=da.length;g.add(windsachen(SP))}
   W.group.add(g);KO.b=null;return g}
-export {Form,kreis};export const stahl=()=>mT;
+export {Form,kreis};export const stahl=()=>mT;export const blockStoff=()=>mS;

@@ -384,7 +384,7 @@ export function brandWeg(){for(const o of FLECK)o.F.forEach(aus);FLECK.length=0;
 export function alarm(p,r,fac,lv){if(C.frieden)return;for(const u of C.units)if(u.f==fac&&!u.dead&&u.t.k!='auge'&&u.pos.distanceTo(p)<r){u.aware=Math.max(u.aware,lv);if(!u.tgt){u.inv=p.clone();u.invT=C.t+14}}}
 C.noise=(p,r,fremd)=>{if(C.frieden)return;/* fremde Einschläge locken nur, sie verraten den Spieler nicht */if(!fremd&&r>=40)C.p.laut=C.t+5;for(const u of C.units){if(u.dead||u.tgt)continue;const d=u.pos.distanceTo(p);if(d<r){if(!fremd)u.aware=Math.min(.95,u.aware+.35*(1-d/r)+.08);u.inv=p.clone().add(V(rnd(-8,8),0,rnd(-8,8)));u.invT=C.t+rnd(9,18)}}};
 // ---------- Kriegsleitung: Trupps, Ziele, Nachschub
-const HOT=[[28,226],[192,206],[122,166],[76,262],[96,300],[-60,-255],[150,-230],[330,-190],[-230,-160],[120,30],[230,60],[-150,150],[40,240],[-110,330],[300,160],[430,250],[-380,-300],[380,-400],[60,-470],[-480,60],[590,-60],[-300,60]];
+const HOT=[[-34,244],[192,206],[122,166],[76,262],[96,300],[-60,-255],[150,-230],[330,-190],[-230,-160],[120,30],[230,60],[-150,150],[118,250],[-110,330],[300,160],[430,250],[-380,-300],[380,-400],[60,-470],[-480,60],[590,-60],[-300,60]];
 export const WAR={sq:[],t:0};
 // Fronten der gerade geladenen Karte
 export function setFront(K){HOT.splice(0,99,...(K?.HOT||KHOT));EDGE.splice(0,9,...(K?.EDGE||KEDGE))}
@@ -419,7 +419,7 @@ function panzerschlacht(){const p=C.p.pos,c=C.cam.matrixWorld.elements,fx=-c[8],
   // sonst irgendwo in Sichtweite, am liebsten vor ihm
   for(let i=0;i<14;i++){const w=Math.atan2(fx,fz)+(R()+R()-1)*(i<9?1.0:3.1),q=rnd(135,270),h=[p.x+Math.sin(w)*q,p.z+Math.cos(w)*q];if(gut(...h))L.push([q,h])}for(const[d,h]of L){const ux=(h[0]-p.x)/d,uz=(h[1]-p.z)/d;for(const s of R()<.5?[1,-1]:[-1,1]){let A=null,B=null;for(let q=62;q<190&&!(A&&B);q+=16){const j=rnd(-18,18);if(!A){const x=h[0]-uz*q*s+ux*j,z=h[1]+ux*q*s+uz*j;if(gut(x,z)&&zu(x,z))A=[x,z]}if(!B){const x=h[0]+uz*q*s+ux*j,z=h[1]-ux*q*s+uz*j;if(gut(x,z)&&zu(x,z))B=[x,z]}}
     if(A&&B){for(const[f,Q]of[[0,A],[3,B]]){const S=squad(f,'pz',Q[0],Q[1]);S.x=h[0]+(Q[0]-h[0])*.35;S.z=h[1]+(Q[1]-h[1])*.35;S.t=C.t+rnd(150,220);for(const u of S.u)u.yaw=u.ly=Math.atan2(h[0]-u.pos.x,h[1]-u.pos.z)}return true}}}return false}
-export function startWar(lv){clearWar();const n=lv||0;const S=(f,k,h)=>{const s=squad(f,k,HOT[h%HOT.length][0]+(f==1?-46:f?0:46)+rnd(-15,15),HOT[h%HOT.length][1]+(f==3?-50:0)+rnd(-20,20));s.x=HOT[h%HOT.length][0];s.z=HOT[h%HOT.length][1];s.t=C.t+rnd(40,80)};
+export function startWar(lv){clearWar();const n=lv||0;const S=(f,k,h)=>{const s=squad(f,k,HOT[h%HOT.length][0]+(f==1?-46:f?0:46)+rnd(-15,15),HOT[h%HOT.length][1]+(f==3?-50:0)+rnd(-20,20));s.x=HOT[h%HOT.length][0];s.z=HOT[h%HOT.length][1];s.t=C.t+rnd(40,80);s.plan=[f,k,h]};
   S(0,'inf',0);S(1,'inf',0);S(0,'hv',1);S(1,'hv',1);S(0,'tank',2);S(1,'mm',3);if(FZ.typ.m_mittel)S(1,'mm',5);if(FZ.typ.m_klein)S(1,'mk',7);S(3,'tank',4);S(1,'inf',6);S(3,'inf',7);S(3,'hv',9);if(n>1)S(0,'hv',10);/* mehr Fußsoldaten: Westen und Osten zu Fuß rund um den Start und in der Mitte */S(0,'inf',6);S(3,'inf',11);S(0,'inf',9);S(3,'inf',10);
   WAR.next=C.t+45;WAR.ps=C.t+rnd(26,40)}
 export function clearWar(){brandWeg();for(const u of C.units)u.kill();C.units.length=0;C.shells.length=0;WAR.sq.length=0;W.cols.forEach(c=>{if(c.tmp)c.ghost=1,c.y1=-999,c.y0=-1000})}
