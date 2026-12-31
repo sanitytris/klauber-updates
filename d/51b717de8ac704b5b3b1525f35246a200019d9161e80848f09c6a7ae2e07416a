@@ -1,0 +1,7 @@
+// Rohr unter und über der Rüstkammer: Achse, Halbmesser, Höhen (auch für die Lichtrechnung, ohne Browser). Eigener Entwurf
+export const RO_={x:28.3,z:24.25,r:4.05,u:-56,o:39,/* Ringe mit roten Leuchten, alle so viele Meter */ab:7.5,/* Lüfter tief unten und hoch oben */lu:-38,lo:27};
+const f=v=>v.toFixed(3);
+// Im Rohr gibt es kein Licht aus dem Schacht, nur rote Leuchtenringe und die Glut unter dem Lüfter. uKk.z: Stärke (0, solange das Rohr nicht da ist)
+export const ROEHRGL=`bool imRohr(vec3 p){vec2 q=p.xz-vec2(${f(RO_.x)},${f(RO_.z)});return dot(q,q)<${f((RO_.r+.5)**2)}&&p.y>${f(RO_.u-2)}&&p.y<${f(RO_.o+2)}&&(p.y<-.02||p.y>4.45);}
+vec3 rohrL(vec3 p){float y=p.y<0.?p.y:p.y-4.5,j=abs(fract(y/${f(RO_.ab)}+.5)-.5)*${f(RO_.ab)};float ring=1./(1.+j*j*1.5),t=p.y<0.?1.:.42;float glut=exp((${f(RO_.lu-1)}-p.y)*.16)*step(p.y,0.)*4.2;glut=min(glut,4.2);float a=atan(p.z-${f(RO_.z)},p.x-${f(RO_.x)}),bl=.62+.38*sin(a*5.+uTime*.9);return vec3(1.,.052,.018)*uKk.z*(.17+.85*ring*t+glut*(p.y>${f(RO_.lu)}?bl:1.));}
+`;

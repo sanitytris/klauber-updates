@@ -1,5 +1,6 @@
 // Ort der Bar und feste Plaetze darin (eigene Masse: x am Fels entlang, z zum Schacht hin, 0/0 = Ecke hinten an der Bruecke).
 // Zum Versetzen nur ORT aendern: Weltort dieser Ecke, Drehung (nur in Vierteln) und sp=-1, wenn die Bar zur anderen Seite laeuft
+import {RO_} from './roehrendat.js';
 export const ORT={p:[-14,0,16.9],ry:0,sp:-1};
 export const welt=(x,y,z)=>{const c=Math.cos(ORT.ry),s=Math.sin(ORT.ry);x*=ORT.sp;return[ORT.p[0]+x*c+z*s,ORT.p[1]+y,ORT.p[2]-x*s+z*c]};
 export const lokal=(X,Z)=>{const c=Math.cos(ORT.ry),s=Math.sin(ORT.ry),a=X-ORT.p[0],b=Z-ORT.p[2];return[(a*c-b*s)*ORT.sp,a*s+b*c]};
@@ -32,13 +33,18 @@ export const ZUEGE=[{n:'Container',o:[22.6,1.9],a:PI/12,h:[-4.7,4.7,-2.7,2.7],y:
 export const ziehe=(Z,x,z)=>{const w=Z.b-Z.a,c=Math.cos(w),s=Math.sin(w),dx=x-Z.o[0],dz=z-Z.o[1];return[Z.t[0]+dx*c+dz*s,Z.t[1]-dx*s+dz*c]};
 // Text fuer den Hallenshader: das vorberechnete Licht zieht mit um und muss mitgedreht werden
 export const ZUG_GL=[APO,...ZUEGE].filter(Z=>!Z.weg).map(Z=>{const f=v=>v.toFixed(4),c=Math.cos(Z.b),s=Math.sin(Z.b),w=Z.b-Z.a;return`q=vP.xz-vec2(${f(Z.t[0])},${f(Z.t[1])});q=vec2(q.x*${f(c)}-q.y*(${f(s)}),q.x*${f(s)}+q.y*(${f(c)}));if(q.x>${f(Z.h[0])}&&q.x<${f(Z.h[1])}&&q.y>${f(Z.h[2])}&&q.y<${f(Z.h[3])})D.xz=vec2(D.x*(${f(Math.cos(w))})+D.z*(${f(Math.sin(w))}),D.z*(${f(Math.cos(w))})-D.x*(${f(Math.sin(w))}));`}).join('');
+// Ecke am Autoaufzug: Der Containerstapel trug aussen noch das Flutlicht seines alten Platzes.
+// Aussen gilt darum das Raumlicht des neuen Platzes (innen bleibt das eigene Lampenlicht). Im Schutt gibt es kein gueltiges Raumlicht, darum x begrenzt.
+export const ECKE_GL=(()=>{const f=v=>v.toFixed(4),Z=ZUEGE[0],k=(w,ox,oz)=>{const c=Math.cos(w),s=Math.sin(w);return`q=t.xz-vec2(${f(Z.t[0])},${f(Z.t[1])});q=vec2(q.x*${f(Math.cos(Z.b))}-q.y*(${f(Math.sin(Z.b))}),q.x*${f(Math.sin(Z.b))}+q.y*(${f(Math.cos(Z.b))}))-vec2(${f(ox)},${f(oz)});q=vec2(q.x*${f(c)}-q.y*(${f(s)}),q.x*${f(s)}+q.y*(${f(c)}));`};
+ return`if(vP.x>29.&&vP.x<41.&&vP.y>.02&&vP.y<9.){vec2 q=vP.xz-vec2(${f(Z.t[0])},${f(Z.t[1])});if(vP.y<6.9&&abs(q.x)<4.7&&abs(q.y)<2.6&&(abs(q.x)<3.7||vP.y<2.8)){vec3 t=vP+Ng*.12;${k(.008,0,0)}bool in1=abs(q.x)<3.02&&abs(q.y)<1.19&&t.y>.1&&t.y<2.62;${k(.208,-.55,.18)}bool in2=abs(q.x)<3.02&&abs(q.y)<1.19&&t.y>2.72&&t.y<5.25;if(!in1&&!in2){vec3 L;vec4 Dv;vec3 pv=vP+Ng*.5;pv.x=min(pv.x,31.4);vol(pv,L,Dv);E=vdun(PI*L*max(1.+1.5*dot(Dv.xyz,Ng),.16)*mix(.42,1.,smoothstep(0.,1.6,vP.y)),vP)+stegL(vP,Ng,0.);D=normalize(Dv.xyz+Ng*.001)*.88;}}}`})();
 // Der Organhandel liegt im Speicher noch im selben Becken wie das Wasserwerk. Gezeigt wird immer nur eins: Wasserwerk oder Organhandel (HA.unten).
 // NISCHE: Ecke zwischen beiden, ORG: diese Teile der Halle gehoeren zum Organhandel
 export const NISCHE={x0:31.95,x1:35.6,z0:-56},ORG=[[31.94,-12,-66.4],[48.4,6.75,-41.98]];
-export const WEG_B=[/* Enden der Treppenwaende, die in den Umgang ragten */[[28.5,-4.58,-39.9],[29.35,6.7,-37.25]],[[35.25,-4.58,-39.9],[36.05,6.7,-37.25]],/* Sturz ueber dem Ende der Treppe: freier Blick in den Schacht */[[29.2,-4.585,-39.9],[35.4,4.7,-36.2]],/* Rohre quer vor der Treppe */[[29.5,.03,-27.5],[35.35,3.3,-25.75]],[[-20.3,3.55,12.6],[-17.5,6.4,14.76]],[[-18.9,1.02,10.6],[-17.36,6.4,14.3]],[[33.1,-4.57,-39.0],[35.4,-3.4,-37.6]],[[SCHACHT.x0,SCHACHT.u,SCHACHT.z0],[NISCHE.x0,6.7,SCHACHT.z1]],[[NISCHE.x0-.01,SCHACHT.u,NISCHE.z0],[NISCHE.x1+.35,6.7,SCHACHT.z1+.35]]];
+export const WEG_B=[/* altes Rohr und Lampen im neuen großen Rohr der Rüstkammer (roehre.js), oben und unten */...[[-58,-.76],[5.05,40.4]].map(([a,b])=>[[RO_.x-RO_.r-.4,a,RO_.z-RO_.r-.4],[RO_.x+RO_.r+.4,b,RO_.z+RO_.r+.4]]),/* Enden der Treppenwaende, die in den Umgang ragten */[[28.5,-4.58,-39.9],[29.35,6.7,-37.25]],[[35.25,-4.58,-39.9],[36.05,6.7,-37.25]],/* Sturz ueber dem Ende der Treppe: freier Blick in den Schacht */[[29.2,-4.585,-39.9],[35.4,4.7,-36.2]],/* Rohre quer vor der Treppe */[[29.5,.03,-27.5],[35.35,3.3,-25.75]],[[-20.3,3.55,12.6],[-17.5,6.4,14.76]],[[-18.9,1.02,10.6],[-17.36,6.4,14.3]],[[33.1,-4.57,-39.0],[35.4,-3.4,-37.6]],[[SCHACHT.x0,SCHACHT.u,SCHACHT.z0],[NISCHE.x0,6.7,SCHACHT.z1]],[[NISCHE.x0-.01,SCHACHT.u,NISCHE.z0],[NISCHE.x1+.35,6.7,SCHACHT.z1+.35]]];
 // Zwei Strahler an der Schachtwand leuchten das Mech-Wrack an: Ort, Ziel, Stärke. Licht in wrack.js, Gehäuse in kessel.js. Rechts neben dem Loch, damit kein Strahl davor steht
 export const STRAHL=[[41.5,-9.5,30.6, 65,22,109, 20500],[48,-5,27.6, 75,40,115, 12800]];
 // Betonwand des Schachts vor der Rüstkammer: von x0 bis x1, Vorderkante z
 export const VORBAU={x0:21.75,x1:37.05,z:30.2};
 export const KAMMER_B=[[22.3,-.75,16.75],[36.5,5.0,31.4]];
-export const BARLOCH=`if(all(greaterThan(vP,vec3(${KAMMER_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${KAMMER_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;if(all(greaterThan(vP,vec3(${LOCH_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${LOCH_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;`;
+// dazu alles, was im Rohr der Rüstkammer läge (roehre.js)
+export const BARLOCH=`{vec2 q=vP.xz-vec2(${RO_.x.toFixed(3)},${RO_.z.toFixed(3)});if(dot(q,q)<${((RO_.r+.45)**2).toFixed(3)}&&vP.y>${(RO_.u-2).toFixed(1)}&&vP.y<${(RO_.o+1).toFixed(1)})discard;}if(all(greaterThan(vP,vec3(${KAMMER_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${KAMMER_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;if(all(greaterThan(vP,vec3(${LOCH_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${LOCH_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;`;
