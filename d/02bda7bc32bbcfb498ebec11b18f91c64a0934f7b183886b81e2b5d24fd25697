@@ -1,4 +1,5 @@
 // Flammen aus einer Strömungsrechnung, Feuerstellen, Rauchsäulen, Lichtschein
+import {exploSchritt} from './explo.js';
 import {schwadenBau,schwadenSchritt,SW,verdeckt,WU,WN} from './schwaden.js';
 import * as THREE from 'three';
 import {U,SKY,TRI,sunPatch,fx,puff,QVER} from './gfx.js';
@@ -20,7 +21,7 @@ const PH=[];export function feuerSchritt(dt,cam,pl){const c=cam.position,F=[];fo
   funkenSchritt(F);russSchritt(dt,F,c);glutSchritt(F);bettSchritt(F);ascheSchritt(c);FNAH.length=0;for(const f of F){if(f.d>150||FNAH.length>7)break;FNAH.push(f)}
   // Rauch und Funken
   for(const f of F){if(f.d>640)continue;f.t=(f.t||0)-dt;const s=f.s;if(f.t<0&&s>.3&&!f.nr&&!f.ruhig&&!f.gross&&!(f.sw>.5)&&(f.k??1)>.25&&!(f.sl&&f.d<QU.fern&&QU.q.some(q=>q.x==f.x&&q.z==f.z&&q.v>.5))){const na=1-ss(34,95,f.d);f.t=(s>.7?.30:.46)*(f.d>300?2.1:1)*(f.sl&&sl?lerp(3.2,s>1.2?.52:.75,na):1);if(sl&&f.d>120)continue;puff({x:f.x+rnd(-.25,.25)*s,y:f.y+(f.tonne?2.1*s:3.5*Math.pow(s,.88))*(f.h||1)*(f.fg?1+(f.fg-1)*.7:1),z:f.z+rnd(-.25,.25)*s,vx:rnd(-.2,.2),vy:rnd(2.8,5.0)*Math.min(1.25,.55+s*.4),vz:rnd(-.2,.2),s:(1.15+rnd(0,.8))*s*(f.d>300?1.5:1),gs:.80*Math.max(.45,s),l:rnd(12,17)*Math.min(1,.5+s*.5),a:(f.sl&&sl?lerp(.42,.66,na):.86)*(f.oel?1.45:1)*(f.dr?.45:1),d:.075,vr:.16,g:0,fi:.14,c:f.oel?[.024,.0226,.0218]:C.night?[.075,.068,.064]:[.070,.062,.058]})}}
-  saeulenSchritt(dt,cam);
+  exploSchritt(dt);saeulenSchritt(dt,cam);
   return F}
 // ---------- Funken: Bahnen rechnet die Grafikkarte. Aufsteigende Glut, seitlich ausgespuckte Funken, dunkle Ascheflocken
 const FN=12288,FS=16;let fk=null;const uFe={value:Array.from({length:FS},()=>new THREE.Vector4(0,-1e3,0,0))},uFw={value:Array.from({length:FS},()=>new THREE.Vector4(0,1,0,0))},uFr={value:Array.from({length:FS},()=>new THREE.Vector4())};
