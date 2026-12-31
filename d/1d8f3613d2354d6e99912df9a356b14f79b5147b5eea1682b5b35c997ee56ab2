@@ -15,16 +15,16 @@ const RX=a=>qa(1,0,0,a),RY=a=>qa(0,1,0,a),RZ=a=>qa(0,0,1,a);
 // ---- Waffenhaltungen im Blickrahmen, Ursprung zwischen den Schultergelenken
 // g Griff rechts, y Gier (links +), p Neigung (hoch +), r Rolle, el/er Ellbogen links/rechts, b Brust seitlich, l Vorlage, a Anteil der Aufnahme im Rumpf, sl/sr Schulter vor/hoch
 export const H_={
- bereit:{g:[-0.057,-0.316,0.316],y:0.635,p:-0.435,r:0.074,er:[-0.851,-0.519,-0.075],el:[0.37,-0.929,0.016],b:-.24,l:.0,a:.75,sl:[.10,.02],sr:[.02,.02],hl:[0.505,-0.195,-0.017]},
- geh:   {g:[-0.081,-0.335,0.34],y:0.561,p:-0.435,r:0.185,er:[-0.832,-0.554,-0.037],el:[0.611,-0.781,0.13],b:-.22,l:.02,a:.75,sl:[.10,.02],sr:[.02,.02],hl:[0.132,-0.245,0.01]},
+ bereit:{g:[-0.02,-0.305,0.333],y:0.633,p:-0.445,r:0.244,er:[-0.613,-0.574,0.543],el:[0.479,-0.839,0.257],b:-.24,l:.0,a:.75,sl:[.10,.02],sr:[.02,.02],hl:[0.281,-0.177,-0.004]},
+ geh:   {g:[-0.06,-0.316,0.336],y:0.74,p:-0.444,r:0.234,er:[-0.792,-0.53,0.302],el:[0.886,-0.39,0.252],b:-.22,l:.02,a:.75,sl:[.10,.02],sr:[.02,.02],hl:[0.015,-0.28,0.003]},
  ziel:  {g:[-.125,.0,.365],y:0,p:0,r:.03,er:[-.633,-.525,-.57],el:[.424,-.898,.117],b:-.34,l:.09,a:.35,sl:[.20,.07],sr:[.06,.09],hl:[1.083,-.297,.006]},
- sprint:{g:[-0.079,-0.25,0.258],y:0.738,p:0.349,r:0.297,er:[-0.747,-0.547,-0.377],el:[-0.023,-1,0],b:-.06,l:.06,a:1.0,sl:[.06,.05],sr:[.0,.04],hl:[0.933,-0.125,-0.025]},
+ sprint:{g:[-0.073,-0.276,0.247],y:0.725,p:0.312,r:0.325,er:[-0.736,-0.605,-0.305],el:[0.427,-0.896,-0.123],b:-.06,l:.06,a:1.0,sl:[.06,.05],sr:[.0,.04],hl:[0.84,-0.28,0.013]},
  lade:  {g:[-.165,-.115,.330],y:.30,p:.20,r:.02,er:[-.52,-.84,-.14],el:[.50,-.86,.06],b:-.10,l:.07,a:.5,sl:[.10,.03],sr:[.05,.05]},
  luft:  {g:[-.095,-.220,.255],y:.72,p:-.20,r:-.10,er:[-.92,-.36,-.20],el:[.90,-.42,.0],b:-.18,l:.06,a:.8,sl:[.08,.04],sr:[.02,.05]},
  hecht: {g:[-.090,-.075,.400],y:.34,p:.10,r:-.25,er:[-.92,-.30,.10],el:[.90,-.36,.16],b:0,l:0,a:1,sl:[.16,.06],sr:[.10,.06]},
  lieg:  {g:[-.090,-.085,.330],y:.16,p:.02,r:-.12,er:[-.86,-.50,.04],el:[.84,-.54,.12],b:0,l:0,a:1,sl:[.14,.05],sr:[.08,.05]},
  rutsch:{g:[-.100,-.150,.330],y:.36,p:.02,r:-.18,er:[-.92,-.36,-.10],el:[.90,-.44,.0],b:-.10,l:0,a:1,sl:[.12,.04],sr:[.04,.03]},
- hock:  {g:[-0.069,-0.259,0.251],y:0.471,p:-0.251,r:0.237,er:[-0.721,-0.551,-0.42],el:[0.35,-0.891,-0.289],b:-.24,l:.08,a:.6,sl:[.12,.03],sr:[.04,.05],hl:[0.798,-0.256,-0.012]},
+ hock:  {g:[-0.031,-0.274,0.235],y:0.461,p:-0.247,r:0.257,er:[-0.705,-0.63,-0.326],el:[0.602,-0.755,-0.26],b:-.24,l:.08,a:.6,sl:[.12,.03],sr:[.04,.05],hl:[0.534,-0.266,-0.035]},
  phock: {g:[-.030,-.165,.340],y:.05,p:-.34,r:0,er:[-.62,-.78,-.06],el:[.62,-.78,-.06],b:-.12,l:.08,a:.6,sl:[.08,.03],sr:[.08,.03]},
  pbereit:{g:[-.030,-.285,.300],y:.10,p:-.62,r:0,er:[-.62,-.78,-.10],el:[.62,-.78,-.10],b:-.10,l:.06,a:.7,sl:[.06,.02],sr:[.06,.02]},
  pziel: {g:[-.090,.052,.500],y:0,p:0,r:0,er:[-.55,-.82,.0],el:[.50,-.86,.0],b:-.12,l:.12,a:.35,sl:[.12,.06],sr:[.12,.06]},
@@ -144,7 +144,7 @@ export class Gang{
   if(bw>.02&&!z.tot){let y=0;for(const n of['ball_l','ball_r','foot_l','foot_r']){const i=B[n]*3+1;y=Math.min(y,P[i]-J[i])}if(y<-.004){P[1]-=y;f.fk()}}
   if(w.hock>.01&&w.luft<.3&&!z.tot&&bw<.98){const p=B.ball_l*3+1,q=B.ball_r*3+1,y=(Math.min(P[p]-J[p],P[q]-J[q])-this.bek)*ss(0,.5,w.hock)*(1-bw);if(Math.abs(y)>.002){P[1]-=y;f.fk()}}
   // Schultern sitzen im alten Skelett zu tief: Schlüsselbeine anheben, im ruhigen Stand auf gleiche Höhe unter den Halsansatz
-  this.schultern(.13*(1-(this.stz||0)));
+  this.schultern(.37*(1-(this.stz||0)));
   this.arme((1-wa)*(k&&(k.voll||k.arm)?1-kw:1),mv,wL);
   this.laufArme((1-wa)*(1-w.luft)*(1-(this.stz||0))*(z.hecht>=0||z.lieg>.05||z.rut>.05||z.tot?0:1)*(k&&(k.voll||k.arm)?1-kw:1),mv,wL,wR,v,ss(0,1,w.hock));
   // wohin der Brustkorb gerade schwingt (quer, hoch), ohne die mittlere Lage: daran hängt die Kamera
@@ -217,7 +217,7 @@ export class Gang{
  // Der Oberarm schwingt aus der Schulter gegen das Bein, der Unterarm bleibt in derselben Ebene: beim Gehen hängt er locker, beim Rennen ist er angewinkelt und die Hand zieht vorn zur Brust
  laufArme(e,mv,wL,wR,v,hk){if(e<.01)return;const f=this.f,B=this.B,L=f.L,A=this.pt(B.upperarm_l),C=this.pt(B.upperarm_r),tw=Math.atan2(-(A[2]-C[2]),A[0]-C[0])*.55,ct=Math.cos(tw),st=Math.sin(tw),D=(g,q)=>{const x=q[0]*g;return[x*ct+q[2]*st,q[1],-x*st+q[2]*ct]},m3=(a,b,c)=>lp(lp(a,b,wL),c,wR),gm=mv*lp(.55,1,ss(.4,1.7,v))*(1-.5*hk);
   for(const[s,g,p]of[['l',1,.55],['r',-1,.05]]){const G=this.gl['a'+s],S=this.pt(G.a),W=(this.ph-p)*2*PI,c=Math.cos(W),u=.5+.5*Math.cos(W-.38),h=(1-u)*u*4,re=s=='r'?1:0;
-   const o=m3(.03,-.16,-.14)+m3(.29,.46,.74)*c*gm+.32*hk+.05*(1-mv),b=m3(.24+.24*u*gm,1.30+.28*u,1.42+.34*u-.22*h*(c<0?1:.4))+.55*hk*(1-wL),ab=m3(.17,lp(.27,.20,u),lp(.36,.20,u))+.03*re,qu=m3(-.02-.07*u,lp(-.04,-.30,u),lp(-.02,-.42,u))+.03*re*(1-wL),fi=o+b,k=Math.sqrt(1-qu*qu);
+   const o=m3(.03,-.16,-.14)+m3(.29,.46,.74)*c*gm+.32*hk+.05*(1-mv),b=m3(.24+.24*u*gm,1.30+.28*u,1.42+.34*u-.22*h*(c<0?1:.4))+.55*hk*(1-wL),ab=m3(.43,lp(.52,.42,u),lp(.58,.42,u))+.03*re,qu=m3(-.12-.07*u,lp(-.14,-.36,u),lp(-.12,-.44,u))+.03*re*(1-wL),fi=o+b,k=Math.sqrt(1-qu*qu);
    const d1=D(g,[Math.sin(ab),-Math.cos(ab)*Math.cos(o),Math.cos(ab)*Math.sin(o)]),d2=D(g,[qu,-k*Math.cos(fi),k*Math.sin(fi)]),E=vp(S,vs(d1,G.l1)),H=vp(E,vs(d2,G.l2)),R=this.zwei(G,S,H,n3(vm(E,vs(vp(S,H),.5)))),dr_=lp(.42,.16,wL),kn=D(g,[-Math.sin(dr_),Math.sin(fi)*Math.cos(dr_),Math.cos(fi)*Math.cos(dr_)]);
    const m=(i,q)=>e<1?mix(this.kn(i),q,e):q,q1=m(G.a,R.q1),q2=m(G.b,R.q2),q3=m(G.c,this.handRuhe(s,R,0,n3(vp(d2,D(g,[-.10,-.06,0]))),kn));f.setzG(G.a,q1);f.Q.set(q1,G.a*4);L.set(mul(umk(q1),q2),G.b*4);L.set(mul(umk(q2),q3),G.c*4);f.ab(G.a);f.fk(G.a)}}
  // breite Schultern: Oberarme nach außen, Unterarme leicht gebeugt
