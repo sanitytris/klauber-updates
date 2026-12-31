@@ -8,7 +8,7 @@ import {HA} from './w/halle.js';
 let GA={},SD={};
 const GR=1.68,PI=Math.PI,kl=(v,a=0,b=1)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=kl((x-a)/(b-a));return x*x*(3-2*x)};
 // Symbole auf einem Feld von 48 x 48: f = gefuellte Flaechen, l = Linien [Pfad, Breite], w = Aussparungen
-const SYM={
+export const SYM={
  kiste:{l:[['M6 17h36v23H6zM6 17l5-8h26l5 8M6 28h15M27 28h15',3]],f:['M20 24h8v9h-8z']},
  werkzeug:{l:[['M13 41L29 21M35 41L19 21',4.6],['M29 21c-2-6 1-12 8-12l-4 6 4 4 6-3c0 7-7 10-14 5',3]],f:['M7 14l9-8 9 8-3 3-3-2-5 6-4-4z']},
  rohr:{l:[['M15 8h18v32H15zM11 14h26M11 34h26',3],['M20 21h8M20 27h8',2.6]]},
