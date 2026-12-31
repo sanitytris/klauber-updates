@@ -1,0 +1,25 @@
+// Zielzeichen: fein, je Waffenart anders. Die Öffnung folgt der wirklichen Streuung
+const ART_={schlot:'klammer',aa:'klammer',hammer:'mp',gk:'gewehr',groza:'gewehr',m4:'gewehr',scar:'gewehr',mg:'klammer',pkm:'klammer',svd:'praez',lang:'praez',pist:'pistole',fn:'pistole',niet:'pistole',adler:'pistole',vektor:'mp',p90:'mp',val:'gewehr',saiga:'klammer',barrett:'praez',rpg:'klammer',m32:'klammer',lp:'punkt'};
+export const artVon=id=>ART_[id]||'gewehr';
+const S=220;let cv,cx,dp=1,ms=1,mass='',alt='';
+// Größe richtet sich nach der Bildhöhe, bleibt aber auch auf großen Schirmen fein.
+// Das Zeichen liegt in #hud, und #hud wird mit z vergrößert. Hier wird das herausgerechnet: ein Punkt der Zeichnung ist genau ein Punkt
+// auf dem Schirm (sonst wird es weich) und die Öffnung stimmt mit der Streuung überein (sonst steht es z-mal zu weit offen)
+function bau(el,z){const h=innerHeight,q=window.devicePixelRatio||1;cv=document.createElement('canvas');ms=Math.min(1.7,Math.max(.85,h/1080))*z*.84;dp=q*ms;const W=2*Math.round(S*dp/2),w=W/q/z,ort=v=>(Math.round(v*q/2-W/2)/q-v/2)/z;cv.width=cv.height=W;cv.style.cssText=`position:absolute;left:${ort(innerWidth)}px;top:${ort(h)}px;width:${w}px;height:${w}px`;alt='';el.textContent='';el.append(cv);cx=cv.getContext('2d')}
+const D=Math.PI/180,k_=(x,a,b)=>x<a?a:x>b?b:x;
+// g: Streuung in Bildpunkten. Fein und klein, die Öffnung zeigt, wie ruhig die Hand ist
+const FORM={
+ // Pumpgun und Maschinengewehr: zwei Klammern links und rechts
+ klammer(l,b,p,g){const R=k_(g*.95+8,11.5,72);b(R,-26,26,1.5);b(R,154,206,1.5)},
+ // Sturmgewehr: X, zieht sich beim ruhigen Zielen zusammen
+ gewehr(l,b,p,g){const r=k_(g*.92,2.4,56);for(const a of[45,135,225,315])l(a,r,r+5.9,1.3)},
+ mp(l,b,p,g){const r=k_(g*.92,2.4,56);for(const a of[45,135,225,315])l(a,r,r+4.4,1.3)},
+ // Pistole: Kreis, wird mit ruhiger Hand enger
+ pistole(l,b,p,g){b(k_(g*.95,3.4,56),0,360,1.12)},
+ // Leuchtpunktvisier: Punkt im Ring, g ist der Halbmesser des Rings
+ punkt(l,b,p,g){b(g,0,360,1.25);p(1.45);for(const a of[0,90,180,270])l(a,g,g+4.1,1.25)},
+ praez(l,b,p,g){const r=k_(g*.95,3,36);l(0,r,r+12,1);l(180,r,r+12,1);l(90,r,r+8.4,1);p(.85)}};
+export function zeichne(el,id,g,rot,leer,z=1){const m=innerWidth+'/'+innerHeight+'/'+window.devicePixelRatio+'/'+z;if(m!=mass){mass=m;bau(el,z)}g/=ms;const art=artVon(id),k=art+g.toFixed(1)+rot+leer;if(k==alt)return;alt=k;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.setTransform(dp,0,0,dp,cv.width/2,cv.width/2);cx.lineCap='butt';g=Math.min(g,150);
+  const far=art=='punkt'?'rgba(255,58,34,.92)':rot?'rgba(226,74,44,.96)':leer?'rgba(214,150,70,.9)':'rgba(240,232,212,.95)';
+  for(const[c,plus]of[[art=='punkt'?'rgba(255,40,20,.20)':'rgba(8,6,4,.62)',art=='punkt'?3.6:.95],[far,0]]){cx.strokeStyle=cx.fillStyle=c;const l=(a,r0,r1,w)=>{const x=Math.cos(a*D),y=Math.sin(a*D),e=plus*.5;cx.lineWidth=w+plus;cx.beginPath();cx.moveTo(x*(r0-e),y*(r0-e));cx.lineTo(x*(r1+e),y*(r1+e));cx.stroke()},b=(R,a,z,w)=>{const e=plus*.5/R;cx.lineWidth=w+plus;cx.beginPath();cx.arc(0,0,R,a*D-e,z*D+e);cx.stroke()},p=r=>{cx.beginPath();cx.arc(0,0,r+plus*.5,0,7);cx.fill()},k=(P,w)=>{cx.lineWidth=w+plus;cx.lineJoin='miter';cx.lineCap=plus?'square':'butt';cx.beginPath();P.forEach((q,i)=>i?cx.lineTo(...q):cx.moveTo(...q));cx.stroke();cx.lineCap='butt'};FORM[art](l,b,p,g,k)}
+  }
