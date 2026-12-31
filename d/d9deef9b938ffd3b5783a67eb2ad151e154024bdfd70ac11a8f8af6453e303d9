@@ -26,7 +26,7 @@ export function amRuecken(id,s){const w=waffenGruppe(id,1);if(!w)return null;con
     const x=(B[0]+B[1])/2-c.x,t=(B[2]+B[3])/2-c.y,bw=B[1]-B[0]+.013,bd=B[3]-B[2]+.013,in_=inn-s*.030,xi=x-s*bw/2;q.s(0,GU,BA);band(q,yb,bw,bd,.027,x,t);
     // Schnalle außen, Steg zum Gestell
     q.s(0,ME,ST).B(x+s*(bw/2+.004),yb,t,.006,.034,Math.min(.030,bd*.7),{b:.002});q.s(0,GU,BA);for(const e of[-1,1])q.beam('a',[xi,yb,t+e*bd*.36],[in_,yb+.004,t+e*.016],.006,.026,{b:0})}
-  g.add(netz(q));const yaw=s>0?.03:-.10,mitte=new V3((s>0?.168:-.258)-inn,.985+Math.max(L/2,.40),(s>0?.285:.265)-z.y/2),e=new E3().setFromRotationMatrix(new THREE.Matrix4().copy(KM).multiply(new THREE.Matrix4().makeRotationY(yaw)).multiply(new THREE.Matrix4().makeRotationZ(-s*.02)));
+  g.add(netz(q));const yaw=s>0?.03:-.10,mitte=new V3((s>0?.156:-.246)-inn,.985+Math.max(L/2,.40),(s>0?.285:.265)-z.y/2),e=new E3().setFromRotationMatrix(new THREE.Matrix4().copy(KM).multiply(new THREE.Matrix4().makeRotationY(yaw)).multiply(new THREE.Matrix4().makeRotationZ(-s*.02)));
   mitte.x-=s*Math.sin(Math.abs(yaw))*z.y*.22;mitte.applyMatrix4(KM);return{g,p:[mitte.x,mitte.y,mitte.z],r:[e.x,e.y,e.z],s:1}}
 // Holster: Tragplatte, Tasche aus dickem Leder, zwei Beinriemen und ein Steg zum Gürtel. Maße wie in den neuen Kleidern
 let HO=null;function holster(){if(HO)return HO;const g=nw(57),X=-.283,Z=-.012;
