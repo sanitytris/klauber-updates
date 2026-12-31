@@ -60,14 +60,16 @@ function form(f){const z=n=>z1(f.x0??f.x*1.3+(f.z0??f.z)*.7+n);f.id=z(1);f.v2=z(
   f.hoch=f.tonne||f.wand?0:f.y-y0;if(!f.gross&&f.ax==null){const a=z(3)*6.283;f.ax=Math.sin(a);f.az=Math.cos(a)}f.bl=1.25*f.s+.45;f.bb=f.bl*.6;f.gef=1;
   // steht dort ein Wrack? Dann brennt es oben auf dem Rumpf und an den Seiten bis zum Boden
   f.auf=0;f.wr=null;if(!f.gross&&!f.tonne&&!f.wand&&f.hoch<2.6){f.auf=Math.max(0,Math.min(3.4,W.ground(f.x,f.z,y0+3.6,.3)-y0));let n=5.5;for(const w of W.wrecks||[]){const d=Math.hypot(w.x-f.x,w.z-f.z);if(d<n){n=d;f.wr=w}}if(f.auf<.6)f.wr=null}}
-function flammen(c,t,sto){for(const f of SW.F){const v=f.k??1;if(v<.04)continue;if(!f.gef||f.dyn&&!f.gross)form(f);if(f.gross&&f.id==null)form(f);const s=f.s*(.35+.65*v)*(f.h>.2&&!f.tonne?Math.min(1.3,f.h):1),d=f.d,rx=(f.z-c.z)/(d||1),rz=-(f.x-c.x)/(d||1),an=Math.min(1,v*2.2),wi=(.05+.10*Math.sin(t*.37+f.id*30)+.05*Math.sin(t*.9+f.id*11)+.35*sto)*(rx*.924+rz*.382<0?-1:1);
+// Bilder je Sekunde einer Flamme. Einmal festlegen und nie mehr ändern: Das Bild ist Zeit mal Tempo, schon eine kleine Änderung springt sonst quer durch die Schleife (Zappeln)
+const tempo=(f,n,h)=>(f.tp??={})[n]??=Math.min(34,30*Math.pow(2.6/Math.max(.6,h/(.35+.65*(f.k??1))),.32));
+function flammen(c,t,sto){for(const f of SW.F){const v=f.k??1;if(v<.04)continue;if(!f.gef||f.dyn&&!f.gross)form(f);if(f.gross&&f.id==null)form(f);const s=f.s*(.35+.65*v)*(f.h>.2&&!f.tonne?Math.min(1.3,f.h):1),d=f.d,rx=(f.z-c.z)/(d||1),rz=-(f.x-c.x)/(d||1),an=Math.min(1,v*2.2),wi=(.05+.10*Math.sin(t*.37+f.id*30)+.05*Math.sin(t*.9+f.id*11)+.35*sto)*Math.max(-1,Math.min(1,2.5*(rx*.924+rz*.382)));
   // eine Flamme setzen: Mitte, Breite, Höhe, Art. Der Fuß folgt links und rechts dem Boden
-  const fl=(x,y,z,w,h,art,n,boden=1,vor=0)=>{let g=0;if(boden&&d<150){const e=w*.33,a=W.hAt(x+rx*e,z+rz*e),b=W.hAt(x-rx*e,z-rz*e);g=Math.max(-.7,Math.min(.7,(a-b)/(2*e)));y=Math.min(y,Math.max((a+b)/2,y-1.2))}const id=(f.id*7.13+n*.377)%1;setz(x,y-h*.035,z,h,an,id,art,Math.min(34,30*Math.pow(2.6/Math.max(.6,h),.32)),w,g,(n+(f.id>.5?1:0))&1?1:-1,wi*(art>1?1.2:.8),c,vor)};
+  const fl=(x,y,z,w,h,art,n,boden=1,vor=0)=>{let g=0;if(boden&&d<150){const e=w*.33,a=W.hAt(x+rx*e,z+rz*e),b=W.hAt(x-rx*e,z-rz*e);g=Math.max(-.7,Math.min(.7,(a-b)/(2*e)));y=Math.min(y,Math.max((a+b)/2,y-1.2))}const id=(f.id*7.13+n*.377)%1;setz(x,y-h*.035,z,h,an,id,art,tempo(f,n,h),w,g,(n+(f.id>.5?1:0))&1?1:-1,wi*(art>1?1.2:.8),c,vor)};
   // Puls: Die Flamme atmet, mit jedem Zug löst sich ein Feuerball. b: Breite der sichtbaren Flamme, hv ihre Höhe
-  const TB=.78*Math.pow(Math.max(.5,s),.22),pw=t/TB+f.id*9,pf=pw-Math.floor(pw),pu=1+.20*Math.cos(6.283*(pf-.02)),
+  const TB=f.tb??=.78*Math.pow(Math.max(.5,f.s),.22),pw=t/TB+f.id*9,pf=pw-Math.floor(pw),pu=1+.14*Math.cos(6.283*(pf-.02)),
   ball=(x,y,z,b,hv,n,ph=0)=>{if(d>230)return;const LB=TB*1.22,w0=pw+ph,r0=Math.floor(w0);for(let i=0;i<2;i++){const nr=r0-i,a=(w0-nr)*TB/LB;if(a>=1||a<0)continue;const id=nr*1.618+n*3.7+f.id*51,z1_=z1(id),z2=z1(id+3.3),z3=z1(id+7.7);if(z1(id+11.3)<.10)continue;
     const st0=b*(.95+.2*z3),ho=hv*.45+st0*.86*Math.pow(a,1.05),dr=(wi<0?-1:1)*0+st0*(.10*a+.34*a*a)*(1+sto),qx=(z1_-.5)*b*.42*(1-.3*a),R=b*(.62+.72*Math.pow(a,.62))*(.86+.3*z2);
-    setz(x+rx*qx+.924*dr,y+ho,z+rz*qx+.382*dr,R,st(0,.12,a)*(1-st(.70,1,a))*an,z1(id+21),4,1.12-.42*a,a,1,(z2-.5)*.9+(z3-.5)*.5*a,z3>.5?1:-1,c,.5+b*.25)}};
+    setz(x+rx*qx+.924*dr,y+ho,z+rz*qx+.382*dr,R,st(0,.20,a)*(1-st(.70,1,a))*an,z1(id+21),4,1.12-.42*a,a,1,(z2-.5)*.9+(z3-.5)*.5*a,z3>.5?1:-1,c,.5+b*.25)}};
   if(f.tonne){fl(f.x,f.y-.12,f.z,1.75*s+.25,(3.6*s+.35)*(f.h>1?1:.8),2,0,0,.2);if(d<60)setz(f.x,f.y+.5*s,f.z,2.2*s+.4,.16*an,f.id,3,0,0,0,0,0,c,.5);continue}
   if(f.wand||f.hoch>2.6&&!f.gross){fl(f.x,f.y-.1,f.z,3.0*s+.2,2.5*s+.3,1,0,0,.4);if(d<170)setz(f.x,f.y+.8*s,f.z,3.4*s+.5,.13*an,f.id,3,0,0,0,0,0,c,1);continue}
   if(f.gross){const l=f.len||s*.7,b=f.breit||s*.6,ax=f.ax||0,az=f.az||1,q=Math.abs(ax*rx+az*rz)*l+Math.abs(az*rx-ax*rz)*b,g=W.hAt(f.x,f.z),ob=Math.max(0,f.y-g);
