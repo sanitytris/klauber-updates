@@ -456,7 +456,7 @@ return{Baer,Ostmech,Greifer,Falke}}
 // ---------- Panzer-Mech im Einsatz: gehört wie der T-90 zur Ostseite (f:3) und kämpft gegen EU-Walker, Merkava und Abrams (f:0) und die KI-Seite
 export const BTYP={f:3,hp:9500,v:3.4,run:7.2,rng:320,sicht:360,cd:[1.5,3],dmg:68,h:17,r:3.8,k:'lauf',mech:'richter',tr_:.6,w:{},gg:[1,1,1],n:'Mech RU'};
 const BR={naechst:0,tot:0,teil:null,vor:null,fertig:0};
-const BZ=()=>MA_.typ.hA&&FZ.typ.t90&&FZ.typ.w_ak&&FZ.typ.m_gross&&FZ.typ.m_richter;
+export const mechsDa=()=>!!BZ();const BZ=()=>MA_.typ.hA&&FZ.typ.t90&&FZ.typ.w_ak&&FZ.typ.m_gross&&FZ.typ.m_richter;
 // Das Sturmgewehr gehört nicht zum Grundpaket der Fahrzeuge: einmal nachladen, sobald der Renderer bekannt ist, dann bauen und übersetzen
 let holt=0;function waffeHolen(r){if(holt)return;holt=1;setTimeout(async()=>{try{await ladeFz_(r,['w_ak']);for(let i=0;i<200&&!BZ();i++)await new Promise(f=>setTimeout(f,500));await atem();baerBau();await atem();sammlerBau();if(BR.vor){const L=[];BR.vor.g.traverse(m=>{if(m.isMesh&&!m.isSkinnedMesh)L.push(m.geometry)});for(const q of L){stuecke(q);await atem()}}for(const n of['greifer','greifer','falke','falke']){await atem();greiferBau(n)}for(const g of[BR.vor?.g,GR.vor.greifer[0]?.g,GR.vor.falke[0]?.g])if(g&&C.scene&&C.cam){g.visible=true;r.compile(g,C.cam,C.scene);await atem()}}catch(e){RI.fehler=String(e);holt=0}},50)}
 // Gerüst auf Vorrat bauen, damit es mitten im Einsatz nicht ruckelt. Ein Panzer-Mech kostet gut 100 ms, ein Sammler gut 200 ms: So lange stand
