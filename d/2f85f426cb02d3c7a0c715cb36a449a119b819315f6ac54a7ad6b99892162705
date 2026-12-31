@@ -1,0 +1,263 @@
+// Kleiner EU-Mech („Knappe“), rund 5 m hoch: Maschinenkanone fest unter dem rechten Unterarm, vier Raketen am linken Unterarm, Minigun auf der linken Schulter,
+// Rauchwerfer am Kopf. Reißt Panzern mit einer Hand den Turm ab und schießt hinein.
+// Eigenes Beinwerk und eigene Arme. Der Baukasten (Bau, fein, stoff) kommt beim Einhängen aus richter.js, damit sich die beiden Dateien nicht im Kreis laden.
+// Gebaut in Baueinheiten, 1 Einheit = .40 m; vorn ist +z, s = +1 ist links. Entwurf und Prüfstand: quellen_mechs/klein
+import * as THREE from 'three';
+import {C} from './ctx.js';
+import {W} from './world.js';
+import {puff} from './gfx.js';
+import {snd} from './snd.js';
+import {FZ} from './fahrzeug.js';
+import {Unit,TY,fire,shell,flash,spark,boom} from './units.js';
+const PI=Math.PI,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=(a,b,t)=>a+(b-a)*t,R=Math.random,rnd=(a,b)=>a+R()*(b-a),cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)};
+const M=.40; // Maßstab
+// ---------- Baukasten-Ergänzungen und Bauteile (aus dem Entwurf)
+const fl=P=>{let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1]}return a},ccw=P=>fl(P)<0?[...P].reverse():P;
+const klasse=Bau=>class B extends Bau{
+  // dick: alles Folgende quer zur Gliedachse kräftiger (für Panzerschalen); dick() schaltet zurück
+  dick(x,z=x){this.D_=x?new THREE.Matrix4().makeScale(x,1,z):null;return this}
+  auf(...a){super.auf(...a);if(this.D_)this.M.premultiply(this.D_);return this}
+  // Seitenriss [z,y] quer ausgezogen von x0 bis x1
+  seite(P,x0,x1,o={},at=[0,0,0],r=[0,0,0]){this.auf(...at,r[0],r[1]+PI/2,r[2]);return this.loft(ccw(P.map(([z,y])=>[-z,y])),x0,ccw((o.P2||P).map(([z,y])=>[-z,y])),x1,o)}
+  // Vorderriss [x,y] nach vorn ausgezogen von z0 bis z1
+  vorn(P,z0,z1,o={},at=[0,0,0],r=[0,0,0]){this.auf(...at,...r);return this.loft(ccw(P),z0,ccw(o.P2||P),z1,o)}
+  // Grundriss [x,z] nach oben ausgezogen von y0 bis y1
+  grund(P,y0,y1,o={},at=[0,0,0],r=[0,0,0]){this.auf(at[0],at[1],at[2],r[0]-PI/2,r[1],r[2]);return this.loft(ccw(P.map(([x,z])=>[x,-z])),y0,ccw((o.P2||P).map(([x,z])=>[x,-z])),y1,o)}
+  // Ziegelpanzer: Kacheln auf einer Fläche, einige fehlen, einige verrutscht
+  ziegel(at,r,nx,ny,g,o={}){if(this.D_){/* Ziegel behalten ihre Form, es werden mehr */const D=this.D_,k=D.elements,q=Math.abs(Math.sin(r[1]))>.7?k[10]:k[0];this.D_=null;this.ziegel([at[0]*k[0],at[1],at[2]*k[10]],r,Math.round(nx*q),ny,g,o);this.D_=D;return this}let s=(o.saat||1)*9301;const zu=()=>(s=(s*16807)%2147483647)/2147483647;zu();for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const w=zu(),k=zu(),h=zu();if(w<(o.weg??.07))continue;this.auf(...at,...r).q((i-(nx-1)/2)*g*1.02,(j-(ny-1)/2)*g*(o.hy||.8)*1.02,h*.03,g*.93,g*(o.hy||.8)*.93,o.d||.22,{b:.035,f:k<.3?'rost':k<.45?'oliv':'platte',rz:w<.13?(h-.5)*.16:0})}return this}
+  niete(L,r=.07,d=[0,0,1]){for(const p of L)this.auf().dreh(p,[p[0]+d[0]*r,p[1]+d[1]*r,p[2]+d[2]*r],[[0,0],[r,0,'kante'],[r*.8,.8,'kante'],[0,1,'kante']],8);return this}
+};
+const spg=P=>P.concat(P.slice().reverse().map(([x,z])=>[-x,z]));
+function bahn(w,l,o={}){const n=22,m=30,p=[],u=[],a=[],ix=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const s=i/n*2-1,t=j/m,b=1+(o.br||.15)*t,f=(.05+.22*t)*(o.falt||1);const x=s*w/2*b,z=f*Math.sin(s*(o.k||7)+1.3+t*.8)*(.6+.4*Math.sin(s*3))+(o.wind||.4)*t*t+(o.bogen||0)*(1-s*s);p.push(x,-t*l+.06*Math.sin(s*9),z);u.push((o.u||3.1)+i/n*w*.16,t*l*.16);a.push(Math.min(1,Math.max(t*(1-.18*Math.sin(i*2.1)*Math.sin(i*.7+1)),Math.abs(s)**14*.75*t)))}for(let j=0;j<m;j++)for(let i=0;i<n;i++){const q=j*(n+1)+i;ix.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2)}const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setAttribute('aS',new THREE.Float32BufferAttribute(a,1));g.setIndex(ix);g.computeVertexNormals();return g}
+const GURT=(b,o)=>{const P=new THREE.CatmullRomCurve3(o.pfad.map(p=>V(...p))),N=30,x0=V(0,1,0);for(let i=0;i<N;i++){const t=(i+.5)/N,p=P.getPointAt(t),t_=P.getTangentAt(t),x=x0.clone().addScaledVector(t_,-x0.dot(t_)).normalize(),y=V().crossVectors(x,t_).negate();b.auf();b.M.makeBasis(x,t_,y).setPosition(p);if(b.M.determinant()<0)b.M.makeBasis(x,t_,y.negate()).setPosition(p);b.fl=false;const e=i%2,l=P.getLength()/N;b.q(0,0,0,.50+(e?.07:0),l*(e?.75:1.7),.24+(e?.07:0),{b:.02,f:'schwarz',s:e?'stahl':'schwarz'})}};
+const E={
+ // schmale Hüfte mit freiliegenden Gelenkwellen
+ becken(b){b.vorn([[-.75,-.45],[.75,-.45],[.95,.25],[.6,.7],[-.6,.7],[-.95,.25]],-.7,.65,{b:.08});b.vorn([[-.36,-1.15],[.36,-1.15],[.62,.2],[-.62,.2]],.62,.88,{b:.06});b.niete([[-.34,-.05,.88],[.34,-.05,.88]],.07);
+  for(const s of[-1,1]){b.auf().rohr([s*.8,0,0],[s*2.0,0,0],.24,'stahl',14);b.auf().bolzen(s*1.62,0,0,.40,.42);b.auf().kolben([s*.6,.5,-.7],[s*1.55,-.75,-.72],.09)}
+  b.auf(0,.05,-.85).q(0,0,0,1.15,.75,.35,{b:.05,f:'stahl'});for(let i=0;i<3;i++)b.auf(0,-.15+i*.2,-1.05).q(0,0,0,.95,.08,.10,{b:.02,f:'schwarz'});
+  // Wirbelsäule: schlanker Drehkranz mit zwei Stützkolben und Schläuchen
+  b.auf().dreh([0,.65,-.05],[0,1.75,-.05],[[.62,0,'kante'],[.62,.14,'stahl'],[.34,.2,'schwarz'],[.34,.78,'schwarz'],[.66,.84,'kante'],[.66,1,'stahl']],22);for(const q of[-1,1])b.auf().kolben([q*.62,.55,.25],[q*.78,1.75,.35],.09).kolben([q*.5,.55,-.55],[q*.62,1.75,-.62],.09);for(const q of[-1,1])b.auf().schlauch([[q*.35,.7,.45],[q*.62,1.2,.62],[q*.38,1.75,.5]],.06,q>0?'rot':'schwarz')},
+ // Beine: dünne Streben und Kolben, Panzerschalen davor, an den Gelenken bleibt es frei
+ schenkel(b,s){const L=3.35;b.auf().bolzen(0,0,0,.40,.75);b.auf().dreh([0,-.25,0],[0,-L+.25,0],[[.27,0,'stahl'],[.27,1,'stahl']],14);b.dick(1.62,1.45);b.seite([[-.42,-.65],[.40,-.6],[.52,-1.3],[.42,-2.45],[-.32,-2.5],[-.50,-1.4]],-.42,.42,{b:.07,f:'stahl'});
+  b.seite([[.38,-.50],[.86,-.85],[.92,-2.1],[.66,-2.6],[.46,-1.6]],-.66,.66,{b:.07});b.ziegel([0,-1.52,1.0],[-.03,0,0],3,3,.42,{saat:103+s,d:.18});
+  b.seite([[-.55,-.6],[.42,-.55],[.5,-1.7],[.1,-2.25],[-.5,-1.95]],s>0?.42:-.64,s>0?.64:-.42,{b:.05});b.niete([[s*.64,-.78,.2],[s*.64,-1.85,.1],[s*.64,-.85,-.35]],.07,[s,0,0]);
+  b.auf().kolben([s*.18,-.15,-.52],[s*.15,-L+.2,-.45],.11).kolben([-s*.18,-.15,-.52],[-s*.15,-L+.2,-.45],.11);b.auf().schlauch([[-s*.4,-.2,.1],[-s*.62,-1.3,-.15],[-s*.36,-L+.3,-.15]],.055)},
+ schienbein(b,s){const L=3.25;b.auf().bolzen(0,0,0,.40,1.05);b.auf().dreh([0,-.25,0],[0,-L+.15,0],[[.27,0,'stahl'],[.23,1,'stahl']],14);b.dick(1.35,1.3);
+  b.vorn([[-.36,-.38],[.36,-.38],[.46,.06],[.24,.46],[-.24,.46],[-.46,.06]],.36,.66,{b:.07,P2:[[-.28,-.3],[.28,-.3],[.36,.05],[.18,.36],[-.18,.36],[-.36,.05]]});
+  b.dick(1.60,1.42);b.seite([[.20,-.62],[.62,-.72],[.92,-1.9],[.84,-2.72],[.30,-2.8],[.05,-1.8]],-.62,.62,{b:.08});b.ziegel([0,-1.62,.93],[-.24,0,0],3,3,.40,{saat:121+s,d:.18});b.seite([[-.32,-.6],[-.66,-1.05],[-.58,-2.0],[-.25,-2.45],[.1,-2.1],[.1,-.75]],-.40,.40,{b:.06,f:'stahl'});for(let i=0;i<3;i++)b.auf(0,-1.15-i*.28,-.66).q(0,0,0,.58,.09,.12,{b:.02,f:'schwarz'});
+  b.dick();for(const q of[-1,1])b.auf().kolben([q*.46,-.10,-.20],[q*.40,-L+.15,-.62],.10);b.auf().schlauch([[s*.40,-.10,-.35],[s*.74,-1.0,-.95],[s*.70,-2.0,-.95],[s*.30,-L+.2,-.45]],.06,'rot')},
+ fuss(b,s){b.auf().bolzen(0,0,0,.30,.95);b.dick(1.42,1.18);b.seite([[-.7,-.2],[-.25,.18],[.35,.15],[.85,-.3],[.9,-.55],[-.75,-.55]],-.40,.40,{b:.06});b.seite([[-1.2,-.62],[-1.05,-.38],[.8,-.45],[.9,-.92],[-1.2,-.92]],-.74,.74,{b:.06,f:'stahl'});for(const q of[-.44,.44])b.seite([[.6,-.42],[1.45,-.56],[1.95,-.78],[2.0,-.92],[.6,-.92]],q-.33,q+.33,{b:.06});b.seite([[-1.05,-.55],[-1.6,-.72],[-1.7,-.92],[-1.05,-.92]],-.28,.28,{b:.04,f:'stahl'});b.vorn([[-.55,-.2],[.55,-.2],[.42,.35],[-.42,.35]],.46,.64,{b:.04});for(const q of[-.44,.44])b.niete([[q,-.48,.98]],.07,[0,1,.2])},
+ // kleiner Rumpf: flacher Panzerkeil mit Kiel, seitlich Schulterblöcke, dahinter Triebwerk
+ // Rumpf: kantiger Panzerkeil, läuft schräg nach vorne auf eine schmale flache Front zu; reicht tief bis über die Hüfte
+ rumpf(b){const P=(k,v=0,w=k)=>spg([[1.80,-1.40],[2.10,.35],[.90,2.95]].map(q=>[q[0]*w,q[1]*k+v])),oben=spg([[1.50,-1.25],[1.62,-.15],[.82,.72]]);
+  b.grund(P(.60,-.10,.66),-1.06,-.10,{b:.07,P2:P(1)});b.grund(P(1),-.10,.92,{b:.08});b.grund(P(1),.92,1.84,{b:.08,P2:oben});
+  // Front: kleine flache Panzerplatte mit Ziegeln; lange Bugplatte mit Luke; Platte an der Unterseite
+  b.auf(0,.41,2.99).q(0,0,0,1.52,.80,.14,{b:.05});b.ziegel([0,.41,3.07],[0,0,0],3,2,.40,{saat:190,d:.15});b.auf(0,1.40,1.88,-1.18).q(0,0,0,1.24,1.75,.12,{b:.05});b.auf(.22,1.52,1.72,-1.18).q(0,0,0,.58,.62,.12,{b:.04,f:'stahl'});b.auf(0,-.60,2.33,.93).q(0,0,0,1.00,1.05,.10,{b:.04});b.niete([[-.66,1.08,2.76],[.66,1.08,2.76],[-.66,1.74,1.12],[.66,1.74,1.12]],.05,[0,.9,.4]);
+  for(const s of[-1,1]){b.auf(s*1.53,.41,1.67,0,s*1.132).q(0,0,0,2.10,.78,.13,{b:.05});b.auf(s*1.61,.41,1.52,0,s*1.132).q(0,0,0,.80,.46,.10,{b:.03,f:'stahl'});for(const t of[.18,.82])b.niete([.16,.66].map(y=>[s*(2.10-1.20*t+.12),y,.35+2.6*t+.055]),.05,[s*.92,0,.4]);
+   // Schulterblock: Panzerkasten, aus dem nur die dünne Achse ragt
+   b.vorn([[1.35,.72],[2.0,1.15],[2.32,1.75],[2.30,2.55],[1.95,2.78],[1.30,2.05]].map(q=>[q[0]*s,q[1]]),-.98,.36,{b:.09});b.seite([[-.86,1.55],[-.75,2.42],[.12,2.42],[.24,1.6]],s*2.31-.05,s*2.31+.05,{b:.03,f:'stahl'});b.auf().rohr([s*2.2,2.12,-.32],[s*2.9,2.12,-.32],.19,'stahl',14);b.niete([[s*1.75,1.55,.36],[s*2.05,2.2,.36]],.06);
+   b.auf(s*1.42,.78,-1.68).q(0,0,0,.80,1.15,.95,{b:.06,f:'oliv'});b.auf(s*1.42,.78,-2.18).q(0,0,0,.58,.85,.09,{b:.02,f:'platte'})}
+  b.seite([[-1.0,1.85],[-1.5,2.15],[-2.2,1.85],[-2.35,.75],[-1.9,.05],[-1.1,.02]],-.92,.92,{b:.09});for(let i=0;i<4;i++)b.auf(0,.55+i*.32,-2.32).q(0,0,0,1.35,.11,.14,{b:.02,f:'schwarz'});for(const x of[.42,.74])b.auf().dreh([x,2.0,-1.8],[x+.04,2.95,-2.25],[[.14,0,'stahl'],[.14,.62,'stahl'],[.19,.66,'kante'],[.19,.95,'rost'],[.13,1,'schwarz'],[.11,.8,'schwarz'],[0,.8,'schwarz']],14);
+  b.auf().dreh([0,1.76,-.42],[0,1.98,-.42],[[.84,0,'stahl'],[.88,.4,'kante'],[.88,.8,'stahl'],[.74,1,'kante']],26);b.auf().rohr([-.72,2.0,-1.85],[-.62,4.7,-2.35],.028,'schwarz',6)},
+ // Kopf: sehr flacher runder Zylinder, schmaler dunkler Sehschlitz ohne Licht; Ursprung im Drehkranz
+ turm(b){b.auf().dreh([0,0,0],[0,.46,0],[[.90,0,'schwarz'],[1.05,.05,'kante'],[1.08,.12,'stahl'],[1.08,.40,'stahl'],[1.04,.45,'kante'],[.93,.46,'schwarz'],[.93,.62,'schwarz'],[1.10,.63,'kante'],[1.12,.68,'stahl'],[1.12,.86,'stahl'],[1.04,.96,'kante'],[.62,1,'oliv'],[0,1.02,'oliv']],44);
+  for(let i=0;i<18;i++){const a=i/18*2*PI;b.auf(Math.cos(a)*1.02,.25,Math.sin(a)*1.02,0,-a+PI/2).q(0,0,0,.08,.09,.12,{b:.01,f:'stahl'})}for(let i=0;i<16;i++){const a=(i+.5)/16*2*PI;b.auf().dreh([Math.cos(a)*1.08,.12,Math.sin(a)*1.08],[Math.cos(a)*1.14,.12,Math.sin(a)*1.14],[[0,0],[.042,0,'kante'],[.034,.9,'kante'],[0,1,'kante']],8,{wi:4})}
+  b.auf().dreh([-.22,.44,-.25],[-.22,.53,-.25],[[.38,0,'kante'],[.38,.5,'stahl'],[.33,.8,'kante'],[0,1,'stahl']],22);b.auf(-.22,.55,-.25).q(0,0,0,.32,.04,.07,{b:.012,f:'stahl'});b.auf(.42,.50,.20).q(0,0,0,.30,.12,.20,{b:.025,f:'stahl'})},
+ // Rauchwerfer: drei Rohre an jeder Turmwange
+ rauch(b,s){b.auf(0,0,0,-.55,s*.62).q(0,0,-.15,.92,.28,.18,{b:.04,f:'stahl'});for(let i=0;i<3;i++){const x=(i-1)*.29;b.auf(0,0,0,-.55,s*.62).dreh([x,0,-.12],[x,0,.52],[[0,0],[.10,0,'kante'],[.125,.2,'kante'],[.125,.34,'stahl'],[.112,.38,'oliv'],[.112,.80,'stahl'],[.13,.84,'kante'],[.13,.9,'rot'],[.11,1,'rot'],[0,1,'rot']],14,{wi:3})}},
+ // Minigun auf dem Turmdach: Gabel, Gehäuse, sechs Läufe; Ursprung im Schwenkpunkt
+ dach(b){b.auf().dreh([0,-.62,0],[0,-.25,0],[[.34,0,'kante'],[.34,.4,'stahl'],[.24,.5,'schwarz'],[.24,1,'schwarz']],18);b.auf(0,-.24,0).q(0,0,0,.86,.12,.5,{b:.03,f:'stahl'});for(const q of[-1,1])b.auf(q*.40,.0,0).q(0,0,0,.09,.52,.42,{b:.02,f:'stahl'});b.auf().bolzen(0,.05,0,.15,.92)},
+ kanonchen(b,t){if(t!=2){b.seite([[-.85,-.22],[-.72,.27],[.45,.30],[.62,.12],[.62,-.2],[.4,-.30],[-.6,-.30]],-.30,.30,{b:.05});b.auf(0,.33,-.15).q(0,0,0,.24,.12,.8,{b:.03,f:'stahl'});b.auf().dreh([0,0,.55],[0,0,1.10],[[.28,0,'kante'],[.30,.1,'stahl'],[.30,.4,'stahl'],[.24,.44,'schwarz'],[.24,.54,'schwarz'],[.30,.58,'kante'],[.30,.9,'stahl'],[.24,1,'kante'],[0,1,'schwarz']],22);
+  b.auf().dreh([-.36,-.12,-.42],[-.86,-.12,-.42],[[0,0],[.36,0,'kante'],[.41,.08,'oliv'],[.41,.42,'oliv'],[.37,.46,'schwarz'],[.37,.56,'schwarz'],[.41,.6,'oliv'],[.41,.92,'oliv'],[.36,1,'kante'],[.12,1,'stahl'],[0,1]],22)}if(t!=1){for(let i=0;i<6;i++){const a=i/6*2*PI,x=Math.cos(a)*.15,y=Math.sin(a)*.15;b.auf().dreh([x,y,1.05],[x,y,3.0],[[0,0],[.052,0,'stahl'],[.052,.94,'stahl'],[.062,.95,'kante'],[.062,1,'kante'],[.032,1,'schwarz'],[0,.97,'schwarz']],10,{wi:3})}for(const z of[1.55,2.2,2.78])b.auf().dreh([0,0,z],[0,0,z+.11],[[0,0],[.22,0,'kante'],[.235,.3,'stahl'],[.235,.7,'stahl'],[.22,1,'kante'],[0,1]],20);b.auf().rohr([0,0,1.05],[0,0,2.8],.045,'schwarz',8);}},
+ // schlanke Schulterplatten: drei Schuppen links, eine Ziegelplatte rechts, jeweils auf einem Bügel
+ schuppen(b){for(let i=2;i>=0;i--){const xt=.05+i*.12,yt=.50-i*.46,xb=.52+i*.13,yb=-.06-i*.48,w=.98-i*.05,P=[[xt,yt],[xb-.05,yb],[xb+.05,yb+.02],[xt+.11,yt+.06]];b.vorn(P,-w,w,{b:.03});for(const z of[-.62,0,.62])b.auf().dreh([xb-.05,yb+.19,z*w/.98],[xb+.09,yb+.23,z*w/.98],[[0,0],[.065,0,'kante'],[.065,.7,'kante'],[0,1,'kante']],10)}b.vorn([[-.62,.42],[.10,.50],[.14,.60],[-.05,.72],[-.58,.60]],-.98,.98,{b:.04});for(const z of[-.6,.6])b.auf().rohr([-.2,-.05,z*.4],[.1,.45,z],.06,'stahl',8)},
+ platte(b){b.vorn([[-.62,.36],[-.50,.46],[-.66,-1.02],[-.80,-1.04]],-1.0,1.0,{b:.035});b.vorn([[-.60,.40],[.55,.52],[.52,.64],[-.50,.60]],-1.0,1.0,{b:.04});b.ziegel([-.86,-.30,0],[0,-PI/2,.0],4,4,.44,{saat:151,weg:.12,d:.17});for(const z of[-.6,.6])b.auf().rohr([.2,-.05,z*.4],[-.35,.42,z],.06,'stahl',8).kolben([.05,-.5,z*.6],[-.62,-.55,z],.05)},
+ // Arme: dünne Gelenke, schlanke Schale
+ oberarm(b,s){b.auf().bolzen(0,0,0,.36,.80);b.auf().dreh([0,-.2,0],[0,-2.45,0],[[.24,0],[.24,1]],14);b.dick(1.95,1.75);b.seite([[-.42,-.62],[.42,-.62],[.52,-1.45],[.36,-1.95],[-.34,-1.95],[-.48,-1.3]],-.38,.38,{b:.06});b.seite([[-.32,-.72],[.34,-.72],[.40,-1.6],[-.34,-1.6]],s*.38+(s<0?-.14:0),s*.38+(s>0?.14:0),{b:.04});for(const q of[-1,1])b.auf().kolben([q*.22,-.2,-.46],[q*.2,-2.4,-.42],.085);b.auf().schlauch([[-s*.15,-.2,.42],[-s*.3,-1.3,.62],[-s*.12,-2.4,.4]],.05).schlauch([[s*.05,-.2,.45],[s*.12,-1.3,.68],[s*.05,-2.4,.42]],.045,'rot');b.niete([[s*.52,-.95,.1],[s*.52,-1.4,.1]],.06,[s,0,0])},
+ // linker Unterarm mit Hand: Panzerschale, freies Handgelenk, vier Finger und Daumen
+ unterarm(b,s){b.auf().bolzen(0,0,0,.36,.90);b.auf().dreh([0,-.2,0],[0,-2.55,0],[[.24,0],[.22,1]],14);b.dick(1.75,1.62);b.seite([[-.42,-.42],[.42,-.42],[.62,-1.05],[.50,-2.0],[-.42,-2.0],[-.58,-1.1]],-.44,.44,{b:.07});b.ziegel([s*.54,-1.2,0],[0,s*PI/2,0],2,3,.40,{saat:161,d:.17});b.seite([[.5,-.7],[.78,-1.05],[.72,-1.8],[.48,-1.9]],-.34,.34,{b:.05});for(const q of[-1,1])b.auf().kolben([q*.3,-1.7,-.3],[q*.2,-2.65,-.2],.055);b.dick();b.auf().dreh([0,-2.35,0],[0,-2.62,0],[[.26,0,'kante'],[.26,.7,'stahl'],[.2,1,'schwarz']],16)},
+ // Hand von oben um einen Tragebügel (Bügel längs z bei x=-s*.10, y=-.98): Handrücken außen, Finger greifen innen herum
+ hand(b,s,K=[.10,1.05,1.15]){b.auf().dreh([0,.12,0],[0,-.14,0],[[.17,0,'schwarz'],[.17,1,'schwarz']],14);b.seite([[-.42,-.12],[.42,-.12],[.46,-.40],[.40,-.72],[-.40,-.72],[-.46,-.40]],s*.02,s*.30,{b:.05});b.seite([[-.34,-.18],[.34,-.18],[.30,-.60],[-.30,-.60]],s*.30,s*.38,{b:.03,f:'stahl'});for(const z of[-.24,0,.24])b.niete([[s*.38,-.30,z]],.04,[s,0,0]);
+  const fin=(x,y,z,r,K,h)=>{b.auf(x,y,z,0,r);const g=(y0,L,w,a)=>{b.M.multiply(new THREE.Matrix4().compose(V(0,y0,0),new THREE.Quaternion().setFromAxisAngle(V(1,0,0),a),V(1,1,1)));const N=b.M.clone();b.dreh([-w*.60,0,0],[w*.60,0,0],[[0,0],[.085,0,'kante'],[.085,1,'kante'],[0,1]],10,{wi:4});b.M.copy(N);b.q(0,-L/2,0,w,L*.88,w*.95,{b:.03,tx:.9});b.M.copy(N)};g(0,.40*h,.18,K[0]);g(-.40*h,.34*h,.165,K[1]);g(-.34*h,.28*h,.15,K[2])};
+  for(let i=0;i<4;i++)fin(s*.17,-.70,(i-1.5)*.215,s*PI/2,K,i==3||i==0?.94:1);fin(-s*.02,-.36,.40,s*PI*.62,[.95,-.55,-.75],.98)},
+ buegel(b,h=.5){b.auf().rohr([0,0,-.62],[0,0,.62],.10,'schwarz',12);for(const z of[-.62,.62]){b.auf().rohr([0,.02,z],[0,-h,z],.10,'stahl',10);b.auf(0,-h,z).q(0,0,0,.34,.14,.26,{b:.03,f:'stahl'})}},
+ // Maschinenkanone: kantiger Verschlusskasten, Zuführung, Antriebsmotor, zwei Rücklauffedern, langes schlankes Rohr, Lochbremse
+ mk(b,t){const Y=-.88;if(t!=2){for(const z of[-.85,.10]){b.auf(0,-.36,z).q(0,0,0,.56,.42,.34,{b:.05,f:'stahl'});b.auf(0,-.12,z).q(0,0,0,1.12,.16,.40,{b:.04,f:'kante'});b.niete([[-.45,-.12,z+.2],[.45,-.12,z+.2]],.05,[0,0,1])}b.auf(0,Y,-.45).q(0,0,0,.66,.78,2.5,{b:.05});b.auf(0,Y+.02,-1.95).q(0,0,0,.52,.60,.62,{b:.05,f:'stahl'});b.auf().dreh([0,Y,-2.2],[0,Y,-2.62],[[0,0],[.24,0,'kante'],[.24,.6,'stahl'],[.17,1,'kante'],[0,1]],18);b.auf(0,Y+.42,-.55).q(0,0,0,.48,.12,1.5,{b:.03,f:'stahl'});for(let i=0;i<5;i++)b.auf(0,Y+.49,-1.1+i*.26).q(0,0,0,.40,.05,.10,{b:.012,f:'schwarz'});
+  // Seiten: Wartungsdeckel, Schrauben, Auswurf, Motor innen, Zuführkasten außen
+  for(const q of[-1,1]){b.auf(q*.34,Y-.08,-.25).q(0,0,0,.07,.46,1.3,{b:.02,f:'stahl'});b.niete([[q*.37,Y+.08,-.8],[q*.37,Y-.24,-.8],[q*.37,Y+.08,.3],[q*.37,Y-.24,.3],[q*.33,Y+.30,.6],[q*.33,Y-.30,.6]],.035,[q,0,0])}
+  b.auf().dreh([.50,Y+.14,-1.35],[.50,Y+.14,-.35],[[0,0],[.17,0,'kante'],[.19,.06,'stahl'],[.19,.86,'stahl'],[.15,1,'kante'],[0,1]],16);b.auf(-.50,Y+.06,-.15).q(0,0,0,.36,.62,.95,{b:.05,f:'oliv'});b.auf(-.50,Y-.36,.05).q(0,0,0,.30,.22,.55,{b:.03,f:'schwarz'});
+  // Wiege mit Schienen und Rücklauffedern
+  for(const q of[-1,1]){b.auf(q*.27,Y-.30,1.55).q(0,0,0,.11,.15,2.3,{b:.02,f:'stahl'});b.auf().rohr([q*.30,Y+.02,.8],[q*.30,Y+.02,2.35],.075,'stahl',10);for(let i=0;i<13;i++)b.auf().dreh([q*.30,Y+.02,.90+i*.105],[q*.30,Y+.02,.95+i*.105],[[.07,0],[.125,.2,'schwarz'],[.125,.8,'schwarz'],[.07,1]],12,{wi:6})}
+  b.auf(0,Y-.05,.92).q(0,0,0,.80,.62,.18,{b:.04,f:'kante'});b.auf(0,Y-.05,2.42).q(0,0,0,.82,.56,.16,{b:.04,f:'kante'});
+}if(t!=1){
+  // Rohr
+  b.auf().dreh([0,Y,.8],[0,Y,7.0],[[.25,0,'stahl'],[.25,.20,'stahl'],[.21,.225,'kante'],[.21,.32,'stahl'],[.165,.335,'kante'],[.155,.60,'stahl'],[.135,.62,'kante'],[.125,1,'stahl']],20);for(let i=0;i<6;i++){const a=i/6*2*PI;b.auf(Math.cos(a)*.205,Y+Math.sin(a)*.205,2.30,0,0,a).q(0,0,0,.03,.06,.75,{b:.008,f:'schwarz'})}b.auf().dreh([0,Y,4.35],[0,Y,4.55],[[.14,0],[.20,.1,'kante'],[.20,.9,'kante'],[.14,1]],18);
+  b.auf().dreh([0,Y,6.9],[0,Y,7.95],[[.125,0,'kante'],[.205,.08,'kante'],[.215,.14,'stahl'],[.215,.93,'stahl'],[.19,1,'kante'],[.085,1,'schwarz'],[.075,.7,'schwarz'],[0,.7,'schwarz']],20);for(let k=0;k<4;k++)for(let i=0;i<8;i++){const a=(i+k%2*.5)/8*2*PI;b.auf().dreh([Math.cos(a)*.20,Y+Math.sin(a)*.20,7.14+k*.19],[Math.cos(a)*.222,Y+Math.sin(a)*.222,7.14+k*.19],[[0,0,'schwarz'],[.05,0,'schwarz'],[.05,1,'schwarz'],[0,1,'schwarz']],8,{wi:6})}}},
+ // Vier Raketen am Unterarm, nur durch Schellen an einem Träger in der Mitte verbunden; s = Armseite
+ raketen(b,s){const d=.30;
+  b.auf(0,0,-.10).q(0,0,0,.24,.24,1.9,{b:.04,f:'stahl'});
+  for(const z of[-.72,.52]){b.auf(0,0,z).q(0,0,0,.46,.46,.20,{b:.04,f:'kante'});for(const x of[-d,d])for(const y of[-d,d])b.auf().dreh([x,y,z-.10],[x,y,z+.10],[[.20,0,'kante'],[.238,.08,'stahl'],[.238,.92,'stahl'],[.20,1,'kante']],20)}
+  // Halter zum Unterarm: greift zwischen den beiden inneren Raketen durch
+  for(const z of[-.72,.52])b.auf(-s*.48,0,z).q(0,0,0,.78,.15,.20,{b:.03,f:'stahl'});b.auf(-s*.80,0,-.10).q(0,0,0,.14,.50,1.75,{b:.04,f:'stahl'})},
+ rakete(b){const x=0,y=0;b.auf().dreh([x,y,-1.45],[x,y,2.05],[[.09,0,'schwarz'],[.15,0,'kante'],[.13,.03,'stahl'],[.205,.06,'oliv'],[.205,.66,'oliv'],[.21,.665,'rot'],[.21,.71,'rot'],[.205,.715,'oliv'],[.205,.80,'stahl'],[.172,.87,'stahl'],[.115,.94,'schwarz'],[.045,.985,'schwarz'],[0,1,'schwarz']],20);
+   for(let i=0;i<4;i++){const a=PI/4+i*PI/2;b.auf(x+Math.cos(a)*.26,y+Math.sin(a)*.26,-1.20,0,0,a).q(0,0,0,.15,.025,.36,{b:.006,f:'stahl'})}}
+};
+// ---------- Modell: Bauteile in drei Genauigkeiten, von allen Mechs dieser Art gemeinsam benutzt
+export const KN={an:true,fertig:0,fehler:null,naechst:0,tot:0};
+let G_=null,Klasse=null,GEO=null,MAT=null,ROT=null,TUCH=null,baut=null;
+const L1=3.35,L2=3.25,KNO=.92,A1=3.75,A2=2.74,SX=3.1,SY=2.12,SZ=-.32,NR=.35-1.88,NL=.35-1.55;
+const _e=new THREE.Euler,_qa=new THREE.Quaternion,_qb=new THREE.Quaternion,_qc=new THREE.Quaternion,_m=new THREE.Matrix4,_a=V(),_b=V(),_c=V(),_d=V(),_p=V(),_x=V(),_y=V(),_z=V(),UP=V(0,1,0);
+const _x_=new THREE.Quaternion,_ach=V();
+const QE=(x,y=0,z=0,o=_qa)=>o.setFromEuler(_e.set(x,y,z,'YXZ'));
+function netz(d,f,...a){const b=new Klasse(d);f(b,...a);return b.geo()}
+// mehrere Netze zu einem: [Netz, Ort, Drehung, Größe]
+function zus(L){const T={position:[],normal:[],uv:[]};let n=0;for(const[g,p=[0,0,0],r=[0,0,0],s=[1,1,1]]of L){_m.compose(_a.set(...p),QE(...r),_b.set(...s));g.applyMatrix4(_m);for(const k in T)T[k].push(g.attributes[k].array);n+=g.attributes.position.count}const o=new THREE.BufferGeometry;for(const[k,w]of[['position',3],['normal',3],['uv',2]]){const F=new Float32Array(n*w);let i=0;for(const q of T[k]){F.set(q,i);i+=q.length}o.setAttribute(k,new THREE.BufferAttribute(F,w))}o.computeBoundingSphere();return o}
+const streck=g=>{const p=g.attributes.position,k=(A1-.42)/(2.35/.92-.42);for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<-.42)p.setY(i,-.42+(y+.42)*k)}g.computeBoundingSphere();return g};
+const QS=[1.08,1.12,1.12],TEILE={becken:d=>netz(d,E.becken),oL:d=>netz(d,E.schenkel,1),oR:d=>netz(d,E.schenkel,-1),uL:d=>netz(d,E.schienbein,1),uR:d=>netz(d,E.schienbein,-1),fL:d=>netz(d,E.fuss,1),fR:d=>netz(d,E.fuss,-1),
+ rumpf:d=>zus([[netz(d,E.rumpf)],[netz(d,E.platte),[-2.95,2.32,-.32],[0,0,.05],QS],[netz(d,E.schuppen),[2.97,2.32,-.32],[0,0,-.05],QS]]),
+ kopf:d=>zus([[netz(d,E.turm)],[netz(d,E.rauch,1),[1.22,.22,-.45]],[netz(d,E.rauch,-1),[-1.22,.22,-.45]]]),
+ mgG:d=>netz(d,E.dach),mgK:d=>netz(d,E.kanonchen,1),mgL:d=>netz(d,E.kanonchen,2),aL:d=>streck(netz(d,E.oberarm,1)),aR:d=>streck(netz(d,E.oberarm,-1)),vL:d=>netz(d,E.unterarm,1),vR:d=>netz(d,E.unterarm,-1),
+ hL:d=>netz(d,E.hand,1,[.16,.50,.55]),hR:d=>netz(d,E.hand,-1,[.45,.85,.80]),kan:d=>netz(d,E.mk,1),rohr:d=>netz(d,E.mk,2),halter:d=>netz(d,E.raketen,1),rak:d=>netz(d,E.rakete),
+ gurt:d=>netz(d,GURT,{pfad:[[-1.5,.25,-2.0],[-2.2,-1.2,-2.8],[-3.2,-2.5,-3.1],[-4.2,-3.2,-2.5],[-4.85,-3.15,-1.0],[-4.62,-2.75,.30]]})};
+const atem=()=>new Promise(r=>setTimeout(r,12));
+export function baue(){if(baut)return baut;const m=FZ.typ.m_gross?.mat;if(!G_||!m)return null;return baut=(async()=>{try{Klasse=klasse(G_.Bau);MAT=G_.fein(m,{k:.75,w:.16});if(!MAT.dunkel){MAT.dunkel=1;MAT.color.multiplyScalar(.66)}ROT=G_.stoff([.33,.135,.10]);const g={};for(const k in TEILE){g[k]=[];for(let d=0;d<3;d++){g[k].push(TEILE[k](d));await atem()}G_.stuecke(g[k][0]);await atem()}
+  TUCH=[[bahn(2.0,6.4,{br:.4,wind:-1.0,k:7,u:3.1,bogen:-.25,falt:1.3}),'R',[.95,1.95,-2.15],[.06,PI-.30,0]],[bahn(1.05,3.5,{br:.12,wind:.35,k:6,u:4.4}),'H',[0,.1,.98],[0,0,0]],[bahn(1.3,2.8,{br:.2,wind:-.4,k:6,u:5.1}),'H',[0,.1,-1.08],[0,PI,0]]];GEO=g;KN.fertig=1}catch(e){KN.fehler=String(e.stack||e);console.error('Kleiner Mech',e)}})()}
+const VORRAT=[];
+// zwei Stück auf Vorrat, einmal vorgezeichnet: beim ersten Auftritt ruckelt nichts
+export async function vorrat(r){await baue();if(!GEO)return;while(VORRAT.length<2){VORRAT.push(new Modell);await atem()}const q=VORRAT[0].m;if(C.scene&&C.cam)r.compile(q,C.cam,C.scene)}
+class Modell{
+ constructor(){this.alle=[];this.st=0;const O=(p,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new THREE.Object3D;o.rotation.order='YXZ';o.position.set(x,y,z);o.rotation.set(rx,ry,rz);p.add(o);return o},N=(k,p,s)=>{const m=new THREE.Mesh(GEO[k][0],MAT);m.castShadow=m.receiveShadow=true;m.k=k;if(s)m.scale.setScalar(s);p.add(m);this.alle.push(m);return m};
+  const g=this.m=new THREE.Group;g.scale.setScalar(M);const H=this.H=O(g,0,7.25,0);N('becken',H);
+  this.bein=[1,-1].map(s=>{const q=s>0?'L':'R',o=O(H,s*1.95),u=O(o,0,-L1),f=O(u,0,-L2);N('o'+q,o);N('u'+q,u);N('f'+q,f);return{s,o,u,f,h:V(s*1.95,0,0)}});
+  const Ru=this.R=O(H,0,1.60);N('rumpf',Ru);this.K=O(Ru,0,1.96,-.42);N('kopf',this.K);
+  this.mg=O(Ru,1.72,3.22,-.30);N('mgG',this.mg);this.mk=O(this.mg,0,.05,0);this.mk.scale.setScalar(1.05);N('mgK',this.mk);this.ml=O(this.mk);N('mgL',this.ml);
+  // fest stehende Teile an den Armen stehen im Entwurf waagrecht: Gegendrehung zur Haltung dort
+  const fest=(o,n,x=0,y=0)=>{QE(n,0,0,_qa).invert();o.quaternion.copy(_qa).multiply(QE(x,y,0,_qb))};
+  this.arm=[1,-1].map(s=>{const q=s>0?'L':'R',a=O(Ru,s*SX,SY,SZ,.35,0,s*.19),v=O(a,0,-A1,0),h=O(v,0,-A2,0);N('a'+q,a);N('v'+q,v);N('h'+q,h,1.3);return{s,a,v,h,S:V(s*SX,SY,SZ),pi:-.2,wa:0,vor:.35}});
+  const[l,r]=this.arm;fest(l.h,NL,-.75,-.05);fest(r.h,NR,-1.25,.05);l.hq=l.h.quaternion.clone();r.hq=r.h.quaternion.clone();
+  this.kan=O(r.v,0,-2.0,-.54);fest(this.kan,NR);N('kan',this.kan);this.rohr=O(this.kan);N('rohr',this.rohr);
+  this.rk=O(l.v,1.34,-1.45,.02);fest(this.rk,NL);N('halter',this.rk);this.rak=[[-.3,.3],[.3,.3],[-.3,-.3],[.3,-.3]].map(([x,y])=>{const o=O(this.rk,x,y,0);N('rak',o);return o});
+  this.gurt=N('gurt',Ru);this.tuch=TUCH.map(([q,w,p,d])=>{const o=O(w=='R'?Ru:H,...p,...d),n=new THREE.Mesh(q,ROT);n.castShadow=n.receiveShadow=true;o.add(n);return{o,n,x:d[0]}})}
+ stufe(k){if(k==this.st)return;this.st=k;for(const m of this.alle)m.geometry=GEO[m.k][k]}
+}
+// Zwei Glieder auf ein Ziel richten (alles im Raum des Elternteils). pol: wohin das Gelenk knickt; g: Anteil gegenüber der bisherigen Haltung
+function knick(o,u,h,z,l1,l2,pol,sg=1,g=1){_d.copy(z).sub(h);const d=cl(_d.length(),Math.abs(l1-l2)+.05,(l1+l2)*.998);_d.normalize();const a=Math.acos(cl((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1));_p.copy(pol).addScaledVector(_d,-pol.dot(_d)).normalize();
+ const e=_c.copy(_d).multiplyScalar(Math.cos(a)).addScaledVector(_p,Math.sin(a)),r=(w,q)=>{_y.copy(w).negate();_x.crossVectors(_y,_p).multiplyScalar(sg).normalize();if(w!==e)_x.copy(_ach);else _ach.copy(_x);_z.crossVectors(_x,_y);return q.setFromRotationMatrix(_m.makeBasis(_x,_y,_z))};
+ r(e,_qa);_d.multiplyScalar(d).addScaledVector(e,-l1).normalize();r(_d,_qb);_qc.copy(_qa).invert().multiply(_qb);if(g>=1){o.quaternion.copy(_qa);u.quaternion.copy(_qc)}else{o.quaternion.slerp(_qa,g);u.quaternion.slerp(_qc,g)}}
+
+// ---------- Einheit
+export const KTYP={f:0,hp:3200,v:2.1,run:4.7,rng:230,sicht:260,cd:[1.4,2.8],dmg:36,h:5.6,r:1.35,k:'lauf',mech:'richter',pz:.22,tr_:1.7,w:{},gg:[.6,.4,1],n:'Mech EU, klein'};
+function an(u){const k=u.kn=VORRAT.pop()||new Modell;u.me.m.removeFromParent();u.g.add(k.m);k.stufe(0);Object.assign(k,{y:0,yv:0,sw:0,ne:0,bz:0,vx:0,vz:0,tw:0,rs:0,kd:0,phi:-.25,kw:0,mgy:0,mgp:0,mgd:0,mgT:null,mgN:0,mgC:rnd(1,3),mgZ:0,mgS:0,mgS0:0,kaN:0,kaZ:0,kaC:rnd(1,2.5),raC:rnd(5,10),raN:0,raZ:0,raH:0,rakN:4,mo:'vor',mt:0,se:R()<.5?1:-1,hk:0,gi:0,lad:0});for(const o of k.rak)o.visible=true;
+ const ca=Math.cos(u.yaw),sa=Math.sin(u.yaw);k.F=[1,-1].map(s=>{const p=V(u.pos.x+s*.74*ca,0,u.pos.z-s*.74*sa);p.y=W.ground(p.x,p.z,u.pos.y+1,1.2);return{s,p,a:p.clone(),b:p.clone(),t:1,n:0,yaw:u.yaw,ya:u.yaw,r:.2}});return k}
+const boden=(u,x,z)=>W.ground(x,z,u.pos.y+.8,1.5);
+function tritt(u,k,f,st){const p=[f.p.x,f.p.y+.3,f.p.z],D=f.p.distanceTo(C.cam.position);if(!snd.ort1?.('x_kschritt',p,210,.62+.22*st,rnd(.94,1.06))||!snd.da?.('x_kschritt'))G_.schwerTritt(f.p,.62);G_.beben(f.p,.42+.25*st,52,.55,G_.TRITT);k.yv-=1.5+1.2*st;if(D<150)for(let i=0;i<9;i++){const a=i/9*6.283;puff({x:f.p.x+Math.cos(a)*.45,y:f.p.y+.08,z:f.p.z+Math.sin(a)*.45,vx:Math.cos(a)*rnd(1.2,2.4)*(1+st*.5),vz:Math.sin(a)*rnd(1.2,2.4)*(1+st*.5),vy:rnd(.2,.7),s:.30,gs:1.0,l:rnd(1,1.9),a:.30,d:2,c:[.70,.55,.39]})}}
+// Füße: stehen fest auf dem Boden, einer schwingt. Landepunkt eine halbe Schrittlänge vor dem Körper
+function fuesse(u,k,dt){const F=k.F,ca=Math.cos(u.yaw),sa=Math.sin(u.yaw),sp=Math.hypot(u.vel.x,u.vel.z),lf=ss(2.6,4.2,sp),ts=lerp(.66,.44,lf);k.sp=sp;k.lf=lf;F.forEach((f,i)=>{if(f.halt){f.t=1;return}const o=F[1-i],lx=f.s*lerp(.74,.60,lf),re=f.t<1?(1-f.t)*ts:ts,ox=u.pos.x+lx*ca,oz=u.pos.z-lx*sa;
+  if(f.t>=1){f.r-=dt;const w=Math.hypot(ox-f.p.x,oz-f.p.z),dw=Math.abs(wrap(u.yaw-f.yaw));let los=false;if(o.t>=1&&f.r<=0&&!o.halt){if(sp>.25){const vor=(q=>((q.p.x-u.pos.x)*u.vel.x+(q.p.z-u.pos.z)*u.vel.z)/sp);los=vor(f)<=vor(o)&&vor(f)<-.05}else los=w>.30||dw>.38}if(w>2.0&&o.t>=.6)los=true;if(!los)return;f.t=0;f.a.copy(f.p);f.ya=f.yaw;o.r=Math.max(o.r,0);f.st=sp;if(u.lodd()<90&&R()<.8)snd.ort1?.('x_servo',[u.pos.x,u.pos.y+2.4,u.pos.z],80,.55,rnd(.95,1.2))}
+  f.b.set(ox+u.vel.x*(re+ts*.5),0,oz+u.vel.z*(re+ts*.5));f.b.y=boden(u,f.b.x,f.b.z);f.t=Math.min(1,f.t+dt/ts);const t=f.t,q=t*t*(3-2*t);f.p.lerpVectors(f.a,f.b,q);const hub=sp>.25?lerp(.42,.62,lf):.24;f.p.y+=Math.sin(Math.pow(t,.85)*PI)*(hub+Math.max(0,f.b.y-f.a.y)*.4);f.yaw=f.ya+wrap(u.yaw-f.ya)*q;f.n=sp>.25?ss(0,.22,t)*ss(.62,.28,t)*lerp(.55,.85,lf)-ss(.55,.82,t)*ss(1,.88,t)*.30:0;
+  if(f.t>=1){f.p.copy(f.b);f.n=0;f.r=lerp(.10,.0,lf);tritt(u,k,f,ss(1.5,4.5,sp))}})}
+// Haltung: Becken folgt den Füßen und federt, Rumpf dreht zum Ziel, Beine und Arme rechnen sich dazu aus
+function haltung(u,k,dt,o={}){const F=k.F,ca=Math.cos(u.yaw),sa=Math.sin(u.yaw),h=Math.min(dt,.04),e=q=>1-Math.exp(-dt*q),sp=k.sp||0,lf=k.lf||0,Z=k.Z||(k.Z=[V(),V()]);let my=0,mz=0;F.forEach((f,i)=>{const dx=f.p.x-u.pos.x,dz=f.p.z-u.pos.z;Z[i].set((dx*ca-dz*sa)/M,(f.p.y-u.pos.y)/M,(dx*sa+dz*ca)/M);my+=Math.min(f.p.y,f.t<1?Math.max(f.a.y,f.b.y):f.p.y)/2;mz+=Z[i].z/2});
+ const sf=F[0].t<1?0:F[1].t<1?1:-1,st=sf<0?0:Math.sin(F[sf].t*PI),br=Math.abs(Z[0].z-Z[1].z);k.sw+=((sf<0?0:sf?1:-1)*Math.min(1,sp/1.2)-k.sw)*e(6);
+ // Höhe des Beckens
+ let zy=(o.my!=null?o.my:(my-u.pos.y)/M)+7.25-.42-.30*lf-br*br*.018+st*lerp(.16,.30,lf)*Math.min(1,sp)-(o.dip||0)-k.hk*1.0+Math.sin(C.t*1.4+u.id)*.03;F.forEach((f,i)=>{if(f.t<.9&&!f.halt)return;const x=Z[i].x-k.bein[i].h.x,z=Z[i].z;zy=Math.min(zy,Z[i].y+KNO+Math.sqrt(Math.max(9,6.5*6.5-x*x-z*z)))});
+ if(k.y0==null){k.y0=zy}k.yv+=((zy-k.y0)*150-k.yv*17)*h;k.y0+=k.yv*h;
+ const vx=(u.vel.x*ca-u.vel.z*sa),vz=(u.vel.x*sa+u.vel.z*ca),ax=cl((vx-k.vx)/Math.max(dt,1e-3),-8,8),az=cl((vz-k.vz)/Math.max(dt,1e-3),-8,8);k.vx=vx;k.vz=vz;k.bz+=(az-k.bz)*e(5);k.ne+=(ax-k.ne)*e(5);k.rs*=Math.exp(-dt*9);k.hu=(k.hu||0)+(u.hit-(k.hu||0))*e(14);
+ const H=k.H,Ru=k.R,gang=cl((Z[0].z-Z[1].z)*.045,-.22,.22);H.position.set(-k.sw*-.30*(1-lf*.4)*1+(o.sx||0),k.y0,cl(mz*.35,-1.2,1.2)*(o.fest?0:1)+(o.vor||0)-k.rs*.10);H.rotation.set(cl(k.bz*.020,-.10,.12)+lf*.10+(o.hx||0),-gang,-k.sw*.045-cl(k.ne*.012,-.06,.06));
+ const lehn=.05+lf*.10+cl(k.bz*.012,-.06,.08)-k.rs*.05+k.hu*.10*Math.sin(C.t*31)+(o.lehn||0)+k.hk*.12;Ru.rotation.set(lehn,k.tw+gang*1.6,k.sw*.035);const ne=H.rotation.x+lehn;
+ // Kopf: schaut voraus, tastet ab, wenn nichts zu tun ist
+ k.kw+=(cl(wrap((o.kopf??0)-k.tw),-1.2,1.2)-k.kw)*e(4);k.K.rotation.set(-ne*.6,k.kw,0);
+ // Beine
+ H.updateMatrix();_qc.copy(H.quaternion).invert();k.bein.forEach((b,i)=>{const f=F[i],n=f.n||0,yw=wrap(f.yaw-u.yaw),t=_a.copy(Z[i]);t.y+=KNO+Math.max(0,Math.sin(n))*1.35+Math.max(0,-Math.sin(n))*1.0;t.sub(H.position).applyQuaternion(_x_.copy(H.quaternion).invert());knick(b.o,b.u,b.h,t,L1,L2,_b.set(b.s*.16+Math.sin(yw)*.5,0,1));b.f.quaternion.copy(_x_.copy(H.quaternion).multiply(b.o.quaternion).multiply(b.u.quaternion).invert()).multiply(QE(n+(f.hang||0),yw+b.s*.07,0,_qb))});
+ // rechter Arm trägt die Kanone, linker schwingt mit oder hebt die Raketen
+ const[l,r]=k.arm,sch=cl((Z[1].z-Z[0].z)*.06,-.32,.32)*Math.min(1,sp/1.5);r.vor+=((o.vorR??.35+k.sw*.03)-r.vor)*e(o.rate||7);r.pi+=((o.phi??-.22)-r.pi)*e(o.rate||8);r.wa+=((o.quer??0)-r.wa)*e(8);r.a.rotation.set(r.vor-sch*.35-k.rs*.06,r.wa,-.19+(o.abR||0));r.v.rotation.set(cl(NR-r.pi-ne-r.a.rotation.x-k.rs*.05,-2.6,-.15),0,.02);
+ const ra=k.raH;l.vor+=((.35+sch*1.5*(1-ra))-l.vor)*e(9);l.pi+=(lerp(-.42+Math.abs(sch)*.35,o.phiL??0,ra)-l.pi)*e(8);l.a.rotation.set(l.vor,0,.19);l.v.rotation.set(cl(NL-l.pi-ne-l.a.rotation.x-(k.rL||0)*.10,-2.6,-.15),0,-.02);k.rL=(k.rL||0)*Math.exp(-dt*8);l.h.quaternion.copy(l.hq);
+ if(o.hand&&o.gr>0){H.updateMatrix();Ru.updateMatrix();const z=_a.copy(o.hand).sub(u.pos);const X=(z.x*ca-z.z*sa)/M,ZZ=(z.x*sa+z.z*ca)/M;z.set(X,z.y/M,ZZ).applyMatrix4(_m.copy(H.matrix).invert()).applyMatrix4(_m.copy(Ru.matrix).invert());knick(l.a,l.v,l.S,z,A1,A2+1.0,_b.set(.55,-.35,-1),-1,o.gr);l.h.quaternion.slerp(QE(.10,0,0,_qa),o.gr)}
+ // Rückstoß des Rohrs, Tücher
+ k.rueck=(k.rueck||0)*Math.exp(-dt*13);k.rohr.position.z=-k.rueck*.62;k.gurt.visible=(o.vorR??0)<.7;k.tuch.forEach((q,i)=>{q.o.rotation.x=q.x+(i==1?-1:1)*(cl(vz*(i==1?-.05:.055),-.25,.45)+Math.sin(C.t*(1.7+i*.4)+u.id)*.035*(1+sp*.4))});
+ k.mg.rotation.y=k.mgy;k.mk.rotation.x=-k.mgp;k.mgd+=((k.mgN>0?46:0)-k.mgd)*e(k.mgN>0?9:1.5);k.ml.rotation.z+=k.mgd*dt}
+
+const mitte=(z,o)=>z==C.p?o.copy(C.p.eye).setY(C.p.eye.y-.25):o.set(z.pos.x,z.pos.y+z.t.h*(z.t.k=='tank'?.52:.58),z.pos.z);
+// ---------- Waffen
+function kanone(u,k,z){k.rohr.updateWorldMatrix(true,false);const m=k.rohr.localToWorld(V(0,-.88,7.98)),q=mitte(z,_a),ich=z==C.p,D=q.distanceTo(m);if(z.vel&&!ich)q.addScaledVector(z.vel,D/420);const d=q.sub(m).normalize().clone(),s=ich?.020+Math.min(C.p.spd||0,6)*.004:.009;d.x+=(R()+R()-1)*s;d.y+=(R()+R()-1)*s*.7;d.z+=(R()+R()-1)*s;d.normalize();
+ const T=fire(m,d,260,ich?20:u.t.dmg,u,[9.5,4.2,1],.085,2.4);knall(u,k,m,d);if(T?.p&&T.p.distanceToSquared(C.cam.position)<200*200){if(T.u&&T.u.t.k!='bip')G_.metallFunken(T.p,V().copy(d).negate(),d,.55);else if(T.welt)for(let i=0;i<5;i++)puff({x:T.p.x,y:T.p.y,z:T.p.z,vx:rnd(-1.6,1.6),vy:rnd(1.5,5),vz:rnd(-1.6,1.6),s:.22,gs:1.3,l:rnd(.6,1.3),a:.38,d:2,c:[.60,.47,.33]})}}
+function knall(u,k,m,d){const D=m.distanceTo(C.cam.position),p=[m.x,m.y,m.z];if(!snd.da?.('x_kmk')||!snd.ort1('x_kmk',p,780,1,rnd(.95,1.05)))snd.ort1?.('x_bak',p,600,.8,rnd(1.1,1.2));k.rueck=1;k.rs=Math.min(1.4,k.rs+.55);C.mfeuer?.(m,d,1.15,'bremse',1,u.vel);C.flashes.push({p:m.clone().addScaledVector(d,.6),c:[1,.6,.26],i:34,d:.06,t:0});C.shake=Math.max(C.shake,cl(1-D/34)*.30);
+ if(D<200){for(let i=0;i<3;i++)puff({x:m.x+d.x*.5,y:m.y+d.y*.5,z:m.z+d.z*.5,vx:d.x*rnd(1,5)+rnd(-.9,.9),vy:rnd(.1,.9),vz:d.z*rnd(1,5)+rnd(-.9,.9),s:.22,gs:1.2,l:rnd(.7,1.5),a:.24,d:2.2,c:[.55,.49,.42]});if(D<110){const h=k.kan.localToWorld(V(-.55,-1.2,.1)),a=u.yaw+k.tw;G_.huelse(h,V(-Math.cos(a)*rnd(1.6,2.8)+u.vel.x,rnd(.4,1.4),Math.sin(a)*rnd(1.6,2.8)+u.vel.z),.13,d,0)}}}
+// Minigun: sucht sich eigene Ziele, am liebsten Fußtruppen, und zieht lange Garben
+const GARBE=[[.9,1],[1.6,2],[2.6,3],[3.8,4]];
+function minigun(u,k,dt,D){if((k.mgZ-=dt)<0){k.mgZ=rnd(.35,.6);k.mg.updateWorldMatrix(true,false);const e=k.mg.getWorldPosition(_c);let b=null,bs=150;for(const q of C.units){if(q.f==u.f||q.dead||q.fallt||q.t.k=='auge'&&q.pos.distanceTo(u.pos)>70)continue;const d=q.pos.distanceTo(u.pos)*(q.t.k=='bip'||q.t.k=='dog'?1:q.dr?1.4:2.4);if(d<bs&&W.los(e,_a.set(q.pos.x,q.pos.y+q.t.h*.6,q.pos.z))){b=q;bs=d}}if(C.p.alive&&!C.frieden&&u.see&&u.aware>=1&&C.p.pos.distanceTo(u.pos)*.8<bs)b=C.p;k.mgT=b}
+ const z=k.mgT&&(k.mgT==C.p?C.p.alive:!k.mgT.dead)?k.mgT:null;let wy=0,wp=0,auf=9;if(z){mitte(z,_a);k.mg.updateWorldMatrix(true,false);_b.copy(_a);k.R.worldToLocal(_b).sub(k.mg.position);wy=cl(Math.atan2(_b.x,_b.z),-1.5,2.4);wp=cl(Math.atan2(_b.y,Math.hypot(_b.x,_b.z)),-.42,.9);auf=Math.abs(wrap(Math.atan2(_b.x,_b.z)-k.mgy))+Math.abs(wp-k.mgp)}else{wy=Math.sin(C.t*.45+u.id)*.5}
+ k.mgy+=cl(wy-k.mgy,-3.2*dt,3.2*dt);k.mgp+=cl(wp-k.mgp,-2.2*dt,2.2*dt);k.mgC-=dt;
+ if(z&&k.mgN<=0&&k.mgC<0&&auf<.14){const[s,n]=GARBE[Math.min(3,R()*4|0)];k.mgN=s;k.mgS=.24;k.mgI=0;k.ml.updateWorldMatrix(true,false);const p=k.ml.getWorldPosition(_c);if(!snd.da?.('x_kmg')||!snd.ort1('x_kmg'+n,[p.x,p.y,p.z],560,1,rnd(.98,1.03)))snd.weit?.('gat',p,1.1,.8,420)}
+ if(k.mgN>0){if((k.mgS-=dt)>0)return;k.mgN-=dt;if(k.mgN<=0){k.mgC=rnd(1.6,3.6);return}if(!z||auf>.5){return}k.ml.updateWorldMatrix(true,false);const m=k.ml.localToWorld(V(0,0,3.0)),b=V(_a.x-m.x,_a.y-m.y,_a.z-m.z).normalize(),s=z==C.p?.032:.021;let n=0;k.mgF=(k.mgF||0)+dt;while(k.mgF>.02&&n++<3){k.mgF-=.02;k.mgI++;const d=V(b.x+(R()+R()-1)*s,b.y+(R()+R()-1)*s*.8,b.z+(R()+R()-1)*s).normalize();G_.leise(()=>fire(m.clone(),d,190,z==C.p?3:7,u,[9,3.6,.9],k.mgI%3==0?.045:0))}k.mgF=Math.min(k.mgF,.04);
+  if(D<380){C.mfeuer?.(m,b,.62,'mg',.8,u.vel);C.flashes.push({p:m.clone().addScaledVector(b,.4),c:[1,.55,.2],i:rnd(8,18),d:.035,t:0})}if(D<90&&R()<dt*34){const h=k.mk.localToWorld(V(.35,-.2,0)),a=u.yaw+k.tw+k.mgy;G_.huelse(h,V(Math.cos(a)*rnd(1.4,2.8)+u.vel.x,rnd(.6,1.8),-Math.sin(a)*rnd(1.4,2.8)+u.vel.z),.062,b,1)}
+  if(D<160&&R()<dt*9)puff({x:m.x,y:m.y,z:m.z,vx:b.x*2+rnd(-.4,.4),vy:.7,vz:b.z*2+rnd(-.4,.4),s:.12,gs:.7,l:1.1,a:.20,d:2,c:[.52,.47,.41]})}}
+// Vier Raketen am linken Unterarm: Arm hebt sich, dann geht eine nach der anderen ab. Danach wird nachgeladen
+function raketen(u,k,dt,z,D){k.raC-=dt;const an_=k.raN>0;k.raH+=((an_?1:0)-k.raH)*(1-Math.exp(-dt*(an_?6:3)));if(!an_){if(!k.rakN&&(k.lad+=dt)>32){k.lad=0;k.rakN=4;for(const o of k.rak)o.visible=true;k.raC=rnd(4,8);snd.ort1?.('x_mech',[u.pos.x,u.pos.y+2.5,u.pos.z],70,.7,1.2)}if(!z||k.raC>0||!k.rakN||D<26||D>210||z.t?.k=='bip'&&R()>dt*.25||z==C.p&&R()>dt*.12)return;k.raN=Math.min(k.rakN,z.t?.k=='bip'||z==C.p?1:R()<.4?4:2);k.raZ=.55;snd.ort1?.('x_servo',[u.pos.x,u.pos.y+3,u.pos.z],110,1,.8);return}
+ if(!z){k.raN=0;return}k.raZ-=dt;if(k.raZ>0)return;k.raZ=rnd(.34,.5);k.raN--;const o=k.rak[4-k.rakN];k.rakN--;o.updateWorldMatrix(true,false);const m=o.localToWorld(V(0,0,2.1)),h=o.localToWorld(V(0,0,-1.6)),q=mitte(z,_a),L=q.distanceTo(m);if(z.vel)q.addScaledVector(z.vel,L/130);const d=q.sub(m).normalize().clone(),s=z==C.p?.022:.010;d.x+=rnd(-s,s);d.y+=rnd(-s,s)*.6+L*.00016;d.z+=rnd(-s,s);d.normalize();o.visible=false;k.rL=1;shell(m,d,130,z==C.p?26:z.t.k=='bip'?55:105,4.2,u,[7,3.4,1]);flash(h,[1,.62,.28],34,.12,.9);const p=[m.x,m.y,m.z];if(!snd.da?.('x_krak')||!snd.ort1('x_krak',p,620,1,rnd(.95,1.05)))snd.at('rakete',m,600);
+ for(let i=0;i<14;i++)puff({x:h.x,y:h.y,z:h.z,vx:-d.x*rnd(3,13)+rnd(-1,1),vy:rnd(-.6,1.4),vz:-d.z*rnd(3,13)+rnd(-1,1),s:.35,gs:2.0,l:rnd(1.2,2.8),a:.42,d:1.8,c:[.64,.58,.50]});if(!k.raN)k.raC=rnd(7,13)}
+// ---------- Turm abreißen: Fuß auf die Wanne, linke Hand packt den Turm, ein Ruck, weg damit, dann mit der Kanone hinein
+const ABST=3.05,kf=(t,K)=>{if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<K[i][0]){const q=(t-K[i-1][0])/(K[i][0]-K[i-1][0]),f=K[i][2],w=f==1?q*q*q:f==2?1-(1-q)*(1-q):q*q*(3-2*q),a=K[i-1][1],b=K[i][1];return Array.isArray(a)?a.map((v,j)=>lerp(v,b[j],w)):lerp(a,b,w)}return K[K.length-1][1]};
+export const kannTurm=(u,z)=>!!z&&!u.pk&&!z.dead&&!z.pkz&&!z.tb&&z.f!=u.f&&z.t.k=='tank'&&!!z.tur&&!!z.pz;
+const ort=(q,o,[a,s,h])=>o.set(q.o.x+q.fx*a+q.fz*s,q.o.y+h,q.o.z+q.fz*a-q.fx*s),einmal=(q,n,t)=>q.t>=t&&!q.ge[n]&&(q.ge[n]=1);
+export function turmAb(u,z){if(!kannTurm(u,z))return false;const k=u.kn||an(u);u.pk={kn:1,z,t:-1,an:0,d0:ABST,ge:{},n:0,gr:0,h:V(),fx:0,fz:1};z.pkz={von:u,E:new THREE.Quaternion,y:0,ke:0,sq:0,kn:0,rh:0,fl:null,dx:0,dz:0,zi:0};z.wp=null;z.cd=99;k.raN=0;k.kaN=0;snd.ort1?.('kette',[z.pos.x,z.pos.y+1,z.pos.z],200,1.2,.7);return true}
+export function loslassen(u){const q=u.pk;if(!q)return;u.pk=null;const z=q.z,p=z.pkz;if(u.kn){for(const f of u.kn.F)if(f.halt){f.halt=0;f.a.copy(f.p);f.t=.4;f.ya=f.yaw}u.kn.gi=0}u.jagdT=C.t+rnd(6,12);if(z.tb?.l==1&&z.tb.hand){z.tb.l=0;z.tb.t=2}if(!p||p.von!=u)return;if(z.dead){p.von=null;return}if(z.tb){p.von=null;p.frei=1;z.damage(1e6,u,u.pos);return}z.pkz=null;z.cd=2}
+const RC=new THREE.Raycaster;function lochHoehe(z,p){z.g.updateMatrixWorld(true);const o=z.m.localToWorld(V(p.x,p.y+1.5,p.z)),d=V(0,-1,0).transformDirection(z.m.matrixWorld);let y=p.y;for(const[a,b]of[[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]]){RC.set(o.clone().add(V(a,0,b)),d);RC.near=0;RC.far=2.4;const h=RC.intersectObject(z.pz.rumpf,false)[0];if(h)y=Math.max(y,p.y+1.5-h.distance)}return y}
+function griff(u,k,dt){const q=u.pk,z=q.z,p=z.pkz;if(!p||p.von!=u&&!z.dead||z.dead&&q.t<3){loslassen(u);return false}
+ if(q.t<0){// hinlaufen, immer an die Flanke
+  q.an+=dt;const c=Math.cos(z.yaw),s=Math.sin(z.yaw),dx=u.pos.x-z.pos.x,dz=u.pos.z-z.pos.z,qu=dx*c-dz*s,la=dx*s+dz*c,sd=qu<0?-1:1,nah=Math.abs(la)<1.5,Q=nah?ABST:4.7,L=nah?0:cl(la,-5.5,5.5)*(Math.abs(qu)>3.6?.25:1),zx=z.pos.x+c*sd*Q+s*L,zz=z.pos.z-s*sd*Q+c*L,ex=zx-u.pos.x,ez=zz-u.pos.z,D=Math.hypot(ex,ez),y=Math.atan2(-dx,-dz);
+  if(q.an>9){loslassen(u);return false}const v=D<.2&&nah?0:cl(D*3.2,.7,u.t.run);u.turn(D>3?Math.atan2(ex,ez):y,3.4,dt);u.dodge=0;u.go(u.pos.x+ex/(D||1)*20,u.pos.z+ez/(D||1)*20,v,dt);u.place();fuesse(u,k,dt);k.tw+=cl(wrap(y-u.yaw)-k.tw,-2*dt,2*dt);haltung(u,k,dt,{phi:-.3,kopf:wrap(y-u.yaw)});
+  if(nah&&D<.35&&Math.abs(wrap(y-u.yaw))<.16){q.t=0;const l=Math.hypot(dx,dz);q.fx=-dx/l;q.fz=-dz/l;q.o=z.pos.clone();q.yaw=y;q.dh=(z.tur.position.y??1.5)-.10;const f=k.F[1];q.s0=f.p.clone();f.halt=1;f.yaw=u.yaw}return true}
+ q.t+=dt;const t=q.t,f=k.F[1],zu=V(z.pos.x,q.o.y+1.4,z.pos.z);u.vel.set(0,0,0);u.sp=0;u.turn(q.yaw,2,dt);u.pos.x+=(q.o.x-q.fx*ABST-u.pos.x)*Math.min(1,dt*5);u.pos.z+=(q.o.z-q.fz*ABST-u.pos.z)*Math.min(1,dt*5);u.place();k.sp=0;k.lf=0;
+ // rechter Fuß: hoch auf die Wanne und am Ende wieder herunter
+ const st=[(q.s0.x-q.o.x)*q.fx+(q.s0.z-q.o.z)*q.fz,(q.s0.x-q.o.x)*q.fz-(q.s0.z-q.o.z)*q.fx,q.s0.y-q.o.y],dk=[-1.42,-.52,q.dh];ort(q,f.p,kf(t,[[0,st],[.36,[-2.35,-.6,q.dh+.75]],[.60,dk,1],[4.55,dk],[4.85,[-2.5,-.65,q.dh+.35]],[5.15,[-ABST-.1,-.74,st[2]]]]));f.a.copy(f.p);f.b.copy(f.p);f.n=t>.1&&t<.6?-.18:0;f.t=1;fuesse(u,k,dt);
+ if(einmal(q,'tritt',.60)){tritt(u,k,f,1);p.kv=-1.9;p.roll=.05;G_.metallFunken(f.p.clone(),UP,V(q.fx,-.6,q.fz).normalize(),.8);snd.ort1?.('x_tstahl',[f.p.x,f.p.y,f.p.z],240,1,.85)}
+ // linke Hand
+ const h0=[-.80,.42,q.dh+.78];ort(q,q.h,kf(t,[[0,[-2.2,1.5,2.0]],[.55,[-1.7,1.0,3.3]],[.98,h0,1],[1.62,[h0[0]-.10,h0[1],h0[2]+.10]],[1.86,[-1.25,.95,3.25],2],[2.30,[-1.9,2.5,3.9]],[2.62,[-2.0,3.9,3.1],1],[3.1,[-2.6,2.4,1.9]]]));q.gr=ss(.25,.75,t)*ss(3.15,2.7,t);
+ if(einmal(q,'pack',.98)){wuchtKlang(q.h,.9);G_.metallFunken(q.h.clone(),UP,null,.5);p.kv=-.8}
+ if(t>=1.0&&!z.tb){// Turm hängt ab jetzt an der Hand
+  const T=z.tur;C.scene.attach(T);z.tb={v:V(),w:V(q.fx,0,q.fz),r:2.4,t:9,l:1,hand:1};q.P0=T.position.clone();q.Q0=T.quaternion.clone();q.H0=q.h.clone();const n=new THREE.Mesh(new THREE.CircleGeometry(1.02,30).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0x060504}));n.position.copy(z.pz.T.H.tur?V(...z.pz.T.H.tur):V(0,1.5,0));{/* genau auf die Oberseite der Wanne legen */const y=lochHoehe(z,n.position);n.position.y=y+.02}z.m.add(n);q.loch=n}
+ if(z.tb?.hand&&z.tb.l==1){const T=z.tur,ru=t<1.62?Math.sin(t*46)*.012+Math.sin(t*19)*.016:0,kp=t<1.62?ss(1.0,1.6,t)*.05:lerp(.05,1.15,ss(1.62,2.6,t));_qa.setFromAxisAngle(_a.set(q.fx,0,q.fz),-kp+ru);_qb.setFromAxisAngle(_a.set(q.fz,0,-q.fx),-kp*.35+ru);_qa.multiply(_qb);T.quaternion.copy(q.Q0).premultiply(_qa);T.position.copy(q.P0).sub(q.H0).applyQuaternion(_qa).add(q.h);
+  if(t<1.7&&R()<dt*46)G_.metallFunken(ort(q,V(),[rnd(-1,1),rnd(-1,1),q.dh+.1]),UP,V(rnd(-1,1),.2,rnd(-1,1)).normalize(),.18);if(t>1.62&&t<2.6){if(R()<dt*60)puff({x:z.pos.x+rnd(-.5,.5),y:q.o.y+q.dh+.2,z:z.pos.z+rnd(-.5,.5),vx:rnd(-.8,.8),vy:rnd(1.5,4),vz:rnd(-.8,.8),s:.35,gs:1.5,l:rnd(.9,1.9),a:.42,d:1,c:[.10,.09,.08]});if(R()<dt*40)spark(ort(q,_a,[rnd(-.9,.9),rnd(-.9,.9),q.dh+.2]),[9,4.6,1.4],2)}
+  if(t>=2.56){const l=z.tb;l.l=0;l.hand=0;l.t=2.2;l.v.set(q.fz*7.5-q.fx*2.2,4.2,-q.fx*7.5-q.fz*2.2);l.w.set(q.fx,0,q.fz);l.r=-2.8;snd.ort1?.('x_kette',[u.pos.x,u.pos.y+3,u.pos.z],120,1,.8)}}
+ if(einmal(q,'zug',1.02)){const g=[z.pos.x,z.pos.y+2,z.pos.z];if(!snd.da?.('x_kturm')||!snd.ort1('x_kturm',g,520,1,rnd(.96,1.04)))snd.ort1?.('x_triss',g,420,1.3,.7)}
+ if(einmal(q,'ab',1.63)){const g=ort(q,V(),[0,0,q.dh+.2]);wuchtKlang(g,1.3);for(let i=0;i<4;i++)G_.metallFunken(ort(q,V(),[rnd(-1,1),rnd(-1,1),q.dh+.15]),UP,null,1);p.kv=2.4;G_.beben(g,1.1,90,.9);k.rs=1}
+ // Kanone ins offene Loch
+ if(t>3.2&&q.n<7&&t>3.2+q.n*.17){q.n++;k.rohr.updateWorldMatrix(true,false);const m=k.rohr.localToWorld(V(0,-.88,7.98)),g=ort(q,V(),[rnd(-.4,.4),rnd(-.4,.4),q.dh-.1]),d=g.clone().sub(m).normalize();G_.line(m,g,.10,[9.5,4.2,1],.07);knall(u,k,m,d);p.kv=-.9;C.flashes.push({p:g.clone().setY(g.y+.5),c:[1,.5,.18],i:46,d:.08,t:0});G_.metallFunken(g,UP,d,.5);for(let i=0;i<5;i++)puff({x:g.x,y:g.y+.2,z:g.z,vx:rnd(-1.6,1.6),vy:rnd(4,11),vz:rnd(-1.6,1.6),k:3,s:rnd(.2,.45),gs:rnd(1.2,2.4),l:rnd(.2,.45),a:1,fi:.02,vr:3,d:1.4,c:[9,4.0,1.1]});
+  if(q.n==6){z.wrk={ab:1};p.frei=1;p.tot=1;z.damage(1e6,u,u.pos);if(q.loch)q.loch.material=new THREE.MeshBasicMaterial({color:0x060504})}}
+ const o={fest:1,my:lerp(0,.10,ss(.3,.7,t)*ss(5,4.6,t)),dip:kf(t,[[0,0],[.5,.25],[.62,.55,1],[1.0,.75],[1.6,.9],[1.86,.1,2],[2.6,.3],[3.2,.25],[4.6,.15],[5.2,0]]),vor:kf(t,[[0,0],[.6,.5],[1.0,1.5],[1.6,1.35],[1.9,-.5,2],[2.6,-.2],[3.2,.4],[4.5,.4],[5.1,0]]),lehn:kf(t,[[0,0],[.55,.05],[1.0,.46],[1.6,.42],[1.88,-.12,2],[2.6,.05],[3.2,.16],[4.5,.16],[5.1,0]]),hand:q.h,gr:q.gr,kopf:t<2.0?.1:t<3?.7:0,phi:kf(t,[[0,-.25],[2.5,-.25],[3.15,-.50],[4.4,-.50],[5,-.2]]),vorR:kf(t,[[0,.35],[2.5,.35],[3.15,1.10],[4.4,1.10],[5,.35]]),quer:kf(t,[[0,0],[2.6,0],[3.15,.26],[4.4,.26],[5,0]]),rate:11};
+ k.tw+=(kf(t,[[0,0],[.6,-.10],[1.0,-.30],[1.6,-.34],[1.9,.12,2],[2.5,.95],[2.8,.90],[3.2,.24],[4.5,.24],[5.1,0]])-k.tw)*Math.min(1,dt*16);haltung(u,k,dt,o);
+ if(t>=5.2){f.halt=0;loslassen(u);k.weg=C.t+2.2}return true}
+function wuchtKlang(p,v){snd.ort1?.('x_tstahl',[p.x,p.y,p.z],320,v,rnd(.8,.95));snd.ort1?.('x_triss',[p.x,p.y,p.z],260,v*.7,rnd(.95,1.1),.03)}
+// ---------- Verhalten
+function lauf(u,dt){const k=u.kn||an(u),t=u.t,d=u.lodd();k.stufe(d<24?0:d<70?1:2);u.ty=u.tw=k.tw;
+ if(u.ne)u.nebelLauf(dt);else if(!u.neb&&u.hp<t.hp*.45){u.neb=1;u.nebel()}
+ snd.dauer?.('kn'+u.id,'l_motor',u.pos,.42+.10*Math.min(3,(k.sp||0)/2),.95+.07*Math.min(5,k.sp||0),9,170);
+ if(u.pk&&griff(u,k,dt)){minigun(u,k,dt,d);return}
+ const tg=u.tgt,s=u.sq,p=tg?tg==C.p?u.last:tg.pos:null;let v=0,b=u.yaw,bl=null,D=0;k.mt-=dt;k.kaC-=dt;
+ const j=u.jagd;if(j){if(!kannTurm(u,j)||C.t>u.jagdT){u.jagd=null;u.jagdT=C.t+rnd(5,10)}else{const q=Math.hypot(j.pos.x-u.pos.x,j.pos.z-u.pos.z);if(q<10.5&&turmAb(u,j)){u.jagd=null}else{v=t.run*1.08;b=Math.atan2(j.pos.x-u.pos.x,j.pos.z-u.pos.z);bl=b}}}
+ if(p){const dx=p.x-u.pos.x,dz=p.z-u.pos.z,a=Math.atan2(dx,dz);D=Math.hypot(dx,dz);if(!v){bl=a;if(k.mt<=0){k.mt=rnd(2.5,5.5);if(R()<.4)k.se*=-1;const w=R();k.mo=D>95?'renn':D>55?(w<.6?'vor':'seit'):D<16?'rueck':w<.55?'seit':w<.8?'steh':'vor'}if(k.mo=='renn'){v=t.run;b=a}else if(k.mo=='vor'){v=t.v;b=a}else if(k.mo=='seit'){v=t.v;b=a+k.se*1.2}else if(k.mo=='rueck'){v=t.v*.9;b=a+PI}if(k.raN>0||k.kaN>0)v*=.55}}
+ else if(!v&&s){const dx=s.x+u.ox-u.pos.x,dz=s.z+u.oz-u.pos.z,q=Math.hypot(dx,dz);if(q>9){v=q>70?t.run*.85:t.v;b=Math.atan2(dx,dz)}}
+ if(k.weg>C.t){v=t.v*1.1;b=u.yaw+PI;bl=u.yaw}
+ // Körper dreht beim Rennen in die Laufrichtung, im Gefecht zum Ziel
+ const soll=v>t.v*1.3||bl==null?b+(v?u.dodge:0):bl;if(v||bl!=null)u.turn(soll,t.tr_*(v>3?1:.8),dt);if(v)u.go(u.pos.x+Math.sin(b)*20,u.pos.z+Math.cos(b)*20,v,dt);else u.go(u.pos.x,u.pos.z,0,dt);u.place();fuesse(u,k,dt);
+ const far=d>420&&(u.zae=(u.zae|0)+1)%3;let phi=-.24,quer=0,phiL=0;const frei=tg&&(tg!=C.p||u.see);
+ if(p){const e=mitte(tg,_a),gy=u.pos.y+1.9,wa=wrap(Math.atan2(p.x-u.pos.x,p.z-u.pos.z)-u.yaw);k.tw+=cl(cl(wa,-1.35,1.35)-k.tw,-1.9*dt,1.9*dt);phi=cl(Math.atan2(e.y-gy,Math.max(4,D-1)),-.5,.6);phiL=cl(Math.atan2(e.y-gy-.5,D)+.03,-.5,.7);quer=cl(Math.atan2(1.5,Math.max(6,D)),0,.24);const auf=Math.abs(wrap(wa-k.tw));k.kopf=wa;
+  if(k.kaN>0){k.kaZ-=dt;if(k.kaZ<=0&&auf<.30&&frei){k.kaZ=.27;k.kaN--;kanone(u,k,tg);if(k.kaN<=0)k.kaC=rnd(...t.cd)}}else if(k.kaC<0&&frei&&auf<.10&&D<t.rng&&D>5&&k.raN<=0){k.kaN=tg==C.p?3:rnd(3,7)|0;k.kaZ=.12}
+  raketen(u,k,dt,frei&&auf<.25?tg:k.raN>0&&frei?tg:null,D)}else{k.kaN=0;k.tw+=cl(Math.sin(C.t*.33+u.id)*.35-k.tw,-.8*dt,.8*dt);k.kopf=Math.sin(C.t*.5+u.id*2)*.9;raketen(u,k,dt,null,0)}
+ if(!far)haltung(u,k,Math.min(dt*(d>420?3:1),.1),{phi,quer,phiL,kopf:k.kopf});minigun(u,k,dt,d)}
+// ---------- Einhängen: läuft einmal, sobald richter.js seine eigenen Mechs angemeldet hat
+export function einhaengen(werk){if(G_)return;G_=werk;TY.knappe=KTYP;const P=Unit.prototype,um=P.uMech,st=P.sturz,wr=P.wreck,ki=P.kill,th=P.think;
+ P.uMech=function(dt,n){return this.type=='knappe'?lauf(this,dt):um.call(this,dt,n)};
+ // Tod: sackt in die Knie, dann kippt er um
+ P.sturz=function(dt){if(this.type!='knappe'||!this.kn)return st.call(this,dt);const k=this.kn,d=this.dead;if(this.pk)loslassen(this);if(d<.95){k.hk=ss(0,.95,d)*2.1;this.vel.set(0,0,0);for(const f of k.F)if(f.t<1)f.t=1,f.p.copy(f.b);k.mgN=0;haltung(this,k,dt,{phi:-.6,lehn:.25*ss(.1,.9,d)})}else{this.dead=d-.9;st.call(this,dt);this.dead=d;this.g.position.y-=.75*(1-Math.min(1,(d-.95)/1.6))*0}};
+ P.wreck=function(){const k=this.type=='knappe'&&(this.kn||an(this));wr.call(this);if(k){for(const q of k.tuch)q.n.visible=false;KN.tot=1;this.fr=(R()<.5?1:-1)*.92}};
+ P.kill=function(){if(this.type=='knappe'&&this.pk)loslassen(this);ki.call(this)};
+ P.think=function(){th.call(this);try{if(this.type=='knappe'&&!this.dead)ziele(this);einsatz()}catch(e){KN.fehler=String(e.stack||e)}};baue()}
+// nimmt sich nahe Panzer der Gegenseite vor
+function ziele(u){if(u.pk||u.jagd||C.t<(u.jagdT||0))return;let b=null,bd=75;for(const z of C.units){if(!kannTurm(u,z))continue;const d=z.pos.distanceTo(u.pos);if(d<bd){bd=d;b=z}}if(b){u.jagd=b;u.jagdT=C.t+22}else u.jagdT=C.t+1}
+export function rufeKnappe(x,z,yaw){const u=new Unit('knappe',x,z,yaw??R()*6.28),s={f:0,kind:'solo',x,z,u:[u],t:C.t+rnd(40,80)};W.push(u.pos,u.t.r,u.t.h,.6);u.sq=s;u.ox=u.oz=0;u.heavy=true;C.units.push(u);G_.WAR.sq.push(s);return u}
+// Einsatz: einer zugleich, bei den Truppen Europas und außer Sicht des Spielers
+function einsatz(){if(!baut)baue();if(!KN.an||!GEO||C.t<KN.naechst||!C.p.pos||C.titel||G_.RI.pause||!G_.RI.an)return;if(KN.naechst>C.t+200||!KN.naechst){KN.naechst=C.t+rnd(12,25);return}if(C.units.some(u=>u.type=='knappe'&&!u.dead)){KN.naechst=C.t+15;return}if(KN.tot){KN.tot=0;KN.naechst=C.t+rnd(50,90);return}
+ const L=C.units.filter(u=>!u.dead&&!u.fallt&&u.f==0&&(u.t.k=='tank'||u.t.mensch)&&u.pos.distanceTo(C.p.pos)<330),z=L[R()*L.length|0];if(!z){KN.naechst=C.t+8;return}const e=C.p.eye;for(let i=0;i<18;i++){const a=R()*6.283,q=rnd(18,75),x=z.pos.x+Math.sin(a)*q,w=z.pos.z+Math.cos(a)*q;if(Math.max(Math.abs(x),Math.abs(w))>680||Math.hypot(x-C.p.pos.x,w-C.p.pos.z)<75)continue;const y=W.hAt(x,w);if(W.nAt(x,w,_a).y<.9||W.push(_b.set(x,y+.4,w),1.7,5.6,.6)||C.p.alive&&W.los(e,_b.set(x,y+4.5,w)))continue;const u=rufeKnappe(x,w,Math.atan2(z.pos.x-x,z.pos.z-w));u.sq.x=z.sq?.x??z.pos.x;u.sq.z=z.sq?.z??z.pos.z;KN.naechst=C.t+20;return}KN.naechst=C.t+5}
+export const _knappe={lauf,haltung,fuesse,an,kanone,minigun,raketen,griff,get GEO(){return GEO},get G(){return G_}};

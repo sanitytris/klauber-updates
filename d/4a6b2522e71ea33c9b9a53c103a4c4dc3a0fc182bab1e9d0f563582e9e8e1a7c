@@ -16,6 +16,7 @@ import * as PKM from './panzerkampf.js';
 import * as RS from './reissen.js';
 import {beschriften} from './aufdruck.js'; // russische Schriften auf dem Mech RU
 import {MA as MA_} from './masch.js';
+import {einhaengen,vorrat as knappeVorrat} from './knappe.js'; // kleiner Mech EU
 import {ladeFz as ladeFz_} from './fahrzeug.js';
 import {V as o_V,lerp as o_lerp,rng as o_rng} from './geo.js';
 import {FZ as o_FZ,Stampfer as o_Stampfer,stoffF as o_stoffF,Drohne as o_Drohne} from './fahrzeug.js';
@@ -458,7 +459,7 @@ export const BTYP={f:3,hp:9500,v:3.4,run:7.2,rng:320,sicht:360,cd:[1.5,3],dmg:68
 const BR={naechst:0,tot:0,teil:null,vor:null,fertig:0};
 export const mechsDa=()=>!!BZ();const BZ=()=>MA_.typ.hA&&FZ.typ.t90&&FZ.typ.w_ak&&FZ.typ.m_gross&&FZ.typ.m_richter;
 // Das Sturmgewehr gehört nicht zum Grundpaket der Fahrzeuge: einmal nachladen, sobald der Renderer bekannt ist, dann bauen und übersetzen
-let holt=0;function waffeHolen(r){if(holt)return;holt=1;setTimeout(async()=>{try{await ladeFz_(r,['w_ak']);for(let i=0;i<200&&!BZ();i++)await new Promise(f=>setTimeout(f,500));await atem();baerBau();await atem();sammlerBau();if(BR.vor){const L=[];BR.vor.g.traverse(m=>{if(m.isMesh&&!m.isSkinnedMesh)L.push(m.geometry)});for(const q of L){stuecke(q);await atem()}}for(const n of['greifer','greifer','falke','falke']){await atem();greiferBau(n)}for(const g of[BR.vor?.g,GR.vor.greifer[0]?.g,GR.vor.falke[0]?.g])if(g&&C.scene&&C.cam){g.visible=true;r.compile(g,C.cam,C.scene);await atem()}}catch(e){RI.fehler=String(e);holt=0}},50)}
+let holt=0;function waffeHolen(r){if(holt)return;holt=1;setTimeout(async()=>{try{await ladeFz_(r,['w_ak']);for(let i=0;i<200&&!BZ();i++)await new Promise(f=>setTimeout(f,500));await atem();baerBau();await atem();sammlerBau();if(BR.vor){const L=[];BR.vor.g.traverse(m=>{if(m.isMesh&&!m.isSkinnedMesh)L.push(m.geometry)});for(const q of L){stuecke(q);await atem()}}for(const n of['greifer','greifer','falke','falke']){await atem();greiferBau(n)}for(const g of[BR.vor?.g,GR.vor.greifer[0]?.g,GR.vor.falke[0]?.g])if(g&&C.scene&&C.cam){g.visible=true;r.compile(g,C.cam,C.scene);await atem()}await knappeVorrat(r)}catch(e){RI.fehler=String(e);holt=0}},50)}
 // Gerüst auf Vorrat bauen, damit es mitten im Einsatz nicht ruckelt. Ein Panzer-Mech kostet gut 100 ms, ein Sammler gut 200 ms: So lange stand
 // früher bei jedem Auftritt das Bild. mechVorrat baut hinter dem Lade- oder Schwarzbild so viele, wie ein Einsatz braucht. Liefert die neuen, zum Vorwärmen
 const VB=[],VS=[];
@@ -723,7 +724,8 @@ function anschluss(){if(TY.richter)return;TY.richter=TYP;snd.schwer=1;TY.baer=BT
   P.think=function(){th.call(this);if(C.units.length)try{duell(this);luftkampf(this);einsatz();baerEinsatz();greiferEinsatz();sammlerEinsatz(BZ());panzerzug();ohneKathedrale()}catch(e){RI.fehler=String(e);RI.naechst=C.t+60}};
   const ki=P.kill;P.kill=function(){ki.call(this);if(this.pkz?.sam)RS.aufraeumen(this);if(this.sd&&!this.dead){this.sd.heil();this.sd=null}if(this.dr){const o=this.dr;o.g.removeFromParent();if(!this.dead&&GR.vor[this.type].length<2){o.hieb_=null;o.salve=0;o.rs_=0;o.gehen=null;GR.vor[this.type].push(o)}}if(this.ba){this.ba.g.removeFromParent();if(!this.dead&&!BR.vor){const o=this.ba;o.hieb_=null;o.salve=0;o.kx=o.kz=0;o.gehen=o.boden=null;for(const q of o.h.tu)q.neu=true;BR.vor=o}else for(const q of this.ba.h.tu)q.g.dispose()}if(this.ri)for(const q of[...this.ri.um.map(q=>q.g),...this.ri.kr.map(m=>m.geometry)])q.dispose()};
   // Beim Vorwärmen der Karte wird die Kathedrale einmal gezeichnet: das Tuch gleich mit, damit es später nicht ruckelt
-  P.place=function(){pl.call(this);if(this.type=='gross'&&!RI.warm&&tuch&&this.pos.z<-689.9&&Math.abs(this.pos.x)<.1){RI.warm=1;{const g=new THREE.Group,m=new THREE.Mesh(new Umhang(TUCH[0]).g,tuch),a=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.2),glut);m.castShadow=m.receiveShadow=true;m.position.y=a.position.y=9;g.add(m,a);if(FZ.typ.m_gross)a.onBeforeRender=r=>waffeHolen(r);g.add(new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.2),FZ.typ.m_gross.mat));this.g.add(g)}}}}
+  P.place=function(){pl.call(this);if(this.type=='gross'&&!RI.warm&&tuch&&this.pos.z<-689.9&&Math.abs(this.pos.x)<.1){RI.warm=1;{const g=new THREE.Group,m=new THREE.Mesh(new Umhang(TUCH[0]).g,tuch),a=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.2),glut);m.castShadow=m.receiveShadow=true;m.position.y=a.position.y=9;g.add(m,a);if(FZ.typ.m_gross)a.onBeforeRender=r=>waffeHolen(r);g.add(new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.2),FZ.typ.m_gross.mat));this.g.add(g)}}}
+  einhaengen({Bau,fein,stoff,stuecke,schwerTritt,beben,TRITT,metallFunken,huelse,leise,line,RI,WAR})}
 // Kampfpanzer bekommen dieselbe feine Oberfläche wie die Mechs: abgeplatzter Lack, Kratzer, Rostnarben, Öl
 const PZF=['t90','merkava','abrams'];function panzerFein(){for(const n of[...PZF,'dmg']){const T=FZ.typ[n];if(T&&!T.fmat)T.fmat=fein(T.mat,{e:n=='abrams'?.80:.22,k:.54,w:n=='abrams'?.06:.13,d:.66,st:.30,f:{t90:[.80,.72,.62],merkava:[.98,.90,.78],abrams:[.92,.90,.86],dmg:[.72,.67,.60]}[n]})}}
 const uhr=setInterval(()=>{try{anschluss();if(FZ.typ.m_gross)baue();panzerFein();if(RI.fertig&&TY.mittel){ohneKathedrale();clearInterval(uhr)}}catch(e){RI.fehler=String(e)}},700);
