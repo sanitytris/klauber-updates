@@ -8,7 +8,7 @@ const zu=(i,s=0)=>{const v=Math.sin(i*127.1+s*311.7+9.7)*43758.5453;return v-Mat
  we=(x,y=0,s=0)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),h=(a,b)=>zu(a+b*57,s);return mi(mi(h(i,j),h(i+1,j),u),mi(h(i,j+1),h(i+1,j+1),u),v)};
 // x, z: Ort in der Welt, die Vorderseite schaut immer zum Start. B, T, H: Breite, Tiefe, Höhe. dr: zusätzliche Drehung, damit man auch eine Seite sieht, lx, lz: Schräge (Meter je Meter Höhe)
 // k: Maßstab des ganzen Steins. In der Welt: 94 breit, 54 tief, 159 hoch. Vom Start aus füllt er fast das halbe Bild und ragt oben heraus
-export const SEILSTEIN={x:-142,z:448,B:66,T:38,H:112,dr:-.24,lx:.040,lz:-.045,k:1.42};
+export const SEILSTEIN={x:-84,z:554,B:66,T:38,H:112,dr:-.24,lx:.040,lz:-.045,k:1.42};
 const {B,T,H,lx,lz}=SEILSTEIN,UM=2*(B+T);
 // Umfang u in Metern, Beginn vorne links (vorne = zum Spieler, +z): Punkt auf dem Rechteck, Richtung nach außen, Abstand zur nächsten Kante
 function rand(u){u=((u%UM)+UM)%UM;const W_=[[B,-B/2,T/2,1,0,0,1],[T,B/2,T/2,0,-1,1,0],[B,B/2,-T/2,-1,0,0,-1],[T,-B/2,-T/2,0,1,-1,0]];for(const[l,x,z,dx,dz,nx,nz]of W_){if(u<l)return{x:x+dx*u,z:z+dz*u,nx,nz,e:Math.min(u,l-u),q:u};u-=l}}
