@@ -8,24 +8,33 @@ const MB=1400,MS=16;let me=null,A,B,D;const at=()=>{const a=new THREE.InstancedB
 // tex: Bildbögen aus aussen.js {breit, hoch, ra, rb}
 export const SW={an:false,tex:null,F:[]};const st=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},z1=n=>{const v=Math.sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v)};
 export function schwadenBau(){if(me||!SW.tex)return;const q=new THREE.InstancedBufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);A=at();B=at();D=at();q.setAttribute('iA',A);q.setAttribute('iB',B);q.setAttribute('iD',D);q.instanceCount=0;const X=SW.tex;
-  me=new THREE.Mesh(q,new THREE.ShaderMaterial({uniforms:{...fx.u,tFb:{value:X.breit},tFh:{value:X.hoch},tBa:{value:X.ra},tBb:{value:X.rb}},transparent:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
-   // iB.z Art: 0 Rauch, 1 breite Flamme, 2 hohe Flamme, 3 Lichthof
+  me=new THREE.Mesh(q,new THREE.ShaderMaterial({uniforms:{...fx.u,tFb:{value:X.breit},tFh:{value:X.hoch},tBf:{value:X.ball},tBa:{value:X.ra},tBb:{value:X.rb}},transparent:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
+   // iB.z Art: 0 Rauch, 1 breite Flamme (96 Bilder), 2 hohe Flamme, 3 Lichthof, 4 Feuerball (iD wie beim Rauch, iB.w Hitze)
    // Rauch: iA Ort/Halbmesser, iB Deckung/Kennzahl/0/Feuerschein, iD Alter/Öl/Drehung/Seite
    // Flamme: iA Fußpunkt/Höhe, iB Stärke/Kennzahl/Art/Bilder je Sekunde, iD Breite/Gefälle/Seite/Neigung im Wind
    vertexShader:`attribute vec4 iA,iB,iD;varying vec2 v;varying vec3 vR,vO,vF,vW;varying vec4 vB,vD;varying float vz,vr;void main(){vec3 f=normalize(cameraPosition-iA.xyz),r=normalize(cross(vec3(0.,1.,0.),f)+vec3(1e-5,0.,0.)),o=cross(f,r),p;v=position.xy;
     if(iB.z>.5&&iB.z<2.5){/* steht auf dem Boden, folgt dem Hang und kippt nur wenig zur Kamera */vec3 u=normalize(vec3(0.,1.,0.)-f*f.y*.45);p=iA.xyz+r*position.x*iD.x*.5+u*((position.y*.5+.5)*iA.w)+vec3(0.,position.x*iD.x*.5*iD.y,0.)+r*(iD.w*iA.w*pow(position.y*.5+.5,1.6));}
-    else{float c=cos(iD.z),s=sin(iD.z);vec3 a=r*c+o*s,b=o*c-r*s;if(iB.z>2.5){a=r;b=o;}p=iA.xyz+(a*position.x+b*position.y)*iA.w;r=a;o=b;}
+    else{float c=cos(iD.z),s=sin(iD.z);vec3 a=r*c+o*s,b=o*c-r*s;if(iB.z>2.5&&iB.z<3.5){a=r;b=o;}p=iA.xyz+(a*position.x+b*position.y)*iA.w;r=a;o=b;}
     vR=r;vO=o;vF=f;vW=p;vB=iB;vD=iD;vr=iA.w;vec4 m=viewMatrix*vec4(p,1.);vz=-m.z;gl_Position=projectionMatrix*m;}`,
-   fragmentShader:SKY+`uniform sampler2D tD,tNoise,tFb,tFh,tBa,tBb;uniform vec2 uNF,uHs;varying vec2 v;varying vec3 vR,vO,vF,vW;varying vec4 vB,vD;varying float vz,vr;float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
+   fragmentShader:SKY+`uniform sampler2D tD,tNoise,tFb,tFh,tBf,tBa,tBb;uniform vec2 uNF,uHs;varying vec2 v;varying vec3 vR,vO,vF,vW;varying vec4 vB,vD;varying float vz,vr;float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
    vec2 ort(float f,vec2 u){f=mod(f,64.);return(vec2(mod(f,8.),floor(f/8.))+clamp(vec2(u.x,1.-u.y),vec2(.003),vec2(.997)))/8.;}
+   vec2 ortB(float f,vec2 u){f=mod(f,96.);return(vec2(mod(f,8.),floor(f/8.))+clamp(vec2(u.x,1.-u.y),vec2(.003),vec2(.997)))/vec2(8.,12.);}
    void main(){if(uIn>.5||vz<.15)discard;float sd=lin(texture2D(tD,(gl_FragCoord.xy-.25)*uHs).r);
-    if(vB.z>2.5){float r2=dot(v,v);if(r2>1.)discard;float f=(1.-r2);f*=f*f;gl_FragColor=vec4(vec3(1.,.13,.012)*f*vB.x*clamp((sd-vz+vr*.6)/(vr*.6),0.,1.)*(1.+.10*sin(uTime*8.1+vB.y*40.)*sin(uTime*5.3)),0.);return;}
+    if(vB.z>2.5&&vB.z<3.5){float r2=dot(v,v);if(r2>1.)discard;float f=(1.-r2);f*=f*f;gl_FragColor=vec4(vec3(1.,.13,.012)*f*vB.x*clamp((sd-vz+vr*.6)/(vr*.6),0.,1.)*(1.+.10*sin(uTime*8.1+vB.y*40.)*sin(uTime*5.3)),0.);return;}
     vec2 u=v*.5+.5;
+    if(vB.z>3.5){// ---- Feuerball: löst sich von der Flamme, glüht orange, bekommt schwarze Rußklumpen, wird rot und geht im Rauch auf (Zeiten im Video ausgemessen, info/09)
+     float so=clamp((sd-vz)/(vr*.5)+.35,0.,1.)*smoothstep(.4,1.8,vz)*vB.x;if(so<=.002)discard;vec2 q=u;if(vD.w<0.)q.x=1.-q.x;
+     float t=3.+vD.x*33.,i=floor(t),k=t-i;vec3 a=mix(texture2D(tBf,ort(i,q)).rgb,texture2D(tBf,ort(i+1.,q)).rgb,k);if(a.b<.004&&a.r<.004)discard;
+     // Klumpen: runde Ballen mit schwarzen Fugen, sitzen fest im Ball und werden mit dem Alter schwärzer
+     vec2 kq=(q-.5)*(1.-.25*vD.x)*.62+vB.y*vec2(7.1,3.3);float g1=texture2D(tNoise,kq*1.15).r,g2=texture2D(tNoise,kq*2.9+g1*.06).g,kl=1.-abs(g1*2.-1.)*1.15-abs(g2*2.-1.)*.75;kl=smoothstep(-.28,.62,kl);
+     float F=a.r*a.r,ru=mix(1.,smoothstep(.16+.40*vD.x,.62+.30*vD.x,kl+F*.22),.35+.6*smoothstep(.05,.45,vD.x)),h=clamp((a.g*.62+a.r*.55-.16)*(.55+.55*kl)*vB.w,0.,1.),e=(1.-exp(-F*8.))*ru;
+     vec3 c=mix(mix(vec3(1.7,.055,.004),vec3(5.0,.62,.030),smoothstep(.10,.38,h)),mix(vec3(8.2,2.3,.20),vec3(12.,6.2,1.2),smoothstep(.62,.95,h)),smoothstep(.34,.66,h))*e*mix(1.,.55,smoothstep(.35,.95,vD.x));
+     float al=min(1.,a.b*1.12)*so,T=exp(-vz*(uFog.x*.55+uFog.z)*.55);vec3 H=skyAmb(vec3(-vF.x,.04,-vF.z))+skyGlow(-vF)*.6;gl_FragColor=vec4(c*so*T+mix(H,vec3(.020,.011,.008)+vec3(.10,.010,.001)*F,T)*al,al);return;}
     if(vB.z>.5){// ---- Flamme
      bool ho=vB.z>1.5;float so=clamp((sd-vz)/(vr*.16)+.30,0.,1.)*smoothstep(.3,1.6,vz)*vB.x;if(so<=.002)discard;
      // leichte Unruhe, damit sich dieselbe Folge nicht wiederholt anfühlt
      vec2 nq=vec2(u.x*vD.x,u.y*vr)*.055+vB.y*7.;vec2 n1=texture2D(tNoise,nq-vec2(0.,uTime*.10)).rg-.5,n2=texture2D(tNoise,nq*2.6-vec2(uTime*.03,uTime*.30)).rg-.5;vec2 q=u+(n1*vec2(.085,.060)+n2*vec2(.028,.030))*smoothstep(.02,.35,u.y);if(vD.z<0.)q.x=1.-q.x;
-     float t=uTime*vB.w+vB.y*64.,i=floor(t),k=t-i;vec2 g0=dFdx(q)/8.,g1=dFdy(q)/8.;g0.y=-g0.y;g1.y=-g1.y;vec3 a=ho?mix(textureGrad(tFh,ort(i,q),g0,g1).rgb,textureGrad(tFh,ort(i+1.,q),g0,g1).rgb,k):mix(textureGrad(tFb,ort(i,q),g0,g1).rgb,textureGrad(tFb,ort(i+1.,q),g0,g1).rgb,k);
+     float t=uTime*vB.w+vB.y*96.,i=floor(t),k=t-i;vec2 g0=dFdx(q)/8.,g1=dFdy(q)/8.;g0.y=-g0.y;g1.y=-g1.y;vec3 a=ho?mix(textureGrad(tFh,ort(i,q),g0,g1).rgb,textureGrad(tFh,ort(i+1.,q),g0,g1).rgb,k):mix(textureGrad(tFb,ortB(i,q),g0*vec2(1.,.6667),g1*vec2(1.,.6667)).rgb,textureGrad(tFb,ortB(i+1.,q),g0*vec2(1.,.6667),g1*vec2(1.,.6667)).rgb,k);
      float ra=smoothstep(0.,.07,u.x)*smoothstep(1.,.93,u.x)*smoothstep(1.,.80,u.y)*smoothstep(.0,.05,u.y+(n2.x)*.05);
      // ganz nah: feine Fasern, damit das Bild nicht verwaschen wirkt
      float nh=smoothstep(13.,3.,vz);if(nh>0.){vec2 fq=vec2(u.x*vD.x,u.y*vr);float n3=texture2D(tNoise,fq*vec2(.62,.30)+n2*.12-vec2(0.,uTime*.75)).g*.6+texture2D(tNoise,fq*vec2(1.5,.75)+n2*.2-vec2(0.,uTime*1.35)).r*.4-.5;a.rg*=1.+n3*vec2(.42,.22)*nh;}
@@ -54,21 +63,26 @@ function form(f){const z=n=>z1(f.x0??f.x*1.3+(f.z0??f.z)*.7+n);f.id=z(1);f.v2=z(
 function flammen(c,t,sto){for(const f of SW.F){const v=f.k??1;if(v<.04)continue;if(!f.gef||f.dyn&&!f.gross)form(f);if(f.gross&&f.id==null)form(f);const s=f.s*(.35+.65*v)*(f.h>.2&&!f.tonne?Math.min(1.3,f.h):1),d=f.d,rx=(f.z-c.z)/(d||1),rz=-(f.x-c.x)/(d||1),an=Math.min(1,v*2.2),wi=(.05+.10*Math.sin(t*.37+f.id*30)+.05*Math.sin(t*.9+f.id*11)+.35*sto)*(rx*.924+rz*.382<0?-1:1);
   // eine Flamme setzen: Mitte, Breite, Höhe, Art. Der Fuß folgt links und rechts dem Boden
   const fl=(x,y,z,w,h,art,n,boden=1,vor=0)=>{let g=0;if(boden&&d<150){const e=w*.33,a=W.hAt(x+rx*e,z+rz*e),b=W.hAt(x-rx*e,z-rz*e);g=Math.max(-.7,Math.min(.7,(a-b)/(2*e)));y=Math.min(y,Math.max((a+b)/2,y-1.2))}const id=(f.id*7.13+n*.377)%1;setz(x,y-h*.035,z,h,an,id,art,Math.min(34,30*Math.pow(2.6/Math.max(.6,h),.32)),w,g,(n+(f.id>.5?1:0))&1?1:-1,wi*(art>1?1.2:.8),c,vor)};
+  // Puls: Die Flamme atmet, mit jedem Zug löst sich ein Feuerball. b: Breite der sichtbaren Flamme, hv ihre Höhe
+  const TB=.78*Math.pow(Math.max(.5,s),.22),pw=t/TB+f.id*9,pf=pw-Math.floor(pw),pu=1+.20*Math.cos(6.283*(pf-.02)),
+  ball=(x,y,z,b,hv,n,ph=0)=>{if(d>230)return;const LB=TB*1.22,w0=pw+ph,r0=Math.floor(w0);for(let i=0;i<2;i++){const nr=r0-i,a=(w0-nr)*TB/LB;if(a>=1||a<0)continue;const id=nr*1.618+n*3.7+f.id*51,z1_=z1(id),z2=z1(id+3.3),z3=z1(id+7.7);if(z1(id+11.3)<.10)continue;
+    const st0=b*(.95+.2*z3),ho=hv*.45+st0*.86*Math.pow(a,1.05),dr=(wi<0?-1:1)*0+st0*(.10*a+.34*a*a)*(1+sto),qx=(z1_-.5)*b*.42*(1-.3*a),R=b*(.62+.72*Math.pow(a,.62))*(.86+.3*z2);
+    setz(x+rx*qx+.924*dr,y+ho,z+rz*qx+.382*dr,R,st(0,.12,a)*(1-st(.70,1,a))*an,z1(id+21),4,1.12-.42*a,a,1,(z2-.5)*.9+(z3-.5)*.5*a,z3>.5?1:-1,c,.5+b*.25)}};
   if(f.tonne){fl(f.x,f.y-.12,f.z,1.75*s+.25,(3.6*s+.35)*(f.h>1?1:.8),2,0,0,.2);if(d<60)setz(f.x,f.y+.5*s,f.z,2.2*s+.4,.16*an,f.id,3,0,0,0,0,0,c,.5);continue}
   if(f.wand||f.hoch>2.6&&!f.gross){fl(f.x,f.y-.1,f.z,3.0*s+.2,2.5*s+.3,1,0,0,.4);if(d<170)setz(f.x,f.y+.8*s,f.z,3.4*s+.5,.13*an,f.id,3,0,0,0,0,0,c,1);continue}
   if(f.gross){const l=f.len||s*.7,b=f.breit||s*.6,ax=f.ax||0,az=f.az||1,q=Math.abs(ax*rx+az*rz)*l+Math.abs(az*rx-ax*rz)*b,g=W.hAt(f.x,f.z),ob=Math.max(0,f.y-g);
     // Hauptflamme steht hinter und über dem Rumpf, kleinere schlagen vorn, an den Enden und aus dem Turm
-    fl(f.x,Math.min(f.y,g+.2),f.z,(q*2+1.1*s)*1.62,(1.55*s+ob)*2.0,1,0,1,.2);if(d<260){const o=(f.id-.5)*1.1*l;fl(f.x+ax*(l*.72)+az*b*.5,g,f.z+az*(l*.72)-ax*b*.5,(b*1.5+.9*s)*1.35,(1.05*s+.3*ob)*1.5,1,1,1,.3);fl(f.x+ax*o,f.y+(f.mech?.25*s:.1),f.z+az*o,2.1*s*.9,2.5*s,2,2,0,.5)}
-    if(d<130){fl(f.x-ax*l*.80-az*b*.6,g,f.z-az*l*.80+ax*b*.6,(b*1.2+.7*s)*1.35,(.85*s+.3*ob)*1.5,1,3,1,.3);if(f.mech)fl(f.x+az*b*.7,f.y+.55*s,f.z-ax*b*.7,1.5*s,1.9*s,2,4,0,.4)}
+    fl(f.x,Math.min(f.y,g+.2),f.z,(q*2+1.1*s)*1.62,(1.55*s+ob)*2.0*pu,1,0,1,.2);ball(f.x,g,f.z,q*1.5+.5*s,1.5*s+ob,0);if(d<150)ball(f.x+ax*l*.6,g,f.z+az*l*.6,q*.9+.6*s,.9*s+ob*.6,5,.52);if(d<260){const o=(f.id-.5)*1.1*l;fl(f.x+ax*(l*.72)+az*b*.5,g,f.z+az*(l*.72)-ax*b*.5,(b*1.5+.9*s)*1.35,(1.05*s+.3*ob)*1.5,1,1,1,.3);fl(f.x+ax*o,g,f.z+az*o,2.1*s*.95,2.5*s+ob*1.3,2,2,1,.5)}
+    if(d<130){fl(f.x-ax*l*.80-az*b*.6,g,f.z-az*l*.80+ax*b*.6,(b*1.2+.7*s)*1.35,(.85*s+.3*ob)*1.5,1,3,1,.3);if(f.mech)fl(f.x+az*b*.7,g,f.z-ax*b*.7,1.6*s,2.3*s+ob,2,4,1,.4)}
     setz(f.x,g+1.0*s+ob*.5,f.z,q+3.6*s,.13*an,f.id,3,0,0,0,0,0,c,q+1);continue}
   const fg=f.fg?1+(f.fg-1)*.35:1,w=2*f.bl*(.35+.65*v)*1.85,h=(1.6*s+.50)*2.35*fg;let y=f.y-Math.max(0,f.hoch);
   if(f.auf>.6){// auf dem Wrack: große Flamme oben, eine an jeder Seite und eine am Ende
     const o=f.wr,c1=o?Math.cos(o.ry):1,s1=o?Math.sin(o.ry):0,wx=o?o.x:f.x,wz=o?o.z:f.z,g=y,se=(a,b,k,hh,n)=>{const X=wx+c1*a+s1*b,Z=wz-s1*a+c1*b;fl(X,W.hAt(X,Z),Z,w*k,h*hh,1,n,1,.1)};
-    fl(f.x,g+f.auf-.35,f.z,w*.90,h*.85,1,0,0,.3);if(d<240){se(2.0,f.id*2-1,.72,.70,1);se(-2.0,1-f.id*2,.72,.78,2)}if(d<140)se(.3,f.id>.5?3.6:-3.6,.60,.62,3);y=g+f.auf*.6}
+    fl(f.x,g,f.z,w*.92,(h*.80+f.auf*1.5)*pu,1,0,1,.3);ball(f.x,g,f.z,w*.52,h*.36+f.auf*.9,0);if(d<240){se(2.0,f.id*2-1,.72,.70,1);se(-2.0,1-f.id*2,.72,.78,2)}if(d<140)se(.3,f.id>.5?3.6:-3.6,.60,.62,3);y=g+f.auf*.6}
   else{// Bodenfeuer: breit und flach, dahinter und davor kleinere
-  fl(f.x,y,f.z,w,h,1,0,1,.2);
+  fl(f.x,y,f.z,w,h*pu,1,0,1,.2);if(s>.35&&!f.ruhig)ball(f.x,y,f.z,w*.56,h*.42,0);
   if(f.s>=.8&&d<200&&!f.ruhig){const e=f.v2>.5?1:-1;fl(f.x+f.ax*f.bl*.75*e,y,f.z+f.az*f.bl*.75*e,w*.62,h*.66,1,1,1,.1)}
-  if(f.s>=1.9&&d<150)fl(f.x-f.az*f.bb*1.1,y,f.z+f.ax*f.bb*1.1,w*.5,h*.8,1,2,1,.1)}
+  if(f.s>=1.9&&d<150)fl(f.x-f.az*f.bb*1.1,y,f.z+f.ax*f.bb*1.1,w*.5,h*.8,1,2,1,.1);if(f.s>=1.9&&d<150)ball(f.x+f.ax*f.bl*.6,y,f.z+f.az*f.bl*.6,w*.42,h*.36,5,.47)}
   if(d<220&&s>.3)setz(f.x,y+.45*h,f.z,w*.95,(f.ruhig?.05:.12)*an,f.id,3,0,0,0,0,0,c,w*.5)}}
 // Was hinter einer Rauchsäule liegt, darf nicht hindurchscheinen: je Säule sieben Kugeln, verdeckt() gibt 0 (ganz zu) bis 1 (frei)
 export const WN=35,WU={value:Array.from({length:35},()=>new THREE.Vector4())};// dieselben Kugeln der fünf nächsten Säulen für den Funken-Shader

@@ -131,7 +131,7 @@ const kette={
     cam.projectionMatrix.copy(P0);cam.projectionMatrixInverse.copy(P0).invert();tu.uVPc.value.multiplyMatrices(P0,cam.matrixWorldInverse);tu.uPf.value.set(1/g.W,1/g.H);if(letz.distanceToSquared(u.uCam.value)>9)tu.uRe.value=1;letz.copy(u.uCam.value);
     tu.tN.value=hist[2].texture;tu.tH.value=hist[0].texture;bl(TA,hist[1]);hist=[hist[1],hist[0],hist[2]];tu.tH.value=hist[0].texture;bl(TC,g.crt);tu.uPVP.value.copy(tu.uVPc.value);tu.uRe.value=0}};
 const einfach=async(u,mip)=>{const b=await bmp(u),w=b.width,h=b.height,t=new THREE.Texture(b);t.colorSpace=THREE.NoColorSpace;t.flipY=false;t.premultiplyAlpha=false;t.generateMipmaps=!!mip;t.minFilter=mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.magFilter=THREE.LinearFilter;hoch(t,b);t.image={width:w,height:h};return t};
-async function feuerBilder(){const[f,fh,a,b]=await Promise.all(['feuer_breit','feuer_hoch','ballen_a','ballen_b'].map(n=>einfach(n+'.webp',1)));SW.tex={breit:f,hoch:fh,ra:a,rb:b};flammenTeile();if(a&&b){fx.u.tRa.value=a;fx.u.tRb.value=b;fx.u.uRk.value=1}
+async function feuerBilder(){const[f,fh,a,b,ba]=await Promise.all(['feuer_breit','feuer_hoch','ballen_a','ballen_b','feuerball'].map(n=>einfach(n+'.webp',1)));SW.tex={breit:f,hoch:fh,ra:a,rb:b,ball:ba};flammenTeile();if(a&&b){fx.u.tRa.value=a;fx.u.tRb.value=b;fx.u.uRk.value=1}
   const S=await HA.saeule||await Promise.all(['saeule_a.webp','saeule_b.webp','saeule_m.webp'].map(n=>einfach(n,n[7]!='m')));saeulenBau(...S);if(!OHNE_QUALM&&!self.__schlicht)qualmBau(t3)}
 // ---------- Laden und Tageszeit
 // Stufe 1, noch vor der Base: Rauschkörper, Bildkette, Feuer- und Rauchbilder (Rauch steigt auch im Kessel auf)
