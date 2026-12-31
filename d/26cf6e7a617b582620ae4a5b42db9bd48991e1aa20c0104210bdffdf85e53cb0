@@ -54,6 +54,9 @@ let uid=0;const ZS={v:0,ri:0,tw:0,pit:0,ziel:0,hock:0,hit:0,rec:0,kopf:1,hun:0,b
 // Aussehen der Soldaten je Seite: 0 Europa, 3 Russland. Nur Geladenes, sonst das alte Modell
 export const SEITE={0:{sA:['eE'],sB:['eM'],sO:['eO']},3:{sA:['rE'],sB:['rM'],sS:['rS'],sO:['rO']}};
 const modell=(n,f)=>{const L=(SEITE[f==3?3:0][n]||[]).filter(k=>MA.typ[k]);return L.length?L[Math.random()*L.length|0]:n};
+// Der Staub auf der ersten Karte (aussen.js, dichte) nimmt auch den Gegnern die Sicht: auf kurze Entfernung wenig, auf weite viel (105 m werden 47, 23 m werden 18).
+// Hunde riechen, Drohnen schweben über dem dichtesten Staub. Im Sturm gilt dessen eigener Abzug
+const truebe=(u,r)=>U.uKg.value>.5&&u.t.k!='dog'?r+(r/(1+r/(u.t.k=='auge'?170:85))-r)*(1-U.uStorm.value):r;
 export class Unit{
  constructor(type,x,z,yaw=0,f,mod){const t=this.t=TY[type];this.type=type;this.id=uid++;this.f=f??t.f;this.hp=t.hp;this.le=0;this.pos=V(x,W.hAt(x,z),z);this.yaw=yaw;this.vel=V();this.ph=R()*6;this.sp=0;this.aim=0;this.pit=0;this.cr=0;this.rec=0;this.aware=0;this.tgt=null;this.nt=R()*.4;this.cd=rnd(.5,2.5);this.bn=0;this.br=0;this.goal=null;this.stk=0;this.dt_=0;this.dead=0;this.hit=0;this.last=V();this.lastT=-99;this.dodge=0;this.tw=0;this.ls=[1,1,1,1];
   const s=t.sc||1;this.g=new THREE.Group();
@@ -71,7 +74,8 @@ export class Unit{
  kill(){C.scene.remove(this.g);if(this.tb)this.tur.removeFromParent();this.m.skeleton?.dispose();if(this.pz)for(const m of this.pz.alle)m.isInstancedMesh&&m.dispose()}
  // ---- Der Spieler ist nur ein Klauber: Solange er Abstand hält und still ist, lassen sie ihn laufen.
  // Wer beschossen wurde (und sein Trupp), ist eine Weile sauer und sieht so weit wie früher. Lärm und Licht machen auffälliger
- /* fest: Reichweite gegen jemanden, der aufrecht und leise ist, für die Rahmen aus klammer.js. So springen sie beim Ducken nicht */merkt(fest){const t=this.t,p=C.p;if(t.k=='auge')return 62;if(t.k=='dog')return 46;if(this.anf||this.wach||!fest&&this.sauer>C.t)return 105;
+ /* fest: Reichweite gegen jemanden, der aufrecht und leise ist, für die Rahmen aus klammer.js. So springen sie beim Ducken nicht */merkt(fest){return truebe(this,this.merk0(fest))}
+ merk0(fest){const t=this.t,p=C.p;if(t.k=='auge')return 62;if(t.k=='dog')return 46;if(this.anf||this.wach||!fest&&this.sauer>C.t)return 105;
   let r=t.nah?38:t.k=='tank'?17:t.k=='lauf'?(t.h>9?24:t.h>5?21:19):this.heavy?27:23;if(fest)return r;r*=(p.liegt?.5:p.crouch>.5?.72:1)*(p.laut>C.t?2.6:1);return this.aware>=1?Math.max(r,55):r}
  // ---- Wahrnehmung und Entscheidung (gestaffelt)
  think(){const t=this.t,p=C.p;this.nt=rnd(.25,.45);const dt=Math.min(.6,C.t-this.dt_);this.dt_=C.t;
@@ -384,7 +388,7 @@ export function brandWeg(){for(const o of FLECK)o.F.forEach(aus);FLECK.length=0;
 export function alarm(p,r,fac,lv){if(C.frieden)return;for(const u of C.units)if(u.f==fac&&!u.dead&&u.t.k!='auge'&&u.pos.distanceTo(p)<r){u.aware=Math.max(u.aware,lv);if(!u.tgt){u.inv=p.clone();u.invT=C.t+14}}}
 C.noise=(p,r,fremd)=>{if(C.frieden)return;/* fremde Einschläge locken nur, sie verraten den Spieler nicht */if(!fremd&&r>=40)C.p.laut=C.t+5;for(const u of C.units){if(u.dead||u.tgt)continue;const d=u.pos.distanceTo(p);if(d<r){if(!fremd)u.aware=Math.min(.95,u.aware+.35*(1-d/r)+.08);u.inv=p.clone().add(V(rnd(-8,8),0,rnd(-8,8)));u.invT=C.t+rnd(9,18)}}};
 // ---------- Kriegsleitung: Trupps, Ziele, Nachschub
-const HOT=[[-34,244],[192,206],[122,166],[76,262],[96,300],[-60,-255],[150,-230],[330,-190],[-230,-160],[120,30],[230,60],[-150,150],[118,250],[-110,330],[300,160],[430,250],[-380,-300],[380,-400],[60,-470],[-480,60],[590,-60],[-300,60]];
+const HOT=[[28,226],[192,206],[122,166],[76,262],[96,300],[-60,-255],[150,-230],[330,-190],[-230,-160],[120,30],[230,60],[-150,150],[40,240],[-110,330],[300,160],[430,250],[-380,-300],[380,-400],[60,-470],[-480,60],[590,-60],[-300,60]];
 export const WAR={sq:[],t:0};
 // Fronten der gerade geladenen Karte
 export function setFront(K){HOT.splice(0,99,...(K?.HOT||KHOT));EDGE.splice(0,9,...(K?.EDGE||KEDGE))}

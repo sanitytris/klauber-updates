@@ -4,11 +4,16 @@ import * as THREE from 'three';
 import {puff,U,SKY} from './gfx.js';import {AU} from './aussen.js';
 import {W} from './world.js';
 import {START,Form,stahl} from './kolosse.js';
-import {seilstein,SEILSTEIN} from './startklotz.js';
+import {seilstein} from './startklotz.js';
 const zu=(i,s=0)=>{const v=Math.sin(i*127.1+s*311.7+4.1)*43758.5453;return v-Math.floor(v)},mi=(a,b,t)=>a+(b-a)*t,st=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)},
  we=(x,y=0,s=0)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),h=(a,b)=>zu(a+b*57,s);return mi(mi(h(i,j),h(i+1,j),u),mi(h(i,j+1),h(i+1,j+1),u),v)};
 // Blickrahmen des Starts: s Meter nach rechts, v Meter nach vorn
 export const ort=(s,v)=>{const c=Math.cos(START.yaw),e=Math.sin(START.yaw);return[START.x+c*s-e*v,START.z-e*s-c*v]};
+// Aufgebrochene Stellen an den zwei großen Startfelsen (31.12., 05:50): Fels -> [Winkel, Höhe als Anteil, halbe Breite im Winkel, halbe Höhe in Metern]
+// Winkel um die Achse des Felsens: 0 = Osten, PI/2 = Süden, PI = Westen. Der Spieler sieht vom Start aus etwa 1.2 bis 3.6
+const SCHALE={0:[[2.12,.53,.40,7.5],[2.86,.76,.30,5],[1.42,.34,.34,6.5],[3.48,.46,.32,7],[2.55,.19,.24,3.6],[1.62,.78,.28,4.5],[4.55,.55,.38,7],[5.7,.42,.36,6]],1:[[2.86,.58,.36,5],[2.15,.36,.32,4.2],[3.62,.38,.32,4.6],[1.45,.62,.30,3.8],[4.5,.55,.36,4.5]]},
+ achse=o=>{const n=o.neig*o.H*.55;return[n*o.nx,n*o.nz]},wd=(a,b)=>{let d=a-b;while(d>Math.PI)d-=6.28319;while(d<-Math.PI)d+=6.28319;return d},
+ offen=(L,H,w,y)=>{let m=0;for(let i=0;i<L.length;i++){const[a,h,rw,rh]=L[i],X=wd(w,a)/rw,Y=(y-h*H)/rh;if(X*X+Y*Y>2.4)continue;const r=.80+.34*(we(Math.atan2(Y,X)*1.9+9,i,25)-.5)*2+.15*(we(w*9+30,y*.7,26+i)-.5)*2;m=Math.max(m,st(r+.06,r-.06,Math.hypot(X,Y)))}return m};
 // ---------- Fels: Mantel aus senkrechten Bruchflächen, jede Schicht springt ein Stück vor oder zurück, unten ausgewaschen, oben über den Weg geneigt
 export function felsGeo(o){const{H,a,b,neig,saat}=o,nu=o.nu||220,nv=o.nv||150,E=[];for(let k=0;k<13;k++)E.push([(k+.7*zu(k,saat))/13*6.28319,.80+.26*zu(k,saat+1)]);
   // Schichten: ungleich dick
@@ -22,7 +27,9 @@ export function felsGeo(o){const{H,a,b,neig,saat}=o,nu=o.nu||220,nv=o.nv||150,E=
     const kl=Math.abs(we(w*5.1+y*.035,Math.floor(y/(H*.22))*3.7,saat+7)-.5),kd=1-st(0,.045,kl),fd=1-st(0,.35,fu);
     r=r*pr(t)-.075*kd-.010*fd*st(.35,.7,we(w*3.3,n*1.7,saat+13))+.070*(we(w*6,y*.24,saat+8)-.5)+.034*(we(w*19,y*.95,saat+9)-.5)+.014*(we(w*47,y*2.6,saat+14)-.5);
     const g=kap>0?Math.sqrt(1-kap*kap*.999):1;r*=g;y+=kap>0?H*.035*(1-g)*(.4+1.6*we(cw*r*4+3,sw*r*4,saat+10)):0;const ne=neig*H*t**1.7;
-    return[cw*r*a+ne*o.nx,y,sw*r*b+ne*o.nz,(1-.55*kd)*(1-.18*fd)*mi(.62,1,st(.10,.34,t))]};
+    let X=cw*r*a+ne*o.nx,Z=sw*r*b+ne*o.nz,ho=(1-.55*kd)*(1-.18*fd)*mi(.62,1,st(.10,.34,t));
+    if(o.schale&&kap==0){const[ax,az]=achse(o),dx=X-ax,dz=Z-az,q=Math.hypot(dx,dz)||1,wi=Math.atan2(dz,dx),m=offen(o.schale,H,wi,y);if(m>0){const ti=m*Math.min(q*.4,2.7+.9*(we(wi*7+20,y*.35,27)-.5)*2+.55*(we(wi*22+60,y*1.2,28)-.5)*2+.3*(we(wi*60+99,y*3.1,29)-.5)*2);X-=dx/q*ti;Z-=dz/q*ti;/* frischer Bruch ist heller als der verwitterte Fels, davor hebt sich das Gitter ab */ho*=1+m*(.75+.5*we(wi*20+50,y*1.1,30));if(m>.05&&m<.95)ho*=.7}}
+    return[X,y,Z,ho]};
   for(let j=0;j<=nv;j++)for(let i=0;i<nu;i++){const q=pt(i,j);P.push(q[0],q[1],q[2]);K.push(q[3],q[3],q[3])}
   for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const c=j*nu+i,d=j*nu+(i+1)%nu;I.push(c,c+nu,d,d,c+nu,d+nu)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(K),3));g.setIndex(new THREE.BufferAttribute(new Uint32Array(I),1));g.computeVertexNormals();g.computeBoundingSphere();return g}
@@ -55,10 +62,10 @@ export const BALKEN=[[-3.0,24.5,0,1.0,3.05,.44],[-10.8,23.5,0,.92,3.0,.50],[-8.8
 // damit Trupps und Panzer durchkommen. Gürtel: Mitte s, v, Breite, Bogen (Mitte näher am Spieler), Anzahl Sperren, Anzahl Pfähle
 const GUERTEL=[[-38,45,40,3,12,5],[-46,104,44,7,13,7],[2,118,30,6,11,5],[56,108,38,-6,12,6],[-20,160,40,5,13,6],[28,160,36,4,12,5],[-78,150,40,8,10,6],[72,156,28,-5,9,5]];
 // hohe Pfähle, an denen Seile des Seilsteins enden: s, v, Bauart, Maßstab, Richtung, Neigung
-const MASTEN=[[-31,96,0,1.35,2.9,.20],[54,112,0,1.25,.3,.16],[-62,170,0,1.45,3.2,.24]];
+const MASTEN=[[-110,10,0,1.3,2.9,.20],[-106,-60,0,1.2,2.7,.16],[-121,38,0,1.35,3.3,.24]];
 export const VORFELD={sperren:[],pfaehle:[]};{/* Pumpen, Räder und Riesenpfähle aus kolosse.js: s, v, Abstand */const DA=[[-10.4,118,7],[23.6,119,7],[-50,153,7],[-62,115,13],[41,128,6],[-63.7,63,6],[-38,32,9],...MASTEN.map(m=>[m[0],m[1],3])];
  /* die Straße quer durchs Vorfeld bleibt frei, dort fahren Panzer */const WEG=[[-222,362],[-5,358],[115,306],[282,350]],strasse=(s,v)=>{const[x,z]=ort(s,v);let d=99;for(let i=1;i<WEG.length;i++){const[a,b]=WEG[i-1],[c,e]=WEG[i],l=(c-a)**2+(e-b)**2,t=Math.min(1,Math.max(0,((x-a)*(c-a)+(z-b)*(e-b))/l));d=Math.min(d,Math.hypot(x-a-t*(c-a),z-b-t*(e-b)))}return d};
- const frei=(s,v,r)=>strasse(s,v)>6.5+r&&DA.every(q=>Math.hypot(q[0]-s,q[1]-v)>q[2]+r)&&!(v<72&&s>-9-r&&s<15+r)&&Math.hypot(s-19,v-61)>15+r&&!(Math.abs(s+23)<7&&Math.abs(v-45)<7)&&!(Math.abs(s-SEILSTEIN.s)<SEILSTEIN.B*SEILSTEIN.k/2+4+r&&Math.abs(v-SEILSTEIN.v)<SEILSTEIN.T*SEILSTEIN.k/2+6+r);
+ const frei=(s,v,r)=>strasse(s,v)>6.5+r&&DA.every(q=>Math.hypot(q[0]-s,q[1]-v)>q[2]+r)&&!(v<72&&s>-9-r&&s<15+r)&&Math.hypot(s-19,v-61)>15+r&&!(Math.abs(s+23)<7&&Math.abs(v-45)<7);
  GUERTEL.forEach(([S,V,B,bo,n,m],g)=>{const da=[];for(let i=0;i<n*3&&da.length<n;i++){const u=((i*.618034+zu(g,61))%1)-.5,rei=i%3==2?1:0,s=S+u*B+(zu(i,62+g)-.5)*2.4,v=V+bo*(4*u*u)*1.6+rei*(6.5+2*zu(i,63+g))+(zu(i,64+g)-.5)*3.2;if(!frei(s,v,1.5)||da.some(q=>Math.hypot(q[0]-s,q[1]-v)<3.1))continue;da.push([s,v]);const k=zu(i,65+g);VORFELD.sperren.push([k<.68?'igel':'hoecker',s,v,k*37,k<.68?1.25+.95*zu(i,66+g):1.0+.5*zu(i,66+g)])}
   for(let i=0,c=0;i<m*4&&c<m;i++){const u=((i*.754877+zu(g,71))%1)-.5,s=S+u*(B+8),v=V+3+bo*(4*u*u)*1.6+(zu(i,72+g)-.35)*11;if(!frei(s,v,2)||da.some(q=>Math.hypot(q[0]-s,q[1]-v)<2.4))continue;da.push([s,v]);c++;const a=[0,1,2,3,1,0,3][(i+g)%7];VORFELD.pfaehle.push([s,v,a,.75+.6*zu(i,73+g),3.05+(zu(i,74+g)-.5)*1.1+(zu(i,75+g)>.86?2.8:0),.12+.62*zu(i,76+g)**1.3])}})}
 // Gerüstruine links am Weg (dünne Hölzer) und das Bretterdach der Stellung: wie BALKEN, letzter Wert = Höhe des unteren Endes über dem Boden
@@ -71,7 +78,7 @@ function mauerGeo(L,H,D,sa){const g=new THREE.BoxGeometry(L,H,D,Math.round(L*5),
   g.setAttribute('color',new THREE.BufferAttribute(C,3));g.deleteAttribute('uv');g.computeVertexNormals();return g}
 export function startplatz({fels,beton,klein,stell,haufen,beute}){const g=new THREE.Group;g.name='startplatz';const rund=(x,z,r,y0,y1)=>W.addCol({x,z,c:1,s:0,hx:r,hz:r,y0,y1,rd:1,sl:0}),tief=(x,z,r)=>{let h=1e9;for(let i=0;i<8;i++)h=Math.min(h,W.hAt(x+Math.cos(i*.785)*r,z+Math.sin(i*.785)*r));return h};
   const dazu=(m,n)=>{m.castShadow=m.receiveShadow=true;m.name=n;m.updateMatrix();m.matrixAutoUpdate=false;g.add(m);return m};
-  const FE=START.felsen.map(([s,v,H,a,b,neig,ri,saat,dr])=>{const[x,z]=ort(s,v),y=tief(x,z,a*.6)-1.2,m=new THREE.Mesh(felsGeo({H,a,b,neig,saat,nx:Math.cos(ri),nz:Math.sin(ri),nu:H>20?240:120,nv:H>20?170:80}),fels);m.position.set(x,y,z);dazu(m,'startfels');
+  const FE=START.felsen.map(([s,v,H,a,b,neig,ri,saat,dr],fi)=>{const[x,z]=ort(s,v),y=tief(x,z,a*.6)-1.2,m=new THREE.Mesh(felsGeo({H,a,b,neig,saat,nx:Math.cos(ri),nz:Math.sin(ri),nu:H>20?340:120,nv:H>20?230:80,schale:SCHALE[fi]}),fels);m.position.set(x,y,z);dazu(m,'startfels');
    // Kästen: innen ein großer Kreis, außen vier kleinere, unten schmaler als oben
    const k=.80;for(const[u,w,r]of[[0,0,Math.min(a,b)*k],[a*.32,0,Math.min(a,b)*.62],[-a*.32,0,Math.min(a,b)*.62],[0,b*.32,Math.min(a,b)*.62],[0,-b*.32,Math.min(a,b)*.62]])rund(x+u,z+w,r,y-3,y+H*.42);
    const n=neig*H*.45;rund(x+Math.cos(ri)*n,z+Math.sin(ri)*n,Math.min(a,b)*.85,y+H*.42,y+H*.95);return{x,y,z,H,neig,ri,a}});
@@ -108,8 +115,19 @@ export function startplatz({fels,beton,klein,stell,haufen,beute}){const g=new TH
     for(let e=0;e<8;e++)for(let a=0;a<4;a++){if(zu(e*4+a,114)<.24)continue;const h=1.6+e*2.6,t=zu(e+a,115)<.5?1.2:3.0;f.rohr(P(a*2.3-5.0,h+.5*(zu(a+e,116)-.5),t),P(a*2.3-1.9,h+.7*(zu(a+e*3,117)-.5),t),.075,.075,5);if(zu(e*7+a,118)>.62)f.rohr(P(a*2.3-4.6,h,t),P(a*2.3-2.3,h+2.6,t),.06,.06,5);if(zu(e*5+a,119)>.55)f.rohr(P(a*2.3-4.6,h,.2),P(a*2.3-4.6,h,3.6),.07,.07,5)}
     for(let i=0;i<9;i++){const a=(zu(i,121)-.5)*11,h=3+zu(i,122)*17;f.rohr(P(a,h,2.2),P(a+(zu(i,123)-.5)*5,h+1.5+3*zu(i,124),3.6+3*zu(i,125)),.07,.05,5)}}
    const m=new THREE.Mesh(f.geo(),stahl());dazu(m,'felsseile')}
-  // Seilstein gegenüber: eigene Gruppe, damit er mit der Karte steht. Lange Seile zum Startfels und zu den Masten
-  {const F=FE[0],s=(i,t=.95)=>SP[MA0+i](t),fe=[F.x+Math.cos(F.ri)*F.neig*F.H*.6-1,F.y+F.H*.80,F.z+Math.sin(F.ri)*F.neig*F.H*.6-3];g.add(seilstein({ort,yaw:START.yaw,haufen,fern:[[...fe,3,15,.19],[...s(0),0,15,.17],[...s(1),2,11,.17],[...s(2),0,13,.15],[...s(0,.7),1,22,.12]]}))}
+  // Stahlgitter in den aufgebrochenen Stellen der zwei Startfelsen, verbogene Stangen an der Oberkante, Brocken hängen noch daran
+  {const f=new Form,R=new THREE.Raycaster,br=[],MS=g.children.filter(m=>m.name=='startfels');for(const fi of[0,1]){const F=FE[fi],me=MS[fi],[ax,az]=achse({neig:F.neig,H:F.H,nx:Math.cos(F.ri),nz:Math.sin(F.ri)}),mx=F.x+ax,mz=F.z+az;me.updateMatrixWorld(true);
+    const rad=(w,h)=>{const c=Math.cos(w),e=Math.sin(w);R.set(new THREE.Vector3(mx+c*70,F.y+h,mz+e*70),new THREE.Vector3(-c,0,-e));const t=R.intersectObject(me,false)[0];return t?70-t.distance:null},P=(w,h,r)=>[mx+Math.cos(w)*r,F.y+h,mz+Math.sin(w)*r],zi=(i,s)=>zu(i+fi*400,s);
+    SCHALE[fi].forEach(([w0,hf,rw,rh],i)=>{const h0=hf*F.H,ra=F.a||15;for(const quer of[0,1]){const N=quer?Math.floor(rh*2/.62):Math.floor(rw*2*ra/.70);for(let n=0;n<=N;n++){const q=(n/N-.5)*2+(zi(n+i*40,160+quer)-.5)*.05,frei=t=>quer?offen(SCHALE[fi],F.H,w0+t*rw*1.3,h0+q*rh):offen(SCHALE[fi],F.H,w0+q*rw,h0+t*rh*1.3);
+      /* offenes Stück suchen, die Enden stecken im heilen Stein */let a=null,b=null;for(let t=-1;t<=1.001;t+=.05)if(frei(t)>.5){a??=t;b=t}if(a==null||b-a<.15)continue;a-=.09;b+=.09;const ort_=t=>quer?[w0+t*rw*1.3,h0+q*rh]:[w0+q*rw,h0+t*rh*1.3],ea=ort_(a),eb=ort_(b),r0=rad(...ea),r1=rad(...eb);if(r0==null||r1==null||Math.abs(r0-r1)>4)continue;
+      const riss=zi(n+i*40,162+quer)>.80,ende=riss?mi(a,b,.35+.4*zi(n+i*40,163)):b,m=Math.max(3,Math.round((ende-a)*(quer?rw*ra*1.3:rh*1.3)/1.1)),d=quer?.62:.50;let v=null;for(let k=0;k<=m;k++){const t=mi(a,ende,k/m),u=(t-a)/(b-a),[w,h]=ort_(t),p=P(w+(zi(n*3+k,164)-.5)*.006,h,mi(r0,r1,u)-d-.25*Math.sin(u*3.14)+(zi(n*7+k,165)-.5)*.10);if(v)f.rohr(v,p,.085,.085,6);v=p}
+      if(riss){const[w,h]=ort_(ende),r=mi(r0,r1,(ende-a)/(b-a)),l=1+2.4*zi(n+i*40,166),x1=P(w+(quer?.05:0),h+(quer?0:.7),r+.1),x2=P(w+(zi(n,167)-.5)*.10,h+.2-l*.15,r+l*.45),x3=P(w+(zi(n,168)-.5)*.16,h-l*.6,r+l*.7);f.rohr(v,x1,.085,.085,6);f.rohr(x1,x2,.085,.08,6);f.rohr(x2,x3,.08,.06,6);if(l>2.1&&x3[1]<v[1]-.5)br.push([x3,.24+.34*zi(n+i,169)])}}}});
+    // oben an der Kante: Stangen stehen heraus und biegen sich nach außen
+    for(let i=0;i<96;i++){if(zi(Math.floor(i/4),170)<.25)continue;const w=i/96*6.283+(zi(i,171)-.5)*.10,h=F.H*(.72+.20*zi(i,172)),r=rad(w,h);if(r==null)continue;const l=1.6+4.6*zi(i,173)**1.4,hang=zi(i,174)>.45;let p=P(w,h,r-.7),p0=p[1],ho=.15+.8*zi(i,175),W_=w;for(let j=1;j<=5;j++){const t=j/5;ho-=hang?.42*t+.1:-.05*t;W_+=(zi(i,176)-.5)*.02;const c=Math.cos(ho),e=Math.sin(ho),L_=(l+.7)/5,rr=Math.hypot(p[0]-mx,p[2]-mz)+c*L_,q=[mx+Math.cos(W_)*rr,p[1]+e*L_,mz+Math.sin(W_)*rr];f.rohr(p,q,.085,j==5?.06:.085,6);p=q}if(hang&&l>2.6&&p[1]<p0-.9)br.push([p,.25+.4*zi(i,177)])}}
+   dazu(new THREE.Mesh(f.geo(),stahl()),'felsgitter');
+   if(br.length){const im=new THREE.InstancedMesh(klein(7,4),fels,br.length),q=new THREE.Quaternion;br.forEach(([p,r],i)=>{q.setFromEuler(new THREE.Euler(zu(i,180)*6,zu(i,181)*6,zu(i,182)*6));im.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(p[0],p[1]-r*.4,p[2]),q,new THREE.Vector3(r,r*(.7+.6*zu(i,183)),r)))});im.computeBoundingSphere();dazu(im,'felsbrocken')}}
+  // Seilstein links auf dem Dünenkamm, lange Seile hinunter zu den drei Masten davor
+  {const s=(i,t=.95)=>SP[MA0+i](t);g.add(seilstein({ort,yaw:START.yaw,haufen,fern:[[...s(0),1,13,.17],[...s(1),3,10,.17],[...s(2),0,12,.15],[...s(0,.7),2,16,.12]]}))}
   g.add(kloetze());W.group.add(g);return g}
 // ---------- Riesenklötze hinter dem Schlachtfeld: glatte, geborstene Steinplatten, höher als das Bild, im leuchtenden Staub. Sie stehen 1,5 bis 2,3 km weit weg
 // und liegen wie die Finsternis auf der Himmelsebene (kein Tiefenwert, kein Schatten auf der Karte); den Dunst rechnet ihr eigenes Programm. Fern zuerst
