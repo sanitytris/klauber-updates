@@ -160,7 +160,7 @@ export async function stapel(r,url,[S0,C,n],half,srgb,zu){const S=S0/half,bh=asy
   const auf=(b,C,n,o)=>{for(let k=0;k<n;k++){gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,k%C*S);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,(k/C|0)*S);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,k+o,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,b)}b.close()};auf(b,C,n,0);if(zu)auf(b2,zu[1],zu[2],n);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);
   gl.generateMipmap(gl.TEXTURE_2D_ARRAY);for(const[a,c]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,a,c);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D_ARRAY,e.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   const x=new THREE.DataArrayTexture(null,1,1,1);x.version=0;const p=r.properties.get(x);p.__webglTexture=t;p.__webglInit=true;p.__version=0;r.resetState();packeStapel(r,x,S,n+(zu?zu[2]:0),lv,srgb,8);await BC.platz();return x}
-AU.gA={value:null};AU.gN={value:null};AU.pom={value:1};AU.bs={value:new THREE.Vector2(.95,.42)};
+AU.gA={value:null};AU.gN={value:null};AU.pom={value:1};AU.er={value:0};AU.bs={value:new THREE.Vector2(.95,.42)};
 // ---------- Gelände: 2049 x 2049 Höhen im Abstand von 75 cm, dazu Normalen und Masken
 export async function roh(u){const b=await bmp(u),c=new OffscreenCanvas(b.width,b.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);b.close();const d=x.getImageData(0,0,c.width,c.height).data,n=d[0]|d[1]<<8|d[2]<<16|d[4]<<24>>>0,o=new Uint8Array(n);for(let i=0,p=5;i<n;p++){if((p&3)==3)p++;o[i++]=d[p]}return o}
 const N1=2049,CE=.75,HS=768;export const GEL={H:null,tHo:{value:null},tNo:{value:null},tM1:{value:null},tM2:{value:null},m1:null,m2:null};
@@ -263,9 +263,9 @@ export function bodenMat(gel){
   const nah=new Uint8Array(65536),R=9.5+4.3+.5;for(const r of RO){const dx=r.z-r.x,dz=r.w-r.y,l2=dx*dx+dz*dz||1;for(let j=0;j<256;j++)for(let i=0;i<256;i++){const x=(i-127.5)*6-r.x,z=(j-127.5)*6-r.y,u=Math.max(0,Math.min(1,(x*dx+z*dz)/l2));if(Math.hypot(x-dx*u,z-dz*u)<R)nah[j*256+i]=255}}
   const tSn=new THREE.DataTexture(nah,256,256,THREE.RedFormat);tSn.minFilter=tSn.magFilter=THREE.NearestFilter;tSn.unpackAlignment=1;tSn.needsUpdate=true;
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{...U,uRo:{value:RO},tSn:{value:tSn},uOrt:{value:new THREE.Vector2(...(GEL.ort||[-110,330]))},gA:AU.gA,gN:AU.gN,uPom:AU.pom,uRis:AU.ris,uBs:AU.bs,tRh:AU.tRh,tRn:AU.tRn,tM1:GEL.tM1,tM2:GEL.tM2,tKr:AU.tKr,uKr:AU.uKr,tNo:GEL.tNo,tHo:GEL.tHo,uSc:{value:1},uSand:{value:0},uNk:{value:1},tA:{value:null},tN:{value:null},tR:{value:null},sA:{value:null},sN:{value:null}});
+    Object.assign(s.uniforms,{...U,uRo:{value:RO},tSn:{value:tSn},uOrt:{value:new THREE.Vector2(...(GEL.ort||[-110,330]))},gA:AU.gA,gN:AU.gN,uPom:AU.pom,uRis:AU.ris,uBs:AU.bs,uEr:AU.er,tRh:AU.tRh,tRn:AU.tRn,tM1:GEL.tM1,tM2:GEL.tM2,tKr:AU.tKr,uKr:AU.uKr,tNo:GEL.tNo,tHo:GEL.tHo,uSc:{value:1},uSand:{value:0},uNk:{value:1},tA:{value:null},tN:{value:null},tR:{value:null},sA:{value:null},sN:{value:null}});
     s.vertexShader=(gel?GELV:'')+'varying vec3 vTP,vTN,vWP,vWN;\n'+(gel?s.vertexShader.replace('#include <begin_vertex>',GELP):s.vertexShader).replace('#include <project_vertex>','#include <project_vertex>\n vWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normal;vTP=vWP;vTN=normal;');
-    s.fragmentShader=sunPatch(s.fragmentShader).replace('*=sunFar(vWP);','*=sunFar(vWP)*pomS;').replace('#include <common>','#include <common>\n'+SKY+TRI.replace('uniform float uFarOn,uStorm,uTime,uWs;','uniform float uFarOn,uWs;')+BODEN+'uniform float uRis;uniform vec2 uBs;'+RIS)
+    s.fragmentShader=sunPatch(s.fragmentShader).replace('*=sunFar(vWP);','*=sunFar(vWP)*pomS;').replace('#include <common>','#include <common>\n'+SKY+TRI.replace('uniform float uFarOn,uStorm,uTime,uWs;','uniform float uFarOn,uWs;')+BODEN+'uniform float uRis,uEr;uniform vec2 uBs;'+RIS)
     .replace('#include <map_fragment>',`
  vec3 gN_=normalize(vTN),Vw=cameraPosition-vWP;float vd=length(Vw);Vw/=vd;vec2 P=vWP.xz;vec3 X3=dFdx(vWP),Y3=dFdy(vWP);DX=X3.xz;DY=Y3.xz;
  vec2 mu=P/1536.+.5,kN=vec2(0.);float kSt=0.,kSc=0.;vec3 mp=texture(tM1,mu).rgb,mq=vec3(0.,1.,0.);
@@ -326,6 +326,10 @@ vec3 nz=texture(tNoise,P*.0131).rgb,nf=texture(tNoise,P*.11).rgb;float slope=1.-
  // Neigung der feinen Spuren, darüber angewehter Staub, der alles Kleine zudeckt
  {float ks=kSt*(.65+.6*nf.r);ks=clamp(ks*1.25-.10*hs,0.,.92);al=mix(al,vec3(.275,.222,.168)*(.82+.36*nf.g),ks);nO*=1.-.72*ks;rg=mix(rg,.97,ks);nO+=vec3(kN.x,0.,kN.y)*2.1;al*=1.+.40*kSc*(1.-kSt);}
  al*=(.68+.58*nz.r);al=mix(al,al*vec3(1.10,.95,.82),nz.g);
+ // Tagebau: Erdschichten nach Höhe wie im Umland (tagebau/karte.js), auf den Sohlen vermischt
+ if(uEr>.5){float y=vWP.y-146.+(textureLod(tNoise,P*.0021,0.).r-.5)*26.+(textureLod(tNoise,P*.013,0.).g-.5)*6.+vWP.x*.006,s1=textureLod(tNoise,vec2(y*.0062,.21),0.).r,s2=textureLod(tNoise,vec2(y*.022,.73),0.).g,s3=textureLod(tNoise,vec2(y*.081,.41),0.).b;
+  vec3 c=mix(vec3(1.62,.92,.42),vec3(1.50,1.16,.80),smoothstep(.38,.60,s1));c=mix(c,vec3(.84,.78,.74),smoothstep(.55,.70,s2)*.8);c=mix(c,vec3(.50,.45,.42),smoothstep(.68,.80,s3)*.75);c*=.78+.44*s3;
+  vec3 so=mix(vec3(1.16,.86,.58),vec3(.72,.62,.52),smoothstep(.38,.64,nz.g*.7+nf.r*.3))*(.72+.5*nz.b);al*=mix(c,so,smoothstep(.80,.95,gN_.y));}
  float so=smoothstep(.10,.80,mp.g+(nf.g-.5)*.4*step(.02,mp.g));al=mix(al,al*vec3(.34,.31,.30),so);
  // Öl und Schlammwasser sammeln sich in den Vertiefungen
  {float sp=mq.z*(.55+.45*nf.g);al*=mix(1.,.62,sp);nO*=mix(1.,.55,sp);rg=mix(rg,.62,sp*.6);}
