@@ -67,10 +67,6 @@ const kiste=(g,x,y,z,w,h,d,c,ry)=>g.bei(x,y,z,q=>{const n=max(2,Math.round(h/.10
 const splitter=(g,x,y,z,s,c)=>g.kasten(x,y,z,s*rnd(.7,1.4),s*rnd(.10,.5),s*rnd(.5,1.1),c.map(v=>v*rnd(.7,1.25)),BLECH,R()*6,rnd(-.5,.5),rnd(-.5,.5));
 // ---------- alles Feste am Steg
 function bauSteg(){const g=new Netz,G=1.1,xl=10.5,xr=13.5;
-  // zwei Lichterketten: vor dem Rohr an Stangen, im Rohr an den Spanten
-  const zp=[9.9,13.4,17.0,20.6],zr=[22.6,26.4,30.2,33.3];for(const[x,xs]of[[ST.x0,xl],[ST.x1,xr]]){const P=[];for(const z of zp){const h=3.18+rnd(-.05,.09);g.rohr([[xs,.10,z],[xs+(x-xs)*.15,1.8,z],[x,h,z]],.013,6,ROST,BLECH);g.rohr([[xs-.03,G-.05,z],[xs+.03,G-.05,z]],.022,6,DU,GUMMI);P.push([x,h,z])}for(const z of zr)P.push([x,3.36+rnd(-.06,.05),z]);kette(g,P,.62,.055,x<12?23:-1)}
-  // Quer darüber noch zwei Stränge im Zickzack, dort hängen die Kabel
-  for(let i=0;i<3;i++)kette(g,[[ST.x0,3.25,zp[i]],[ST.x1,3.25,zp[i+1]]],.75,.07);
   // Kabelbündel hängen von Spant zu Spant durch, seitlich tiefer als in der Mitte
   const sp=[21.3,22.6,24.5,26.4,28.3,30.2,32.0];for(let i=0;i<30;i++){const k=R()*(sp.length-1)|0,a=PI/2+(R()-.5)*2.5,a2=a+(R()-.5)*.5,A=rohrO(a,3.30,sp[k]),B=rohrO(a2,3.30,sp[min(sp.length-1,k+1+(R()<.35?1:0))]),mitte=abs((A[0]+B[0])/2-X0)<1.35,s=mitte?rnd(.15,.62):rnd(.3,1.25),r=pick([.012,.016,.022,.030,.042]);g.rohr(hang(A,B,s,16,.25),r,r>.025?7:5,R()<.12?[.16,.035,.022]:DU,GUMMI);for(const q of[A,B])g.kasten(q[0],q[1],q[2],r*3.2,r*3.2,.05,[.25,.24,.22],BLECH)}
   // lose Enden mit blankem Draht
