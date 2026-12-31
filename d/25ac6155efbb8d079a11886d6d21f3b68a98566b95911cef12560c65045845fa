@@ -25,20 +25,23 @@ function lage(q,t){const u=q.u,fx=q.fx,fz=q.fz,lx=fz,lz=-fx,z=q.z0;
 const drehung=(q,o)=>o.setFromAxisAngle(_d.set(q.fx,0,q.fz),-q.phi);
 const punktIm=(q,g,o)=>{drehung(q,_q);o.set(q.fz*g.x+q.fx*g.z,g.y,-q.fx*g.x+q.fz*g.z).applyQuaternion(_q).add(q.c);return o};
 // ---- Ablauf des Angreifers
-ABL.reissen={T:TE,d0:()=>16.5,b(u,q,z,dt){const t=q.t;q.u=u;if(!q.c){q.c=V();q.z0=z.pos.clone();q.hw=[0,0];q.hz=[V(),V()];q.hy=[V(0,1,0),V(0,1,0)];q.st=0;q.wp=V();q.wq=new THREE.Quaternion;q.u0=u.pos.clone()}
+ABL.reissen={T:TE,d0:()=>C.zuschau?25:16.5,b(u,q,z,dt){const t=q.t;q.u=u;if(!q.c){q.c=V();q.z0=z.pos.clone();q.hw=[0,0];q.hz=[V(),V()];q.hy=[V(0,1,0),V(0,1,0)];q.st=0;q.wp=V();q.wq=new THREE.Quaternion;q.u0=u.pos.clone()}
   // Zwei Strecken, solange steht die Uhr: mit erhobener Faust zum Gegner, später zurück zur eingesteckten Waffe
+  /* das Einstecken braucht Gewicht: die Uhr läuft dabei langsamer */if(q.t>0&&q.t<T1)q.t-=dt*.42;
   let lauf=0;const D=Math.hypot(z.pos.x-u.pos.x,z.pos.z-u.pos.z);q.war=q.war||0;
-  if(q.t>1.46&&q.t<1.60&&D>10.6&&q.war<6){q.t=1.46;q.war+=dt;lauf=cl((D-9.3)*1.5,2.75,7)}
+  if(q.t>1.46&&q.t<1.60&&D>10.6&&q.war<9){q.t=1.46;q.war+=dt;lauf=cl((D-9.3)*1.5,2.75,7)}
   if(q.t>TN-.80&&q.t<TN-.70&&(q.rw=(q.rw||0)+dt)<9){pw().griff(0,q.wp,q.wq,_a);const a=Math.atan2(_a.x-u.pos.x,_a.z-u.pos.z),e=Math.hypot(_a.x-u.pos.x,_a.z-u.pos.z);if(!q.da&&e>6.0){q.yaw=a;const w=Math.abs(wrap(a-u.yaw));lauf=w>1.1?.4:cl((e-5.2)*1.6,1.6,5.5)}else{q.da=1;q.yaw=a+.80}if(!q.da||Math.abs(wrap(q.yaw-u.yaw))>.14)q.t=TN-.80;q.fx=Math.sin(u.yaw);q.fz=Math.cos(u.yaw)}
   {const t=q.t,fx=q.fx,fz=q.fz,lx=fz,lz=-fx;if(t<=TW+.2)lage(q,t);q.w.k*=Math.exp(-dt*4);
   // Waffe: rechts neben ihm in den Boden, jedes Mal etwas anders schief, der Kolben neigt sich zu ihm
-  if(!q.wb){q.wb=V(q.u0.x-lx*rnd(6.6,7.4)+fx*rnd(2.4,3.8),0,q.u0.z-lz*rnd(6.6,7.4)+fz*rnd(2.4,3.8));q.wb.y=W.hAt(q.wb.x,q.wb.z);const n1=rnd(.24,.34),n2=rnd(.22,.36);q.wa=V(-lx*n1+fx*n2,-1,-lz*n1+fz*n2).normalize();_b.set(fx,0,fz).addScaledVector(q.wa,-(fx*q.wa.x+fz*q.wa.z)).normalize();_c.crossVectors(_b,q.wa);_m.makeBasis(_c,_b,q.wa);q.wq0=new THREE.Quaternion().setFromRotationMatrix(_m).premultiply(new THREE.Quaternion().setFromAxisAngle(q.wa,rnd(-.45,.25)));q.wn=V(fz,0,-fx)}
-  const lang=pw().MUEND.z*1.632,ho=t<TN?kf(t,[[0,4.2],[.78,4.2],[T1,-1.7,1]]):kf(t,[[TN,-1.7],[TN+.65,2.6],[TE,3.4]]);
+  if(!q.wb){q.u0.copy(u.pos);q.wb=V(q.u0.x-lx*rnd(7.0,7.6)+fx*rnd(7.0,7.8),0,q.u0.z-lz*rnd(7.0,7.6)+fz*rnd(7.0,7.8));q.wb.y=W.hAt(q.wb.x,q.wb.z);const n1=rnd(.08,.16),n2=rnd(.16,.26);q.wa=V(-lx*n1+fx*n2,-1,-lz*n1+fz*n2).normalize();_b.set(fx,0,fz).addScaledVector(q.wa,-(fx*q.wa.x+fz*q.wa.z)).normalize();_c.crossVectors(_b,q.wa);_m.makeBasis(_c,_b,q.wa);q.wq0=new THREE.Quaternion().setFromRotationMatrix(_m).premultiply(new THREE.Quaternion().setFromAxisAngle(q.wa,rnd(-.12,.12)));q.wn=V(fz,0,-fx)}
+  const lang=pw().MUEND.z*1.632,ho=-1.7;
   // sackt nach dem Einstecken noch ein Stück weiter zur Seite
   q.sack=q.stoss?(q.sack||0)+dt:0;const nk=.085*(1-Math.exp(-q.sack*1.6))+Math.sin(q.sack*21)*.018*Math.exp(-q.sack*3.2);_q.setFromAxisAngle(_d.set(q.fx0??(q.fx0=fx),0,q.fz0??(q.fz0=fz)),nk);q.wq.copy(q.wq0).premultiply(_q);_a.copy(q.wa).applyQuaternion(_q);q.wp.copy(q.wb).addScaledVector(_a,-lang).addScaledVector(q.wa,-ho);
-  q.st=t<TN+.7?ss(.08,.72,t):1-ss(TN+.7,TE-.15,t);
+  /* Weg der Waffe: aus dem Anschlag nach vorn heraus, im Bogen senkrecht stellen, kurz oben halten, hineinrammen. Immer vor dem Körper, nie hindurch (Tristan, 31.12.2026, 17:46) */
+  {const s=t<TN?kf(t,[[0,0],[.70,.70],[.84,.73],[T1,1,1]]):kf(t,[[TN,1],[TN+.50,.72],[TE-.30,0]]);if(s<1){const y=u.pos.y,w=(o,r,h,a)=>o.set(u.pos.x-lx*r+fx*a,y+h,u.pos.z-lz*r+fz*a),B=q.bk||(q.bk=new THREE.CatmullRomCurve3([V(),V(),V(),V()],false,'centripetal')),p=B.points;w(p[0],2.7,10.6,4.6);w(p[1],4.6,13.0,7.0);p[3].copy(q.wp);p[2].copy(q.wp).addScaledVector(q.wa,-3.6);const F_=q.wp.clone();B.getPoint(s,q.wp);if(!isFinite(q.wp.x))q.wp.copy(F_);_c.set(fz,0,-fx);_m.makeBasis(_c,UP,_d.set(fx,0,fz));_r.setFromRotationMatrix(_m);q.wq.copy(_r.slerp(q.wq,.10+.90*ss(.05,.70,s)))}}
+  q.st=t<TN+.7?ss(0,.32,t):1-ss(TE-.70,TE-.12,t);
   // Hände: 0 rechts, 1 links. Gewicht 0 an der Waffe, 1 frei
-  q.hw[1]=t<TN+.1?ss(.35,.80,t):1-ss(TN+.55,TE-.35,t);q.hw[0]=t<TN?ss(T1+.18,T1+.42,t):0;
+  q.hw[1]=t<TN+.1?ss(.10,.42,t):1-ss(TN+.55,TE-.35,t);q.hw[0]=t<TN?ss(T1+.18,T1+.42,t):0;
   const wo=(o,s,a,h)=>o.set(u.pos.x+lx*s+fx*a,u.pos.y+h,u.pos.z+lz*s+fz*a);const L=q.hz[1],Re=q.hz[0];wo(L,4.7,3.6,11.2);wo(Re,-4.9,3.4,10.8);q.hy[0].copy(UP);q.hy[1].copy(UP);
   // Fausthieb links: ausholen, durchziehen
   if(t<TG){const k=kf(t,[[.7,0],[1.42,1],[TF-.14,1],[TF,2,1],[TF+.22,2.25,2],[TF+.6,0]]);if(k<=1){wo(_a,6.6,-1.8,14.6);L.lerp(_a,k)}else{const s=Math.min(1.25,k-1);wo(_b,6.6,-1.8,14.6);wo(_a,-.2,7.0,11.6);L.copy(_b).lerp(_a,s)}if(k>1.2)q.hy[1].set(lx,.2,lz).normalize()}
@@ -64,9 +67,10 @@ ABL.reissen={T:TE,d0:()=>16.5,b(u,q,z,dt){const t=q.t;q.u=u;if(!q.c){q.c=V();q.z
   if(einmal(q,'heben',TG+.2))servo(u,1.8);if(einmal(q,'ziehen',TH)){servo(u,1.7);snd.ort1?.('x_triss',[q.c.x,q.c.y,q.c.z],420,1.2,.42)}if(einmal(q,'ziehen2',TH+.85)){servo(u,1.5);snd.ort1?.('x_truem',[q.c.x,q.c.y,q.c.z],420,1.2,.50)}if(einmal(q,'ziehen3',TH+1.55))snd.ort1?.('x_triss',[q.c.x,q.c.y,q.c.z],460,1.4,.72);
   if(t>TH&&t<TR){const k=ss(TH,TR,t);if(R()<dt*(14+50*k)){_a.copy(q.c).add(_b.set(rnd(-1,1)*q.e*.5*lx,rnd(-1.6,1.6),rnd(-1,1)*q.e*.5*lz)).addScaledVector(_c.set(fx,0,fz),rnd(-1.2,1.2));spark(_a.clone(),[9,4.4,1.1],2+(R()*3|0))}if(R()<dt*7*k)pw().metallFunken(q.c.clone().add(_b.set(0,rnd(-1,1),0)),UP,V(rnd(-1,1),.2,rnd(-1,1)).normalize(),.5);if(R()<dt*30*k)oel(q.c,1)}
   if(einmal(q,'riss',TR))riss(u,q,z);
-  if(einmal(q,'wurf',TW))for(const H of z.pkz.H||[])if(H){H.frei=1;const s=H.s;if(s>0){H.v.set(lx*9+fx*2.5,5.2,lz*9+fz*2.5);H.w.set(fx*-2.2+lx*.8,rnd(-.6,.6),fz*-2.2+lz*.8)}else{H.v.set(-lx*4.6+fx*2.2,-2.0,-lz*4.6+fz*2.2);H.w.set(fx*2.8+lx*1.2,rnd(-.4,.4),fz*2.8+lz*1.2)}servo(u,1.2)}
+  if(einmal(q,'wurf',TW))for(const H of z.pkz.H||[])if(H){H.frei=1;const s=H.s;if(s>0){H.v.set(lx*9+fx*2.5,5.2,lz*9+fz*2.5);H.w.set(fx*-2.2+lx*.8,rnd(-.6,.6),fz*-2.2+lz*.8)}else{/* in der Cutscene nicht vor die Augen des Spielers */const e=C.zuschau?[.6,6.2]:[4.6,2.2];H.v.set(-lx*e[0]+fx*e[1],-2.0,-lz*e[0]+fz*e[1]);H.w.set(fx*2.8+lx*1.2,rnd(-.4,.4),fz*2.8+lz*1.2)}servo(u,1.2)}
   if(einmal(q,'waffe',TN)){const p=V().copy(q.wp);snd.ort1?.('x_bgel',[p.x,p.y,p.z],260,1.4,.7);servo(u,1.4)}
   if(einmal(q,'raus',TN+.32)){const p=q.wb.clone();p.y+=.3;ring(p,.9,18);erde(p,16);snd.ort1?.('x_truem',[p.x,p.y,p.z],260,1.0,.85,.05);pw().beben(p,.7,120,.8)}
+  /* in der Cutscene dreht er sich danach um und geht in den Staub */if(C.zuschau&&t>TE-.12&&(q.geht=(q.geht||0)+dt)<16){q.t=TE-.12;q.yaw=u.yaw+cl(wrap(3.05-u.yaw),-.9,.9);lauf=cl(q.geht*1.6,.6,3.6)}
   // Tempo: nach dem Einstecken einen Schritt vor, danach stehen
   return lauf||(t>1.46&&t<2.0?2.75:0)}}};
 function erde(p,n){for(let i=0;i<n;i++)puff({x:p.x+rnd(-.6,.6),y:p.y+.2,z:p.z+rnd(-.6,.6),vx:rnd(-3.5,3.5),vy:rnd(3,9),vz:rnd(-3.5,3.5),s:rnd(.2,.5),gs:rnd(.6,1.4),l:rnd(.9,1.7),a:.6,g:10,d:.4,c:[.50,.38,.26]})}
