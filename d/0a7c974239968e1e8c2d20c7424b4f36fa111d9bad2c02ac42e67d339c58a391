@@ -34,7 +34,7 @@ export const H_={
 const ZUGR=[[.10,.30,.30],[.30,.42,.34]]; // linke Hand: wie weit Daumen und Finger zusätzlich zugreifen, je Glied
 const STOSS={griff:[.07,.03],raus:[-.13,.07],rein:[.09,-.06],spann:[-.15,.03],vor:[.06,-.04]};
 // Ausgleich der Neigung (Becken, Lende, Bauch, Brust) beim Gehen, Traben, Rennen, in rad
-const RUECK=[[.07,-.08,-.10,-.01],[.09,-.12,-.13,-.02],[-.19,-.41,-.36,-.10]];
+const RUECK=[[.07,-.08,-.10,-.01],[.10,-.08,-.08,.04],[-.19,-.41,-.36,-.10]];
 const FA_={ziel:{g:[-.128,.030,.300],y:0,p:0,r:0,er:[-.50,-.86,-.04],el:[.42,-.88,.10],b:-.26,l:.07,a:.35,sl:[.18,.06],sr:[.02,.10]},bereit:{g:[-.130,.012,.285],y:.05,p:.09,r:0,er:[-.56,-.82,-.06],el:[.46,-.86,.10],b:-.20,l:.02,a:.6,sl:[.14,.04],sr:[.0,.08]},sprint:{g:[-.128,.0,.270],y:.10,p:.26,r:0,er:[-.62,-.76,-.12],el:[.55,-.80,.04],b:-.10,l:.05,a:.8,sl:[.10,.05],sr:[.0,.08]},lade:{g:[-.150,-.045,.315],y:.30,p:.16,r:.04,er:[-.55,-.82,-.08],el:[.62,-.76,.06],b:.10,l:.04,a:.5,sl:[.14,.04],sr:[.0,.06]}};FA_.geh=FA_.bereit;FA_.hock=FA_.bereit;FA_.luft=FA_.sprint;
 const NZ=['g','er','el'],SK=['y','p','r','b','l','a'],P2=['sl','sr'];
 const leerP=()=>({g:[0,0,0],er:[0,0,0],el:[0,0,0],sl:[0,0],sr:[0,0],hl:[0,0,0],y:0,p:0,r:0,b:0,l:0,a:0});
@@ -92,14 +92,14 @@ export class Gang{
  pt(i){const P=this.f.P;return[P[i*3],P[i*3+1],P[i*3+2]]}
  schritt(dt,z){const f=this.f,B=this.B,H=this.H,C=H.clips,w=this.w,a=this.a,b=this.b,J=this.J,Q=f.Q,L=f.L,P=f.P;dt=Math.min(dt,.05);this.t+=dt;f.t=this.t;if(z.lieg>.02)z.ny-=(this.nk||0)*.9;f.vis+=(f.visZiel-f.vis)*Math.min(1,dt*6);
   const ap=(k,t,s)=>{w[k]+=(t-w[k])*(1-Math.exp(-dt*s))},sp=Math.hypot(z.vx,z.vz),wf=z.waffe?1:0;this.v+=(sp-this.v)*(1-Math.exp(-dt*12));const v=this.v;
-  ap('hock',z.hock,9);ap('waf',wf,8);ap('ziel',wf&&!(z.lad>=0)?z.ziel:0,z.ziel>w.ziel?14:7);ap('luft',z.luft>.22?1:0,z.luft>.22?9:12);ap('bew',ss(.10,.8,v),13);ap('sprint',v>4.3&&!z.ziel&&z.hock<.5?1:0,8);ap('lad',z.lad>=0?1:0,9);
+  ap('hock',z.hock,9);ap('waf',wf,8);ap('ziel',wf&&!(z.lad>=0)?z.ziel:0,z.ziel>w.ziel?14:7);ap('luft',z.luft>.22?1:0,z.luft>.22?9:12);ap('bew',ss(.10,.8,v),13);ap('sprint',!z.ziel&&z.hock<.5?ss(3.9,5.6,v):0,8);ap('lad',z.lad>=0?1:0,9);
   // Beinrichtung: folgt dem Weg, beim Seitwärtslaufen höchstens gut 70 Grad, sonst rückwärts
   if(this.by==null)this.by=z.gy;let zy=z.gy,rw=0;if(sp>.35){const m=Math.atan2(z.vx,z.vz);let d=wrap(m-z.gy);if(z.frei)zy=m;else{if(Math.abs(d)>1.95){rw=1;d=wrap(d+PI)}zy=z.gy+cl(d,-1.22,1.22)}this.dr=0}else if(z.fest){/* Inventar: die ganze Figur dreht sich ruhig stehend mit, ohne Schritte (Tristan, 29.12.) */this.dr=0}else if(z.frei)zy=this.by;else if(z.lieg>.5)zy=z.gy;else{const d=wrap(z.gy-this.by);if(Math.abs(d)>.80||this.dr>0){if(!(this.dr>0))this.dr=.46;this.dr-=dt}else zy=this.by}
   if(z.hecht>=0&&z.hecht<.8||z.lieg>.5){zy=z.gy;rw=0}ap('rueck',rw,11);const by0=this.by;this.by+=wrap(zy-this.by)*(1-Math.exp(-dt*(z.fest?22:z.hecht>=0?18:z.lieg>.5?6:z.frei?9:sp>.35?9:7)));const by=this.by,dreh=z.frei?0:cl(wrap(z.gy-by),-1.5,1.5),dw=this.dr>0?ss(0,.1,this.dr)*.60:0,om=wrap(by-by0)/Math.max(dt,.004);
   // Dreht sich der Unterkörper unter der Waffe weg (Seitwärtsgehen), bleiben Waffe und Kopf im Raum stehen: nachlaufende Werte um denselben Winkel zurückdrehen
   {const db=wrap(by-by0);if(!z.fest&&Math.abs(db)>1e-6){const q=RY(-db);if(this.gp)this.gp=dr(q,this.gp);this.gv=dr(q,this.gv);if(this.gq)this.gq=mul(q,this.gq);this.kopf[0]-=db}this.og=z.frei?om:wrap(z.gy-(this.gy0??z.gy))/Math.max(dt,.004);this.gy0=z.gy}
   // Gangart
-  const un=1-w.waf,wL=ss(lp(2.60,2.9,un),lp(3.4,3.8,un),v),wR=ss(3.75,4.9,v);const Dg=1.36*Math.sqrt(cl(v,.55,2.7)),Dr=cl(3.0+(v-4.6)*.35,2.80,3.66);let D=lp(lp(Dg,2.51*Math.pow(cl(v/3.35,.6,1.5),.50),wL),Dr,wR);const R=w.rueck>.5?-1:1;
+  const un=1-w.waf,wL=ss(2.15,2.95,v),wR=ss(3.75,4.9,v);const Dg=1.36*Math.sqrt(cl(v,.55,2.7)),Dr=cl(3.0+(v-4.6)*.35,2.80,3.66);let D=lp(lp(Dg,2.51*Math.pow(cl(v/3.35,.6,1.5),.50),wL),Dr,wR);const R=w.rueck>.5?-1:1;
   const ph=this.ph,at=(q,k,p)=>{let g=(p??ph)+(C[k].ph||0);g-=Math.floor(g);return q.nimm(k,g)},l=this.l;at(l,'mgeh');if(wL>0){at(b,'mtrab');l.misch(b,wL)}if(wR>0){at(b,'mrenn');l.misch(b,wR)}
   if(un>.01&&wL>.01){at(b,'mgeh');const e=.50*un*wL*(1-wR*.8);for(const j of this.arm)nl(l.q,j*4,l.q,j*4,b.q,j*4,e)}
   if(w.hock>.01){at(b,'msch');const m=Math.sqrt(cl(v/1.4,.30,1.7));for(const q of this.weitS.V)if(!q.arm){const o=q.i*4;b.q.set(weit(q.m,[b.q[o],b.q[o+1],b.q[o+2],b.q[o+3]],1+(m-1)*(q.g>.15?1:.6)),o)}l.misch(b,ss(0,1,w.hock));D=lp(D,C.msch.weg*m,w.hock)}
