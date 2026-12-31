@@ -7,7 +7,7 @@ function flaeche(){if(!cv){cv=document.createElement('canvas');cv.id='klammern';
 export function klammernWeg(){if(!leer&&cx){cx.clearRect(0,0,cv.width,cv.height);leer=1}}
 // U Einheiten, cam Kamera, auge Standort des Spielers, sicht(u,ziel) freie Sichtlinie, o {k: Stärke 0..1, f: Nacht, Sturm und Lampe wie in units.js}
 // Reichweite (Tristan, 31.12.2026): nur ein Stück weiter, als der Gegner einen selbst bemerken kann. Wer einen entdeckt hat, bleibt sichtbar, solange er einen sehen kann
-export const rahmenWeite=(u,f=1)=>{const r=u.merkt(1)*f,w=Math.min(r*1.35+8,r+20);return u.aware>=1?Math.max(w,u.merkt()*f*1.15):w};
+export const rahmenWeite=(u,f=1)=>{const r=u.merkt(1)*f,w=Math.min(r*2+15,r+40)+(u.t.h>4||u.t.k=='tank'?15:0);/* 31.12.2026, 16:16: war mit r*1.35+8 zu knapp. Im Gefecht noch 30 % weiter */return u.aware>=1?Math.max(w,u.merkt()*f)*1.3:w};
 //
 export function klammern(dt,U,cam,auge,sicht,o={}){flaeche();cx.setTransform(px,0,0,px,0,0);cx.clearRect(0,0,innerWidth,innerHeight);leer=1;const k0=o.k??1;if(k0<=.01)return;
  const L=[];for(const u of U){if(u.dead||u.f==9||u.fallt||u.kl===0)continue;const d=u.pos.distanceTo(auge),gr=u.t.h>4||u.t.k=='tank',ro=u.aware>=1,R=rahmenWeite(u,o.f);let z=Z.get(u);if(d>R){if(z)z.a=0;continue}L.push([d-(ro?60:0),u,d,R,gr])}L.sort((a,b)=>a[0]-b[0]);L.length=Math.min(L.length,10);

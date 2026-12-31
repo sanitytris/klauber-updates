@@ -6,7 +6,7 @@ import {fx} from './gfx.js';
 import {HA} from './w/halle.js';
 // Garage und Schießstand kommen erst beim Laden dazu, damit sich die Reihenfolge der Module nicht verschiebt
 let GA={},SD={};
-const GR=1.68,PI=Math.PI,kl=(v,a=0,b=1)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=kl((x-a)/(b-a));return x*x*(3-2*x)};
+const HOCH=2.62/* Höhe der Schilder, vorher 2.27: Platz für den Tastenhinweis darunter (Tristan, 31.12.2026, 16:15) */,GR=1.68,PI=Math.PI,kl=(v,a=0,b=1)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=kl((x-a)/(b-a));return x*x*(3-2*x)};
 // Symbole auf einem Feld von 48 x 48: f = gefuellte Flaechen, l = Linien [Pfad, Breite], w = Aussparungen
 export const SYM={
  kiste:{l:[['M6 17h36v23H6zM6 17l5-8h26l5 8M6 28h15M27 28h15',3]],f:['M20 24h8v9h-8z']},
@@ -73,7 +73,7 @@ export const ZEICHEN=[
  {id:'tank',p:[29.7,-4.56,-45.2],a:0,auf:1,i:'tropfen',n:'Wassertank',u:'Trinkwasser für die Bewohner',v:0,h:-.20},
  {id:'schirm',p:[6.95,0,41.72],a:PI,i:'schirm',n:'Schlachtfeld-Wand',u:'Bilder von draußen',v:.3,h:.22}];
 export const SW={an:false,m:null,mods:{},fehler:null,L:[]};
-const SIL=['gk','m4','groza','hammer','schlot','niet','pist','adler','mg','pkm','svd','lang','aa','vektor','p90','val','saiga','barrett','rpg','m32','fn','scar'];
+export const SIL=['gk','m4','groza','hammer','schlot','niet','pist','adler','mg','pkm','svd','lang','aa','vektor','p90','val','saiga','barrett','rpg','m32','fn','scar'];
 // ---------- Blatt mit allen Symbolen und Schriften
 function blatt(bogen){const B=2048,cv=document.createElement('canvas'),c=cv.getContext('2d'),mi=f=>{c.font='600 60px '+f;return c.measureText('Werkbank mit Ersatzteilen').width};// ohne Saira Condensed sind die Ersatzschriften breiter und brauchen mehr Platz
   const BH=mi('"Saira Condensed",monospace')==mi('monospace')?8192:4096;cv.width=B;cv.height=BH;let x=0,y=0,hz=0;const F={};
@@ -94,7 +94,7 @@ export async function ladeZeichen(st,lift,bogenUrl='ic/sil.webp'){if(SW.da)retur
   const T=blatt(bogen),P=[],N=[],U=[],Q=[],MI=[],K=[],I=[],WS=[1,.97,.92],GE=[1,.70,.26],RO=[1,.30,.20];
   ZEICHEN.forEach(z=>{let p=z.p,a=z.a;if(!p){const s=z.id=='lift'?lift:st.find(s=>s.id==z.id);if(!s)return;p=[s.p.x,s.q.y,s.p.z];a=Math.atan2(s.q.x-s.p.x,s.q.z-s.p.z)}
     const nr=SW.L.length,w=a+(z.d||0),V=[Math.sin(a),Math.cos(a)],R0=[Math.cos(a),-Math.sin(a)],D=[Math.sin(w),0,Math.cos(w)],X=[Math.cos(w),-Math.sin(w)];
-    const O=[p[0]+V[0]*(z.v||0)+R0[0]*(z.s||0),z.klein?p[1]:p[1]+2.27+(z.h||0),p[2]+V[1]*(z.v||0)+R0[1]*(z.s||0)],ak=z.rot?RO:GE;SW.L.push({z,O,D,e:0,t:0,b:1});
+    const O=[p[0]+V[0]*(z.v||0)+R0[0]*(z.s||0),z.klein?p[1]:p[1]+HOCH+(z.h||0),p[2]+V[1]*(z.v||0)+R0[1]*(z.s||0)],ak=z.rot?RO:GE;SW.L.push({z,O,D,G:z.klein||z.g||GR,e:0,t:0,b:1});
     // Von hinten wird das Schild umgedreht (uS.w negativ), damit man es von beiden Seiten lesen kann; vorn:1 schaltet das ab
     // Größe: GR. Ab 9 m wächst das Zeichen mit der Entfernung mit (uS.w), damit es von weitem lesbar bleibt
     // art 0 Symbol (von weitem), 1 Schrift und Untersymbole (nah); nur 0 immer, 1 gebaut, 2 noch nicht gebaut
@@ -121,4 +121,4 @@ void main(){float d=lin(texelFetch(tD,ivec2(gl_FragCoord.xy),0).r);float a=vC.a*
 export function zeichenSicht(an){SW.an=an;if(SW.m)SW.m.visible=an}
 export function zeichenSchritt(dt,cam,hell=1){const M=SW.m;if(!M||!SW.an)return;const men=document.getElementById('men'),frei=!men||men.classList.contains('hide');const c=cam.position,S=M.material.uniforms.uS.value,k=Math.min(1,dt*5);M.material.uniforms.uE.value=.62/Math.max(.05,hell);let da=false;
   SW.L.forEach((l,i)=>{const z=l.z,dx=c.x-l.O[0],dy=c.y-l.O[1],dz=c.z-l.O[2],d=Math.hypot(dx,dy,dz)||1,vorn=(dx*l.D[0]+dz*l.D[2])/d,an=frei&&Math.abs(dy)<4&&(!z.wo||z.wo(SW.mods)),beid=!z.klein&&!z.vorn,w=an?ss(.05,.35,beid?Math.abs(vorn):vorn):0,seite=beid&&vorn<0?-1:1;
-    l.e+=(w*ss(z.klein?11:23,z.klein?8:17,d)-l.e)*k;l.t+=(w*ss(z.klein?8:14,z.klein?6:10.5,d)-l.t)*k;const m=SW.mods[z.id];l.b=m==null||m>0?1:0;S[i].set(l.e*(l.b?1:.55),l.t,l.b,seite*(z.klein?1:kl(d/9,1,1.7)));if(l.e>.004)da=true});M.visible=da}
+    l.e+=(w*ss(z.klein?11:23,z.klein?8:17,d)-l.e)*k;l.t+=(w*ss(z.klein?8:14,z.klein?6:10.5,d)-l.t)*k;const m=SW.mods[z.id];l.b=m==null||m>0?1:0;S[i].set(l.e*(l.b?1:.55),l.t,l.b,seite*(z.klein?1:kl(d/9,1,1.7)));if(l.e>.004)da=true});M.visible=da&&!SW.scharf/* sobald zeiger.js die Schilder scharf über das Bild zeichnet, bleibt das Netz aus */}
