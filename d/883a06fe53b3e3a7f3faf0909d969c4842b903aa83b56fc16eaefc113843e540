@@ -8,6 +8,7 @@ import {C} from './ctx.js';
 import {kanonenschuss,kanonenSchritt} from './kanone.js';
 import {fahrePanzer} from './panzerki.js';
 import {snd} from './snd.js';
+import {feuerstoss} from './panzermg.js';
 import {MA,Maschine,leiche,senke,PLAD} from './masch.js';
 import {hofBau} from './hof.js';
 import {verwunde,stirbt} from './verwundet.js';
@@ -255,13 +256,13 @@ export class Unit{
  // ---- Dach-MG: sucht sich eigene Ziele, dreht unabhängig vom Turm, schießt kurze schwere Feuerstöße
  dachZiel(){const p=C.p,o=T3.set(this.pos.x,this.pos.y+3.6,this.pos.z),L=[];for(const u of C.units){if(u.f==this.f||u.dead||u.fallt)continue;const k=u.t.k,d=u.pos.distanceTo(this.pos);if(d>175)continue;const g=k=='bip'||k=='dog'?1:k=='auge'?1.5:u.t.mech=='klein'?.9:2.6;L.push([d*g,u])}
   if(p.alive&&this.see&&this.aware>=1){const d=p.pos.distanceTo(this.pos);if(d<150)L.push([d*.7,p])}L.sort((a,b)=>a[0]-b[0]);for(let i=0;i<Math.min(3,L.length);i++){const u=L[i][1];T1.copy(u==p?p.eye:u.pos);if(u!=p)T1.y+=u.t.h*.6;if(W.los(o,T1))return u}return null}
- uDach(dt){const p=this.pz,g=this.dm||(this.dm={y:0,p:0,nt:R(),cd:rnd(1,3),n:0,s:0,r:0,tg:null,su:R()*9});g.r*=Math.exp(-dt*24);if((g.nt-=dt)<0){g.nt=rnd(.4,.8);g.tg=this.dachZiel();if(!g.tg)g.n=0}
+ uDach(dt){const p=this.pz,g=this.dm||(this.dm={y:0,p:0,nt:R(),cd:rnd(1,3),n:0,s:0,r:0,tg:null,su:R()*9});g.r*=Math.exp(-dt*24);if((g.nt-=dt)<0){g.nt=rnd(.4,.8);g.tg=this.dachZiel()}
   const tg=g.tg;let an=false;if(tg&&!tg.dead&&(tg!=C.p||tg.alive)){p.dg.getWorldPosition(T1);p.tur.getWorldQuaternion(qA).invert();const v=tg==C.p?null:tg.vel,d0=tg.pos.distanceTo(this.pos)/520;T2.set(tg.pos.x+(v?v.x*d0:0),tg==C.p?tg.eye.y-.25:tg.pos.y+tg.t.h*(tg.t.k=='auge'?0:.58),tg.pos.z+(v?v.z*d0:0));Z.copy(T2);T2.sub(T1).applyQuaternion(qA);const wy=Math.atan2(T2.x,T2.z),wp=clamp(Math.atan2(T2.y,Math.hypot(T2.x,T2.z)),-.42,.95);g.y=wrap(g.y+clamp(wrap(wy-g.y),-2.3*dt,2.3*dt));g.p+=clamp(wp-g.p,-1.5*dt,1.5*dt);an=Math.abs(wrap(wy-g.y))<.05&&Math.abs(wp-g.p)<.05}
   else{g.su+=dt*.35;g.y=wrap(g.y+clamp(wrap(Math.sin(g.su)*1.1-g.y),-.5*dt,.5*dt));g.p+=(.05-g.p)*Math.min(1,dt)}
-  p.dg.rotation.y=g.y;p.dw.rotation.x=-g.p;p.dw.position.z=-g.r*.05;g.cd-=dt;if(an&&g.n<=0&&g.cd<0){g.n=rnd(6,15)|0;g.s=0}if(g.n>0){g.s-=dt;if(g.s<0){g.s+=.094;g.n--;if(g.n<=0)g.cd=rnd(.6,2.1);if(an)this.dachSchuss(p,g,Z)}}}
+  p.dg.rotation.y=g.y;p.dw.rotation.x=-g.p;p.dw.position.z=-g.r*.05;g.cd-=dt;if(an)(g.z||(g.z=new THREE.Vector3)).copy(Z);if(an&&g.n<=0&&g.cd<0){g.L=feuerstoss(p.dost,p.dmuend(T1));g.n=g.L.length;g.s=0}if(g.n>0){g.s+=dt;while(g.n>0&&g.s>=g.L[g.L.length-g.n]){if(--g.n<=0)g.cd=rnd(.8,2.2);this.dachSchuss(p,g,g.z)}}}
  dachSchuss(p,g,z){const m=p.dmuend(new THREE.Vector3),D2=m.distanceTo(C.cam.position),dir=V(z.x-m.x,z.y-m.y,z.z-m.z).normalize(),s=.0125+.004*Math.min(1,g.r);dir.x+=(R()+R()-1)*s;dir.y+=(R()+R()-1)*s;dir.z+=(R()+R()-1)*s;dir.normalize();g.i=(g.i|0)+1;g.r=Math.min(1.3,g.r+1);
   // jeder zweite Schuss leuchtet: Westen rot, Osten grün
-  fire(m,dir,300,15,this,p.dost?[2.2,8.5,1.5]:[9.5,3.0,.8],g.i%2?.055:0,1.9);snd.at('hmg',m,900,1,rnd(.97,1.03));if(D2>700)return;
+  fire(m,dir,300,p.dost?18:21,this,p.dost?[2.2,8.5,1.5]:[9.5,3.0,.8],g.i%2?.055:0,1.9);if(!g.L?.ton)snd.at('hmg',m,900,1,rnd(.97,1.03));if(D2>700)return;
   C.flashes.push({p:m.clone(),c:[1,.60,.24],i:16,d:.05,t:0});C.mfeuer?.(m,dir,.62,'mg',1.05);if(D2<260){
    if(g.i%2)puff({x:m.x+dir.x*.4,y:m.y+dir.y*.4,z:m.z+dir.z*.4,vx:dir.x*rnd(1,3)+rnd(-.4,.4),vy:rnd(.2,.9),vz:dir.z*rnd(1,3)+rnd(-.4,.4),s:.16,gs:1.1,l:rnd(.7,1.4),a:.20,d:2,c:[.52,.46,.40]})}
   if(D2<45){p.dg.getWorldPosition(T1);const a=this.yaw+this.ty+g.y,cx=Math.cos(a),cz=-Math.sin(a);puff({x:T1.x-cx*.12,y:T1.y+.16,z:T1.z-cz*.12,vx:-cx*rnd(1.6,2.8),vy:rnd(1,2.2),vz:-cz*rnd(1.6,2.8),s:.032,l:1.1,a:1.4,g:9.8,d:.1,fi:.01,vr:14,c:[.62,.42,.13]})}

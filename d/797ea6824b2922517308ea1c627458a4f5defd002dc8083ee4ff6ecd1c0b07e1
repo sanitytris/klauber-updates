@@ -6,6 +6,7 @@ import {C} from './ctx.js';
 import {W} from './world.js';
 import {puff} from './gfx.js';
 import {snd} from './snd.js';
+import {feuerstoss} from './panzermg.js';
 import {spark} from './units.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.random,rnd=(a,b)=>a+R()*(b-a),cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},lp=(a,b,t)=>a+(b-a)*t;
 const UP=V(0,1,0),_a=V(),_b=V(),_c=V(),_q=new THREE.Quaternion,_r=new THREE.Quaternion,_m=new THREE.Matrix4,_e=new THREE.Euler;
@@ -101,7 +102,7 @@ export function ende(u){const q=u.pk;if(!q)return;u.pk=null;const z=q.z,p=z.pkz;
 // ---- Der Panzer im Griff: eigene Lage statt Fahrt. Läuft auch nach dem Abschuss weiter, bis er zur Ruhe kommt
 export function panzer(z,dt){if(z.pkz.sam)return SAM.opfer(z,dt);const p=z.pkz,u=p.von,q=u?.pk;if(p.fertig)return;if(u&&(!q||q.z!=z||u.dead)&&!z.dead){if(z.tb){p.von=null;p.frei=1;z.damage(1e6,u,u.pos);return}z.pkz=null;z.tur.scale.y=1;return}
   if(!z.dead){if(q&&q.t<0){// er hat ihn gesehen: Vollgas rückwärts, Turm herum
-      const a=Math.atan2(u.pos.x-z.pos.x,u.pos.z-z.pos.z),f=Math.cos(wrap(a-z.yaw))>0?-1:1;p.ke+=(f*2.3*ss(1.5,6,Math.hypot(u.pos.x-z.pos.x,u.pos.z-z.pos.z)-q.d0)-p.ke)*Math.min(1,dt*1.4);z.pos.x+=Math.sin(z.yaw)*p.ke*dt;z.pos.z+=Math.cos(z.yaw)*p.ke*dt;z.pos.y+=(W.hAt(z.pos.x,z.pos.z)-z.pos.y)*Math.min(1,dt*10);z.ty+=cl(wrap(a-z.yaw-z.ty),-1.1*dt,1.1*dt);z.tp+=(.38-z.tp)*Math.min(1,dt*2);if((p.mg=(p.mg||0)-dt)<0){p.mg=.10;const m=_a.set(Math.sin(z.yaw+z.ty)*2.2,2.4,Math.cos(z.yaw+z.ty)*2.2).add(z.pos).clone();P.flash(m,[1,.55,.2],6,.04,.4);snd.at('stanz',m,330);if(R()<.6)P.metallFunken(V(u.pos.x+rnd(-1.5,1.5),u.pos.y+rnd(5,12),u.pos.z+rnd(-1.5,1.5)),V(z.pos.x-u.pos.x,3,z.pos.z-u.pos.z).normalize(),null,.10)}}
+      const a=Math.atan2(u.pos.x-z.pos.x,u.pos.z-z.pos.z),f=Math.cos(wrap(a-z.yaw))>0?-1:1;p.ke+=(f*2.3*ss(1.5,6,Math.hypot(u.pos.x-z.pos.x,u.pos.z-z.pos.z)-q.d0)-p.ke)*Math.min(1,dt*1.4);z.pos.x+=Math.sin(z.yaw)*p.ke*dt;z.pos.z+=Math.cos(z.yaw)*p.ke*dt;z.pos.y+=(W.hAt(z.pos.x,z.pos.z)-z.pos.y)*Math.min(1,dt*10);z.ty+=cl(wrap(a-z.yaw-z.ty),-1.1*dt,1.1*dt);z.tp+=(.38-z.tp)*Math.min(1,dt*2);p.mg=(p.mg||0)+dt;if(!p.mL?.length){if(p.mg>.9){p.mg=0;p.mL=feuerstoss(z.type=='t90',z.pos);p.mt=p.mL.ton}}else if(p.mg>=p.mL[0]){p.mL.shift();if(!p.mL.length)p.mg=0;const m=_a.set(Math.sin(z.yaw+z.ty)*2.2,2.4,Math.cos(z.yaw+z.ty)*2.2).add(z.pos).clone();P.flash(m,[1,.55,.2],6,.04,.4);if(!p.mt)snd.at('stanz',m,330);if(R()<.6)P.metallFunken(V(u.pos.x+rnd(-1.5,1.5),u.pos.y+rnd(5,12),u.pos.z+rnd(-1.5,1.5)),V(z.pos.x-u.pos.x,3,z.pos.z-u.pos.z).normalize(),null,.10)}}
     snd.dauer?.('m'+z.id,'l_motor',z.pos,1.0,1.25+.15*Math.sin(C.t*7),15,260)}
   // Federung, Druck, Turm wird gestaucht
   const F=(a,v,ziel,st,da)=>{p[v]=(p[v]||0)+((ziel-(p[a]||0))*st-(p[v]||0)*da)*Math.min(dt,.03);p[a]=(p[a]||0)+p[v]*Math.min(dt,.03)};
