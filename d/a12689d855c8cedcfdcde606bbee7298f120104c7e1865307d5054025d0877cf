@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {Wagen,ladeTurm,ladeWagen} from '../auto.js';
 import {brocken} from '../asche/bau.js';
 import {L,F} from './luft.js';
-import {stoff} from './boden.js';
+import {stoff,hB,nB} from './boden.js';
 const V3=THREE.Vector3,PI=Math.PI,R=Math.random,rnd=(a,b)=>a+R()*(b-a),clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,V=(x=0,y=0,z=0)=>new V3(x,y,z);
 // Fünf Wagen, jeder anders bewaffnet
 const ART=[{k:'dornhai',motor:'v8',luft:1,ausp:1,front:2,pz:2,st:2,rad:2,fw:1,dach:0,heck:1,haube:1,lack:2,turm:1},{k:'brecher',motor:'r6',luft:1,ausp:3,front:2,pz:1,st:3,rad:3,fw:2,dach:0,heck:0,haube:1,lack:8,turm:0},{k:'dornhai',motor:'r6',luft:1,ausp:3,front:1,pz:1,st:3,rad:3,fw:2,dach:1,heck:0,haube:0,lack:3,turm:0},{k:'brecher',motor:'v8',luft:1,ausp:1,front:3,pz:2,st:1,rad:2,fw:1,dach:0,heck:1,haube:0,lack:4,turm:5},{k:'dornhai',motor:'v8',luft:2,ausp:2,front:1,pz:1,st:2,rad:2,fw:1,dach:1,heck:0,haube:0,lack:6,turm:0}];
@@ -17,7 +17,7 @@ const NS=48;class Spuren{constructor(){const g=new THREE.InstancedBufferGeometry
 const ZELL=58,hash=(i,j,k)=>{const s=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return s-Math.floor(s)};
 function stein(i,j,z0){const z=-j*ZELL+(hash(i,j,1)-.5)*34,x=i*ZELL+(hash(i,j,2)-.5)*40;if(z>z0-170||hash(i,j,3)>.46)return null;const s=.8+hash(i,j,4)**2*3.2;return{x,z,s,w:hash(i,j,5)*6.28,h:.55+hash(i,j,6)*.55}}
 class Steine{constructor(sc){const m=stoff(1);this.m=new THREE.InstancedMesh(brocken(),m,90);this.m.frustumCulled=false;this.m.castShadow=this.m.receiveShadow=true;this.m.count=0;sc.add(this.m);this.L=[]}
-  schritt(x,z,z0){const i0=Math.round(x/ZELL),j0=Math.round(-z/ZELL);if(this.k===i0+','+j0)return;this.k=i0+','+j0;this.L=[];const M=new THREE.Matrix4,Q=new THREE.Quaternion,E=new THREE.Euler;for(let j=j0-3;j<=j0+8;j++)for(let i=i0-3;i<=i0+3;i++){const s=stein(i,j,z0);if(!s||this.L.length>=88)continue;M.compose(V(s.x,s.s*s.h*.22,s.z),Q.setFromEuler(E.set(.2*Math.sin(s.w),s.w,.2)),V(s.s*1.15,s.s*s.h,s.s));this.m.setMatrixAt(this.L.length,M);this.L.push(s)}this.m.count=this.L.length;this.m.instanceMatrix.needsUpdate=true}
+  schritt(x,z,z0){const i0=Math.round(x/ZELL),j0=Math.round(-z/ZELL);if(this.k===i0+','+j0)return;this.k=i0+','+j0;this.L=[];const M=new THREE.Matrix4,Q=new THREE.Quaternion,E=new THREE.Euler;for(let j=j0-3;j<=j0+8;j++)for(let i=i0-3;i<=i0+3;i++){const s=stein(i,j,z0);if(!s||this.L.length>=88)continue;M.compose(V(s.x,hB(s.x,s.z)+s.s*s.h*.22,s.z),Q.setFromEuler(E.set(.2*Math.sin(s.w),s.w,.2)),V(s.s*1.15,s.s*s.h,s.s));this.m.setMatrixAt(this.L.length,M);this.L.push(s)}this.m.count=this.L.length;this.m.instanceMatrix.needsUpdate=true}
   trifft(x,z,r=1.15){for(const s of this.L){const dx=x-s.x,dz=z-s.z,q=s.s*.92+r;if(dx*dx+dz*dz<q*q)return s}return null}}
 const _p=V(),_q=V(),_d=V();
 export class Jagd{
@@ -35,7 +35,7 @@ export class Jagd{
   const LB=this.lebend();
   for(const j of this.J){if(j.m=='weg')continue;const W=j.w;
    if(j.m=='aus'){j.t+=dt;j.vy-=16*dt;j.y+=j.vy*dt;j.v=Math.max(0,j.v-dt*17);j.x+=(j.ix-Math.sin(j.vg)*j.v)*dt;j.z-=Math.cos(j.vg)*j.v*dt;j.ix*=1-dt*.8;j.rx+=j.wrx*dt;j.rz+=j.wrz*dt;j.gi+=j.wry*dt;const tief=.35+Math.abs(Math.sin(j.rz))*.75;if(j.y<tief-.35){j.y=tief-.35;if(j.vy<-2){j.vy*=-.42;for(let i=0;i<5;i++)S.b.neu({x:j.x+rnd(-2,2),y:.5,z:j.z+rnd(-2,2),vx:rnd(-6,6),vy:rnd(1,5),vz:rnd(-8,2),s:1,gs:6,l:rnd(1,2),a:.8,wi:.3})}else j.vy=0;const q=1-Math.min(1,dt*2.4);j.wrx*=q;j.wrz*=q;j.wry*=q}
-    this.brand(j,dt,1.3);j.g.position.set(j.x,j.y,j.z);j.g.rotation.set(j.rx,j.gi+PI,j.rz,'YXZ');if(j.t>7||j.z>w.z+260){j.m='weg';j.g.visible=false}continue}
+    this.brand(j,dt,1.3);j.g.position.set(j.x,j.y+hB(j.x,j.z),j.z);j.g.rotation.set(j.rx,j.gi+PI,j.rz,'YXZ');if(j.t>7||j.z>w.z+260){j.m='weg';j.g.visible=false}continue}
    if(j.m=='hoch'){j.t+=dt;const k=Math.min(1,j.t/2.2);j.y+=dt*(4+20*k);const X=L.uW.value[2],a=dt*(.5+k);const dx=j.x-X.x,dz=j.z-X.y;j.x=X.x+dx*Math.cos(a)-dz*Math.sin(a)-dx*dt*.25;j.z=X.y+dx*Math.sin(a)+dz*Math.cos(a)-dz*dt*.25;j.rx+=j.wrx*dt*k*1.4;j.rz+=j.wrz*dt*k;j.gi+=j.wry*dt;this.brand(j,dt,1.5);j.g.position.set(j.x,j.y,j.z);j.g.rotation.set(j.rx,j.gi+PI,j.rz,'YXZ');if(j.t>8){j.m='weg';j.g.visible=false}continue}
    // Lage zum Spieler: vor (positiv) und quer
    _d.set(j.x-w.x,0,j.z-w.z);const vor=_d.dot(f),qu=_d.dot(re),D=_d.length();j.t-=dt;
@@ -54,11 +54,11 @@ export class Jagd{
    // Schütze am Turm: kurze Salven
    if(W.turm.turm){const T=W.turm.turm;_p.set(w.x,1.0,w.z);_q.copy(_p).sub(_d.set(j.x,1.7,j.z));const yaw=Math.atan2(_q.x,_q.z)-(j.gi+PI),hz=Math.hypot(_q.x,_q.z);W.richten('turm',Math.atan2(Math.sin(yaw),Math.cos(yaw)),Math.atan2(_q.y,hz));j.sch-=dt;if(j.sch<0&&D<75&&D>6){j.sa=j.a.turm==5?5:11;j.sch=rnd(3,5.5)}if(j.sa>0&&(j.sn=(j.sn||0)-dt)<0){j.sn=j.a.turm==5?.22:.085;j.sa--;const[a,d]=W.muendung('turm',j.sa,V(),V());const st=.018+.010*Math.abs(w.lk);const z=a.clone().addScaledVector(d.add(_d.set(rnd(-st,st),rnd(-st,st)*.6,rnd(-st,st))).normalize(),D+rnd(0,18));const hit=Math.hypot(z.x-w.x,z.z-w.z)<3.0&&R()<.5;if(hit)z.set(w.x+rnd(-.8,.8),rnd(.5,1.4),w.z+rnd(-1.8,1.8));else if(z.y<.1||R()<.8)z.y=.05;this.sp.neu(a,z);S.b.neu({x:a.x,y:a.y,z:a.z,vx:0,vy:0,vz:-j.v,s:.28,gs:1.2,l:.09,a:1,gl:2.4,he:0,frei:1,wi:0,zi:0,ein:.01});if(hit){this.funken(z.x,z.y,z.z,3);w.sch=(w.sch||0)+.25;S.beben(.35);S.o.ton?.('treffer',{})}else for(let q=0;q<2;q++)S.b.neu({x:z.x,y:.3,z:z.z,vx:rnd(-2,2),vy:rnd(3,7),vz:rnd(-6,0),s:.25,gs:3.2,l:rnd(.4,.8),a:.75,wi:.2,ein:.03});S.o.ton?.('schuss',{d:D,g:j.a.turm==5})}}
    // Stand, Räder, Staubfahne
-   const zt=S.zeit*6+j.i*2;j.y=Math.abs(Math.sin(zt*1.3)*Math.sin(zt*.7))*.05;j.g.position.set(j.x,j.y,j.z);j.g.rotation.set(Math.sin(zt)*.008,j.gi+PI,j.lk*.06+Math.sin(zt*1.7)*.007,'YXZ');for(const a of W.achse)a.position.y=W.R-j.y+Math.max(0,Math.sin(zt*2+a.position.z))*.03;W.rollen(j.v*dt,-j.lk*.25);
+   const zt=S.zeit*6+j.i*2;j.y=Math.abs(Math.sin(zt*1.3)*Math.sin(zt*.7))*.05;j.g.position.set(j.x,j.y+hB(j.x,j.z),j.z);{const[a,b]=nB(j.x,j.z),vs=-a*Math.sin(j.gi)-b*Math.cos(j.gi),qs=a*Math.cos(j.gi)-b*Math.sin(j.gi);j.g.rotation.set(Math.sin(zt)*.008-vs,j.gi+PI,j.lk*.06+Math.sin(zt*1.7)*.007-qs,'YXZ')};for(const a of W.achse)a.position.y=W.R-j.y+Math.max(0,Math.sin(zt*2+a.position.z))*.03;W.rollen(j.v*dt,-j.lk*.25);
    j.fa=(j.fa||0)+dt*(D<140?26:12);while(j.fa>1){j.fa--;const s=R()<.5?-1:1;S.b.neu({x:j.x+s*.85+Math.sin(j.gi)*1.6,y:.35,z:j.z+Math.cos(j.gi)*1.6,vx:-Math.sin(j.gi)*j.v*.34+s*rnd(.5,3),vy:rnd(.7,2.8),vz:-Math.cos(j.gi)*j.v*.34,s:rnd(.4,.8),gs:rnd(2.8,5),l:rnd(1.6,3),a:rnd(.3,.55),wi:.32,st:rnd(0,.5),ein:.06})}}
   // Steine treffen auch den Spieler
   {const s=this.st.trifft(w.x,w.z,1.0);if(s&&!(w.stz>S.zeit)){w.stz=S.zeit+.7;const d=w.x>=s.x?1:-1;w.ix+=d*9;w.v*=.55;w.sch=(w.sch||0)+9;w.hy=.0;w.hv=4.2;S.beben(3);this.funken(w.x-d,.7,w.z,18);S.o.ton?.('ramme',{k:1.5})}}
   let nd=999;for(const j of LB)nd=Math.min(nd,Math.hypot(j.x-w.x,j.z-w.z));this.nah=nd;void innen}
- brand(j,dt,k){const S=this.S;j.br=(j.br||0)+dt*24;while(j.br>1){j.br--;S.b.neu({x:j.x+rnd(-.8,.8),y:j.y+rnd(.6,1.5),z:j.z+rnd(-1.4,1.4),vx:rnd(-1,1),vy:rnd(2,4),vz:rnd(-1,1),s:rnd(.5,1)*k,gs:2.4*k,l:rnd(.5,1.3),a:.85,gl:1.2,he:.22,frei:1,ein:.04,wi:.3})}}
+ brand(j,dt,k){const S=this.S;j.br=(j.br||0)+dt*24;while(j.br>1){j.br--;S.b.neu({x:j.x+rnd(-.8,.8),y:j.y+hB(j.x,j.z)+rnd(.6,1.5),z:j.z+rnd(-1.4,1.4),vx:rnd(-1,1),vy:rnd(2,4),vz:rnd(-1,1),s:rnd(.5,1)*k,gs:2.4*k,l:rnd(.5,1.3),a:.85,gl:1.2,he:.22,frei:1,ein:.04,wi:.3})}}
  frei(){for(const j of this.J){j.w.frei();j.g.removeFromParent()}this.sp.m.geometry.dispose();this.st.m.dispose()}
 }

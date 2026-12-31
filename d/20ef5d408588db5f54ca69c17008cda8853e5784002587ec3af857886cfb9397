@@ -5,10 +5,10 @@ import {U,TEX,loadTex} from '../gfx.js';
 import {FZ,ladeFz} from '../fahrzeug.js';
 import {Wagen,ladeWagen} from '../auto.js';
 import {hol} from '../lad.js';
-import {teile} from '../asche/bau.js';
+import {teile,brocken} from '../asche/bau.js';
 import {L,F,luftM,endM,runterM,hochM,schichten,bild,rausch3} from './luft.js';
 import {Jagd,ladeJagd} from './jagd.js';
-import {boden,grube,grubeY,RAND} from './boden.js';
+import {boden,grube,grubeY,RAND,hB,stoff,BO} from './boden.js';
 const V3=THREE.Vector3,PI=Math.PI,R=Math.random,rnd=(a,b)=>a+R()*(b-a),clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)},lerp=(a,b,t)=>a+(b-a)*t,V=(x,y,z)=>new V3(x,y,z),_a=V(),_b=V(),_c=V();
 // ruhiges Zittern
 const zit=(t,s)=>Math.sin(t*s*1.13+1.7)*.5+Math.sin(t*s*2.31+.4)*.3+Math.sin(t*s*4.7+2.2)*.2;
@@ -24,7 +24,7 @@ void main(){vec3 k=texture2D(t,vQ).rgb;k*=k;float z=texture2D(tD,gl_FragCoord.xy
   this.m=new THREE.Mesh(g,m);this.m.frustumCulled=false}
  // o: x y z, vx vy vz, s Größe, gs Wachstum, l Dauer, a Deckung, he Helligkeit, gl Glut, st Streckung, zi Bremsen
  neu(o){if(this.L.length>=NB)this.L.shift();o.t=o.t||0;o.w=R()*6.28;o.dw=rnd(-.35,.35)*(o.dreh??1);o.f=R()*16|0;o.he??=1;o.gl??=0;o.st??=0;o.zi??=.6;this.L.push(o)}
- schritt(dt,wind,cam){const A=this.L;for(let i=A.length;i--;){const o=A[i];o.t+=dt;if(o.t>o.l){A.splice(i,1);continue}const q=1-Math.exp(-o.zi*dt);o.vx+=(wind.x*(o.wi??1)-o.vx)*q;o.vz+=(wind.z*(o.wi??1)-o.vz)*q;o.vy*=1-q*.7;o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;o.s+=o.gs*dt;o.gs*=1-.5*dt;if(o.y<o.s*.30&&!o.frei)o.y=o.s*.30;o.w+=o.dw*dt;o.d=(o.x-cam.x)**2+(o.y-cam.y)**2+(o.z-cam.z)**2}
+ schritt(dt,wind,cam){const A=this.L;for(let i=A.length;i--;){const o=A[i];o.t+=dt;if(o.t>o.l){A.splice(i,1);continue}const q=1-Math.exp(-o.zi*dt);o.vx+=(wind.x*(o.wi??1)-o.vx)*q;o.vz+=(wind.z*(o.wi??1)-o.vz)*q;o.vy*=1-q*.7;o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;o.s+=o.gs*dt;o.gs*=1-.5*dt;if(!o.frei){const h=hB(o.x,o.z);if(o.y<h+o.s*.30)o.y=h+o.s*.30}o.w+=o.dw*dt;o.d=(o.x-cam.x)**2+(o.y-cam.y)**2+(o.z-cam.z)**2}
   A.sort((a,b)=>b.d-a.d);A.forEach((o,i)=>{const k=o.t/o.l,a=o.a*ss(0,o.ein??.12,k)*(1-ss(.45,1,k));this.P.set([o.x,o.y,o.z,o.s],i*4);this.Q.set([o.w,o.f,a,o.st],i*4);this.F.set([o.he,o.gl*(1-ss(.15,.6,k)),.04+.42*k,0],i*4)});const g=this.m.geometry;g.instanceCount=A.length;for(const n of['aP','aQ','aF'])g.attributes[n].needsUpdate=true;this.m.visible=A.length>0}
 }
 // ---------- Sandstriche: viele dünne Körner, die im Wind an der Kamera vorbeischießen
@@ -40,12 +40,16 @@ export function blitzForm(m,p0,p1,cam,br=1){const P=[],Q=[];
    const N=K.length-1;for(let i=1;i<=N;i++){const d=_a.subVectors(K[i],K[i-1]),e=_b.subVectors(K[i],cam),c=_c.crossVectors(d,e).normalize(),wa=w*(1-(i-1)/N*(t?.85:.35))*(.0022*e.length()+.07),x=c.x*wa,y=c.y*wa,z=c.z*wa,A=K[i-1],B=K[i];for(const[p,u]of[[A,-1],[B,-1],[B,1],[A,-1],[B,1],[A,1]]){P.push(p.x+x*u,p.y+y*u,p.z+z*u);Q.push(u)}}
    if(t<2)for(let i=3;i<N*.86;i++)if(R()<(t?.045:.085)){const B=K[i],l=n*rnd(.12,.34),h=rnd(-1,1);zug(B,V(B.x+h*l*.75,B.y-l*rnd(.45,.95)*Math.sign(a.y-b.y||1),B.z+rnd(-.4,.4)*l),w*rnd(.28,.5),t+1,.13)}};zug(p0,p1,br,0,.085);
   const n=Math.min(4200,Q.length),g=m.geometry;g.attributes.position.array.set(P.slice(0,n*3));g.attributes.q.array.set(Q.slice(0,n));g.attributes.position.needsUpdate=g.attributes.q.needsUpdate=true;g.setDrawRange(0,n)}
+// ---------- Kleine Steine rings um den Wagen, fest über die Ebene verteilt
+const h3=(i,j,k)=>{const s=Math.sin(i*157.3+j*271.9+k*91.7)*43758.5453;return s-Math.floor(s)};
+class Kies{constructor(sc){this.Z=4.6;this.R=13;const n=(this.R*2+1)**2*2;this.m=new THREE.InstancedMesh(brocken(1),stoff(1),n);this.m.frustumCulled=false;this.m.castShadow=false;this.m.receiveShadow=true;this.m.count=0;sc.add(this.m)}
+ schritt(x,z){const Z=this.Z,i0=Math.round(x/Z),j0=Math.round(z/Z);if(this.i===i0&&this.j===j0)return;this.i=i0;this.j=j0;const A=this.m.instanceMatrix.array;let n=0;for(let j=j0-this.R;j<=j0+this.R;j++)for(let i=i0-this.R;i<=i0+this.R;i++){const d=h3(i>>3,j>>3,9);for(let k=0;k<2;k++){if(h3(i,j,k*5+1)>.30+d*.55)continue;const px=(i+h3(i,j,k*5+2)-.5)*Z,pz=(j+h3(i,j,k*5+3)-.5)*Z,s=.05+h3(i,j,k*5+4)**4*.42,w=h3(i,j,k*5+5)*6.28,c=Math.cos(w)*s,q=Math.sin(w)*s,o=n*16;A[o]=c*1.3;A[o+1]=0;A[o+2]=-q*1.3;A[o+3]=0;A[o+4]=0;A[o+5]=s*.72;A[o+6]=0;A[o+7]=0;A[o+8]=q;A[o+9]=0;A[o+10]=c;A[o+11]=0;A[o+12]=px;A[o+13]=hB(px,pz)+s*.03;A[o+14]=pz;A[o+15]=1;n++}}this.m.count=n;this.m.instanceMatrix.needsUpdate=true}}
 // ---------- Szene
 export const ST={an:0,t:0,da:null,X:null};
 export class Sturm{
  constructor(gfx){this.g=gfx;this.r=gfx.r;this.sc=new THREE.Scene;this.fx=new THREE.Scene;this.cam=new THREE.PerspectiveCamera(50,2,.05,9000);this.ein={l:0,g:0};this.k={};this.zeit=0}
  async lade(prog=()=>{},half=1){const r=this.r;await prog(.05);if(!TEX.gravel_a)await loadTex(()=>{},2,r);const[a,b,c,d]=await Promise.all([schichten(r,'total.webp',6,half),schichten(r,'total_b.webp',6),schichten(r,'wand.webp',5,half),schichten(r,'wand_b.webp',5)]);L.tTa.value=a;L.tTb.value=b;L.tWa.value=c;L.tWb.value=d;await prog(.35);
-  const[e,f,g,h,p]=await Promise.all([schichten(r,'w3.webp',12),schichten(r,'w3_b.webp',12),schichten(r,'w7.webp',12),schichten(r,'w7_b.webp',12),bild(r,'ballen.webp')]);L.tXa.value=e;L.tXb.value=f;L.tYa.value=g;L.tYb.value=h;L.t3.value=rausch3();L.tNo.value=TEX.noise;await prog(.5);
+  const[e,f,g,h,p]=await Promise.all([schichten(r,'w3.webp',12),schichten(r,'w3_b.webp',12),schichten(r,'w7.webp',12),schichten(r,'w7_b.webp',12),bild(r,'ballen.webp')]);L.tXa.value=e;L.tXb.value=f;L.tYa.value=g;L.tYb.value=h;L.t3.value=rausch3();{const[a,b,c,d,e]=await Promise.all([schichten(r,'welle_n.webp',10,half,1),schichten(r,'welle_n_b.webp',10,1,1),schichten(r,'welle_f.webp',10,half,1),schichten(r,'welle_f_b.webp',10,1,1),bild(r,'himmel.webp')]);L.tNa.value=a;L.tNb.value=b;L.tFa.value=c;L.tFb.value=d;L.tHm.value=e}{const{AU,stapel}=await import('../aussen.js');BO.gA.value=AU.gA.value||await stapel(r,'bo_a.webp',[1024,4,8],half<1?2:1,true);BO.gN.value=AU.gN.value||await stapel(r,'bo_n.webp',[1024,4,8],half<1?2:1,false)}L.tNo.value=TEX.noise;await prog(.5);
   this.wagenArt={k:'brecher',motor:'v8',luft:2,ausp:2,front:1,pz:0,st:0,rad:2,fw:1,dach:1,heck:0,haube:1,lack:2};await ladeWagen(r,this.wagenArt.k,()=>{},half);await ladeJagd(r,half);await prog(.7);await ladeFz(r,['strasse','m_gross'],()=>{},half);await prog(.8);
   const T=await teile(hol);this.bau(T,p);this.groesse();await prog(.95);return this}
  bau(T,ballen){const s=this.sc;this.umgebung();this.boden=boden();s.add(this.boden);this.grube=grube();this.grube.visible=false;s.add(this.grube);
@@ -59,9 +63,9 @@ export class Sturm{
   const mat=t=>FZ.typ[t].mat,ms=mat('strasse');this.flug=[];for(const[n,z]of[['bus',1],['wagen',3],['liefer',2]])for(let i=0;i<z;i++){const m=new THREE.Mesh(T.geo[n],ms);m.castShadow=true;m.visible=false;s.add(m);this.flug.push(m)}
   this.riese=new THREE.Mesh(T.geo.gr_steh,mat('m_gross'));this.riese.scale.setScalar(2.3);this.riese.visible=false;s.add(this.riese);this.riesA=[-1,1].map(()=>{const o=new THREE.Mesh(new THREE.SphereGeometry(.34,10,8),new THREE.MeshBasicMaterial({color:new THREE.Color(9,.5,.12)}));this.riese.add(o);return o});this.riesA[0].position.set(-.55,16.9,2.4);this.riesA[1].position.set(.55,16.9,2.4);
   {const g=new THREE.IcosahedronGeometry(1,1),m=new THREE.MeshStandardMaterial({color:0x2a1c12,roughness:1});this.brock=new THREE.InstancedMesh(g,m,260);this.brock.frustumCulled=false;this.brD=Array.from({length:260},()=>({x:R(),y:R(),z:R(),s:.012+R()**5*.10,w:R()*6,v:rnd(.55,1.15)}));this.brock.visible=false;s.add(this.brock)}
-  this.b=new Ballen(ballen);this.str=new Striche;this.bz=blitzNetz();this.fx.add(this.b.m,this.str.m,this.bz);
+  this.kies=new Kies(s);this.b=new Ballen(ballen);this.str=new Striche;this.bz=blitzNetz();this.fx.add(this.b.m,this.str.m,this.bz);
   this.jagd=new Jagd(this);const q2=new THREE.PlaneGeometry(2,2);this.vS=new THREE.Scene;this.vC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);this.vM=new THREE.Mesh(q2,null);this.vM.frustumCulled=false;this.vS.add(this.vM);this.mL=luftM();this.mE=endM();this.mR=runterM();this.mH=hochM()}
- frei(){for(const k in L)if(/^t[TWXY][ab]$|^t3$/.test(k)){L[k].value?.dispose();L[k].value=null}for(const n of['A','B'])this[n].dispose();this.S.forEach(o=>o.dispose());this.eA.dispose();this.eI.dispose();this.wagen.frei();this.jagd.frei();this.b.mat.uniforms.t.value.dispose();for(const o of[this.boden,this.grube,this.b.m,this.str.m,this.bz])o.geometry.dispose()}
+ frei(){for(const k in L)if(/^t[TWXYNF][ab]$|^t3$|^tHm$/.test(k)){L[k].value?.dispose();L[k].value=null}for(const n of['A','B'])this[n].dispose();this.S.forEach(o=>o.dispose());this.eA.dispose();this.eI.dispose();this.wagen.frei();this.jagd.frei();this.b.mat.uniforms.t.value.dispose();for(const o of[this.boden,this.grube,this.b.m,this.str.m,this.bz])o.geometry.dispose()}
  // Licht aus der Umgebung: außen Sandlicht mit heller Lücke, innen dumpfe Glut
  umgebung(){const pm=new THREE.PMREMGenerator(this.r),mach=(o,u,l,s)=>{const c=new THREE.Scene;c.add(new THREE.Mesh(new THREE.SphereGeometry(20,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{o:{value:V(...o)},u:{value:V(...u)},l:{value:V(...l)},s:{value:V(...s).normalize()}},vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 o,u,l,s;varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(u,o,smoothstep(-.12,.10,n.y))*(1.-.6*smoothstep(.2,.9,n.y));c+=l*pow(max(dot(n,s),0.),3.);gl_FragColor=vec4(c,1.);}'})));const t=pm.fromScene(c,.02,.1,50).texture;return t};this.eA=mach([.30,.155,.075],[.20,.095,.035],[2.6,1.75,1.15],[.95,.22,.1]);this.eI=mach([.040,.0085,.002],[.014,.0032,.0008],[.42,.095,.02],[-.8,.25,-.5]);pm.dispose()}
  groesse(){const g=this.g,W=Math.max(320,g.OW||innerWidth),H=Math.max(180,g.OH||innerHeight);if(this.W==W&&this.H==H)return;this.W=W;this.H=H;for(const n of['A','B','C'])this[n]?.dispose();this.S?.forEach(o=>o.dispose());const o={type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false};
@@ -70,7 +74,7 @@ export class Sturm{
  form(a,b){blitzForm(this.bz,a,b,this.cam.position)}
  zeichne(m,rt){this.vM.material=m;this.r.setRenderTarget(rt);this.r.render(this.vS,this.vC)}
  bild(){const r=this.r,c=this.cam;this.groesse();c.updateProjectionMatrix();c.updateMatrixWorld();const al=r.autoClear,ca=r.getClearAlpha(),sm=r.shadowMap.autoUpdate;r.autoClear=true;r.shadowMap.autoUpdate=true;r.setClearColor(0,0);
-  L.uCam.value.setFromMatrixPosition(c.matrixWorld);L.uNF.value.set(c.near,c.far);L.uIV.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);const vp=(this._vp??=new THREE.Matrix4).copy(L.uIV.value);L.uIV.value.invert();if(this.schnitt){F.uAlt.value.copy(vp);this.schnitt=0}
+  L.uCam.value.setFromMatrixPosition(c.matrixWorld);L.uNF.value.set(c.near,c.far);L.uPw.value=2*Math.tan(c.fov*Math.PI/360)/this.H;L.uGr.value=this.boden.visible?hB(c.position.x,c.position.z):0;L.uIV.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);const vp=(this._vp??=new THREE.Matrix4).copy(L.uIV.value);L.uIV.value.invert();if(this.schnitt){F.uAlt.value.copy(vp);this.schnitt=0}
   r.setRenderTarget(this.A);r.render(this.sc,c);this.zeichne(this.mL,this.B);r.autoClear=false;r.setRenderTarget(this.B);r.render(this.fx,c);r.autoClear=true;
   let t=this.B.texture,w=this.W,h=this.H;this.S.forEach((o,i)=>{const u=this.mR.uniforms;u.t.value=t;u.p.value.set(1/w,1/h);u.e.value=i?0:1;this.zeichne(this.mR,o);t=o.texture;w=o.width;h=o.height});r.autoClear=false;for(let i=this.S.length-1;i>0;i--){const u=this.mH.uniforms;u.t.value=this.S[i].texture;u.p.value.set(1/this.S[i].width,1/this.S[i].height);this.zeichne(this.mH,this.S[i-1])}
   this.zeichne(this.mE,null);F.uAlt.value.copy(vp);r.autoClear=al;r.shadowMap.autoUpdate=sm;r.setClearColor(0,ca)}
