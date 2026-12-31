@@ -32,7 +32,7 @@ function mensch(typ,vor,seit,n){const[x,z]=ort(vor,seit),u=new Unit(typ,x,z,WAGE
  C.units.push(u);WAR.sq.push(s);L.push(u);return u}
 const geh=(u,vor,seit,v,bl,o={})=>{if(!u||u.dead||u.fallt)return;const[x,z]=ort(vor,seit);Object.assign(u.plan,{x,z,v,bl,cr:0,ruck:0,...o})};
 // ---------- Anfang. Der Spieler sitzt im Wagen
-export function start(){const X=AK.X,P=C.p;weg();sammlerZeit();AK.an=1;AK.fest=1;AK.kam=1;AK.g=0;K={};kn=0;druck=0;gier=nick=0;L=[];sam=mech=null;halt=0;P.alive=false;P.vel.set(0,0,0);P.pos.set(WRACK[0],W.hAt(...WRACK)+.3,WRACK[1]);C.frieden=1;auf();ph('wach')}
+export function start(){const X=AK.X,P=C.p;weg();sammlerZeit();snd.tagebau?.().catch?.(()=>{});AK.an=1;AK.fest=1;AK.kam=1;AK.g=0;K={};kn=0;druck=0;gier=nick=0;L=[];sam=mech=null;halt=0;P.alive=false;P.vel.set(0,0,0);P.pos.set(WRACK[0],W.hAt(...WRACK)+.3,WRACK[1]);C.frieden=1;auf();ph('wach')}
 const ph=n=>{AK.ph=n;AK.t=0};
 const einmal=(n,ab,f)=>{if(AK.t>=ab&&!K[n]){K[n]=1;f()}};
 const wagenP=(x,y,z,o=V())=>TR.wagen?TR.wagen.m.localToWorld(o.set(x,y,z)):o.set(WRACK[0]+x,W.hAt(...WRACK)+y+.3,WRACK[1]+z);

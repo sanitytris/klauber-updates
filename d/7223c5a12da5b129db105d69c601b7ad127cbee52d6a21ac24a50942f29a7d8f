@@ -1,6 +1,6 @@
 // Klang: Aufnahmen aus kl/ (Musik, Orte, Ereignisse in der Base), der Rest wird beim Start berechnet. Fehlt eine Aufnahme, springt der berechnete Klang ein
 import {C} from './ctx.js';
-import {PAK} from './klangdat.js';
+import {PAK,SCHLEIFEN} from './klangdat.js';
 import {rn,LP,ex,DEF,klangRate} from './klang.js';
 let A,mas,sfx,mus,rev,revIn,amb,buf={},SR=44100,lastPlay={},on=true,indoor=false;
 const VOL={saegean:.42,saege:.66,schrei1:1.15,schrei2:1.05,wimmer:.60,stoehn:.55,keuch:.50,atemg:.3,fluester:.3,nulllinie:.12,piep:.075,nass:.45,deckel:.5,schalter:.55,wagen:.42,rassel:.32,spieluhr:.4,fahrt:.42,halt:.5,knack:.85,schere:.5,hack:1.0,rollen:.42,winde:.40,stanz:.5,dreh:.42,strahl:.42,lanze:.8,lade:.35,kanone:1.1,strahlkanone:1,boom:1.15,riese:1.2,riesenmotor:.55,kette:.4,surr:.16,stampf:.32,klack:.16,krall:.16,bohr:.5,fuss:.7,zisch:.5,pfeif:.55,sand:.25,pling:.3,todA:.5,todB:.4,todC:.4,fall:.5,schritt0:.16,schritt1:.14,gk:.75,hammer:.62,schlot:.95,lang:1.05,niet:.5,m4:.72,groza:.62,pist:.60,svd:.95,mg:.68,pkm:.80,leer:.35,mag1:.4,mag2:.45,kiste:.45,nimm:.3,ui:.13,ui2:.2,autsch:.6,trink:.3,bauen:.5,aufzug:.6,grollen:.75,relais:.6,funke:.35,bogen:.4,funkt:.4,server:.4,blubb:.3,radio:.5,tropf:.16,knister:.4,amboss:.1,tief:.4,herz:.55};
@@ -92,6 +92,10 @@ export const snd={
  at(k,p,range=100,rate=1,vol=1){if(!A||A.state!='running')return;if(k=='pfeif'&&this.wtd&&this.ort1(range>100?'x_heul':'x_vorb',[p.x,p.y,p.z],range,vol,rate))return;if(FG_[k]&&this.wd)return this.gegner(k,p,range,rate,vol);if(WEIT[k]&&this.weit(k,p,k=='kanone'||k=='riese'||k=='fuss'?Math.pow(rate,.6):rate,vol,Math.max(range,k=='kanone'?1500:range)))return;if(ALS[k]&&this.ort1(ALS[k],[p.x,p.y,p.z],range,vol,rate))return;if(!buf[k])return;const c=C.cam;if(!c)return;const dx=p.x-c.position.x,dy=p.y-c.position.y,dz=p.z-c.position.z,d=Math.hypot(dx,dy,dz);if(d>range)return;const now=A.currentTime,L=lastPlay[k]||0;if(now-L<(d>120?.055:.02))return;lastPlay[k]=now;const q=d/range,g=(VOL[k]||.4)*vol*Math.pow(1-q,1.6)*(1/(1+d*.018));if(g<.003)return;const e=c.matrixWorld.elements,pan=Math.max(-.85,Math.min(.85,(dx*e[0]+dy*e[1]+dz*e[2])/(d+1.5)));this.raw(buf[k],g,rate*(1+rn()*.06),pan,Math.max(320,16500*Math.exp(-d/95)),Math.min(d/343,2.2),.16+q*.75)},
  // Waffenklänge: viele kurze Aufnahmen in einem Paket, werden im Hintergrund entpackt
  async famil(p){const N=Object.keys(PAK[p]||{});for(let i=0;i<N.length;i+=6){await Promise.all(N.slice(i,i+6).map(hole));await new Promise(r=>setTimeout(r,6))}for(const n of N){const m=/^(.+)(\d)$/.exec(n);if(m&&kb[n]&&!(FAM[m[1]]||[]).includes(n))(FAM[m[1]]||=[]).push(n)}return N.filter(n=>!kb[n])},
+ // Ankunft im Tagebau: Stimmen, Wrack, Sammler, Mech. Wird erst dafür geholt
+ tagebau(){if(!A)return Promise.resolve();for(const k in SCHLEIFEN)KL[k]||=[SCHLEIFEN[k]];return this.tb_||=this.famil('tagebau')},
+ // Rohdaten eines Pakets für die Sturmszene, sie hat einen eigenen Tonweg
+ paketRoh(p){return Promise.all(Object.entries(PAK[p]||{}).map(async([n])=>[n,await rohK(n)]))},
  waffen(){return this.wp_||=this.famil('waffen').then(r=>Promise.all([this.famil('schuss'),this.famil('treff')]).then(()=>r)).then(r=>{this.wd=1;return r})},
  welt(){return this.wt_||=this.famil('welt').then(r=>{this.wtd=1;this.famil('mech');/* Gerippe */this.famil('gerippe').then(q=>{this.gda=q.length?0:1;this.gtd=this.gda;/* Sammler */this.famil('sammler').then(q=>{this.sda=q.length?0:1;/* Kampfpanzer */this.famil('panzer')})});return r})},
  // lautes Ereignis draussen: je nach Entfernung eine andere Aufnahme, Laufzeit des Schalls, Dumpfheit; ganz nah am Verdichter vorbei, alles andere duckt weg
