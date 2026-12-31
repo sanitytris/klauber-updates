@@ -85,7 +85,7 @@ body:has(#pan:not(.hide)) :is(#tl,#big,#sub,#pr){visibility:hidden}
 <div id="rs"></div><div id="hud" class="hide"><canvas id="cmp" width="960" height="76" style="width:480px;height:38px"></canvas><div id="tl"></div><div id="tr"></div><div id="bl"><div id="vs"></div></div><div id="brw"><div id="bw"></div><div id="br"></div></div><div id="eye"><span></span><i><u></u></i></div><div id="xh"></div><div id="hm"></div><div id="pr"></div><div id="st" class="hide"></div><div id="pg" class="hide"><u></u></div><div id="log"></div><div id="big"></div><div id="sub"></div><div class="dir"></div><div class="dir"></div><div class="dir"></div></div>
 <div id="sc" class="hide"></div><div id="pan" class="hide"></div>
 <div id="men" class="hide"><h1>Klauber</h1><p></p><div class="bt"><button class="g" id="go">In den Schacht</button><button id="mo">Einstellungen</button><button id="mk">Steuerung</button><button id="mv">Mitwirkende</button><button id="mn">Neu anfangen</button></div></div>
-<small id="std">Stand 31.12., 01:55 Uhr</small>
+<small id="std">Stand 31.12., 02:03 Uhr</small>
 <div id="ld" role="status" aria-label="Das Spiel lädt"><div class="st"></div><p>Lade</p><i><u></u></i></div>
 <script>{let I=0;const BI={};self.ldBau=(st,B,n=0)=>{I++;const T=6.2,F=1.6,N=B.length,G=N*T,pz=t=>(t/G*100).toFixed(3)+'%',s=document.createElement('style');
 s.textContent=`@keyframes ldo${I}{0%{opacity:0}${pz(F)}{opacity:1}${pz(T+F)}{opacity:1}${pz(T+F+1)},100%{opacity:0}}@keyframes ldz${I}{0%{transform:translate(var(--a)) scale(var(--b))}${pz(T+F+1)},100%{transform:translate(var(--c)) scale(var(--d))}}`;document.head.append(s);
