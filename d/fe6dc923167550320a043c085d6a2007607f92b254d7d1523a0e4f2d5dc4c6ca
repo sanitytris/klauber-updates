@@ -1,6 +1,6 @@
-// Tastenhinweise im Raum: Tastenfeld, Ring und Wort liegen direkt am Gegenstand und kippen mit der Perspektive.
+// Tastenhinweise im Raum: Tastenfeld, Ring und Wort hängen direkt am Gegenstand und stehen immer gerade zum Bild.
 // Weiter weg nur ein kleines Symbol. Beim Drücken und Durchsuchen füllt sich der Ring, das Ergebnis fliegt auf einen zu.
-// Gezeichnet als HTML über dem Bild (matrix3d aus der Kamera), dadurch immer scharf und ohne eigenes Grafikprogramm.
+// Gezeichnet als HTML über dem Bild (Ort und Größe aus der Kamera), dadurch immer scharf und ohne eigenes Grafikprogramm.
 // Ein Ziel aus findNear: n (alter Text), dazu frei: w Wort, u Unterzeile, i Symbol, a Blickwinkel (0 = +Z), zp Ort des Hinweises, wert, zu = ohne Taste, rw = Sichtweite des Symbols
 import * as THREE from 'three';
 import {SYM} from './schwebe.js';
@@ -55,11 +55,8 @@ function bau(){const h=document.getElementById('hud');if(!h)return null;const s=
 // ---------- Fläche im Raum auf das Bild: O Ort, n Winkel, k Neigung, s Meter je Bildpunkt
 const VP=new THREE.Matrix4,_v=new THREE.Vector4,_c=new THREE.Vector3;let BW=1,BH=1;
 const pr=(x,y,z,w)=>{_v.set(x,y,z,w).applyMatrix4(VP);return[(_v.x+_v.w)*BW/2,(_v.w-_v.y)*BH/2,_v.w]};
-function lage(O,n,k,s){const sn=Math.sin(n),cn=Math.cos(n),sk=Math.sin(k),ck=Math.cos(k),o=pr(O[0],O[1],O[2],1);if(o[2]<.25)return null;const u=pr(cn*s,0,-sn*s,0),v=pr(sn*sk*s,-ck*s,cn*sk*s,0),w=o[2],f=q=>(q/w).toFixed(7);
- return{m:`matrix3d(${f(u[0])},${f(u[1])},0,${f(u[2])},${f(v[0])},${f(v[1])},0,${f(v[2])},0,0,1,0,${f(o[0])},${f(o[1])},0,1)`,x:o[0]/w,y:o[1]/w,w}}
-// Der Hinweis steht fest im Raum und dreht erst nach, wenn man zu schräg darauf schaut
-function winkel(q,O,cam,a,dt){const c=cam.position,zi=Math.atan2(c.x-O[0],c.z-O[2]),SCH=.26;if(q.w==null)q.w=a!=null&&Math.abs(wrap(zi-a))<.95?a:zi+SCH;const d=wrap(zi-q.w);if(Math.abs(d)>1.0)q.dz=1;if(q.dz){const e=wrap(zi+(d>0?-1:1)*SCH*1.4-q.w);q.w+=e*Math.min(1,dt*7);if(Math.abs(e)<.05)q.dz=0}
- const h=Math.atan2(c.y-O[1],Math.hypot(c.x-O[0],c.z-O[2]));q.n=kl(h*.6,-.5,.75);return q}
+// Immer gerade zum Bild (Tristan, 31.12.2026, 14:12: „das dreht sich so komisch“): wandert mit dem Gegenstand mit und wird mit der Nähe größer, dreht und kippt aber nie
+function lage(O,s,cam){const o=pr(O[0],O[1],O[2],1),w=o[2];if(w<.25)return null;return{m:`translate(${(o[0]/w).toFixed(1)}px,${(o[1]/w).toFixed(1)}px) scale(${(s*BH/(2*Math.tan(cam.fov*PI/360)*w)).toFixed(4)})`}}
 // Größe: im Raum fest, aber nie kleiner oder größer als gut lesbar (px = Meter je Bildpunkt)
 const gross=(O,cam,px,lo,hi)=>{const w=pr(O[0],O[1],O[2],1)[2],je=BH/(2*Math.tan(cam.fov*PI/360)*Math.max(.3,w)),r=BH/720;return kl(px*je,lo*r,hi*r)/je};
 const setz=(e,t)=>{if(e._h!==t){e._h=t;e.innerHTML=t}},zeig=(e,a,m)=>{const o=a<.01?'0':a.toFixed(2);if(e._o!==o){e._o=o;e.style.opacity=o}if(m&&a>=.01&&e._m!==m){e._m=m;e.style.transform=m}};
@@ -67,25 +64,25 @@ const ort=o=>o.zp||o.o,schl=o=>{const p=ort(o);return(p[0]*5|0)+','+(p[1]*5|0)+'
 export const ZR={get da(){return!!D},Z,M};
 // Taste gedrückt: Ring schlägt zu, danach läuft die Aktion. warte=0 führt sie sofort aus
 let offen=0;export function druecke(o,tu){if(offen)return;Z.dr=1;Z.fl=1;offen=1;setTimeout(()=>{offen=0;tu()},120)}
-export function flieg(text,O){if(!D)return;D.pt=0;D.pO=O;D.pw=Z.w??0;D.pn=Z.n??0;setz(D.p.firstChild,text)}
+export function flieg(text,O){if(!D)return;D.pt=0;D.pO=O;setz(D.p.firstChild,text)}
 // L = alle Ziele der Umgebung [o, Entfernung], near = gewähltes, srch = Durchsuchen {b,t,d}, use = Benutzen {n,t,d}
 let ziT=0;export function zeigerSchritt(dt,cam,{L,near,srch,use,an,los}){D??=bau();if(!D)return;BW=innerWidth;BH=innerHeight;cam.updateMatrixWorld();VP.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);dt=Math.min(.05,dt);
  // --- gewähltes Ziel
  let o=an&&!use?srch?Z.so||near:near:null;if(o&&!ort(o))o=null;if(srch){if(!Z.so&&near)Z.so=near;o=Z.so||o}else Z.so=null;
- const k=o?schl(o):'';if(o&&k!=Z.k){if(Z.a>.05&&Z.k){Z.a-=dt*9}else{Z.k=k;Z.w=null;Z.dz=0;Z.o=o;Z.a=0;Z.fl=0}}else if(o){Z.o=o;Z.a+=(1-Z.a)*Math.min(1,dt*13)}else if(!use){Z.a-=dt*7;if(Z.a<=0){Z.a=0;Z.k=''}}
+ const k=o?schl(o):'';if(o&&k!=Z.k){if(Z.a>.05&&Z.k){Z.a-=dt*9}else{Z.k=k;Z.o=o;Z.a=0;Z.fl=0}}else if(o){Z.o=o;Z.a+=(1-Z.a)*Math.min(1,dt*13)}else if(!use){Z.a-=dt*7;if(Z.a<=0){Z.a=0;Z.k=''}}
  const q=Z.o;Z.fl=Math.max(0,Z.fl-dt*4);
  if(use&&an){// Heilen und Benutzen: hängt nicht an einem Gegenstand, steht deshalb unter der Bildmitte
   Z.a=1;Z.k='';const s=BH/720*.44;zeig(D.e,1,`translate(${(BW*.5-60*s).toFixed(1)}px,${(BH*.67).toFixed(1)}px) scale(${s.toFixed(3)})`);D.t.className='t zu';setz(D.t,bild('kreuz'));setz(D.b,use.n);setz(D.s,Math.round(kl(use.t/use.d)*100)+' %');ring(kl(use.t/use.d))}
- else if(q&&Z.a>.01){const T=deut(q),O=ort(q);winkel(Z,O,cam,q.a,dt);const s=gross(O,cam,.0023,.38,.66)*(1+.10*Z.fl)*(1.18-.18*Z.a),l=lage(O,Z.w,Z.n,s);
+ else if(q&&Z.a>.01){const T=deut(q),O=ort(q);const s=gross(O,cam,.0023,.38,.66)*(1+.10*Z.fl)*(1.18-.18*Z.a),l=lage(O,s,cam);
   if(l){zeig(D.e,kl(Z.a),l.m);const sp=srch?kl(srch.t/srch.d):0;D.t.className=q.zu?'t zu':'t';setz(D.t,q.zu?bild(T.i):'E');setz(D.b,T.w);setz(D.s,srch?Math.round(sp*100)+' %':q.wert||T.u);ring(srch?sp:Z.dr?1-Z.fl*Z.fl*.6:0)}else zeig(D.e,0);if(Z.dr&&Z.fl<=0)Z.dr=0}
  else zeig(D.e,0);
  // --- Symbole in der Umgebung
  const N=an&&!use&&!srch?L.filter(e=>ort(e[0])&&!e[0].zu&&schl(e[0])!=Z.k).sort((a,b)=>a[1]-b[1]).slice(0,M.length):[];const frei=[];
  for(const m of M){const e=m.k&&N.find(e=>schl(e[0])==m.k);if(e){m.o=e[0];m.d=e[1];e[2]=1;m.z=1}else{m.z=0;if(m.t<=.01){m.k=null;frei.push(m)}}}
- for(const e of N)if(!e[2]){const m=frei.pop();if(!m)break;Object.assign(m,{k:schl(e[0]),o:e[0],d:e[1],w:null,dz:0,t:0,z:1,s:0,st:0})}
+ for(const e of N)if(!e[2]){const m=frei.pop();if(!m)break;Object.assign(m,{k:schl(e[0]),o:e[0],d:e[1],t:0,z:1,s:0,st:0})}
  for(const m of M){if(!m.k){zeig(m.e,0);continue}const O=ort(m.o),T=deut(m.o);if((m.st-=dt)<0){m.st=.22+Math.random()*.1;const c=cam.position,f=1-Math.min(.45,.9/Math.max(1,m.d));m.s=!los||los(c,_c.set(c.x+(O[0]-c.x)*f,c.y+(O[1]-c.y)*f,c.z+(O[2]-c.z)*f))?1:0}
   const rw=m.o.rw??6,za=m.z&&m.s&&rw>0?kl((m.o.r+rw-m.d)/(rw*.35))*.92:0;m.t+=(za-m.t)*Math.min(1,dt*8);if(m.t<.01&&!za){m.t=0;zeig(m.e,0);continue}
-  winkel(m,O,cam,m.o.a,dt);const l=lage(O,m.w,m.n,gross(O,cam,.0023,.26,.48));if(!l){zeig(m.e,0);continue}setz(m.e.children[0],bild(T.i));setz(m.e.children[1],m.o.wert||'');zeig(m.e,m.t,l.m)}
+  const l=lage(O,gross(O,cam,.0023,.26,.48),cam);if(!l){zeig(m.e,0);continue}setz(m.e.children[0],bild(T.i));setz(m.e.children[1],m.o.wert||'');zeig(m.e,m.t,l.m)}
  // --- Ergebnis fliegt heran
- if(D.pt<.55&&D.pO){D.pt+=dt;const t=kl(D.pt/.5),g=.0022*(1+5*t*t*t+.5*t),l=lage(D.pO,D.pw,D.pn,g);zeig(D.p,l&&t<1?1-t*t:0,l?.m)}else zeig(D.p,0)}
+ if(D.pt<.55&&D.pO){D.pt+=dt;const t=kl(D.pt/.5),g=.0022*(1+5*t*t*t+.5*t),l=lage(D.pO,g,cam);zeig(D.p,l&&t<1?1-t*t:0,l?.m)}else zeig(D.p,0)}
 const ring=v=>{const s=(UM*(1-v)).toFixed(1);if(D._r!==s){D._r=s;D.f.setAttribute('stroke-dashoffset',s)}};
