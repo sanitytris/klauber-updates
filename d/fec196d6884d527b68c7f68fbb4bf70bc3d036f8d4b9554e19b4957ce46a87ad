@@ -77,7 +77,22 @@ const SCHATTEN=[[-6.2,33,11,.85,3.0,.18],[8.6,57,11,.9,3.2,.14],[9.4,66,0,1.0,3.
 // Grabsteine ohne Namen und Zeichen: s, v, Form 0..4, Maßstab, Drehung, Neigung. Ein paar am Kamm vorn, das Feld hinten in lückigen, schiefen Reihen
 export const GRAEBER=[[-6.6,18.4,1,1.05],[-8.7,17.3,0,.9],[-11.8,18.6,2,1.15],[-21.6,18.2,1,1.1],[-24.4,17.2,3,1.0],[-27.8,18.8,0,1.2],[-30.4,17.4,4,1.0],[4.6,20.4,0,.95],[9.9,19.4,2,1.0],[-4.2,27.6,1,1.1],[5.6,29.4,3,.9]].map((q,i)=>[...q,(zu(i,201)-.5)*.7,(zu(i,202)-.5)*.34]);
 {let i=0;for(let r=0;r<8;r++)for(let k=0;k<17;k++){i++;if(zu(i,210)<.36)continue;const s=-52+k*3.5+(zu(i,211)-.5)*1.7+r*.6,v=-19.5-r*5.4-(k*.10)+(zu(i,212)-.5)*1.5;if(Math.hypot(s,v)<17||KAMM.some(q=>Math.hypot(q[0]-s,q[1]-v)<(q[2]==11?2.4:1.7)))continue;GRAEBER.push([s,v,Math.floor(zu(i,213)*5),.80+.60*zu(i,214),.25*(zu(r,215)-.5)+(zu(i,216)-.5)*.55,(zu(i,217)-.5)*.30+(zu(i,218)>.86?.42:0)])}}
-export const VORFELD={sperren:[],pfaehle:[...KAMM]};{/* Pumpen, Räder und Riesenpfähle aus kolosse.js: s, v, Abstand */const DA=[[-10.4,118,7],[23.6,119,7],[-50,153,7],[-62,115,13],[41,128,6],[-63.7,63,6],[-38,32,9],...MASTEN.map(m=>[m[0],m[1],3])];
+// Wall um den Start (Tristan, 31.12.2026, 16:46): vier Ebenen, damit man sich wie hinter einer alten Befestigung fühlt. Von innen nach außen:
+// kleine Sperren, Gräber und Stümpfe; große Sperren zwischen Platten; Mauerreste und Höckersteine; hohe Pfähle. Tore nur, wo GASSEN durchgehen
+const RING={b:[],s:[]};{const M=[-1,-3],da=[...BALKEN,...KAMM].map(q=>[q[0],q[1],q[2]<4?1.3:q[2]==11?1.9:.55]).concat(START.sperren.map(q=>[q[1],q[2],.55*q[4]]),GRAEBER.map(q=>[q[0],q[1],.6]),START.brocken.map(q=>[q[0],q[1],q[2]])),
+  geht=(s,v,r)=>gasse(s,v)>r*.8&&START.felsen.every(f=>Math.hypot((f[0]-s)/(f[3]+r+.6),(f[1]-v)/(f[4]+r+.6))>1)&&da.every(q=>Math.hypot(q[0]-s,q[1]-v)>q[2]+r),
+  // eine Ebene: Halbmesser, Streuung, Schritt in Metern, Saat; wer(i, vorn) setzt das Stück
+  ebene=(R,str,sch,sa,wer)=>{const n=Math.round(6.283*R/sch);for(let i=0;i<n;i++){const w=(i+(zu(i,sa)-.5)*.7)/n*6.283,r=R*(1+.05*Math.sin(w*3+sa))+(zu(i,sa+1)-.5)*str;wer(M[0]+Math.cos(w)*r,M[1]+Math.sin(w)*r,w,i,Math.sin(w)>.35)}},
+  tang=w=>Math.atan2(-Math.cos(w),-Math.sin(w)),setz=(s,v,r,f)=>{if(!geht(s,v,r))return;da.push([s,v,r]);f()};
+ // hohe Pfähle außen zuerst, sie brauchen den meisten Platz; vorn nur wenige, damit der Blick auf den Glutstaub frei bleibt
+ ebene(31,4,5.2,240,(s,v,w,i,vorn)=>{if(zu(i,242)<(vorn?.62:.12))return;const a=[0,3,1,0,1,3][i%6],k=(a==3?1.0:.8)+.45*zu(i,243);setz(s,v,1.2,()=>RING.b.push([s,v,a,k,3.05+(zu(i,244)-.5)*.8,.10+.42*zu(i,245)**1.4]))});
+ // Mauerreste, längs zum Wall, dazwischen Höckersteine
+ ebene(26,1.4,3.3,250,(s,v,w,i,vorn)=>{const z=zu(i,252);if(z<(vorn?.40:.16))return;if(z>.72)setz(s,v,.9,()=>RING.s.push(['hoecker',s,v,zu(i,253)*6,1.2+.7*zu(i,254)]));else{const k=(vorn?.34:.46)+.20*zu(i,255);setz(s,v,1.55*k,()=>RING.b.push([s,v,11,k,tang(w)+(zu(i,256)-.5)*.35,(zu(i,257)-.5)*.26]))}});
+ // große Sperren und schmale Platten dicht an dicht
+ ebene(22.2,2.2,1.55,260,(s,v,w,i)=>{const z=zu(i,262);if(z<.10)return;if(z>.66)setz(s,v,.85,()=>RING.s.push(['igel',s,v,zu(i,263)*6,1.35+.75*zu(i,264)]));else setz(s,v,.38,()=>RING.b.push([s,v,8+i%3,.75+.65*zu(i,265),tang(w)+(zu(i,266)-.5)*.9,.03+.30*zu(i,267)**2]))});
+ // innen: kleine Sperren, Gräber, Stümpfe
+ ebene(18,2.6,2.0,270,(s,v,w,i)=>{const z=zu(i,272);if(z<.22||Math.hypot(s,v)<14)return;if(z<.56)setz(s,v,.55,()=>RING.s.push(['igel',s,v,zu(i,273)*6,.70+.45*zu(i,274)]));else if(z<.84)setz(s,v,.55,()=>GRAEBER.push([s,v,Math.floor(zu(i,275)*5),.80+.45*zu(i,276),(Math.cos(w)*.5)+(zu(i,277)-.5)*.5,(zu(i,278)-.5)*.34]));else setz(s,v,.4,()=>RING.b.push([s,v,4+i%2,.55+.5*zu(i,279),zu(i,280)*6,.05+.25*zu(i,281)]))})}
+export const VORFELD={sperren:RING.s,pfaehle:[...KAMM.filter(passt),...RING.b]};{/* Pumpen, Räder und Riesenpfähle aus kolosse.js: s, v, Abstand */const DA=[[-10.4,118,7],[23.6,119,7],[-50,153,7],[-62,115,13],[41,128,6],[-63.7,63,6],[-38,32,9],...MASTEN.map(m=>[m[0],m[1],3])];
  /* die Straße quer durchs Vorfeld bleibt frei, dort fahren Panzer */const WEG=[[-222,362],[-5,358],[115,306],[282,350]],strasse=(s,v)=>{const[x,z]=ort(s,v);let d=99;for(let i=1;i<WEG.length;i++){const[a,b]=WEG[i-1],[c,e]=WEG[i],l=(c-a)**2+(e-b)**2,t=Math.min(1,Math.max(0,((x-a)*(c-a)+(z-b)*(e-b))/l));d=Math.min(d,Math.hypot(x-a-t*(c-a),z-b-t*(e-b)))}return d};
  VORFELD.pfaehle.push(...SCHATTEN.filter(q=>passt(q)&&strasse(q[0],q[1])>6));
  const frei=(s,v,r)=>strasse(s,v)>6.5+r&&gasse(s,v)>r&&SCHATTEN.every(q=>Math.hypot(q[0]-s,q[1]-v)>3+r)&&DA.every(q=>Math.hypot(q[0]-s,q[1]-v)>q[2]+r)&&!(v<72&&s>-9-r&&s<15+r)&&Math.hypot(s-19,v-61)>15+r&&!(Math.abs(s+23)<7&&Math.abs(v-45)<7);
