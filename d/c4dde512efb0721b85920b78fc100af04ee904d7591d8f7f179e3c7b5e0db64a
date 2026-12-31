@@ -24,7 +24,7 @@ void main(){vec3 k=texture2D(t,vQ).rgb;k*=k;float z=texture2D(tD,gl_FragCoord.xy
  vec3 c=l*vF.x+vec3(5.,1.25,.18)*vF.y*(k.r*.8+k.g*k.g*1.3);float T=exp(-uVo.x*(uVo.y+uVo.z*.45)*min(vZ,260.));c=mix(uVaC*.9,c,T);gl_FragColor=vec4(c*a,a*(1.-vF.y*.45));}`});
   this.m=new THREE.Mesh(g,m);this.m.frustumCulled=false}
  // o: x y z, vx vy vz, s Größe, gs Wachstum, l Dauer, a Deckung, he Helligkeit, gl Glut, st Streckung, zi Bremsen
- neu(o){if(this.L.length>=NB)this.L.shift();o.t=o.t||0;o.w=R()*6.28;o.dw=rnd(-.35,.35)*(o.dreh??1);o.f=R()*16|0;o.he??=1;o.gl??=0;o.st??=0;o.zi??=.6;this.L.push(o)}
+ neu(o){if(this.L.length>=NB)this.L.shift();if(!o.frei)/* Höhe über dem Boden */o.y+=hB(o.x,o.z);o.t=o.t||0;o.w=R()*6.28;o.dw=rnd(-.35,.35)*(o.dreh??1);o.f=R()*16|0;o.he??=1;o.gl??=0;o.st??=0;o.zi??=.6;this.L.push(o)}
  schritt(dt,wind,cam){const A=this.L;for(let i=A.length;i--;){const o=A[i];o.t+=dt;if(o.t>o.l){A.splice(i,1);continue}const q=1-Math.exp(-o.zi*dt);o.vx+=(wind.x*(o.wi??1)-o.vx)*q;o.vz+=(wind.z*(o.wi??1)-o.vz)*q;o.vy*=1-q*.7;o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;o.s+=o.gs*dt;o.gs*=1-.5*dt;if(!o.frei){const h=hB(o.x,o.z);if(o.y<h+o.s*.30)o.y=h+o.s*.30}o.w+=o.dw*dt;o.d=(o.x-cam.x)**2+(o.y-cam.y)**2+(o.z-cam.z)**2}
   A.sort((a,b)=>b.d-a.d);A.forEach((o,i)=>{const k=o.t/o.l,a=o.a*ss(0,o.ein??.12,k)*(1-ss(.45,1,k));this.P.set([o.x,o.y,o.z,o.s],i*4);this.Q.set([o.w,o.f,a,o.st],i*4);this.F.set([o.he,o.gl*(1-ss(.15,.6,k)),.04+.42*k,0],i*4)});const g=this.m.geometry;g.instanceCount=A.length;for(const n of['aP','aQ','aF'])g.attributes[n].needsUpdate=true;this.m.visible=A.length>0}
 }
