@@ -55,7 +55,6 @@ const LEDER=[.62,.47,.38,.8],ST=[.9,.86,.8,.35];
 const steh=b=>({x:b.x,y:b.y,z:b.z,vx:0,vz:0,hock:0,ziel:0,waffe:0,lad:-1,luft:0,frei:1,kopf:.8,wind:.12,muede:0,tot:0,boden:null});
 const mitte=(p,q)=>Math.atan2(q[0]-p[0],q[1]-p[1]);
 // Knien: Schienbeine flach am Boden, Oberkoerper um r nach vorn, Kopf um k
-const KNIE_=(f,r,k)=>{f.P[1]-=.445;f.fk();for(const s of['l','r']){dreh(f,'thigh_'+s,[1,0,0],-.26);dreh(f,'calf_'+s,[1,0,0],1.86);dreh(f,'foot_'+s,[1,0,0],1.0)}dreh(f,'spine_01',[1,0,0],r);dreh(f,'spine_03',[1,0,0],r*.6);dreh(f,'neck_01',[1,0,0],k)};
 // ---------- Gefangene des Kurators: im Kaefig oder, nach dem Freikauf, in der Base
 const GITTER=(f,b,s)=>handY(f,s,[(s=='l'?1:-1)*.262,1.34,.385],[0,1,0],[(s=='l'?-1:1)*.62,0,.78],[(s=='l'?1:-1)*.85,-.62,-.25],1);
 const RUHIG=(f,b)=>{const w=.010*Math.sin(b.t*1.3);hand(f,'l',[.04,1.03+w,.225],[-.90,-.38,.20],[-.18,-.10,-.98],[.88,-.42,-.35],.35);hand(f,'r',[-.045,1.045+w,.262],[.90,-.36,.16],[.16,-.12,-.98],[-.88,-.42,-.35],.35)};
@@ -111,15 +110,6 @@ const BEW=[
   teile:[[KLEID,[.62,.34,.26,.80]],[HOSE,[.46,.44,.44,.8]],[KNIE,LEDER],[STIEF,[.50,.44,.40,.6]],[HAND,[.62,.52,.42,.7]],[GURT,[.72,.62,.50,.5]],[KNOPF],[TUCH,[1.05,.62,.26,.85]]],extra:[[['a_haut']],[['f_muetze'],[.42,.40,.42,.85]]],
   halt(f,b){dreh(f,'spine_01',[1,0,0],-.02);RUHIG(f,b)},
   reden:['Der Schacht lebt, und das ist dein Verdienst.','Schlaf ein paar Stunden. Der Krieg ist morgen auch noch da.']},
- // Kniende vor der Kapelle der Maschine (garage.js, KP)
- {id:'lenz',n:'Lenz',rolle:'Kniet seit vier Tagen',st:'apo:1',fest:1,knie:1,x:37.95,y:0,z:-21.55,by:mitte([37.95,-21.55],[41.45,-22.6]),sn:384,hy:.95,
-  teile:[[KLEID,[.44,.40,.38,.85]],[HOSE,[.44,.42,.40,.85]],[KNIE,LEDER],[STIEF,[.5,.44,.38,.7]],[HAND,HAUT]],extra:[[['k_haut']],[['k_tuch'],[.62,.60,.56,.85]]],
-  halt(f,b){KNIE_(f,.24+.02*Math.sin(b.t*.9),.12+.30*(1-b.bl));const z=.006*Math.sin(b.t*13)*(1-b.bl);for(const s of['l','r']){const v=s=='l'?1:-1;hand(f,s,[v*.030,.80+z,.335],[0,.93,.36],[-v,0,0],[v*.80,-.62,-.05],.0)}},
-  reden:['Leise. Sie zählt gerade.','Meine Knie spüre ich nicht mehr. Das ist gut. Sie wollte, dass ich sie vergesse.','Wenn du dein Ohr an die Platte legst, hörst du noch den Krieg.','Sie hat mir verziehen. Ich weiß nur nicht, was.']},
- {id:'edda',n:'Edda',rolle:'Spricht mit der Maschine',st:'apo:1',fest:1,knie:1,x:37.80,y:0,z:-23.75,by:mitte([37.80,-23.75],[41.45,-22.6]),sn:384,hy:.95,
-  teile:[[KLEID,[.50,.30,.26,.85]],[HOSE,[.46,.44,.42,.85]],[KNIE,LEDER],[STIEF,[.5,.46,.42,.7]],[HAND,HAUT]],extra:[[['a_haut']],[['a_haube'],[.40,.12,.10,.85]]],
-  halt(f,b){const w=Math.sin(b.t*.8);KNIE_(f,.02+.07*w,-.16*(1-b.bl));for(const s of['l','r']){const v=s=='l'?1:-1;hand(f,s,[v*(.36+.02*Math.sin(b.t*.5+v)),.93+.03*w,.36+.05*w],[v*.25,.45,.85],[v*.05,.85,-.50],[v*.75,-.65,-.1],.15)}},
-  reden:['Sie sagt, du riechst nach oben.','Dreh dich nicht um, solange das Auge offen ist.','Sie hat früher Städte angesehen. Jetzt sieht sie nur noch uns an.','Leg etwas hin. Irgendwas. Sie merkt sich, wer mit leeren Händen kommt.','Heute Nacht hat sie geblinzelt. Einundvierzig Mal. So viele waren wir im Frühjahr.']},
  // Wasserwart an der Zapfstelle im Becken
  {id:'veit',n:'Veit',rolle:'Wasserwart',st:'apo:1',x:38.95,y:-4.6,z:-40.75,by:mitte([38.95,-40.75],[35.2,-39.3]),sn:384,
   teile:[[KLEID,[.40,.50,.50,.85]],[HOSE,[.42,.44,.42,.8]],[KNIE,LEDER],[STIEF,[.40,.42,.40,.5]],[HAND,[.60,.52,.42,.7]],[GURT,[.6,.54,.46,.5]],[KNOPF]],extra:[[['k_haut']],[['f_muetze'],[.34,.42,.44,.85]],[['k_schurz','k_nackenband','k_bund','k_ende','k_schleife'],[.30,.32,.30,.55]]],
