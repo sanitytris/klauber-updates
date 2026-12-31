@@ -1,4 +1,5 @@
 // Verfolgungsjagd der Sturmszene: Scavenger in eigenen Wagen (Bauteile aus auto.js). Sie holen auf, fahren daneben, rammen und schießen. Dazu Felsen und Wracks auf der Ebene
+import {autoStoff} from './lack.js';
 import * as THREE from 'three';
 import {Wagen,ladeTurm,ladeWagen} from '../auto.js';
 import {brocken} from '../asche/bau.js';
@@ -21,7 +22,7 @@ class Steine{constructor(sc){const m=stoff(1);this.m=new THREE.InstancedMesh(bro
   trifft(x,z,r=1.15){for(const s of this.L){const dx=x-s.x,dz=z-s.z,q=s.s*.92+r;if(dx*dx+dz*dz<q*q)return s}return null}}
 const _p=V(),_q=V(),_d=V();
 export class Jagd{
- constructor(S){this.S=S;this.sp=new Spuren;S.fx.add(this.sp.m);this.st=new Steine(S.sc);this.J=ART.map((a,i)=>{const w=new Wagen(a);w.licht(8,3,1.25);w.stufe(1);const g=new THREE.Group;g.add(w.m);S.sc.add(g);g.visible=false;return{i,a,w,g,x:0,z:0,y:0,v:40,gi:0,vg:0,lk:0,ix:0,m:'weg',t:0,s:i%2?1:-1,ab:20,off:7,sch:rnd(2,4),sa:0,rx:0,rz:0}})}
+ constructor(S){this.S=S;this.sp=new Spuren;S.fx.add(this.sp.m);this.st=new Steine(S.sc);this.J=ART.map((a,i)=>{const w=new Wagen(a,autoStoff);w.licht(8,3,1.25);w.stufe(1);const g=new THREE.Group;g.add(w.m);S.sc.add(g);g.visible=false;return{i,a,w,g,x:0,z:0,y:0,v:40,gi:0,vg:0,lk:0,ix:0,m:'weg',t:0,s:i%2?1:-1,ab:20,off:7,sch:rnd(2,4),sa:0,rx:0,rz:0}})}
  start(w){this.z0=w.z;this.t=0;this.n=0;this.J.forEach((j,i)=>{j.m='weg';j.g.visible=false});for(const[i,x,z]of[[0,-13,62],[1,11,84],[2,2,112]])this.rein(i,w.x+x,w.z+z,48);this.st.k=''}
  rein(i,x,z,v){const j=this.J[i];Object.assign(j,{x,z,v,y:0,vy:0,gi:0,vg:0,ix:0,m:'jag',t:rnd(1.5,3.5),hp:1,rx:0,rz:0,ab:rnd(12,24),off:rnd(5,11)*(i%2?1:-1),sch:rnd(1.5,3.5),sa:0,wrx:0,wrz:0,weg:0});j.g.visible=true}
  lebend(){return this.J.filter(j=>j.m!='weg'&&j.m!='aus'&&j.m!='hoch')}
@@ -32,6 +33,8 @@ export class Jagd{
  funken(x,y,z,n=5){for(let i=0;i<n;i++)this.S.b.neu({x,y,z,vx:rnd(-6,6),vy:rnd(1,6),vz:rnd(-14,-2)-this.S.w.v*.6,s:rnd(.05,.13),gs:.1,l:rnd(.15,.45),a:1,gl:2.6,he:0,frei:1,wi:0,ein:.01})}
  schritt(dt,innen){const S=this.S,w=S.w,f=V(-Math.sin(w.gier),0,-Math.cos(w.gier)),re=V(-f.z,0,f.x);this.t+=dt;this.st.schritt(w.x,w.z,this.z0);this.sp.schritt(dt);
   if(this.t>11&&!this.n){this.n=1;this.rein(3,w.x-85,w.z-35,44);this.J[3].off=-6}if(this.t>17&&this.n==1){this.n=2;this.rein(4,w.x+90,w.z-20,44);this.J[4].off=6}
+  // aus der Nähe volle Feinheit
+  for(const j of this.J)if(j.g.visible){const d=j.g.position.distanceTo(S.cam.position);j.w.stufe(d<(j.w.st?17:20)?0:1)}
   const LB=this.lebend();
   for(const j of this.J){if(j.m=='weg')continue;const W=j.w;
    if(j.m=='aus'){j.t+=dt;j.vy-=16*dt;j.y+=j.vy*dt;j.v=Math.max(0,j.v-dt*17);j.x+=(j.ix-Math.sin(j.vg)*j.v)*dt;j.z-=Math.cos(j.vg)*j.v*dt;j.ix*=1-dt*.8;j.rx+=j.wrx*dt;j.rz+=j.wrz*dt;j.gi+=j.wry*dt;const tief=.35+Math.abs(Math.sin(j.rz))*.75;if(j.y<tief-.35){j.y=tief-.35;if(j.vy<-2){j.vy*=-.42;for(let i=0;i<5;i++)S.b.neu({x:j.x+rnd(-2,2),y:.5,z:j.z+rnd(-2,2),vx:rnd(-6,6),vy:rnd(1,5),vz:rnd(-8,2),s:1,gs:6,l:rnd(1,2),a:.8,wi:.3})}else j.vy=0;const q=1-Math.min(1,dt*2.4);j.wrx*=q;j.wrz*=q;j.wry*=q}

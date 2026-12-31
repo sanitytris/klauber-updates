@@ -1,0 +1,52 @@
+// Wagen der Anfangsszene in feiner Auflösung: über den gebackenen Bildern liegen Kratzer, abgeplatzter Lack, Rost, Laufspuren, Staub und Gummi, gerechnet im Raum des Wagens (rund 1600 Bildpunkte je Meter).
+// Dazu Scheinwerfer mit Riffelglas und Rücklichter mit Waben statt heller Flächen. Eigener Entwurf
+import {Vector3} from 'three';
+import {FZ,stoffF} from '../fahrzeug.js';
+import {TEX} from '../gfx.js';
+import {HELL} from '../auto.js';
+const F=4;
+// Rückstrahlung vom Boden und heller Rand vom Himmel, damit die Schattenseite nicht schwarz zuläuft. Farbe setzt ablauf.js je Stimmung
+export const FUELL={value:new Vector3(.34,.165,.075)};
+const FEIN=`
+ vec3 nO=vec3(0.),oN=normalize(vOn);float stO=0.;{vec3 oa=abs(oN),px=dFdx(vOp),py=dFdy(vOp);float ds=length(vWP-cameraPosition),nah=smoothstep(34.,5.,ds);bool ax=oa.x>max(oa.y,oa.z),ay=!ax&&oa.y>oa.z;
+ vec2 q=ax?vOp.zy:ay?vOp.xz:vOp.xy,gx=ax?px.zy:ay?px.xz:px.xy,gy=ax?py.zy:ay?py.xz:py.xy;
+ vec3 s1=textureGrad(stA,q*1.55,gx*1.55,gy*1.55).rgb,s2=textureGrad(stA,q.yx*.43+.31,gx.yx*.43,gy.yx*.43).rgb,r1=textureGrad(arA,q*2.3+.2,gx*2.3,gy*2.3).rgb;vec3 n1=textureGrad(stN,q*1.55,gx*1.55,gy*1.55).xyz*2.-1.,n2=textureGrad(arN,q*2.3+.2,gx*2.3,gy*2.3).xyz*2.-1.;
+ vec4 g1=textureGrad(tNoise,q*.37,gx*.37,gy*.37),g2=textureGrad(tNoise,q*1.9+.4,gx*1.9,gy*1.9),g3=textureGrad(tNoise,q*7.+.1,gx*7.,gy*7.);
+ float lk=lkO,mt=pN.a*(1.-eG),kv=length(fwidth(oN))/max(length(px)+length(py),1e-5),ka=smoothstep(3.,16.,kv)*nah;
+ // Lack: Wolken, Ausbleichen, feine und tiefe Kratzer
+ float kr=smoothstep(.70,.80,textureGrad(tNoise,vec2(q.x*.55+q.y*.10,q.y*21.),vec2(gx.x*.55,gx.y*21.),vec2(gy.x*.55,gy.y*21.)).r*.75+g1.g*.30),kq=smoothstep(.74,.82,textureGrad(tNoise,vec2(q.x*17.+q.y*9.,q.y*1.3-q.x*.7),vec2(gx.x*17.,gx.y*1.3),vec2(gy.x*17.,gy.y*1.3)).g*.8+g2.r*.24);
+ float ab=smoothstep(.60,.68,g1.r*.36+g2.g*.34+g3.r*.22+ka*.30+(1.-pA.a)*.12);ab=max(ab*lk,kq*lk*.75);
+ float sl=(dot(s1,vec3(.33))-.053)*9.;vec3 ro=mix(vec3(.105,.040,.016),vec3(.235,.098,.034),clamp(.5+sl+(g2.b-.5),0.,1.))*(.55+.9*g3.g)*(.7+dot(s2,vec3(3.)));
+ float bl=ka*smoothstep(.45,.62,g3.r*.6+g2.r*.4);
+ pA.rgb*=mix(1.,.62+.76*g1.b,lk*.8)*mix(1.,.80+.40*g2.r,.9);pA.rgb=mix(pA.rgb,pA.rgb*1.35+.012,kr*lk*nah*.7);
+ pA.rgb=mix(pA.rgb,ro,ab*.92);pN.b=mix(pN.b,mix(.46+.22*g2.b,.90,ab),max(lk,ab)*.85);
+ // blanke Kanten
+ pA.rgb=mix(pA.rgb,vec3(.40,.37,.33)*(.7+.5*g3.b),bl*.75);pN.a=mix(pN.a,.85,bl*.8);pN.b=mix(pN.b,.34,bl*.7);
+ // nacktes Metall und Gummi: Korn und Flecken
+ float ro2=mt*(1.-lk);pA.rgb*=mix(vec3(1.),clamp(s1/vec3(.089,.044,.0265)*.42+.55*g2.r+.25,.35,1.75),ro2*.85*nah);pA.rgb=mix(pA.rgb,ro,ro2*smoothstep(.52,.68,g1.g*.5+g2.r*.5)*.65);pN.b=clamp(pN.b+(g3.r-.5)*.30*ro2,.16,1.);
+ float gu=(1.-mt)*(1.-lk)*(1.-eG)*smoothstep(.09,.03,dot(pA.rgb,vec3(.33)));pA.rgb=mix(pA.rgb,(pA.rgb*.7+vec3(.020,.017,.015))*(.55+.9*r1.g/.31*.5)*(.7+.6*g3.g),gu);
+ // Laufspuren von Öl und Rost an stehenden Flächen
+ float se=1.-smoothstep(.35,.75,oa.y),la=smoothstep(.60,.80,textureGrad(tNoise,vec2(q.x*4.6,q.y*.16),vec2(gx.x*4.6,gx.y*.16),vec2(gy.x*4.6,gy.y*.16)).g*.8+g2.g*.22)*se*(1.-eG);pA.rgb*=1.-la*.52;pN.b=mix(pN.b,.40,la*.35);
+ // Staub: von unten her, auf waagerechten Flächen, in Ecken, dazu Spritzer
+ float un=smoothstep(.78,.10,vOp.y+(g1.r-.5)*.60),ob=smoothstep(.55,.95,oN.y)*(.35+.65*g1.g),ec=(1.-pA.a)*.6,sp=smoothstep(.62,.70,g3.g*.7+g2.b*.35)*un;stO=clamp((un*.62+ob*.26+ec*.45)*smoothstep(.18,.72,g2.r*.6+g1.g*.5)+sp*.30-bl*.3,0.,.84)*(1.-eG)*min(1.,.55+uLi.z*.4);
+ vec3 sa=mix(vec3(.225,.128,.066),vec3(.335,.215,.125),g2.g)*(.72+.55*g3.b);pA.rgb=mix(pA.rgb,sa,stO);pN.b=mix(pN.b,.96,stO);pN.a*=1.-stO;
+ vec2 nn=n1.xy*(.40*ab+.34*ro2+.10*lk)+n2.xy*(.22*gu+.05*lk)+(vec2(g3.r,g3.g)-.5)*(.34*stO+.05);nn*=nah;nO=ax?vec3(0.,nn.y,nn.x):ay?vec3(nn.x,0.,nn.y):vec3(nn.x,nn.y,0.);}
+`;
+const LAMPE=`{float ro=step(gA.g*2.5,gA.r);vec3 L_=normalize(vOn);float mi=pow(max(abs(L_.z),0.),7.),ri=.62+.38*sin(vOp.x*330.)*smoothstep(14.,4.,length(vWP-cameraPosition)),qu=.86+.14*sin(vOp.y*190.);
+ vec3 V_=normalize(cameraPosition-vWP),W_=normalize(vWN);float bk=pow(max(dot(V_,W_),0.),3.);
+ vec3 we=vec3(1.,.80,.52)*(.10+1.05*mi*ri*qu)*(.35+1.1*bk)*.62;
+ vec2 c=vOp.xy/vec2(.030,.026);c.x+=.5*step(1.,mod(c.y,2.));vec2 f=fract(c)-.5;float wa=smoothstep(.50,.10,length(f));vec2 b=vec2(fract(vOp.x*6.5)-.5,0.);float he=exp(-b.x*b.x*26.);
+ vec3 rt=vec3(1.,.040,.012)*(.10+.95*wa*(.25+1.25*he))*(.45+.7*bk);
+ vec3 Nw=inverseTransformDirection(normal,viewMatrix);float bo=clamp(.62-.55*Nw.y,0.,1.),ra=pow(1.-clamp(dot(Nw,V_),0.,1.),3.);totalEmissiveRadiance+=(1.-eG)*uFu*pA.a*((pA.rgb+.012)*(.30+bo)+ra*(1.-pN.b*.85)*.30*(.4+.6*max(Nw.y+.3,0.)));
+ totalEmissiveRadiance+=eG*mix(we*uLi.x*min(1.,dot(gA,vec3(.6))),rt*uLi.y,ro);}`;
+export function autoStoff(n,la){const T=FZ.typ[n],m=stoffF(T.ta,T.tn,T.H.fein,0,6,0,0,0,1,{...la,uHe:{value:HELL[n]||2}}),alt=m.onBeforeCompile,key=m.customProgramCacheKey();
+ m.onBeforeCompile=(s,r)=>{alt(s,r);Object.assign(s.uniforms,{stA:{value:TEX.steel_a},stN:{value:TEX.steel_n},arA:{value:TEX.armor_a},arN:{value:TEX.armor_n},uFu:FUELL});
+  const v=s.vertexShader;s.vertexShader='varying vec3 vOp,vOn;\n'+v.replace('#include <project_vertex>','vOp=transformed;vOn=objectNormal;\n#include <project_vertex>');
+  const t=(a,b)=>{if(!s.fragmentShader.includes(a)){console.error('Lack: Stelle fehlt '+a.slice(0,50));return}s.fragmentShader=s.fragmentShader.replace(a,()=>b)};
+  t('vec3 gA=pA.rgb;','vec3 gA=pA.rgb;float lkO=smoothstep(.030,.088,pN.a)*(1.-smoothstep(.114,.155,pN.a));');
+  t('diffuseColor.rgb*=pA.rgb*(1.-eG*.8);',FEIN+'diffuseColor.rgb*=pA.rgb*(1.-eG*.8);');
+  t('totalEmissiveRadiance+=gA*eG*mix(uLi.x,uLi.y,step(gA.g*2.5,gA.r));',LAMPE);
+  t('float n1_=uLi.z;','float n1_=uLi.z*.22;');
+  t('normal=normalize(tbn*mapN);','normal=normalize(tbn*mapN+normalize(normalMatrix*nO+1e-6)*length(nO)*1.0);');
+  s.fragmentShader='varying vec3 vOp,vOn;uniform mat3 normalMatrix;uniform vec3 uFu;uniform sampler2D stA,stN,arA,arN;\n'+s.fragmentShader};
+ m.envMapIntensity=2.1;m.customProgramCacheKey=()=>key+'fein4k'+F;return m}
