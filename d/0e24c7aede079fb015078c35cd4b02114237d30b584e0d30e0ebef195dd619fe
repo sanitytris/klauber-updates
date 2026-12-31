@@ -10,7 +10,7 @@ import {FIGUREN} from './kleid.js';
 import {Grid} from './inv.js';
 const R=Math.random,rnd=(a,b)=>a+R()*(b-a),$=i=>document.getElementById(i);
 // Kleidung: am Anfang nur Hemd und Hose, mit dem Rucksack aus dem Unterschlupf kommt die Kraxe dazu. Nicht aufzählbar, damit die Auswahl in den Einstellungen gleich bleibt
-const NACKT={gesicht:'gesicht',maske:'haube',haut:'haut2',leib:'hemd2',hose:'hose2'};
+const NACKT={gesicht:'gesicht',maske:'haube',haut:'haut2',leib:'hemd3',hose:'beine3'};
 Object.defineProperty(FIGUREN,8,{value:{n:'Ohne alles',t:NACKT}});Object.defineProperty(FIGUREN,9,{value:{n:'Mit Kraxe',t:{...NACKT,ruecken:'kraxe2'}}});
 // Orte
 export const ORT={wach:[-9.6,480,0],pistole:[-2.6,447.2],unter:[46,72],tonne:[45.5,71.5],winde:[37,78],kiste:[50.4,67.6],schacht:[-20,-96]};
