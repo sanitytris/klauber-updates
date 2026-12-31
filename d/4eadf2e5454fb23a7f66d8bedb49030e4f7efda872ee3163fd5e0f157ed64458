@@ -5,9 +5,12 @@ const V3=THREE.Vector3,_a=new V3,_b=new V3,_c=new V3,cl=(x,a=0,b=1)=>x<a?a:x>b?b
 const WEISS=[232,238,240],ROT=[255,52,38],mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),rgb=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a.toFixed(3)})`;
 function flaeche(){if(!cv){cv=document.createElement('canvas');cv.id='klammern';cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2';(document.getElementById('hud')?.parentNode||document.body).insertBefore(cv,document.getElementById('hud')||null);cx=cv.getContext('2d')}const p=Math.min(self.devicePixelRatio||1,2),w=Math.round(innerWidth*p),h=Math.round(innerHeight*p);if(cv.width!=w||cv.height!=h||px!=p){cv.width=w;cv.height=h;px=p}}
 export function klammernWeg(){if(!leer&&cx){cx.clearRect(0,0,cv.width,cv.height);leer=1}}
-// U Einheiten, cam Kamera, auge Standort des Spielers, sicht(u,ziel) freie Sichtlinie, o {nah: Reichweite Fußvolk, gross: Reichweite Mechs, k: Stärke 0..1}
+// U Einheiten, cam Kamera, auge Standort des Spielers, sicht(u,ziel) freie Sichtlinie, o {k: Stärke 0..1, f: Nacht, Sturm und Lampe wie in units.js}
+// Reichweite (Tristan, 31.12.2026): nur ein Stück weiter, als der Gegner einen selbst bemerken kann. Wer einen entdeckt hat, bleibt sichtbar, solange er einen sehen kann
+export const rahmenWeite=(u,f=1)=>{const r=u.merkt(1)*f,w=Math.min(r*1.35+8,r+20);return u.aware>=1?Math.max(w,u.merkt()*f*1.15):w};
+//
 export function klammern(dt,U,cam,auge,sicht,o={}){flaeche();cx.setTransform(px,0,0,px,0,0);cx.clearRect(0,0,innerWidth,innerHeight);leer=1;const k0=o.k??1;if(k0<=.01)return;
- const L=[];for(const u of U){if(u.dead||u.f==9||u.fallt||u.kl===0)continue;const d=u.pos.distanceTo(auge),gr=u.t.h>4||u.t.k=='tank',ro=u.aware>=1,R=(gr?o.gross??190:o.nah??85)*(ro?1.5:1);let z=Z.get(u);if(d>R){if(z)z.a=0;continue}L.push([d-(ro?60:0),u,d,R,gr])}L.sort((a,b)=>a[0]-b[0]);L.length=Math.min(L.length,10);
+ const L=[];for(const u of U){if(u.dead||u.f==9||u.fallt||u.kl===0)continue;const d=u.pos.distanceTo(auge),gr=u.t.h>4||u.t.k=='tank',ro=u.aware>=1,R=rahmenWeite(u,o.f);let z=Z.get(u);if(d>R){if(z)z.a=0;continue}L.push([d-(ro?60:0),u,d,R,gr])}L.sort((a,b)=>a[0]-b[0]);L.length=Math.min(L.length,10);
  for(const[,u,d,R,gr]of L){let z=Z.get(u);if(!z)Z.set(u,z={a:0,s:0,w:0,t:0,frei:0,r:0,x:0,y:0,b:0,h:0});
   const li=u.kr||u.liegt>0||u.auf!=null&&u.auf<.4||u.fallt,hoch=li?.7:u.t.h*(u.cr>.5?.74:1),tief=u.t.k=='auge'?-.35:0;
   // Sichtlinie nicht jedes Bild prüfen

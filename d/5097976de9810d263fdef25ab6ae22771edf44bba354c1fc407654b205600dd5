@@ -71,8 +71,8 @@ export class Unit{
  kill(){C.scene.remove(this.g);if(this.tb)this.tur.removeFromParent();this.m.skeleton?.dispose();if(this.pz)for(const m of this.pz.alle)m.isInstancedMesh&&m.dispose()}
  // ---- Der Spieler ist nur ein Klauber: Solange er Abstand hält und still ist, lassen sie ihn laufen.
  // Wer beschossen wurde (und sein Trupp), ist eine Weile sauer und sieht so weit wie früher. Lärm und Licht machen auffälliger
- merkt(){const t=this.t,p=C.p;if(t.k=='auge')return 62;if(t.k=='dog')return 46;if(this.anf||this.wach||this.sauer>C.t)return 105;
-  let r=t.nah?38:t.k=='tank'?17:t.k=='lauf'?(t.h>9?24:t.h>5?21:19):this.heavy?27:23;r*=(p.liegt?.5:p.crouch>.5?.72:1)*(p.laut>C.t?2.6:1);return this.aware>=1?Math.max(r,55):r}
+ /* fest: Reichweite gegen jemanden, der aufrecht und leise ist, für die Rahmen aus klammer.js. So springen sie beim Ducken nicht */merkt(fest){const t=this.t,p=C.p;if(t.k=='auge')return 62;if(t.k=='dog')return 46;if(this.anf||this.wach||!fest&&this.sauer>C.t)return 105;
+  let r=t.nah?38:t.k=='tank'?17:t.k=='lauf'?(t.h>9?24:t.h>5?21:19):this.heavy?27:23;if(fest)return r;r*=(p.liegt?.5:p.crouch>.5?.72:1)*(p.laut>C.t?2.6:1);return this.aware>=1?Math.max(r,55):r}
  // ---- Wahrnehmung und Entscheidung (gestaffelt)
  think(){const t=this.t,p=C.p;this.nt=rnd(.25,.45);const dt=Math.min(.6,C.t-this.dt_);this.dt_=C.t;
   const e=this.eye.clone();let best=null,bs=1e9;const cand=[];
