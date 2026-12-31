@@ -24,11 +24,11 @@ export function schwadenBau(){if(me||!SW.tex)return;const q=new THREE.InstancedB
     vec2 u=v*.5+.5;
     if(vB.z>3.5){// ---- Feuerball: löst sich von der Flamme, glüht orange, bekommt schwarze Rußklumpen, wird rot und geht im Rauch auf (Zeiten im Video ausgemessen, info/09)
      float so=clamp((sd-vz)/(vr*.5)+.35,0.,1.)*smoothstep(.4,1.8,vz)*vB.x;if(so<=.002)discard;vec2 q=u;if(vD.w<0.)q.x=1.-q.x;
-     float t=3.+vD.x*33.,i=floor(t),k=t-i;vec3 a=mix(texture2D(tBf,ort(i,q)).rgb,texture2D(tBf,ort(i+1.,q)).rgb,k);if(a.b<.004&&a.r<.004)discard;
+     float t=3.+vD.x*20.,i=floor(t),k=t-i;vec3 a=mix(texture2D(tBf,ort(i,q)).rgb,texture2D(tBf,ort(i+1.,q)).rgb,k);if(a.b<.004&&a.r<.004)discard;
      // Klumpen: runde Ballen mit schwarzen Fugen, sitzen fest im Ball und werden mit dem Alter schwärzer
-     vec2 kq=(q-.5)*(1.-.25*vD.x)*.62+vB.y*vec2(7.1,3.3);float g1=texture2D(tNoise,kq*1.15).r,g2=texture2D(tNoise,kq*2.9+g1*.06).g,kl=1.-abs(g1*2.-1.)*1.15-abs(g2*2.-1.)*.75;kl=smoothstep(-.28,.62,kl);
-     float F=a.r*a.r,ru=mix(1.,smoothstep(.16+.40*vD.x,.62+.30*vD.x,kl+F*.22),.35+.6*smoothstep(.05,.45,vD.x)),h=clamp((a.g*.62+a.r*.55-.16)*(.55+.55*kl)*vB.w,0.,1.),e=(1.-exp(-F*8.))*ru;
-     vec3 c=mix(mix(vec3(1.7,.055,.004),vec3(5.0,.62,.030),smoothstep(.10,.38,h)),mix(vec3(8.2,2.3,.20),vec3(12.,6.2,1.2),smoothstep(.62,.95,h)),smoothstep(.34,.66,h))*e*mix(1.,.55,smoothstep(.35,.95,vD.x));
+     vec2 kq=(q-.5)*(1.-.25*vD.x)*.62+vB.y*vec2(7.1,3.3);float g1=texture2D(tNoise,kq*1.15).r,g2=texture2D(tNoise,kq*2.9+g1*.06).g,kl=1.-abs(g1*2.-1.)*1.10-abs(g2*2.-1.)*.55;kl=smoothstep(-.55,.80,kl);
+     float F=a.r*a.r,ru=mix(1.,smoothstep(-.02+.30*vD.x,.86+.16*vD.x,kl+F*.24),.40+.56*smoothstep(.02,.24,vD.x)),h=clamp((a.g*.62+a.r*.55-.16)*(.50+.60*kl)*vB.w*mix(1.,.62,smoothstep(.10,.72,vD.x)),0.,1.),e=(1.-exp(-F*8.))*ru;
+     vec3 c=mix(mix(vec3(3.3,.085,.006),vec3(5.6,.58,.028),smoothstep(.10,.36,h)),mix(vec3(8.2,2.3,.20),vec3(12.,6.2,1.2),smoothstep(.62,.95,h)),smoothstep(.34,.66,h))*e*mix(1.,.80,smoothstep(.40,.95,vD.x));
      float al=min(1.,a.b*1.12)*so,T=exp(-vz*(uFog.x*.55+uFog.z)*.55);vec3 H=skyAmb(vec3(-vF.x,.04,-vF.z))+skyGlow(-vF)*.6;gl_FragColor=vec4(c*so*T+mix(H,vec3(.020,.011,.008)+vec3(.10,.010,.001)*F,T)*al,al);return;}
     if(vB.z>.5){// ---- Flamme
      bool ho=vB.z>1.5;float so=clamp((sd-vz)/(vr*.16)+.30,0.,1.)*smoothstep(.3,1.6,vz)*vB.x;if(so<=.002)discard;
@@ -38,7 +38,9 @@ export function schwadenBau(){if(me||!SW.tex)return;const q=new THREE.InstancedB
      float ra=smoothstep(0.,.07,u.x)*smoothstep(1.,.93,u.x)*smoothstep(1.,.80,u.y)*smoothstep(.0,.05,u.y+(n2.x)*.05);
      // ganz nah: feine Fasern, damit das Bild nicht verwaschen wirkt
      float nh=smoothstep(13.,3.,vz);if(nh>0.){vec2 fq=vec2(u.x*vD.x,u.y*vr);float n3=texture2D(tNoise,fq*vec2(.62,.30)+n2*.12-vec2(0.,uTime*.75)).g*.6+texture2D(tNoise,fq*vec2(1.5,.75)+n2*.2-vec2(0.,uTime*1.35)).r*.4-.5;a.rg*=1.+n3*vec2(.42,.22)*nh;}
-     float F=a.r*a.r,h=clamp(a.g*.62+a.r*.62-.18,0.,1.),e=1.-exp(-F*9.);
+     // dunkle Taschen: Ruß reißt Löcher in den Leib, sie wandern mit der Flamme hoch
+     vec2 lq=vec2(u.x*vD.x,u.y*vr);float ls=.55/max(.8,vr*.42),l1=texture2D(tNoise,lq*.30*ls+vB.y*5.-vec2(0.,uTime*.34*ls)).r,l2=texture2D(tNoise,lq*.82*ls+n1*.2-vec2(0.,uTime*.62*ls)).g,lo=smoothstep(.46,.78,l1*.55+l2*.45)*smoothstep(.04,.22,u.y);
+     float F=a.r*a.r*(1.-.72*lo),h=clamp(a.g*.62+a.r*.62-.18-.42*lo,0.,1.),e=1.-exp(-F*9.);
      // rote Schleier, orange Zungen, gelber Leib, weißglühender Kern
      vec3 c=mix(mix(vec3(1.5,.085,.004),vec3(5.2,1.02,.055),smoothstep(.12,.46,h)),mix(vec3(10.5,4.2,.55),vec3(17.,10.6,4.0),smoothstep(.70,.98,h)),smoothstep(.40,.78,h))*e;
      float al=a.b*.94*ra*so,T=exp(-vz*(uFog.x*.55+uFog.z)*.55);vec3 H=skyAmb(vec3(-vF.x,.04,-vF.z))+skyGlow(-vF)*.6;
@@ -48,7 +50,7 @@ export function schwadenBau(){if(me||!SW.tex)return;const q=new THREE.InstancedB
     float t=2.+vD.x*59.,i=floor(t),k=t-i;vec4 P=mix(texture2D(tBa,ort(i,q)),texture2D(tBa,ort(i+1.,q)),k);vec3 Q=mix(texture2D(tBb,ort(i,q)).rgb,texture2D(tBb,ort(i+1.,q)).rgb,k);
     float a=1.-pow(1.-min(P.a,.995),1.95);a*=so;if(a<.003)discard;
     vec3 V=-vF,l=vec3(dot(uSun,vR)*(vD.w<0.?-1.:1.),dot(uSun,vO),dot(uSun,V));float s=max(l.x,0.)*P.r+max(-l.x,0.)*Q.r+max(l.y,0.)*P.g+max(-l.y,0.)*Q.g+max(l.z,0.)*P.b+max(-l.z,0.)*Q.b,m=max(dot(V,uSun),0.),er=vD.x;s=mix(s,dot(P.rgb+Q,vec3(1./6.)),.40);
-    vec3 ab=mix(mix(vec3(.070,.053,.042),vec3(.125,.098,.078),er),mix(vec3(.034,.026,.021),vec3(.072,.055,.043),er),vD.y);
+    vec3 ab=mix(mix(vec3(.070,.053,.042),vec3(.125,.098,.078),er),mix(vec3(.034,.026,.021),vec3(.072,.055,.043),er),vD.y)*mix(.50,1.,smoothstep(.04,.55,er));
     vec3 c=ab*(uSunC*s*(1.9+3.4*pow(m,5.))*(1.-uStorm*.7)+(uZen*1.15+uHor*.50)*1.7*(P.g*.75+.25*Q.b)+uHor*.5*(Q.g*.6+Q.b*.4));
     c+=vec3(1.,.16,.018)*vB.w*(Q.g*Q.g*.95+.10*Q.b)*(1.+.20*sin(uTime*8.3+vB.y*50.)*sin(uTime*5.1));
     float T=exp(-vz*(uFog.x*.80+uFog.z)*mix(.42,.95,er))*(1.-.24*er*er);vec3 H=skyAmb(vec3(V.x,.04,V.z))+skyGlow(V)*.6;gl_FragColor=vec4(mix(H,c,T)*a,a);}`}));
@@ -67,9 +69,9 @@ function flammen(c,t,sto){for(const f of SW.F){const v=f.k??1;if(v<.04)continue;
   const fl=(x,y,z,w,h,art,n,boden=1,vor=0)=>{let g=0;if(boden&&d<150){const e=w*.33,a=W.hAt(x+rx*e,z+rz*e),b=W.hAt(x-rx*e,z-rz*e);g=Math.max(-.7,Math.min(.7,(a-b)/(2*e)));y=Math.min(y,Math.max((a+b)/2,y-1.2))}const id=(f.id*7.13+n*.377)%1;setz(x,y-h*.035,z,h,an,id,art,tempo(f,n,h),w,g,(n+(f.id>.5?1:0))&1?1:-1,wi*(art>1?1.2:.8),c,vor)};
   // Puls: Die Flamme atmet, mit jedem Zug löst sich ein Feuerball. b: Breite der sichtbaren Flamme, hv ihre Höhe
   const TB=f.tb??=.78*Math.pow(Math.max(.5,f.s),.22),pw=t/TB+f.id*9,pf=pw-Math.floor(pw),pu=1+.14*Math.cos(6.283*(pf-.02)),
-  ball=(x,y,z,b,hv,n,ph=0)=>{if(d>230)return;const LB=TB*1.22,w0=pw+ph,r0=Math.floor(w0);for(let i=0;i<2;i++){const nr=r0-i,a=(w0-nr)*TB/LB;if(a>=1||a<0)continue;const id=nr*1.618+n*3.7+f.id*51,z1_=z1(id),z2=z1(id+3.3),z3=z1(id+7.7);if(z1(id+11.3)<.10)continue;
-    const st0=b*(.95+.2*z3),ho=hv*.45+st0*.86*Math.pow(a,1.05),dr=(wi<0?-1:1)*0+st0*(.10*a+.34*a*a)*(1+sto),qx=(z1_-.5)*b*.42*(1-.3*a),R=b*(.62+.72*Math.pow(a,.62))*(.86+.3*z2);
-    setz(x+rx*qx+.924*dr,y+ho,z+rz*qx+.382*dr,R,st(0,.20,a)*(1-st(.70,1,a))*an,z1(id+21),4,1.12-.42*a,a,1,(z2-.5)*.9+(z3-.5)*.5*a,z3>.5?1:-1,c,.5+b*.25)}};
+  ball=(x,y,z,b,hv,n,ph=0)=>{if(d>230)return;const LB=TB*1.38,w0=pw+ph,r0=Math.floor(w0);for(let i=0;i<2;i++){const nr=r0-i,a=(w0-nr)*TB/LB;if(a>=1||a<0)continue;const id=nr*1.618+n*3.7+f.id*51,z1_=z1(id),z2=z1(id+3.3),z3=z1(id+7.7);
+    const st0=b*(.95+.2*z3),ho=hv*.26+st0*1.14*Math.pow(a,.95),dr=(wi<0?-1:1)*0+st0*(.18*a+.62*a*a)*(1+sto),qx=(z1_-.5)*b*.42*(1-.3*a),R=b*(.34+1.08*Math.pow(a,.60))*(.86+.3*z2);
+    setz(x+rx*qx+.924*dr,y+ho,z+rz*qx+.382*dr,R,st(0,.07,a)*(1-st(.72,1,a))*an,z1(id+21),4,1.12-.42*a,a,1,(z2-.5)*.9+(z3-.5)*.5*a,z3>.5?1:-1,c,1.0+b*.55)}};
   if(f.tonne){fl(f.x,f.y-.12,f.z,1.75*s+.25,(3.6*s+.35)*(f.h>1?1:.8),2,0,0,.2);if(d<60)setz(f.x,f.y+.5*s,f.z,2.2*s+.4,.16*an,f.id,3,0,0,0,0,0,c,.5);continue}
   if(f.wand||f.hoch>2.6&&!f.gross){fl(f.x,f.y-.1,f.z,3.0*s+.2,2.5*s+.3,1,0,0,.4);if(d<170)setz(f.x,f.y+.8*s,f.z,3.4*s+.5,.13*an,f.id,3,0,0,0,0,0,c,1);continue}
   if(f.gross){const l=f.len||s*.7,b=f.breit||s*.6,ax=f.ax||0,az=f.az||1,q=Math.abs(ax*rx+az*rz)*l+Math.abs(az*rx-ax*rz)*b,g=W.hAt(f.x,f.z),ob=Math.max(0,f.y-g);
@@ -77,12 +79,12 @@ function flammen(c,t,sto){for(const f of SW.F){const v=f.k??1;if(v<.04)continue;
     fl(f.x,Math.min(f.y,g+.2),f.z,(q*2+1.1*s)*1.62,(1.55*s+ob)*2.0*pu,1,0,1,.2);ball(f.x,g,f.z,q*1.5+.5*s,1.5*s+ob,0);if(d<150)ball(f.x+ax*l*.6,g,f.z+az*l*.6,q*.9+.6*s,.9*s+ob*.6,5,.52);if(d<260){const o=(f.id-.5)*1.1*l;fl(f.x+ax*(l*.72)+az*b*.5,g,f.z+az*(l*.72)-ax*b*.5,(b*1.5+.9*s)*1.35,(1.05*s+.3*ob)*1.5,1,1,1,.3);fl(f.x+ax*o,g,f.z+az*o,2.1*s*.95,2.5*s+ob*1.3,2,2,1,.5)}
     if(d<130){fl(f.x-ax*l*.80-az*b*.6,g,f.z-az*l*.80+ax*b*.6,(b*1.2+.7*s)*1.35,(.85*s+.3*ob)*1.5,1,3,1,.3);if(f.mech)fl(f.x+az*b*.7,g,f.z-ax*b*.7,1.6*s,2.3*s+ob,2,4,1,.4)}
     setz(f.x,g+1.0*s+ob*.5,f.z,q+3.6*s,.13*an,f.id,3,0,0,0,0,0,c,q+1);continue}
-  const fg=f.fg?1+(f.fg-1)*.35:1,w=2*f.bl*(.35+.65*v)*1.85,h=(1.6*s+.50)*2.35*fg;let y=f.y-Math.max(0,f.hoch);
+  const fg=f.fg?1+(f.fg-1)*.35:1,w=2*f.bl*(.35+.65*v)*1.85,h=(1.6*s+.50)*2.65*fg;let y=f.y-Math.max(0,f.hoch);
   if(f.auf>.6){// auf dem Wrack: große Flamme oben, eine an jeder Seite und eine am Ende
     const o=f.wr,c1=o?Math.cos(o.ry):1,s1=o?Math.sin(o.ry):0,wx=o?o.x:f.x,wz=o?o.z:f.z,g=y,se=(a,b,k,hh,n)=>{const X=wx+c1*a+s1*b,Z=wz-s1*a+c1*b;fl(X,W.hAt(X,Z),Z,w*k,h*hh,1,n,1,.1)};
     fl(f.x,g,f.z,w*.92,(h*.80+f.auf*1.5)*pu,1,0,1,.3);ball(f.x,g,f.z,w*.52,h*.36+f.auf*.9,0);if(d<240){se(2.0,f.id*2-1,.72,.70,1);se(-2.0,1-f.id*2,.72,.78,2)}if(d<140)se(.3,f.id>.5?3.6:-3.6,.60,.62,3);y=g+f.auf*.6}
   else{// Bodenfeuer: breit und flach, dahinter und davor kleinere
-  fl(f.x,y,f.z,w,h*pu,1,0,1,.2);if(s>.35&&!f.ruhig)ball(f.x,y,f.z,w*.56,h*.42,0);
+  fl(f.x,y,f.z,w,h*pu,1,0,1,.2);if(s>.35&&!f.ruhig){ball(f.x,y,f.z,w*.54,h*.40,0);if(d<170&&f.s<1.9)ball(f.x+rx*w*.17,y,f.z+rz*w*.17,w*.34,h*.30,7,.38)}
   if(f.s>=.8&&d<200&&!f.ruhig){const e=f.v2>.5?1:-1;fl(f.x+f.ax*f.bl*.75*e,y,f.z+f.az*f.bl*.75*e,w*.62,h*.66,1,1,1,.1)}
   if(f.s>=1.9&&d<150)fl(f.x-f.az*f.bb*1.1,y,f.z+f.ax*f.bb*1.1,w*.5,h*.8,1,2,1,.1);if(f.s>=1.9&&d<150)ball(f.x+f.ax*f.bl*.6,y,f.z+f.az*f.bl*.6,w*.42,h*.36,5,.47)}
   if(d<220&&s>.3)setz(f.x,y+.45*h,f.z,w*.95,(f.ruhig?.05:.12)*an,f.id,3,0,0,0,0,0,c,w*.5)}}
@@ -95,9 +97,9 @@ export function schwadenSchritt(L,c){if(!me)return;const t=U.uTime.value,sto=U.u
    for(let i=0;i<7;i++){const y=h*(.08+.15*i),m=mi(y),R=((g?.66:.80)*s+(g?.47:.35)*y)*1.05,e=WO[wn]??=[];wn++;e[0]=q.x+m[0]-c.x;e[1]=q.y+y-c.y;e[2]=q.z+m[1]-c.z;e[3]=R;e[4]=(f?.9:.5)*q.sw*Math.min(1,v*1.5)*(i>5?.3:i>4?.6:1);e[5]=e[0]*e[0]+e[1]*e[1]+e[2]*e[2]}
    for(let i=0;i<n;i++){const w=t/lz+(i+.35*z1(i*5.3))/n+q.ph,ru=Math.floor(w),a=w-ru,id=i*1.37+ru*.73+q.ph*19,z=z1(id),z2=z1(id+3.3),z3=z1(id+7.7),z4=z1(id+13.1),y0=f?fh*.42:.1,y=y0+(h-y0)*(.90+.25*z4)*Math.pow(a,.82);
     // unten schmal und dicht, oben breit und dünn
-    const de=st(0,f?.10:.22,a)*(1-st(.55,1,a))*q.sw*Math.min(1,v*1.8)*(f?(oe?1:.95):.55);if(de<.01)continue;
+    const de=st(0,f?.06:.22,a)*(1-st(.55,1,a))*q.sw*Math.min(1,v*1.8)*(f?(oe?1:.95):.55);if(de<.01)continue;
     const R=(br*.62+(g?.30:.27)*y)*(.85+.45*z3)*1.55,sp=(br*.42+.13*y),wi=z*6.283+.4*Math.sin(t*.3+z2*9),re=Math.sqrt(z2),m=mi(y),lo=(z4*2-1)*le*.55*(1-st(.4,2.4,y/Math.max(fh,.5)));
-    setz(q.x+m[0]+Math.cos(wi)*re*sp+ax*lo,q.y+y+(z3-.5)*sp*.8,q.z+m[1]+Math.sin(wi)*re*sp+az*lo,R,de,z1(id+21),0,q.fe>0?Math.exp(-Math.max(0,y-.6*fh)/(.7+.55*fh))*Math.min(q.fe*v,1.5)*.17:0,f?Math.pow(a,.9):.25+.7*a,oe,(z-.5)*1.1+(z2-.5)*.7*a,z4>.5?1:-1,c)}}
+    setz(q.x+m[0]+Math.cos(wi)*re*sp+ax*lo,q.y+y+(z3-.5)*sp*.8,q.z+m[1]+Math.sin(wi)*re*sp+az*lo,R,de,z1(id+21),0,q.fe>0?Math.exp(-Math.max(0,y-.6*fh)/(.7+.55*fh))*Math.min(q.fe*v,1.5)*.17:0,f?Math.pow(a,1.15):.25+.7*a,oe,(z-.5)*1.1+(z2-.5)*.7*a,z4>.5?1:-1,c)}}
   // Schleier: was oben aus der Säule kommt, zieht mit dem Wind flach davon und geht im Dunst der Karte auf
   for(const q of S){const v=q.f?.k??1,gr=q.f?.gross,h=.62*q.H*(.30+.70*v),br=q.d<90?6:3;for(let i=0;i<br;i++){const w=t/(gr?17:13)+i/br+q.ph*5,ru=Math.floor(w),a=w-ru,id=i*2.3+ru*.77+q.ph*31,z=z1(id),z2=z1(id+3.3),z3=z1(id+7.7),tief=i%3==2,y=h*(tief?.10+.25*z:.55+.42*z),L=h*((tief?.1:.25)+(1.5+1.1*z2)*a),qu=(z3-.5)*h*(.5+.7*a);
     setz(q.x+.924*L-.382*qu,q.y+y,q.z+.382*L+.924*qu,(h*(.34+.36*a+.14*z2)+1)*1.4,(tief?.14:.22)*st(0,.25,a)*(1-st(.45,1,a))*q.sw*Math.min(1,v*1.5),z1(id+21),0,0,.55+.42*a,q.hl<0?1:0,z*6.28,z2>.5?1:-1,c)}}
