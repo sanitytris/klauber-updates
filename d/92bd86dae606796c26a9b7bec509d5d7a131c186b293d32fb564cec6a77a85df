@@ -14,7 +14,7 @@ export const TR={r:null,wagen:null};
 const PI=Math.PI,nah=(x,z,p,r)=>Math.hypot(x-p[0],z-p[1])<r;
 export const START=[163,-524],SCH=[420,250],BAG=[-204,-75,3],WRACK=[160,-528],WAGENY=PI/2,VERSTECK=[174,-489],LAGER=[-60,190],HALDE=[-80,316];
 export const WAGEN={k:'brecher',motor:'v8',luft:2,ausp:2,front:1,pz:0,st:0,rad:2,fw:1,dach:1,heck:0,haube:1,lack:2};
-export const tagebau=tage=>({ein:1,n:'Tagebau',tage,schacht:'Förderschacht',gel:'tagebau',fz:[],saat:3012,hoch:260,bild:'bagger',bilder:['bagger'],g:2,u:'Ein Loch, so groß wie eine Stadt. Hier hat dich der Sturm ausgespuckt.',
+export const tagebau=tage=>({ein:1,ohneHorizont:1,n:'Tagebau',tage,schacht:'Förderschacht',gel:'tagebau',fz:[],saat:3012,hoch:260,bild:'bagger',bilder:['bagger'],g:2,u:'Ein Loch, so groß wie eine Stadt. Hier hat dich der Sturm ausgespuckt.',
   luft:[[-300,60,1.5708],[320,120,-1.5708],[60,260,1.5708],[-420,220,1.5708],[380,-40,-1.5708]],
   POI:[{n:'Absturzstelle',x:START[0],z:START[1],r:40},{n:'Der Riesenbagger',x:BAG[0],z:BAG[1],r:110},{n:'Förderschacht',x:SCH[0],z:SCH[1],r:46},{n:'Lager am Band',x:LAGER[0],z:LAGER[1],r:52},{n:'Kohlehalde',x:HALDE[0],z:HALDE[1],r:50},{n:'Rampe',x:430,z:-135,r:60}],
   ZIELE:{'Der Riesenbagger':{t:'Er steht seit dem ersten Kriegstag still. Zwischen seinen Raupen brennt Licht.',b:'Platten, Kupferdraht',g:3,k:[['platte',3],['draht',4]]},'Lager am Band':{t:'Container, Fässer, ein kaltes Feuer. Jemand ist hastig aufgebrochen.',b:'Verbandszeug, Munition',g:2,k:[['besteck',1],['a_7',60]]},'Kohlehalde':{t:'Schwarzer Staub bis zu den Knien.',b:'Schrott',g:1,k:[['schrott',8]]}},
@@ -34,6 +34,11 @@ export const tagebau=tage=>({ein:1,n:'Tagebau',tage,schacht:'Förderschacht',gel
       // Raupen und Unterbau fest, darüber ist er unerreichbar
       const s=BAG[2],k=(x,z,hx,hz,y0,y1)=>W.addCol({x:BAG[0]-x*s,z:BAG[1]-z*s,c:1,s:0,hx:hx*s,hz:hz*s,y0:12+y0*s,y1:12+y1*s,rd:0,sl:0});for(const[x,z]of[[-15.5,-12],[15.5,-12],[-7.5,19.5],[7.5,19.5]]){for(const a of[-1,1])for(const b of[-1,1])k(x+a*2.7,z+b*7.9,2,7.6,-1,3.1);k(x,z,2.6,3.6,2.4,9)}
       for(let i=0;i<10;i++){const a=i*.63,x=BAG[0]+Math.cos(a)*rr(20,70),z=BAG[1]+Math.sin(a)*rr(20,60);W.lamps.push({x,y:h(x,z)+rr(6,14),z,c:[1,.52,.20],s:.9})}}
+    await atem();
+    // Die anderen Schaufelradbagger der Grube stehen auf den Terrassen im Westen, außerhalb der spielbaren Fläche. Dazu Lichterketten entlang der Strossen: daran sieht man die Größe (Tristan, 31.12.2026, 02:38)
+    {const g=G.getObjectByName('bagger'),U_=W.umH,P=[],F=[],lich=(x,y,z,k=1,c=[1,.56,.24])=>{P.push(x,y,z);F.push(c[0]*k,c[1]*k,c[2]*k)};if(g&&U_)for(const[x,z,ry,sc]of[[-1560,-60,.6,3.4],[-1980,1010,2.4,3.4],[-2950,520,-.7,3.4],[-3300,1900,1.2,3.6],[-1450,1720,-2.2,3.2],[-4300,1100,.2,3.6]]){const n=g.clone(),y=U_(x,z)-2;n.name='bagger_fern';n.position.set(x,y,z);n.rotation.y=ry;n.scale.setScalar(sc);n.traverse(o=>{o.castShadow=false;o.receiveShadow=false});G.add(n);for(let i=0;i<26;i++){const a=R()*6.283,q=rr(6,62)*sc/3;lich(x+Math.cos(a)*q,y+rr(8,i<8?120:46),z+Math.sin(a)*q,rr(.8,2))}lich(x,y+44*sc,z,3,[1,.05,.03])}
+      if(U_)for(const[a,b,n]of[[[-800,-150],[-2600,-250],34],[[-820,420],[-1700,640],20],[[-1500,1250],[-3600,1350],36],[[-900,1300],[-1200,2500],22],[[-2100,-420],[-4600,300],44],[[-2400,2300],[-4300,2100],32],[[-4700,500],[-5000,2400],30],[[-700,900],[-300,2200],24]])for(let i=0;i<=n;i++){const t=i/n,x=lerp(a[0],b[0],t)+rr(-6,6),z=lerp(a[1],b[1],t)+Math.sin(t*7+a[0])*60;lich(x,U_(x,z)+9,z,rr(.7,1.5))}
+      const c=document.createElement('canvas');c.width=c.height=32;const q=c.getContext('2d'),v=q.createRadialGradient(16,16,0,16,16,16);v.addColorStop(0,'rgba(255,255,255,1)');v.addColorStop(.25,'rgba(255,255,255,.4)');v.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=v;q.fillRect(0,0,32,32);const e=new THREE.BufferGeometry;e.setAttribute('position',new THREE.Float32BufferAttribute(P,3));e.setAttribute('color',new THREE.Float32BufferAttribute(F.map(f=>f*3.2),3));const o=new THREE.Points(e,new THREE.PointsMaterial({size:15,map:new THREE.CanvasTexture(c),vertexColors:true,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));o.name='strossenlicht';o.frustumCulled=false;G.add(o)}
     await atem();const K=new Bau({},33),SA=new Satz(T,FZ);
     await prog(.46,'Förderbänder');
     // Bandstraßen auf Stelzen, eine davon gebrochen
@@ -58,7 +63,7 @@ export const tagebau=tage=>({ein:1,n:'Tagebau',tage,schacht:'Förderschacht',gel
     await prog(.66,'Aufbau');await K.fuellen(G);SA.fuellen(G);
     // dein Wagen, oder was davon übrig ist
     if(TR.r)try{await ladeWagen(TR.r,WAGEN.k,()=>{},1)}catch(e){console.warn('Wagen',String(e))}if(FZ.typ['au_'+WAGEN.k]){const w=new Wagen(WAGEN),[x,z]=WRACK,y=h(x,z);w.licht(3,1.2,1.6);TR.wagen=w;w.m.position.set(x,y+.32,z);w.m.rotation.set(.19,WAGENY,.10,'YXZ');w.achse[0].position.y-=.12;w.achse[0].rotation.z=.2;G.add(w.m);W.addCol({x,z,c:Math.cos(WAGENY),s:Math.sin(WAGENY),hx:1.05,hz:2.4,y0:y-1,y1:y+1.7,rd:0,sl:0});W.lamps.push({x:x+2.6,y:y+.8,z:z-.6,c:[1,.80,.55],s:.7})}
-    W.fires.push({x:WRACK[0]-4.4,y:h(WRACK[0]-4.4,WRACK[1]+1.6)+.1,z:WRACK[1]+1.6,s:.8,oel:1});W.schwel.push({x:WRACK[0]-5,y:h(...WRACK),z:WRACK[1],H:34,dn:.4,r:9});
+    W.fires.push(TR.feuer={x:WRACK[0]-4.4,y:h(WRACK[0]-4.4,WRACK[1]+1.6)+.1,z:WRACK[1]+1.6,s:.5,oel:1});
     for(const[x,z,s]of[[-420,60,2.2],[300,330,2],[-240,420,2.4],[520,60,1.8],[40,470,2]]){W.fires.push({x,y:h(x,z)+.1,z,s,oel:1});W.schwel.push({x,y:h(x,z),z,H:s*24,dn:.34,r:12})}
     await prog(.72,'Beute');const L_=(n,x,z,r)=>{const p={x,y:h(x,z),z};if(W.push(p,.8,2,.1)&&W.push(p,.8,2,.1))return;B_.G.push(p.x,h(p.x,p.z),p.z);B_.loot(n,0,0,0,r);B_.G.pop()};
     for(const[n,x,z,r]of[['koffer',START[0]+12,START[1]+9,.4],['kiste',LAGER[0]+6,LAGER[1]+10,1],['spind',LAGER[0]-4,LAGER[1]-8,0],['kiste',BAG[0]+26,BAG[1]+4,.7],['tresor',BAG[0]-8,BAG[1]-14,2],['kiste',BAG[0]+4,BAG[1]+66,1.1],['koffer',HALDE[0]+18,HALDE[1]-12,2],['kiste',250,-14,.3]])L_(n,x,z,r);
@@ -67,6 +72,7 @@ export const tagebau=tage=>({ein:1,n:'Tagebau',tage,schacht:'Förderschacht',gel
 function triUv(g){const p=g.attributes.position,u=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);u[i*2]=(x+z*.4)*.45;u[i*2+1]=(y+z*.3)*.45}g.setAttribute('uv',new THREE.BufferAttribute(u,2))}
 // Alles außerhalb der spielbaren 1,5 km: das große Loch, die Kippen, der ferne Rand. Grobes Gitter mit Erdschichten
 async function umland(G){const H=new Uint16Array(await(await hol(new URL('umland.bin',import.meta.url).href)).arrayBuffer()),NX=334,NZ=294,P=new Float32Array(NX*NZ*3),I=[];for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const o=(j*NX+i)*3;P[o]=-9280+i*24+2816;P[o+1]=(H[j*NX+i]-30000)/100-.4;P[o+2]=2400+j*24-3520}
+  W.umH=(x,z)=>{if(Math.abs(x)<=760&&Math.abs(z)<=760)return W.hAt(x,z);const a=clamp((x+6464)/24,0,NX-1.01),b=clamp((z+1120)/24,0,NZ-1.01),i=a|0,j=b|0,u=a-i,v=b-j,h=(q,w)=>(H[w*NX+q]-30000)/100-.4;return lerp(lerp(h(i,j),h(i+1,j),u),lerp(h(i,j+1),h(i+1,j+1),u),v)};
   // Rand an die feine Karte anlegen
   for(let k=0;k<P.length;k+=3){const x=P[k],z=P[k+2];if(Math.abs(x)<=768&&Math.abs(z)<=768)P[k+1]=W.hAt(clamp(x,-766,766),clamp(z,-766,766))-(Math.max(Math.abs(x),Math.abs(z))>742?.6:3)}
   const drin=k=>Math.abs(P[k*3])<742&&Math.abs(P[k*3+2])<742;for(let j=0;j<NZ-1;j++)for(let i=0;i<NX-1;i++){const a=j*NX+i,b=a+NX;if(drin(a)&&drin(a+1)&&drin(b)&&drin(b+1))continue;I.push(a,b,a+1,a+1,b,b+1)}

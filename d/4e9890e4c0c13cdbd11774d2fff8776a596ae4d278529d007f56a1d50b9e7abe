@@ -1,0 +1,125 @@
+// Ankunft im Tagebau (Tristan, 30.12.2026, 23:56): Man hängt im zerstörten Wagen fest. Drei Überlebende wollen helfen und reden vom Lager, der Sammler holt einen nach dem anderen.
+// Taste hämmern, freikommen, gepackt werden, ein Mech der Europäer schießt den Sammler ab, wegrennen, verstecken, der erste Blick auf die ganze Grube. Danach: das Lager finden.
+// Anschluss in game.js über AK.X und die Haken in tick. Eigener Entwurf
+import * as THREE from 'three';
+import {C} from '../ctx.js';
+import {W} from '../world.js';
+import {puff,U} from '../gfx.js';
+import {snd} from '../snd.js';
+import {Unit,WAR,boom,fire,spark,clearWar} from '../units.js';
+import {rufeSammler,greif,sammlerZeit} from '../sammler.js';
+import {mechsDa,RI} from '../richter.js';
+import {start as packt} from '../panzerkampf.js';
+import {TR,WRACK,WAGENY,LAGER,BAG,VERSTECK} from './karte.js';
+// Hierhin schleudert es den Spieler, von hier sieht er zu. Der Mech kommt von Osten aus dem Staub, links brennt der Wagen
+const LIEGT=[168,-510],MECH=[197,-534],KANTE=[174,-486];
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),PI=Math.PI,R=Math.random,rnd=(a,b)=>a+R()*(b-a),cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},le=(a,b,t)=>a+(b-a)*t,wrap=a=>{while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a},$=i=>document.getElementById(i);
+const zit=(t,s)=>Math.sin(t*s*1.13+1.7)*.5+Math.sin(t*s*2.31+.4)*.3+Math.sin(t*s*4.7+2.2)*.2;
+// an: läuft, fest: Spieler kann sich nicht bewegen, kam: eigene Kamera
+export const AK={an:0,fest:0,kam:0,ph:'',t:0,g:0,X:null};
+const _a=V(),_b=V(),_c=V(),_q=new THREE.Quaternion;let L=[],sam=null,mech=null,kn=0,K={},el=null,halt=0,druck=0,gier=0,nick=0;
+const ort=(vor,seit)=>{const a=WAGENY,x=WRACK[0]+Math.sin(a)*vor+Math.cos(a)*seit,z=WRACK[1]+Math.cos(a)*vor-Math.sin(a)*seit;return[x,z]};
+// ---------- Text unten im Bild, Balken zum Freihämmern
+function text(wer,t,s=4){if(!el)return;const p=el.querySelector('#akT');p.innerHTML=(wer?`<b>${wer}</b> `:'')+t;p.style.opacity=1;clearTimeout(text.z);text.z=setTimeout(()=>p.style.opacity=0,s*1000)}
+function auf(){el=document.createElement('div');el.style.cssText='position:fixed;inset:0;z-index:6;pointer-events:none;color:#efe6d6;font:500 calc(23px*var(--z,1)) "Saira Condensed",sans-serif;letter-spacing:.03em;text-align:center;text-shadow:0 2px 8px #000,0 0 2px #000';
+ el.innerHTML='<i id="akO" style="position:absolute;left:0;right:0;top:0;height:11%;background:#000"></i><i id="akU" style="position:absolute;left:0;right:0;bottom:0;height:11%;background:#000"></i><p id="akT" style="position:absolute;left:12%;right:12%;bottom:13.5%;margin:0;opacity:0;transition:opacity .35s"></p><div id="akB" style="position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);opacity:0;transition:opacity .3s"><kbd style="display:inline-block;font:700 1.5em Saira Condensed,sans-serif;border:2px solid #efe6d6;border-radius:8px;padding:.15em .7em;background:#0008">E</kbd><p style="margin:.35em 0 .3em">hämmern</p><u style="display:block;width:300px;height:6px;background:#fff2;text-decoration:none"><i style="display:block;height:100%;width:0;background:#e0793a"></i></u></div><p id="akS" style="position:absolute;right:3%;bottom:2.2%;margin:0;font-size:.72em;opacity:.55">Enter halten: überspringen<u style="display:block;height:2px;width:0;background:#d8894a;margin-top:5px"></u></p>';
+ el.querySelectorAll('b').forEach(b=>b.style.color='#e0a070');document.body.append(el);for(const o of[1,0]){const d=document.createElement('i');d.id=o?'akLo':'akLu';d.style.cssText=`position:absolute;left:-15%;right:-15%;${o?'top':'bottom'}:-4%;height:0;background:#000;filter:blur(calc(14px*var(--z,1)));border-radius:${o?'0 0 50% 50%/0 0 34% 34%':'50% 50% 0 0/34% 34% 0 0'}`;el.prepend(d)}$('hud')?.classList.add('hide')}
+// Augenlider: 0 offen, 1 ganz zu
+const lid=k=>{if(el)for(const i of['akLo','akLu'])el.querySelector('#'+i).style.height=k<=0?'0':(4+k*66)+'%'},
+// Verlauf aus Stützstellen [Zeit, Wert]
+kurve=(t,P)=>{let i=0;while(i<P.length-1&&t>P[i+1][0])i++;if(i==P.length-1)return P[i][1];const[a,x]=P[i],[b,y]=P[i+1];return x+(y-x)*ss(0,1,cl((t-a)/(b-a)))};
+const balken=h=>{if(el)for(const i of['akO','akU'])el.querySelector('#'+i).style.height=h+'%'};
+const taste=(e,an)=>{if(!AK.an||!AK.fest&&e.code!='Enter')return;if(e.code=='Escape')return;if(e.code=='Enter'){if(!an)halt=0;else if(!halt)halt=performance.now()}else if(an&&!e.repeat&&(e.code=='KeyE'||e.code=='Space'))druck++;if(an){e.preventDefault();e.stopImmediatePropagation()}};
+addEventListener('keydown',e=>taste(e,1),true);addEventListener('keyup',e=>taste(e,0),true);addEventListener('mousemove',e=>{if(!AK.an||!AK.kam)return;gier=cl(gier-(e.movementX||0)*.0016,-1.05,1.05);nick=cl(nick-(e.movementY||0)*.0013,-.5,.6)},true);
+const ton=(n,p,r=160,v=1,ra=1)=>p?snd.ort1?.(n,[p.x??p[0],p.y??p[1],p.z??p[2]],r,v,ra):snd.auf1?.(n,v,ra,0,1e9,0);
+// ---------- Überlebende: laufen nach Drehbuch, bis die Kralle sie hat
+function mensch(typ,vor,seit,n){const[x,z]=ort(vor,seit),u=new Unit(typ,x,z,WAGENY+PI,3);u.f=3;u.name=n;const s={f:3,kind:'solo',x,z,u:[u],t:1e9};u.sq=s;u.ox=u.oz=0;u.tgt=null;u.plan={x,z,v:0,bl:null,cr:0};u.think=()=>{};
+ u.update=function(dt){if(this.dead||this.fallt||this.lande>0)return Unit.prototype.update.call(this,dt);const p=this.plan,D=Math.hypot(p.x-this.pos.x,p.z-this.pos.z);this.tgt=null;this.hit=Math.max(0,this.hit-dt*3);this.aim*=1-Math.min(1,dt*4);this.pit*=1-Math.min(1,dt*3);
+  const v=D>.45?(D<2?Math.min(p.v,1.7):p.v):0;this.go(p.x,p.z,v,dt);let f=v?Math.atan2(p.x-this.pos.x,p.z-this.pos.z):p.bl?Math.atan2(p.bl.x-this.pos.x,p.bl.z-this.pos.z):this.yaw;this.turn(f,5,dt);this.tw*=1-Math.min(1,dt*5);this.cr+=((v?0:p.cr)-this.cr)*Math.min(1,dt*5);this.pos.y=W.hAt(this.pos.x,this.pos.z);this.place();if(p.ruck&&!v){this.g.rotation.x=Math.sin(C.t*11)*.03;this.g.rotation.z=Math.sin(C.t*13)*.025}this.poseMa(dt)};
+ C.units.push(u);WAR.sq.push(s);L.push(u);return u}
+const geh=(u,vor,seit,v,bl,o={})=>{if(!u||u.dead||u.fallt)return;const[x,z]=ort(vor,seit);Object.assign(u.plan,{x,z,v,bl,cr:0,ruck:0,...o})};
+// ---------- Anfang. Der Spieler sitzt im Wagen
+export function start(){const X=AK.X,P=C.p;weg();sammlerZeit();snd.tagebau?.().catch?.(()=>{});AK.an=1;AK.fest=1;AK.kam=1;AK.g=0;K={};kn=0;druck=0;gier=nick=0;L=[];sam=mech=null;halt=0;P.alive=false;P.vel.set(0,0,0);P.pos.set(WRACK[0],W.hAt(...WRACK)+.3,WRACK[1]);C.frieden=1;clearWar();RI.pause=1;dunstAn();auf();ph('wach')}
+// ---------- Dichter Staub: dn 1 = nur wenige Meter Sicht, 0 = wie auf der Karte
+let F0=null,dn=1,dz=1;function dunstAn(){F0||=U.uFog.value.clone();dn=dz=1;dunst(0)}
+function dunst(dt,v=.5){if(!F0)return;dn+=(dz-dn)*(1-Math.exp(-dt*v));const f=U.uFog.value,k=dn*dn;f.set(le(F0.x,.135,k),le(F0.y,30,k),le(F0.z,.030,k),F0.w);AK.X.hell?.(le(1,.62,dn))}
+function dunstAus(){if(F0){U.uFog.value.copy(F0);AK.X.hell?.(1);F0=null}}
+const ph=n=>{AK.ph=n;AK.t=0};
+const einmal=(n,ab,f)=>{if(AK.t>=ab&&!K[n]){K[n]=1;f()}};
+const wagenP=(x,y,z,o=V())=>TR.wagen?TR.wagen.m.localToWorld(o.set(x,y,z)):o.set(WRACK[0]+x,W.hAt(...WRACK)+y+.3,WRACK[1]+z);
+// Der Sammler darf nur nehmen, wen das Drehbuch vorsieht
+function nimmt(z){if(!sam||sam.dead)return;sam.op=z;sam.sz_=9;sam.aware=0;sam.see=false;sam.tgt=null;if(sam.sq&&z){sam.sq.x=z.pos.x;sam.sq.z=z.pos.z;sam.sq.t=1e9}if(sam.ba){sam.ba.salve=0;sam.ba.mgt=null}}
+const holt=u=>u&&(u.dead||u.fallt?.gef&&u.fallt.ph==1);
+// ---------- Takt, vor den Gegnern
+export function schritt(dt){if(!AK.an)return;AK.t+=dt;AK.g+=dt;const t=AK.t,P=C.p,X=AK.X;C.seen=0;dunst(dt,.7);glueht();if(AK.ph!='blick')WAR.next=WAR.ps=C.t+6;if(AK.ph!='blick')for(let i=C.units.length;i--;){/* sonst ist niemand hier */const u=C.units[i];if(u.plan||u==sam||u==mech)continue;u.kill();u.sq&&(u.sq.u=u.sq.u.filter(q=>q!=u));C.units.splice(i,1)}
+ if(halt){const k=cl((performance.now()-halt)/900),i=el?.querySelector('#akS u');if(i)i.style.width=k*100+'%';if(k>=1){halt=0;ueberspringen();return}}else{const i=el?.querySelector('#akS u');if(i&&i.style.width!='0%')i.style.width='0%'}
+ if(['wach','hilfe','drei','frei'].includes(AK.ph)){P.pos.set(WRACK[0],W.hAt(...WRACK)+.3,WRACK[1]);P.vel.set(0,0,0)}
+ if(sam&&!sam.dead&&!sam.pkz)nimmt(K.op||null);if(sam?.ba&&!sam.ba.akL){const o=sam.ba,L0=o.akL=o.lauf;o.lauf=function(v,a){const G=K.geh;if(!AK.an||!G||o.fang||sam.dead)return L0.call(o,v,a);const dx=G.x-sam.pos.x,dz=G.z-sam.pos.z,D=Math.hypot(dx,dz);return D>G.r?L0.call(o,Math.min(G.v,1+(D-G.r)*2),Math.atan2(dx,dz)):L0.call(o,0,Math.atan2(G.b.x-sam.pos.x,G.b.z-sam.pos.z)-(G.q||0))}}if(mech&&!mech.dead&&!K.mfrei){mech.aware=0;mech.op=null;if(mech.tgt!=sam)mech.tgt=null}
+ const[u1,u2,u3]=L,auto=wagenP(0,.8,0,_c).clone();
+ if(AK.ph=='wach'){snd.dauer?.('akA','28_atem',null,.8);snd.dauer?.('akW','21_wrack',null,.9);
+  einmal('a',3.4,()=>{mensch('sA',34,-6,'Mann');mensch('sA',38,3,'Frau');mensch('sA',43,-2,'Alter');geh(L[0],2.6,-3.4,3.6,auto);geh(L[1],1.2,2.6,3.5,auto);geh(L[2],7.5,3.8,3.1,auto);ton('s1_mann',L[0].pos,190,1.6);text('Mann','Hey! Hierher! Da ist einer drin! Der lebt noch!',4)});
+  /* die großen Maschinen müssen fertig geladen sein */if(mechsDa()){if(t>13.5||K.a&&u1&&!u1.sp&&t>9)ph('hilfe')}else if(t>60){text('','Die Tür springt auf',3);const[x,z]=ort(.6,2.9);P.pos.set(x,W.hAt(x,z)+.05,z);los()}}
+ else if(AK.ph=='hilfe'){snd.dauer?.('akA','28_atem',null,.6);snd.dauer?.('akW','21_wrack',null,.8);
+  einmal('b',.3,()=>{geh(u1,.9,-2.0,2,auto,{ruck:1});geh(u2,.4,1.9,2,auto,{ruck:1});ton('s2_frau',u2.pos,120,1.7);text('Frau','Die Tür klemmt. Fass mit an, schnell! Wir müssen ihn da rausholen!',4.6)});
+  for(const z of[1.4,2.6,3.9,6.4,8])einmal('r'+z,z,()=>{K.ruck=1;ton('22_ruetteln',auto,60,1);C.shake=Math.max(C.shake,.35)});
+  einmal('c',5.4,()=>{geh(u1,2.9,-1.0,1.6,auto,{cr:.6});ton('s3_mann',u1.pos,120,1.8);text('Mann','Hey, hörst du mich? Halt durch. Wir müssen hier schnell weg. Wir bringen dich ins Lager.',5.4)});
+  einmal('sam',4.2,()=>{const[x,z]=ort(84,16);sam=rufeSammler(x,z,WAGENY+PI);sam.update=sam.update.bind(sam)});
+  einmal('ruf',9.2,()=>{if(sam)snd.ort1?.('x_sruf',[sam.pos.x,sam.pos.y+9,sam.pos.z],520,1.5,.7,0,2600,.7);C.shake=Math.max(C.shake,.25)});einmal('d',11.2,()=>{geh(u3,9.5,4.4,1.5,sam?.pos);ton('s4_alter',u3.pos,120,1.8);text('Alter Mann','Seid still! … Hört ihr das? … Oh nein. Der Sammler!',5.2)});if(t>13)K.op=u3;if(t>15.4)ph('drei')}
+ else if(AK.ph=='drei'){snd.dauer?.('akA','28_atem',null,1);
+  einmal('e',.2,()=>{geh(u2,4.2,3.4,3,sam?.pos);geh(u1,3.4,-2.6,3,sam?.pos)});einmal('flucht',1.2,()=>geh(u3,12,8,3.4,sam?.pos));
+  if(u3&&(u3.fallt||holt(u3)))einmal('f',0,()=>{ton('s5_alter',u3.pos,170,1.8);text('Alter Mann','Nein! Nein, lass mich los! Hilfe!',3.6);geh(u2,8,7.5,3.4,sam?.pos)});
+  if(holt(u3)||t>26)einmal('g',0,()=>{K.t2=t;K.op=u2;ton('s6_frau',u2.pos,170,1.8);text('Frau','Er hat Joschi! Lauf! Lauf weg! Neeein!',4)});
+  if(K.g&&(holt(u2)||t>K.t2+20))einmal('h',0,()=>{K.t3=t;K.op=u1;geh(u1,7,-1.6,2.6,auto,{cr:0});ton('s7_mann',u1.pos,170,1.9);text('Mann','Hör zu! Das Lager ist unten in der Grube! Folge dem roten Licht!',5.5)});
+  if(K.h&&(holt(u1)||t>K.t3+20))ph('frei')}
+ else if(AK.ph=='frei'){K.op=null;snd.dauer?.('akA','28_atem',null,1.2);const b=el?.querySelector('#akB');einmal('i',.4,()=>{if(b)b.style.opacity=1;text('','Er dreht sich um. Raus hier!',3)});
+  // der Sammler bleibt stehen und schaut herüber
+  {const[x,z]=ort(9.5,1.5);K.geh={x,z,r:1,v:2.2,b:auto}}
+  if(t>.4){while(druck>0){druck--;kn=Math.min(1,kn+.075);K.ruck=1;C.shake=Math.max(C.shake,.4);if((K.rt||0)<C.t){K.rt=C.t+.35;ton('22_ruetteln',null,0,.8,rnd(.9,1.15))}}kn=Math.max(0,kn-dt*.17);if(b)b.querySelector('u i').style.width=kn*100+'%'}else druck=0;
+  if(kn>=1||t>16){if(b)b.style.opacity=0;ton('23_tuer_auf',null,0,1.2);C.shake=1;const[x,z]=ort(-.6,4.3);P.pos.set(x,W.hAt(x,z)+.05,z);K.raus=0;ph('raus')}}
+ else if(AK.ph=='raus'){/* aus der Tür gefallen, er steht schon da */if(sam&&!sam.dead){const p=P.pos,dx=sam.pos.x-p.x,dz=sam.pos.z-p.z,D=Math.hypot(dx,dz)||1;nimmt(null);K.geh={x:p.x,z:p.z,r:5.1,v:D>8?5:3,b:p,q:.6};if((D<5.6&&t>1.5||t>9)&&sam.ba&&!sam.ba.fang){if(greif(sam.ba,P))sam.ba.fang.nimm=()=>true;else sam.ba.fang=null;ph('pack')}}else ph('fall')}
+ else if(AK.ph=='pack'){const o=sam?.ba,F=o?.fang;if(!F||sam.dead)wirf();else{if(F.t>1.24)F.hat=1;einmal('gr',.9,()=>ton('24_greifer',sam.pos,120,1.6));if(!mech)mechDa();
+  // hebt ihn hoch, hält ihn vor das Gesicht und schaut ihn an
+  if(F.t>2.10&&(K.hz=(K.hz||0)+dt)<4.4){F.t=2.10;einmal('scan',1.9,()=>snd.ort1?.('x_sscan',[sam.pos.x,sam.pos.y+10,sam.pos.z],160,2.2,.8));snd.dauer?.('akA','28_atem',null,1.5)}
+  if(F.t>1.25){o.handL(_a);_a.y-=1.35;P.pos.lerp(_a,Math.min(1,dt*(F.t<1.6?14:60)))}
+  // greift gerade nach dem Beutel, da kommen die Schüsse
+  if(K.hz>=4.4){K.sz=(K.sz||0)+dt;if(F.t>2.62)F.t=2.62;for(const[n,q]of[[0,.35],[1,.95],[2,1.40]])if(K.sz>q&&!K['tr'+n]){K['tr'+n]=1;schuss(n)}if(K.sz>1.45)wirf()}}}
+ else if(AK.ph=='fall'){// im Bogen weggeschleudert
+  const k=cl(t/K.fd);P.pos.set(le(K.fa.x,LIEGT[0],k),0,le(K.fa.z,LIEGT[1],k));P.pos.y=le(K.fa.y,W.hAt(...LIEGT)+.05,k*k)+Math.sin(k*PI)*1.2;if(k>=1){einmal('auf',0,()=>{C.shake=1;X.schlag();snd.me?.('autsch',.8,.9)});if(t>K.fd+.35)ph('zusehen')}}
+ else if(AK.ph=='zusehen'){// liegt am Boden und sieht, wie der Mech die Waffe einsteckt und den Sammler zerreißt
+  snd.dauer?.('akA','28_atem',null,1.3);dz=.52;if(sam&&mech&&!mech.pk&&!sam.zerr&&!sam.dead)packt(mech,sam,'reissen');
+  if(sam?.zerr||sam?.dead||!sam){K.zr=(K.zr||0)+dt;einmal('zer',0,()=>{X.weiss();ton('26_maschine_stirbt',sam?.pos||P.pos,500,1.6)});lid(kurve(K.zr,[[1.9,0],[2.5,.62],[3.1,.25],[3.9,.80],[4.5,.42],[5.7,1]]));if(K.zr>6.2)schlaf()}else if(t>30){sam.damage(1e7,mech,mech?.pos);if(t>31)schlaf()}}
+ else if(AK.ph=='schlaf'){lid(1);snd.dauer?.('akA','28_atem',null,.9*(1-ss(0,3,t)));if(t>4.6)blick()}
+ else if(AK.ph=='blick'){P.vel.set(0,0,0);lid(kurve(t,[[.4,1],[1.3,.60],[1.8,.95],[2.9,.35],[3.3,.72],[4.6,0]]));if(t<11)snd.dauer?.('akA','28_atem',null,.8*(1-ss(7,11,t)));einmal('stand',6.6,()=>snd.me?.('nimm',.7,.8));einmal('l',11.4,()=>ton('29_weite',null,0,1.1));
+  einmal('m',14.4,()=>{const d=document.createElement('div');d.style.cssText='position:absolute;left:0;right:0;top:17%;opacity:0;transition:opacity 1.6s;font:600 calc(74px*var(--z,1)) "Saira Condensed",sans-serif;letter-spacing:.34em;text-indent:.34em;text-transform:uppercase';d.innerHTML='Der Tagebau<p style="margin:.5em 0 0;font-size:.3em;font-weight:500;letter-spacing:.06em;text-indent:0;text-transform:none">Ein Loch, so groß wie eine Stadt</p>';el.append(d);setTimeout(()=>d.style.opacity=1,60);K.tt=d});einmal('n',21,()=>{if(K.tt)K.tt.style.opacity=0});if(t>34){AK.kam=0;AK.fest=0;fertig()}}}
+// ---------- Der Mech der Europäer. Schüsse auf den Sammler, noch ohne ihn zu töten
+function mechDa(){const[x,z]=MECH,u=mech=new Unit('richter',x,z,Math.atan2(WRACK[0]-x,WRACK[1]-z)),s={f:0,kind:'solo',x,z,u:[u],t:1e9};u.sq=s;u.ox=u.oz=0;u.heavy=true;C.units.push(u);WAR.sq.push(s);ton('27_mech_schritte',u.pos,700,1.4)}
+function schuss(n){K.schuss=1;if(!sam||!mech)return;const m=_a.set(mech.pos.x,mech.pos.y+13,mech.pos.z),s=sam.pos,z=_b.set(s.x+rnd(-.8,.8),s.y+[9.4,7.2,10.2][n],s.z+rnd(-.8,.8)),d=z.clone().sub(m).normalize();ton('25_mech_schuss',mech.pos,900,2.1,1.05-n*.05);C.flashes?.push({p:m.clone().addScaledVector(d,5),c:[1,.66,.32],i:420,d:.15,t:0});for(let i=0;i<12;i++)puff({x:m.x+d.x*(3+i),y:m.y+d.y*(3+i),z:m.z+d.z*(3+i),vx:d.x*14,vy:1,vz:d.z*14,s:.8,gs:3,l:rnd(.4,1.4),a:.5,c:[.4,.33,.26]});fire(m.clone(),d.clone(),400,0,mech,[9,5,1.6],.16);
+ const p=z.clone();boom(p,1.6,0,mech,1.1,.45);for(let i=0;i<6;i++)spark(p.clone().add(V(rnd(-1.5,1.5),rnd(-1,1.5),rnd(-1.5,1.5))),[9,4.6,1.2],7);if(sam.ba){sam.ba.hit=1;sam.ba.puls=1}ton('24_greifer',sam.pos,200,1.2,.7);C.shake=Math.max(C.shake,1);AK.X.weiss()}
+// lässt los: der Spieler fliegt aus der Hand. Das Feuer am Wagen geht aus, sein Rauch stünde sonst genau vor dem Kampf
+function wirf(){const P=C.p,o=sam?.ba;if(o)o.fang=null;if(TR.feuer)TR.feuer.k=0;K.fa=P.pos.clone();K.fd=1.05;ton('24_greifer',sam?.pos||P.pos,200,1.3,.8);snd.me?.('autsch',.9,1.05);ph('fall')}
+// Augen des Sammlers glimmen durch den Staub, lange bevor man ihn sieht
+let glut=null;function glueht(){if(!sam?.ba?.kopf||sam.dead||sam.zerr||sam.pkz){if(glut)glut.visible=false;return}if(!glut){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),v=g.createRadialGradient(32,32,0,32,32,32);v.addColorStop(0,'rgba(255,255,255,1)');v.addColorStop(.15,'rgba(255,255,255,.35)');v.addColorStop(.5,'rgba(255,255,255,.07)');v.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=v;g.fillRect(0,0,64,64);glut=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}))}if(!glut.parent)C.scene.add(glut);sam.ba.kopf.getWorldPosition(glut.position);const d=glut.position.distanceTo(C.cam.position),k=ss(66,34,d)*ss(6,16,d)*(.8+.2*Math.sin(C.t*5));glut.position.addScaledVector(_c.subVectors(C.cam.position,glut.position).normalize(),1.6);glut.visible=k>.01;glut.material.color.setRGB(3.2*k,.10*k,.04*k);glut.scale.setScalar(5.5)}
+// Eingeschlafen: Hinter dem schwarzen Bild vergeht Zeit. Der Mech ist weitergezogen, die Hälften des Sammlers bleiben liegen, unten in der Grube geht der Krieg weiter
+const raus=u=>{if(!u)return;if(!u.dead||u.pkz)u.dead=99;u.kill();u.ba?.g?.removeFromParent();for(const w of u.ba?.h?.tu||[])w.m.removeFromParent?.();const i=C.units.indexOf(u);if(i>=0)C.units.splice(i,1)};
+function schlaf(){K.op=null;for(const u of L)raus(u);L=[];if(mech){mech.pk=null;raus(mech);mech=null}AK.X.krieg(sam&&C.units.includes(sam)?[sam]:[]);dz=0;ph('schlaf')}
+function blick(){const P=C.p;dn=0;dz=0;dunst(0);AK.X.klar?.();P.pos.set(LIEGT[0],W.hAt(...LIEGT)+.05,LIEGT[1]);P.vel.set(0,0,0);P.alive=false;ph('blick')}
+function fertig(){const X=AK.X,P=C.p,[x,z]=KANTE;dunstAus();RI.pause=0;glut?.removeFromParent();P.pos.set(x,W.hAt(x,z)+.05,z);P.vel.set(0,0,0);X.stehauf(Math.atan2(-(LAGER[0]-x),-(LAGER[1]-z)));P.alive=true;AK.an=0;el?.remove();el=null;$('hud')?.classList.remove('hide');X.friede();X.fertig()}
+function ueberspringen(){if(AK.ph!='blick'){if(TR.feuer)TR.feuer.k=0;for(const u of[...L,sam,mech])raus(u);L=[];sam=mech=null;if(AK.ph!='schlaf')AK.X.krieg([])}AK.kam=AK.fest=0;fertig()}
+export function weg(){dunstAus();RI.pause=0;glut?.removeFromParent();AK.an=AK.fest=AK.kam=0;el?.remove();el=null;clearTimeout(text.z)}
+// ---------- Kamera, nach allem anderen
+export function kamera(dt,cam){if(!AK.an||!AK.kam)return false;const t=AK.t,g=AK.g,P=C.p;let fov=62;cam.up.set(0,1,0);
+ if(AK.ph=='schlaf'){cam.position.set(P.pos.x,P.pos.y+.4,P.pos.z);fov=60}
+ else if(AK.ph=='blick'){// liegt, blinzelt zu den Trümmern, steht auf, geht an die Kante. Dann steigt der Blick über die ganze Grube
+  const[lx,lz]=LIEGT,[kx,kz]=KANTE,w=ss(8.2,14.2,t),x=le(lx,kx,w),z=le(lz,kz,w),st=ss(5.6,8.6,t),h=W.hAt(x,z),fl=ss(15,31,t),geh=w>0&&w<1?Math.sin(t*6.4):0;
+  const wx=x-fl*fl*110,wz=z+fl*fl*170;cam.position.set(wx,le(h,75,ss(0,.5,fl))+le(.36,1.66,st)+Math.abs(geh)*.045+Math.pow(fl,1.2)*225,wz);
+  const s=sam?.pkz?.H?.[0]?.c||sam?.pos;_a.set(s?s.x:lx-4,h+le(3.2,1.2,ss(1,5,t)),s?s.z:lz-20);const tr=_c.copy(_a);/* Trümmer */_b.set(kx+le(-10,-120,ss(8,13,t)),h+le(1.4,-14,ss(8,13,t)),kz+80);/* Kante */
+  _a.copy(tr).lerp(_b,ss(5.8,9.4,t));_b.set(BAG[0]-60,W.hAt(BAG[0],BAG[1])+55,BAG[1]+60);_a.lerp(_b,ss(12.2,15.5,t));_b.set(-1700,-120,700);/* nach Westen, in die Tiefe der Grube */_a.lerp(_b,ss(18,25,t));
+  cam.lookAt(_a);cam.rotateZ(le(.34,0,ss(5.4,8.4,t))+geh*.008+zit(g,.5)*.005);cam.rotateX(Math.sin(g*1.7)*.006*(1-fl));fov=le(66,60,fl)}
+ else if(AK.ph=='zusehen'){// flach am Boden, Blick zwischen beiden Riesen
+  _a.set(P.pos.x,P.pos.y+.38,P.pos.z);cam.position.copy(_a);const s=sam?.pos||P.pos,m=mech?.pos||s,w=ss(0,3,t);_b.set(le(s.x,(s.x+m.x)/2,w*.6),s.y+le(4,8.6,ss(0,1.6,t)),le(s.z,(s.z+m.z)/2,w*.6));K.lk=(K.lk||_b.clone()).lerp(_b,Math.min(1,dt*2.6));cam.lookAt(K.lk);cam.rotateZ(le(.42,.07,ss(0,1.8,t))+zit(g,.9)*.018);cam.rotateX(nick*.5+Math.sin(g*2.1)*.008);cam.rotateY(gier*.6);fov=le(74,50,ss(1.2,6,t))}
+ else if(AK.ph=='pack'||AK.ph=='fall'){const o=sam?.ba,F=o?.fang;_a.copy(P.pos);_a.y+=AK.ph=='pack'?1.1:.55;if(sam&&AK.ph=='pack'){_c.set(_a.x-sam.pos.x,0,_a.z-sam.pos.z).normalize();const q=ss(0,.3,t);_a.addScaledVector(_c,1.7*q);_a.y+=.45*q;/* an der Hand vorbei ins Gesicht */const u=ss(1.2,2.6,t);_a.x+=_c.z*1.5*u;_a.z-=_c.x*1.5*u;_a.y+=.5*u}cam.position.copy(_a);if(o?.kopf&&AK.ph=='pack'){o.kopf.getWorldPosition(_b);_b.y+=.5}else _b.copy(sam?.pos||P.pos).add(_c.set(0,7,0));_c.subVectors(_b,_a);K.lk=(K.lk||_b.clone()).lerp(_b,Math.min(1,dt*5));cam.lookAt(K.lk);const s=F?.t>1.2||AK.ph=='fall'?1:.4;cam.rotateZ(zit(g,3.1)*(F?.t>2.05?.05:.12)*s+(AK.ph=='fall'?cl(t)*.9:0));cam.rotateX(zit(g,4.3)*(F?.t>2.05?.025:.06)*s+nick*.5);cam.rotateY(gier*.5);fov=68}
+ else if(AK.ph=='raus'){_a.copy(P.pos);_a.y+=le(.95,.42,ss(0,.5,t));cam.position.copy(_a);const z=sam?.pos||P.pos;_b.set(z.x,(z.y||0)+8.5*ss(.3,1.4,t)+1,z.z);cam.lookAt(_b);cam.rotateZ(le(.5,.12,ss(0,1.2,t))+zit(g,1.5)*.03);cam.rotateY(gier*.5);fov=66}
+ else{// im Wagen: Kopf hängt schief, atmet, rappelt sich auf
+  const k=TR.wagen?.H?.kopf||[.35,1.2,0],wa=ss(0,6,g),ru=K.ruck?(K.rk=(K.rk||0)+dt*7,Math.sin(Math.min(PI,K.rk))*.9):0;if(K.rk>PI){K.rk=0;K.ruck=0}
+  wagenP(k[0]*.8,k[1]+.16-.16*(1-wa),k[2]+.20,cam.position);TR.wagen?.m.getWorldQuaternion(_q);cam.quaternion.copy(_q);cam.rotateY(PI);/* Kamera schaut nach -z, der Wagen nach +z */cam.rotateY(gier+zit(g,.45)*.03+(1-wa)*.25);cam.rotateX(nick+.12+Math.sin(g*1.9)*.010-.35*(1-wa)+ru*.03);cam.rotateZ(-.10*(1-wa)*2+zit(g,.6)*.012+ru*.05);cam.position.x+=ru*.03;cam.position.y+=Math.sin(g*1.9)*.006;fov=70}
+ const w=C.shake*.02;cam.rotateX((R()-.5)*w);cam.rotateY((R()-.5)*w);cam.fov=fov;cam.near=.045;cam.updateProjectionMatrix();cam.updateMatrixWorld();return true}

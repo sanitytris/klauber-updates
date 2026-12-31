@@ -59,7 +59,7 @@ function werke(G){const at=(az,d)=>[Math.cos(az*Math.PI/180)*d,Math.sin(az*Math.
   {const[x,z]=at(-142,1600);G.push(x,30,z);kuehl(G,0,0,250,0);kuehl(G,170,60,250,.4);kran(G,-240,60,1.4,.6);G.pop()}
   {const[x,z]=at(-112,1380);G.push(x,30,z);for(let i=0;i<9;i++){const a=(i*83)%240-120,b=(i*51)%200-100,h=130+(i*29)%60;G.truss(K,[a,0,b],[a,h,b],26,26,9,2.2,{end:.22});licht(G,a,h+3,b,5,[9,.5,.15],1);if(i%4==1)fackel(G,a+16,h*.7,b,17)}G.pop()}}
 let mL,mF,mS,uL,uF;
-export function horizont(world){R=rng(616);lampen.length=0;HO.fackeln.length=0;HO.strahler.length=0;const G=new Geo(1e6);werke(G);for(const l of HO.mehr)lampen.push(l);const g=new THREE.Group();
+export function horizont(world,K){R=rng(616);lampen.length=0;HO.fackeln.length=0;HO.strahler.length=0;const G=new Geo(1e6);if(!K?.ohneHorizont){werke(G);for(const l of HO.mehr)lampen.push(l)}/* der Tagebau hat sein eigenes Umland */;const g=new THREE.Group();
   const mt=new THREE.MeshStandardMaterial({color:new THREE.Color(.045,.036,.031),roughness:1,metalness:0,envMapIntensity:.5,side:THREE.DoubleSide});for(const m of G.meshes({k:mt},{cast:false})){m.receiveShadow=false;m.frustumCulled=false;g.add(m)}
   // Leuchtpunkte: gleich groß auf dem Bildschirm mindestens 1,4 Punkte, damit nichts flimmert
   {const n=lampen.length,q=new THREE.InstancedBufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);const a=new Float32Array(n*4),c=new Float32Array(n*4);lampen.forEach((l,i)=>{a.set(l.slice(0,4),i*4);c.set([...l[4],l[5]?1+(i*.37)%1:0],i*4)});q.setAttribute('iA',new THREE.InstancedBufferAttribute(a,4));q.setAttribute('iC',new THREE.InstancedBufferAttribute(c,4));q.instanceCount=n;
