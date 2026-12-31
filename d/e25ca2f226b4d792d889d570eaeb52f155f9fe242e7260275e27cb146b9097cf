@@ -1,6 +1,7 @@
 // Startplatz auf Kalkgrund, eigener Entwurf: Mulde im Schatten eines überhängenden Felsens, davor eine Kuppe mit schrägen Balken und
 // Panzersperren als schwarze Umrisse, dahinter öffnet sich das Schlachtfeld im gelben Staub. Auswertung und Maße: info/10_Startplatz.md
 import * as THREE from 'three';
+import {suchbaum} from './suchbaum.js';
 import {puff,U,SKY} from './gfx.js';import {AU} from './aussen.js';
 import {W} from './world.js';
 import {START,gasse,Form,stahl} from './kolosse.js';
@@ -153,7 +154,7 @@ export function startplatz({fels,beton,klein,stell,haufen,beute}){const g=new TH
    for(const[a,b,k]of[[-8.4,-1.0,.8],[6.2,7.4,.9],[9.6,1.6,.7]]){const[x,z]=o(a,b);haufen('h1',x,z,k,.6)}const[lx,lz]=o(1.1,1.0);W.lamps.push({x:lx,y:W.hAt(lx,lz)+2.55,z:lz,c:[1,.50,.18],s:.8})}
   // Fels rechts (31.12.): dicke Stahlseile liegen über seiner Flanke und laufen zum Boden, an der Kante zum Weg steht der Rest eines Gerüsts
   {const F=FE[0],f=new Form,mx=F.x+Math.cos(F.ri)*F.neig*F.H*.55,mz=F.z+Math.sin(F.ri)*F.neig*F.H*.55,S0=new THREE.Vector3;
-   const R=new THREE.Raycaster,mesh=g.children.find(m=>m.name=='startfels');mesh.updateMatrixWorld(true);const wand=(w,h)=>{const o=S0.set(mx+Math.cos(w)*60,F.y+h,mz+Math.sin(w)*60).clone();R.set(o,new THREE.Vector3(-Math.cos(w),0,-Math.sin(w)));const t=R.intersectObject(mesh,false)[0];return t?[t.point.x+Math.cos(w)*.25,t.point.y,t.point.z+Math.sin(w)*.25]:null};
+   const mesh=g.children.find(m=>m.name=='startfels');mesh.updateMatrixWorld(true);const SB=(mesh.userData.sb=suchbaum(mesh));const wand=(w,h)=>{const o=S0.set(mx+Math.cos(w)*60,F.y+h,mz+Math.sin(w)*60).clone();const t=SB.trifft(o,new THREE.Vector3(-Math.cos(w),0,-Math.sin(w)));return t?[t.point.x+Math.cos(w)*.25,t.point.y,t.point.z+Math.sin(w)*.25]:null};
    // w: 0 = Osten, PI/2 = zum Spieler hin (Süden), PI = zum Weg (Westen)
    for(let i=0;i<17;i++){/* zu dritt aus einem Punkt oben, nach unten gefächert */const b=Math.floor(i/3),w0=1.2+b*.40+(zu(b,101)-.5)*.2,dw=(i%3-1)*.20+(zu(i,102)-.5)*.12,r=.075+.075*zu(i,103);let v=null,mr=0;for(let j=0;j<=26;j++){const h=F.H*.90*(1-j/26),w=w0+dw*(j/26),q=wand(w,h);if(!q)continue;/* straff: das Seil springt von Vorsprung zu Vorsprung und geht nie wieder nach innen */const d=Math.hypot(q[0]-mx,q[2]-mz);mr=Math.max(mr-.03,d);const X=mx+Math.cos(w)*mr,Z=mz+Math.sin(w)*mr,p=[X,Math.max(q[1],W.hAt(X,Z)+.1),Z];if(v)f.rohr(v,p,r,r,6);v=p;if(p[1]>q[1]+.01)break}
     if(v){const w=w0+dw+.1*(zu(i,104)-.5),l=1.5+3.5*zu(i,105),X=v[0]+Math.cos(w)*l,Z=v[2]+Math.sin(w)*l,e=[X,W.hAt(X,Z)+.12,Z];f.rohr(v,e,r,r,6);if(i%3==0)f.kasten([e[0],e[1]+.2,e[2]],[.45,.5,.45],i)}}
@@ -164,8 +165,8 @@ export function startplatz({fels,beton,klein,stell,haufen,beute}){const g=new TH
     for(let i=0;i<9;i++){const a=(zu(i,121)-.5)*11,h=3+zu(i,122)*17;f.rohr(P(a,h,2.2),P(a+(zu(i,123)-.5)*5,h+1.5+3*zu(i,124),3.6+3*zu(i,125)),.07,.05,5)}}
    const m=new THREE.Mesh(f.geo(),stahl());dazu(m,'felsseile')}
   // Stahlgitter in den aufgebrochenen Stellen der zwei Startfelsen, verbogene Stangen an der Oberkante, Brocken hängen noch daran
-  {const f=new Form,R=new THREE.Raycaster,br=[],MS=g.children.filter(m=>m.name=='startfels');for(const fi of[0,1]){const F=FE[fi],me=MS[fi],[ax,az]=achse({neig:F.neig,H:F.H,nx:Math.cos(F.ri),nz:Math.sin(F.ri)}),mx=F.x+ax,mz=F.z+az;me.updateMatrixWorld(true);
-    const rad=(w,h)=>{const c=Math.cos(w),e=Math.sin(w);R.set(new THREE.Vector3(mx+c*70,F.y+h,mz+e*70),new THREE.Vector3(-c,0,-e));const t=R.intersectObject(me,false)[0];return t?70-t.distance:null},P=(w,h,r)=>[mx+Math.cos(w)*r,F.y+h,mz+Math.sin(w)*r],zi=(i,s)=>zu(i+fi*400,s);
+  {const f=new Form,br=[],MS=g.children.filter(m=>m.name=='startfels');for(const fi of[0,1]){const F=FE[fi],me=MS[fi],[ax,az]=achse({neig:F.neig,H:F.H,nx:Math.cos(F.ri),nz:Math.sin(F.ri)}),mx=F.x+ax,mz=F.z+az;me.updateMatrixWorld(true);const SB=me.userData.sb||suchbaum(me);delete me.userData.sb;
+    const rad=(w,h)=>{const c=Math.cos(w),e=Math.sin(w);const t=SB.trifft(new THREE.Vector3(mx+c*70,F.y+h,mz+e*70),new THREE.Vector3(-c,0,-e));return t?70-t.distance:null},P=(w,h,r)=>[mx+Math.cos(w)*r,F.y+h,mz+Math.sin(w)*r],zi=(i,s)=>zu(i+fi*400,s);
     SCHALE[fi].forEach(([w0,hf,rw,rh],i)=>{const h0=hf*F.H,ra=F.a||15;for(const quer of[0,1]){const N=quer?Math.floor(rh*2/.62):Math.floor(rw*2*ra/.70);for(let n=0;n<=N;n++){const q=(n/N-.5)*2+(zi(n+i*40,160+quer)-.5)*.05,frei=t=>quer?offen(SCHALE[fi],F.H,w0+t*rw*1.3,h0+q*rh):offen(SCHALE[fi],F.H,w0+q*rw,h0+t*rh*1.3);
       /* offenes Stück suchen, die Enden stecken im heilen Stein */let a=null,b=null;for(let t=-1;t<=1.001;t+=.05)if(frei(t)>.5){a??=t;b=t}if(a==null||b-a<.15)continue;a-=.09;b+=.09;const ort_=t=>quer?[w0+t*rw*1.3,h0+q*rh]:[w0+q*rw,h0+t*rh*1.3],ea=ort_(a),eb=ort_(b),r0=rad(...ea),r1=rad(...eb);if(r0==null||r1==null||Math.abs(r0-r1)>4)continue;
       const riss=zi(n+i*40,162+quer)>.80,ende=riss?mi(a,b,.35+.4*zi(n+i*40,163)):b,m=Math.max(3,Math.round((ende-a)*(quer?rw*ra*1.3:rh*1.3)/1.1)),d=quer?.62:.50;let v=null;for(let k=0;k<=m;k++){const t=mi(a,ende,k/m),u=(t-a)/(b-a),[w,h]=ort_(t),p=P(w+(zi(n*3+k,164)-.5)*.006,h,mi(r0,r1,u)-d-.25*Math.sin(u*3.14)+(zi(n*7+k,165)-.5)*.10);if(v)f.rohr(v,p,.085,.085,6);v=p}

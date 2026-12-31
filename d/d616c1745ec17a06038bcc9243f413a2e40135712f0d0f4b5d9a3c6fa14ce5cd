@@ -1,0 +1,23 @@
+// Viele kleine feste Netze mit demselben Stoff zu einem zusammenfassen: Jeder Zeichenaufruf kostet den Prozessor Zeit, egal wie klein das Teil ist (Tristans PC: rund 15 Mikrosekunden).
+// Am Aussehen ändert sich nichts, die Eckpunkte stehen genau dort, wo sie vorher standen
+import * as THREE from 'three';
+const _m=new THREE.Matrix4,_i=new THREE.Matrix4,_n=new THREE.Matrix3,_v=new THREE.Vector3;
+const dreiecke=g=>(g.index?g.index.count:g.attributes.position.count)/3;
+const taugt=o=>o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!Array.isArray(o.material)&&!o.children.length&&!o.geometry.morphAttributes.position&&!o.geometry.isInstancedBufferGeometry&&o.geometry.attributes.position?.array?.length&&!o.st&&!o.lebt&&!Object.hasOwn(o,'onBeforeRender')&&!Object.values(o.geometry.attributes).some(a=>a.isInterleavedBufferAttribute);
+const art=o=>{const g=o.geometry,A=Object.keys(g.attributes).sort().map(k=>{const a=g.attributes[k];return k+a.itemSize+(k=='normal'||k=='position'?'':a.array.constructor.name+a.normalized+(a.gpuType||''))});return[o.material.uuid,+o.castShadow,+o.receiveShadow,o.renderOrder,o.layers.mask,o._tief?.uuid||'',A].join()};
+// L: Netze, wurzel: Gruppe, in deren Raum das neue Netz liegt
+export function schmelze(L,wurzel){_i.copy(wurzel.matrixWorld).invert();const g0=L[0].geometry,G=new THREE.BufferGeometry;let nv=0,ni=0;for(const o of L){nv+=o.geometry.attributes.position.count;ni+=o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count}
+  const D={};for(const k in g0.attributes){const a=g0.attributes[k],T=k=='normal'||k=='position'?Float32Array:a.array.constructor;D[k]=[new T(nv*a.itemSize),a]}const I=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let v=0,q=0;
+  for(const o of L){const g=o.geometry,n=g.attributes.position.count;_m.multiplyMatrices(_i,o.matrixWorld);_n.getNormalMatrix(_m);const um=_m.determinant()<0;for(const k in D){const a=g.attributes[k],[T]=D[k];if(k=='position'||k=='normal')for(let i=0;i<n;i++){_v.fromBufferAttribute(a,i);if(k=='position')_v.applyMatrix4(_m);else _v.applyMatrix3(_n).normalize();T[(v+i)*3]=_v.x;T[(v+i)*3+1]=_v.y;T[(v+i)*3+2]=_v.z}else T.set(a.array.subarray(0,n*a.itemSize),v*a.itemSize)}
+    const x=g.index,m=x?x.count:n;for(let i=0;i<m;i+=3)for(let c=0;c<3;c++){const j=i+(um?2-c:c);I[q++]=(x?x.getX(j):j)+v}v+=n}
+  for(const k in D){const[T,a]=D[k],B=new THREE.BufferAttribute(T,a.itemSize,k=='normal'||k=='position'?false:a.normalized);if(a.gpuType&&k!='normal'&&k!='position')B.gpuType=a.gpuType;G.setAttribute(k,B)}G.setIndex(new THREE.BufferAttribute(I,1));G.computeBoundingSphere();
+  const o=L[0],m=new THREE.Mesh(G,o.material);m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow;m.renderOrder=o.renderOrder;m.layers.mask=o.layers.mask;if(o._tief)m.customDepthMaterial=o._tief;m.matrixAutoUpdate=false;m.name='zusammen';return m}
+// Alles Feste unter g zusammenfassen, das höchstens max Dreiecke hat. gross: Kantenlänge der Felder, damit das Weglassen außerhalb des Blicks noch greift. weg: alte Formen freigeben
+export function zusammen(g,{max=6000,gross=0,weg=true,wahl=null}={}){g.updateMatrixWorld(true);const K=new Map;g.traverseVisible(o=>{if(!taugt(o)||dreiecke(o.geometry)>max||wahl&&!wahl(o))return;let k=art(o);if(gross){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();_v.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);k+='|'+Math.floor(_v.x/gross)+'|'+Math.floor(_v.z/gross)}(K.get(k)||K.set(k,[]).get(k)).push(o)});let n=0;
+  for(const L of K.values()){if(L.length<2)continue;const m=schmelze(L,g);for(const o of L){o.removeFromParent();if(weg)o.geometry.dispose()}g.add(m);m.updateMatrixWorld(true);n+=L.length-1}return n}
+// Fernbild eines beweglichen Gestells (Drohne): ein Netz je Stoff in der jetzigen Haltung, je Art nur einmal gerechnet. Die Einzelteile werden so lange ausgeblendet
+const FERN=new Map;
+export function fernbild(o,art_,an){const w=o.g;if(!!o._fern?.an==an)return;if(an){let F=FERN.get(art_);const T=[];w.updateMatrixWorld(true);w.traverseVisible(q=>{if(taugt(q)&&!q.material.transparent&&q.layers.mask)T.push(q)});if(!T.length)return;
+    if(!F){const K=new Map;for(const q of T){const k=art(q);(K.get(k)||K.set(k,[]).get(k)).push(q)}F=[...K.values()].map(L=>{const m=schmelze(L,w);m.name='fernbild';return m});FERN.set(art_,F)}
+    const M=o._fern?.M||F.map((f,i)=>{const m=new THREE.Mesh(f.geometry,f.material);m.castShadow=f.castShadow;m.receiveShadow=f.receiveShadow;m.matrixAutoUpdate=false;m.name='fernbild';return m});for(const q of T)q.layers.mask=0;for(const m of M)w.add(m);o._fern={an:true,M,T}}
+  else{const f=o._fern;f.an=false;for(const q of f.T)q.layers.mask=1;f.T=null;for(const m of f.M)m.removeFromParent()}}

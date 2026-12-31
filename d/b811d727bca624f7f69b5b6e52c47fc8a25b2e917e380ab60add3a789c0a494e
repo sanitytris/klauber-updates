@@ -292,16 +292,17 @@ export function initFx(){
    const mk=new THREE.Mesh(h,sm);mk.frustumCulled=false;mk.renderOrder=3;fx.scene.add(mk);fx.korn=mk}
 }
 // Partikel: k 0 Rauch/Staub (beleuchtet), 1 Feuer, 2 Funke/Glut
-export function puff(o){if(fx.p.length>=PN)fx.p.shift();fx.p.push({x:o.x,y:o.y,z:o.z,vx:o.vx||0,vy:o.vy||0,vz:o.vz||0,s:o.s||1,gs:o.gs||0,r:Math.random()*6.3,vr:(Math.random()-.5)*(o.vr??.6),k:o.k||0,f:Math.random()*4|0,st:o.st||0,gd:o.gd||0,c:o.c||[.6,.45,.3],a:o.a??.5,t:0,l:o.l||2,g:o.g||0,d:o.d??.6,fi:o.fi??.12})}
+let fxn=0,fxz=0;
+export function puff(o){if(fx.p.length>=PN)fx.p.shift();fx.p.push({n:fxz++,vd:undefined,x:o.x,y:o.y,z:o.z,vx:o.vx||0,vy:o.vy||0,vz:o.vz||0,s:o.s||1,gs:o.gs||0,r:Math.random()*6.3,vr:(Math.random()-.5)*(o.vr??.6),k:o.k||0,f:Math.random()*4|0,st:o.st||0,gd:o.gd||0,c:o.c||[.6,.45,.3],a:o.a??.5,t:0,l:o.l||2,g:o.g||0,d:o.d??.6,fi:o.fi??.12})}
 export function line(a,b,w,c,l){if(fx.lines.length>=260)fx.lines.shift();fx.lines.push({a:a.clone?a.clone():a,b:b.clone?b.clone():b,w,c,t:0,l})}
 // Feuerstrahl für genau dieses Bild: Ort, Richtung, Länge, Halbmesser, Stärke, Randfarbe
 export function strahl(x,y,z,dx,dy,dz,L,r,a=4,c=[1.,.36,.09]){if(fx.jAlt){fx.jets.length=0;fx.jAlt=false}if(fx.jets.length<JN)fx.jets.push([x,y,z,L,dx,dy,dz,r,c[0],c[1],c[2],a])}
 const _pv=[],weitZuerst=(a,b)=>b.qd-a.qd,teilHoch=(b,n)=>{b.clearUpdateRanges();if(n){b.addUpdateRange(0,n*b.itemSize);b.needsUpdate=true}};
-export function stepFx(dt,cam){
+export function stepFx(dt,cam){fxn++;
   fx.u.uSunV&&fx.u.uSunV.value.copy(U.uSun.value).transformDirection(cam.matrixWorldInverse);const P=fx.p,wx=2.2+U.uStorm.value*9,wz=.9+U.uStorm.value*4;let j=0;
   for(let i=0;i<P.length;i++){const p=P[i];p.t+=dt;if(p.t>=p.l)continue;const dr=Math.exp(-p.d*dt);p.vx*=dr;p.vy=p.vy*dr-p.g*dt;p.vz*=dr;const wi=p.k==2||U.uIn.value?0:Math.min(1,p.t*.5);p.x+=(p.vx+wx*wi)*dt;p.y+=p.vy*dt;p.z+=(p.vz+wz*wi)*dt;p.s+=p.gs*dt;if(p.gd)p.gs*=Math.exp(-p.gd*dt);p.r+=p.vr*dt;P[j++]=p}
   P.length=j;const cp=cam.position,v=_pv,nw=fx.p.length;let nv=0;for(let i=0;i<nw;i++){const p=P[i];if(p.k!=2){p.qd=(p.x-cp.x)**2+(p.z-cp.z)**2+(p.y-cp.y)**2;v[nv++]=p}}v.length=nv;v.sort(weitZuerst);for(let i=0;i<nw;i++){const p=P[i];if(p.k==2&&!p.st)v.push(p)}
-  const A=iA.array,B=iB.array,D=iC.array;let i=0;for(;i<v.length;i++){const p=v[i],o=i*4,c=p.c,q=p.t/p.l;A[o]=p.x;A[o+1]=p.y;A[o+2]=p.z;A[o+3]=p.s;B[o]=p.r;B[o+1]=p.k;B[o+2]=p.f;B[o+3]=q;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=p.a*Math.min(1,q/p.fi)*(1-q)*(p.k==2?1:(1-q)*.5+.5)*(fx.verdeckt?fx.verdeckt(p.x,p.y,p.z):1)}
+  const A=iA.array,B=iB.array,D=iC.array;let i=0;for(;i<v.length;i++){const p=v[i],o=i*4,c=p.c,q=p.t/p.l;A[o]=p.x;A[o+1]=p.y;A[o+2]=p.z;A[o+3]=p.s;B[o]=p.r;B[o+1]=p.k;B[o+2]=p.f;B[o+3]=q;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=p.a*Math.min(1,q/p.fi)*(1-q)*(p.k==2?1:(1-q)*.5+.5)*(/* hinter einer Rauchsäule? Reicht je Teilchen in jedem vierten Bild */fx.verdeckt?p.vd=p.vd===undefined||(p.n+fxn&3)==0?fx.verdeckt(p.x,p.y,p.z):p.vd:1)}
   v.length=0;pGeo.instanceCount=i;teilHoch(iA,i);teilHoch(iB,i);teilHoch(iC,i);
   let n=0;const E=lA.array,F=lB.array,G=lC.array;for(let e=0;e<nw;e++){const p=P[e];if(p.st&&n<LN-280){const o=n*4,q=p.t/p.l,h=Math.min(p.t,.022),w=Math.max(0,1-q*1.5);E[o]=p.x-p.vx*h;E[o+1]=p.y-p.vy*h;E[o+2]=p.z-p.vz*h;E[o+3]=p.s;F[o]=p.x;F[o+1]=p.y;F[o+2]=p.z;F[o+3]=0;G[o]=p.c[0];G[o+1]=p.c[1]*(.25+.75*w);G[o+2]=p.c[2]*w;G[o+3]=p.a*(1-q)*(.7+.3*Math.sin(p.t*37+p.r*9));n++}}
   {const L=fx.lines;let k=0;for(let e=0;e<L.length;e++){const l=L[e];if((l.t+=dt)>=l.l)continue;L[k++]=l;const o=n*4,c=l.c;E[o]=l.a.x;E[o+1]=l.a.y;E[o+2]=l.a.z;E[o+3]=l.w;F[o]=l.b.x;F[o+1]=l.b.y;F[o+2]=l.b.z;F[o+3]=0;G[o]=c[0];G[o+1]=c[1];G[o+2]=c[2];G[o+3]=1-l.t/l.l;n++}L.length=k}

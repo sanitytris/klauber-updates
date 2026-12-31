@@ -32,7 +32,7 @@ function tmBau(){let g=new THREE.IcosahedronGeometry(1,1);const a=g.attributes.p
 function truemmer(p,S,n,bo,vt,kalt){if(!TM)tmBau();const r=Math.sqrt(S);for(let i=0;i<n;i++){const a=R()*6.283,e=bo?rnd(.2,1.35):rnd(-.7,1.3),v=rnd(6,22)*Math.pow(S,.4),g=!kalt&&R()<.14?rnd(.11,.18):rnd(.025,.09),j=ti++%TN;TL[j]={x:p.x+Math.cos(a)*.3*S,y:p.y+rnd(.2,.9)*S,z:p.z+Math.sin(a)*.3*S,vx:Math.cos(a)*Math.cos(e)*v,vy:Math.sin(e)*v,vz:Math.sin(a)*Math.cos(e)*v,q:new THREE.Quaternion().random(),w:V(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize(),d:rnd(5,19),s:[g*r*rnd(.9,1.9),g*r*rnd(.08,.28),g*r*rnd(.5,1.1)],t:-vt,h:kalt?0:rnd(.3,1),f:rnd(.012,.055),l:rnd(14,26)}}}
 // ---------- Abgerissene Teile: echte Netze (Rotor, Arm, Triebwerk) fliegen weg, qualmen und bleiben liegen
 const TE=[];
-export function teilWeg(o,v,w,d,r=.3,f={}){TE.push({o,v,w:w.normalize(),d,r,t:0,ruh:0,qu:f.qu??rnd(.8,2.2),fe:f.fe??0,H:[],n:0,l:f.l??rnd(35,55),halt:f.halt,auf:f.auf,an:f.an});if(TE.length>70){const x=TE.shift();x.o.removeFromParent()}}
+export function teilWeg(o,v,w,d,r=.3,f={}){TE.push({o,v,w:w.normalize(),d,r,t:0,ruh:0,qu:f.qu??rnd(.8,2.2),fe:f.fe??0,H:[],n:0,l:f.l??rnd(16,26),halt:f.halt,auf:f.auf,an:f.an});if(TE.length>40){const x=TE.shift();x.o.removeFromParent()}}
 const boden=(x,y,z,vy,dt)=>{const g=W.ground(x,z,y+.4,Math.max(.4,-vy*dt+.2));return Math.max(g,W.hAt(x,z))};
 export function exWeg(){EX.length=SP.length=FALL.length=0;for(const e of TE)e.o.removeFromParent();TE.length=0;for(let i=0;i<TL.length;i++)TL[i]=null;if(TM){_s.setScalar(0);for(let i=0;i<TN;i++)TM.setMatrixAt(i,_m.compose(_p,_q,_s));TM.instanceMatrix.needsUpdate=true}}
 let sz=null;
@@ -58,7 +58,7 @@ SW.mehr=(setz,c,t)=>{for(const e of EX){const a0=t-e.t;if(a0<0)continue;const S=
 // ---------- Drohnen
 // Teile eines Gestells abreißen: L Netze oder Gruppen, werden aus dem Modell gelöst und fliegen vom Mittelpunkt weg
 const _b=new THREE.Box3,_k=new THREE.Sphere;
-export function reiss(L,m,wucht,vel,f={}){for(const o of L){if(!o.parent)continue;o.updateWorldMatrix(true,true);_b.setFromObject(o);if(_b.isEmpty())continue;_b.getBoundingSphere(_k);const r=Math.min(1.2,_k.radius),mi=_k.center.clone(),g=new THREE.Group;g.position.copy(mi);C.scene.add(g);g.updateMatrixWorld(true);g.attach(o);const a=mi.clone().sub(m);a.y=a.y*.5+.10;if(a.lengthSq()<.02)a.set(rnd(-1,1),.6,rnd(-1,1));a.normalize();teilWeg(g,a.multiplyScalar(wucht*rnd(.6,1.25)).add(V(vel.x*.6+rnd(-2,2),rnd(-1,2.5),vel.z*.6+rnd(-2,2))),V(rnd(-1,1),rnd(-1,1),rnd(-1,1)),rnd(3,11),r*.6,{fe:R()<.28?.5:0,...f})}}
+export function reiss(L,m,wucht,vel,f={}){for(const o of L){if(!o.parent)continue;o.updateWorldMatrix(true,true);_b.setFromObject(o);if(_b.isEmpty())continue;_b.getBoundingSphere(_k);const r=Math.min(1.2,_k.radius),mi=_k.center.clone(),g=new THREE.Group;g.position.copy(mi);C.scene.add(g);g.updateMatrixWorld(true);g.attach(o);if(r<.55)g.traverse(q=>q.castShadow=false);const a=mi.clone().sub(m);a.y=a.y*.5+.10;if(a.lengthSq()<.02)a.set(rnd(-1,1),.6,rnd(-1,1));a.normalize();teilWeg(g,a.multiplyScalar(wucht*rnd(.6,1.25)).add(V(vel.x*.6+rnd(-2,2),rnd(-1,2.5),vel.z*.6+rnd(-2,2))),V(rnd(-1,1),rnd(-1,1),rnd(-1,1)),rnd(3,11),r*.6,{fe:R()<.28?.5:0,...f})}}
 // Rumpf fällt brennend: jedes Bild aufrufen, solange er in der Luft ist; danach aus() für das Ausblenden der Spur
 export function fallSpur(o,x,y,z,s,dt){if(!o.H){o.H=[];o.n=0;o.s=s;o.q=.8;FALL.push(o)}o.x=x;o.y=y;o.z=z;spur(o,Math.max(dt,.036),U.uTime.value)}
 export function fallAus(o){o.weg=1}

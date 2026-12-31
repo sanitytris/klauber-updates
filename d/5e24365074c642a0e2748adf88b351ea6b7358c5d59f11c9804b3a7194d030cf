@@ -49,7 +49,7 @@ const mb=(w,h,n,lv)=>{let s=0;for(let L=0;L<lv;L++)s+=Math.max(1,w>>L)*Math.max(
 // und ist sofort zu gebrauchen. Gepackt wird in Häppchen zwischen den Bildern, hochgeladen erst, wenn die Karte „fertig“ meldet, getauscht am Schluss
 const Q=[],STK=5.6e6;let lauf=0,offen=0;const pause=()=>new Promise(f=>setTimeout(f,3)),GLF={1000:10497,1001:33071,1002:33648,1003:9728,1004:9984,1005:9986,1006:9729,1007:9985,1008:9987};
 // Lader warten hier, wenn schon viel ungepackt herumliegt, sonst läuft der Speicher der Karte voll
-BC.platz=async(mb=160)=>{while(offen>mb)await pause()};BC.offen=()=>offen;BC.wartend=()=>Q.length+lauf;
+BC.mb=160;BC.platz=async(mb=BC.mb)=>{while(offen>mb)await pause()};BC.offen=()=>offen;BC.wartend=()=>Q.length+lauf;
 // hinter dem Ladebild alles fertig packen, damit danach im Spiel nichts mehr nachläuft
 BC.leer=async ms=>{const t=performance.now();while((lauf||Q.length)&&performance.now()-t<ms)await pause()};
 function dazu(r,t,w,h,n,lv,srgb,arr,par){const p=r.properties.get(t);if(!p.__webglTexture||p.__gepackt||p.__wartet)return;p.__wartet=1;const m=mb(w,h,n,lv);offen+=m*4;Q.push({r,t,p,tex:p.__webglTexture,w,h,n,lv,srgb,arr,par,m});if(!lauf){lauf=1;(async()=>{try{while(Q.length){const j=Q.shift();try{await eins(j)}catch(e){console.warn('Packen',e);j.r.resetState()}finally{j.p.__wartet=0;offen-=j.m*4}}}finally{lauf=0}})()}}

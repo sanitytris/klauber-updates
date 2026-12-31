@@ -22,6 +22,8 @@ export function waechter(r){const pr=r.properties,roh=r.renderBufferDirect,D=new
     if(!p.isReady()){W.weg++;return false}F.delete(k);return true};
   r.renderBufferDirect=function(c,s,g,m,o,gr){/* Vielfachteile ohne ein einziges sichtbares Stück: Three stellt dafür trotzdem alles um, auf der Karte waren das vier von zehn Aufrufen */if(o.isInstancedMesh?o.count===0:g.isInstancedBufferGeometry&&g.instanceCount===0)return;const z=m.transparent&&!m.forceSinglePass;let K=m._fk;if(!K||!z&&m._fv!==m.version){K=m._fk=[0,0,0];m._fv=m.version}
     const a=art(o,g,m),b=1<<a,i=s===null?0:m.side;if(!(K[i]&b)){if(W.an&&(s===null||s===W.sz||W.S.has(s))&&!bereit(s,g,m,o,a))return;K[i]|=b;roh.call(r,c,s,g,m,o,gr);m._pi=pr.get(m).currentProgram?.id||0;/* Ergebnis der Übersetzung ist hier schon bekannt, die Frage kostet nichts */if(!r.debug.checkShaderErrors){const p=pr.get(m).currentProgram,gl=r.getContext();if(p?.program&&!D.has(p)){D.add(p);if(!gl.getProgramParameter(p.program,gl.LINK_STATUS))r.debug.onShaderError(gl,p.program,p.vertexShader,p.fragmentShader)}}return}
+    /* Dasselbe Material an Einzel- und an Vielfachteilen: Three prüft es sonst bei jedem Wechsel ganz neu. Die Vielfachteile bekommen einen Zwilling, der alles vom Original erbt, aber seinen eigenen Platz in Threes Liste hat */
+    if((a&5)&&s!==null&&m.isMeshStandardMaterial&&K[i]&~b)m=(m._zw??={})[a]??=Object.create(m,{id:{value:m.id+a/16},uuid:{value:m.uuid+a},_listeners:{value:undefined,writable:true}});
     return roh.call(r,c,s,g,m,o,gr)};
   return W}
 // Schon einmal gezeichnet, also Programm fertig?
