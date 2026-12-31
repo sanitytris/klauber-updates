@@ -503,4 +503,4 @@ export function kolosseStellen(B){if(!KO.d)return;stoffe();FREI.push(...gassenFr
   W.group.add(g);KO.b=null;return g}
 export {Form,kreis};export const stahl=()=>mT;export const blockStoff=()=>mS;
 // Nur die Formen, für die Fernkulisse der Sturmfahrt (sturm/ferne.js). Lässt KO unberührt
-export async function fernFormen(namen){const b=await roh('../kol/kolosse.png'),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),d=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),a=[KO.d,KO.b],G={};KO.d=d;KO.b=b.slice(4+n);try{for(const k of namen||Object.keys(d.m))G[k]=netz(k)}finally{[KO.d,KO.b]=a}await atem();G.kreuzer=landkreuzer();return G}
+export async function fernFormen(namen){const b=await roh('../kol/kolosse.png'),n=new DataView(b.buffer,b.byteOffset).getUint32(0,true),d=JSON.parse(new TextDecoder().decode(b.subarray(4,4+n))),a=[KO.d,KO.b],G={};KO.d=d;KO.b=b.slice(4+n);try{for(const k of namen||Object.keys(d.m))G[k]=netz(k)}finally{[KO.d,KO.b]=a}return G}
