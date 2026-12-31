@@ -1,6 +1,7 @@
 // Der „Richter“: zweiter großer Schreiter. Bullig, 18 m, mit Umhang, trägt eine Maschinenkanone in beiden Händen.
 // Hängt sich an TY und Unit (units.js) und nutzt Werkstoff und Bildatlas der Kathedrale (fz/m_gross), braucht also keine eigenen Bilder.
 // Er stampft schwer, weicht langsam zur Seite, stemmt sich vor dem schweren Schuss ein; der Umhang ist ein gerechnetes Tuch.
+import {richtung as wegR} from './weg.js';
 import * as THREE from 'three';
 import {V,clamp,lerp,ss,rng} from './geo.js';
 import {W} from './world.js';
@@ -240,7 +241,8 @@ function lauf(u,dt,near){dt=wuchtZeit(u,dt);if(u.pk&&u.ri&&pkLauf(u,dt))return;c
     const m=r.mod=='renn'&&D<70?'seit':r.mod;const WK=wucht(u);WK.gdz=kann(tg)&&D<25&&!r.schwer;if(WK.kl){v=0;ax=ux;az=uz;r.mt=Math.max(r.mt,.3)}else if(WK.be>.35&&WK.gdz){v=t.v*1.3;ax=-ux;az=-uz}else if(r.nah){const q=r.nah;v=q.t>q.a&&q.t<q.b?3.1*q.v:0;ax=ux;az=uz}else if(m=='sturm'){ax=ux;az=uz;v=t.run*1.35;if(D<t.r+tg.t.r+(kann(tg)?9.2:tg.type=='sammler'?13:6.2)){if(PKM.kannPk(u,tg)){PKM.start(u,tg);v=0}else if(darf(u,tg))schlagen(u,r,tg);else v=0}}else if(r.hockt>0||r.sal>0&&m!='seit'&&m!='rueck')v=0;else if(m=='renn'){ax=ux+uz*r.seite*.35;az=uz-ux*r.seite*.35;v=t.run}else if(m=='vor'){ax=ux;az=uz;v=t.v*1.15}else if(m=='seit'){ax=uz*r.seite+ux*.18;az=-ux*r.seite+uz*.18;v=t.v*.85}else if(m=='rueck'){ax=-ux+uz*r.seite*.4;az=-uz-ux*r.seite*.4;v=t.v*.7}
     if(m=='renn')blick=Math.atan2(ax,az)}
   else if(s){ax=s.x+u.ox-u.pos.x;az=s.z+u.oz-u.pos.z;const d=Math.hypot(ax,az);v=d>14?(d>120?t.run*.8:t.v):0;if(v)blick=Math.atan2(ax,az)}
-  const l=Math.hypot(ax,az)||1;if(blick!=null)u.turn(blick+(v&&r.mod=='renn'?u.dodge*.6:0),t.tr_*(v>4?.75:1),dt);{const X=ax/l,Z=az/l,s=(W.hAt(u.pos.x+X*4,u.pos.z+Z*4)-W.hAt(u.pos.x-X*2,u.pos.z-Z*2))/6;r.rau=(r.rau||0)+(Math.min(1,Math.max(u.feet[0].wh||0,u.feet[1].wh||0)/2)-(r.rau||0))*Math.min(1,dt*1.5);v*=clamp(1-Math.max(0,s)*.9-Math.max(0,-s)*.5,.5,1)*(1-.28*r.rau)}u.go(u.pos.x+ax/l*20,u.pos.z+az/l*20,v,dt);u.place();
+  if(v){const l0=Math.hypot(ax,az);/* freier Weg um Hindernisse; beim Rennen dreht sich der Körper mit */const a=wegR(u,Math.atan2(ax,az),v,dt,!p?l0:r.mod=='sturm'?Math.max(6,D-4):r.mod=='renn'||r.mod=='vor'?Math.max(6,D):26),n=Math.abs(wrap(a-Math.atan2(ax,az)));ax=Math.sin(a);az=Math.cos(a);if(r.mod=='renn'||!p||n>.5&&r.mod!='rueck')blick=a}
+  const l=Math.hypot(ax,az)||1;if(blick!=null)u.turn(blick,t.tr_*(v>4?.75:1),dt);{const X=ax/l,Z=az/l,s=(W.hAt(u.pos.x+X*4,u.pos.z+Z*4)-W.hAt(u.pos.x-X*2,u.pos.z-Z*2))/6;r.rau=(r.rau||0)+(Math.min(1,Math.max(u.feet[0].wh||0,u.feet[1].wh||0)/2)-(r.rau||0))*Math.min(1,dt*1.5);v*=clamp(1-Math.max(0,s)*.9-Math.max(0,-s)*.5,.5,1)*(1-.28*r.rau)}u.go(u.pos.x+ax/l*20,u.pos.z+az/l*20,v,dt,1);u.place();
   fuesse(u,r,dt);const d=u.lodd()*8/t.h;if(d<900)pose(u,r,dt,d,tg,p,D);if(r.nah)nahkampf(u,r,dt,d);else if(wucht(u).gd<.4)kampf(u,r,dt,d,tg,p,D);else{r.sal=0;r.schwer=0;r.cd=Math.max(r.cd,.5);r.rs*=Math.exp(-dt*6);r.lad*=Math.exp(-dt*2);r.hock+=(.42-r.hock)*Math.min(1,dt*3)}raketen(u,r,dt,d,tg,p,D);heck(u,r,dt,d);
   // Klang: Antrieb läuft mit der Geschwindigkeit, dazu Gelenke
   snd.dauer?.('ri'+u.id,'l_motor',u.pos,.50+.10*Math.min(3,u.sp/2),.62+.045*Math.min(7,u.sp),16,300)}
@@ -481,7 +483,7 @@ function sammlerAn(u){sammlerBau();const alt=BR.vor;BR.vor=samVor;samVor=null;ba
 const baerDa=()=>C.units.find(u=>u.type=='baer'&&!u.dead);
 function baerAn(u){baerBau();const o=u.ba=BR.vor;BR.vor=null;u.me.m.visible=false;o.u=u;o.pkF=PKM.ost;o.pos=u.pos;o.vel=u.vel;o.yaw=u.yaw;o.h.TK=.54;C.scene.add(o.g);Object.assign(u,{cdS:rnd(1,2.5),cdN:0,mo:'vor',mt:0,se:1});
  const ca=()=>Math.cos(u.yaw),sa=()=>Math.sin(u.yaw);o.boden=(a,b)=>{a*=1.2;b*=1.2;const c=ca(),s=sa();return clamp((W.ground(u.pos.x+a*c+b*s,u.pos.z-a*s+b*c,u.pos.y+1,1.8)-u.pos.y)/1.18,-2.2,2.6)};
- o.gehen=(dt,dir)=>{const v=o.v;u.go(u.pos.x+Math.sin(dir)*20,u.pos.z+Math.cos(dir)*20,v,dt);const k=Math.hypot(o.kx,o.kz);if(k>.05){_t.set(u.pos.x+o.kx*dt,u.pos.y,u.pos.z+o.kz*dt);W.push(_t,u.t.r,u.t.h,2);u.pos.x=_t.x;u.pos.z=_t.z}if(v>1&&u.sp<v*.5)o.v+=(u.sp*1.2-o.v)*Math.min(1,dt*3)};
+ o.gehen=(dt,dir)=>{const v=o.v;u.go(u.pos.x+Math.sin(dir)*20,u.pos.z+Math.cos(dir)*20,v,dt,1);const k=Math.hypot(o.kx,o.kz);if(k>.05){_t.set(u.pos.x+o.kx*dt,u.pos.y,u.pos.z+o.kz*dt);W.push(_t,u.t.r,u.t.h,2);u.pos.x=_t.x;u.pos.z=_t.z}if(v>1&&u.sp<v*.5)o.v+=(u.sp*1.2-o.v)*Math.min(1,dt*3)};
  o.feuert=(m,d)=>{const z=u.tgt;GK.push({p:m.clone(),d:d.clone(),t:0,by:u,dmg:z==C.p?24:u.t.dmg});if(u.pos.distanceTo(C.cam.position)<300)flash(m,[1,.6,.25],44,.08,2)};
  o.treffer=(p,art,z)=>{stoss(z,z.pos.x-u.pos.x,z.pos.z-u.pos.z,art=='hieb'?1:.8)}}
 
@@ -670,8 +672,8 @@ function baerLauf(u,dt){const o=u.ba||(baerAn(u),u.ba),t=u.t,tg=u.tgt,s=u.sq,p=t
  if(p){const dx=p.x-u.pos.x,dz=p.z-u.pos.z,D=Math.hypot(dx,dz)||1,a=Math.atan2(dx,dz),zi=nahziel(tg);(o.ziel||(o.ziel=V())).set(p.x,tg==C.p?p.y+1.2:p.y+tg.t.h*.55,p.z);
   if(u.mt<=0){u.mt=rnd(4,8);u.se=R()<.5?-1:1;const w=R();u.mo=zi&&D<150&&w<.62?'sturm':D>170?'renn':D<45?'rueck':w<.75?'seit':'steh'}
   let v=0,b=a;if(u.mo=='sturm'&&zi){const nah=13.6+Math.max(0,tg.t.r-3.6)+(kann(tg)?2.9:0);v=D>nah?t.run*(D>40?1.25:.9):0;if(D<nah+1.6&&u.cdN<0&&!o.hieb_&&PKM.kannPk(u,tg)){PKM.start(u,tg);u.mt=Math.max(u.mt,2)}else if(D<nah+1.6&&u.cdN<0&&!o.hieb_&&darf(u,tg)){o.schlag(tg.t.h>8&&R()<.45?'stich':'hieb',tg);u.cdN=rnd(2.2,3.6);u.mt=Math.max(u.mt,2)}}else if(u.mo=='renn')v=t.run;else if(u.mo=='rueck'){v=t.v*.8;b=a+PI}else if(u.mo=='seit'){v=t.v;b=a+u.se*1.25}
-  {const WK=wucht(u);if(WK.kl)v=0;else if(WK.be>.35&&WK.gdz){v=t.v*1.4;b=a+PI}if(WK.gd>.3)u.cdS=Math.max(u.cdS,.5)}o.lauf(v,b+u.dodge*(v>4?.6:1));if(u.cdS<0&&D<t.rng&&!o.hieb_&&(tg!=C.p||u.see)&&Math.abs(wrap(a-u.yaw))<.5){o.feuer(4+R()*4|0);u.cdS=rnd(...t.cd)}}
- else{o.ziel=null;if(s){const dx=s.x+u.ox-u.pos.x,dz=s.z+u.oz-u.pos.z,D=Math.hypot(dx,dz);o.lauf(D>14?D>120?t.run*.8:t.v:0,Math.atan2(dx,dz)+u.dodge)}else o.lauf(0)}
+  {const WK=wucht(u);if(WK.kl)v=0;else if(WK.be>.35&&WK.gdz){v=t.v*1.4;b=a+PI}if(WK.gd>.3)u.cdS=Math.max(u.cdS,.5)}if(v)b=wegR(u,b,v,dt,u.mo=='sturm'?Math.max(6,D-6):u.mo=='renn'?D:26);o.lauf(v,b);if(u.cdS<0&&D<t.rng&&!o.hieb_&&(tg!=C.p||u.see)&&Math.abs(wrap(a-u.yaw))<.5){o.feuer(4+R()*4|0);u.cdS=rnd(...t.cd)}}
+ else{o.ziel=null;if(s){const dx=s.x+u.ox-u.pos.x,dz=s.z+u.oz-u.pos.z,D=Math.hypot(dx,dz);const v=D>14?D>120?t.run*.8:t.v:0;o.lauf(v,wegR(u,Math.atan2(dx,dz),v,dt,D))}else o.lauf(0)}
  o.yaw=u.yaw;const far=d>520&&(u.zae=(u.zae|0)+1)%3;if(far){u.sam=(u.sam||0)+dt;u.yaw=o.yaw;return}const e=Math.min(.12,dt+(u.sam||0));u.sam=0;const vis=o.h.g.visible;o.update(e);u.yaw=wrap(o.yaw);u.tw=o.tw;u.place();
  snd.dauer?.('ba'+u.id,'l_motor',u.pos,.62+.10*Math.min(3,o.v/2),.50+.035*Math.min(9,o.v),16,300)}
 // Tod: sackt ein, dann kippt er wie die anderen Kolosse; Modell hängt dafür an der Einheit

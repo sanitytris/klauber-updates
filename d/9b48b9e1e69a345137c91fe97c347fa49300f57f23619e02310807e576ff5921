@@ -1,0 +1,64 @@
+// Wegsuche für alle, die laufen und fahren: schaut voraus und führt in einem Bogen um Rohre, Brückenteile, Mauern und andere Einheiten herum, statt dagegen zu laufen.
+// Je Größe eine Karte der begehbaren Felder (entsteht beim Gebrauch), darauf eine Suche in einem Fenster um die Einheit. Wer trotzdem hängt, merkt sich die Stelle und sucht neu.
+//   richtung(u,a,v,dt,weit)  gewünschte Laufrichtung a -> Richtung, die frei ist (weich gedreht)
+//   punkt(u,x,z)             nächster Zwischenpunkt auf dem Weg zu x,z (Panzer lenken selbst dorthin)
+import {W} from './world.js';
+import {C} from './ctx.js';
+const PI=Math.PI,R=Math.random,wrap=a=>{while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a},cl=(v,a,b)=>v<a?a:v>b?b:v,MAX=705,_p={x:0,y:0,z:0};
+export const WEG={an:1,suchen:0,haenger:0,raus:0,L:[]};
+// ---- Felderkarten. 1 frei, 2 über niedrigen Kram oder steil (kostet mehr), 9 zu
+let netz=null,KA=new Map,cn=0;
+function karte(k){if(W.grid!==netz){netz=W.grid;KA.clear();cn=W.cols.length}
+ else if(W.cols.length!=cn){/* neue Hindernisse, etwa Wracks: nur ihre Umgebung neu ansehen */if(W.cols.length<cn)KA.clear();else for(let i=cn;i<W.cols.length;i++){const c=W.cols[i];for(const m of KA.values()){const q=c.r+m.r+m.g,a=Math.max(0,((c.x-q+720)/m.g)|0),b=Math.min(m.n-1,((c.x+q+720)/m.g)|0),e=Math.max(0,((c.z-q+720)/m.g)|0),f=Math.min(m.n-1,((c.z+q+720)/m.g)|0);for(let z=e;z<=f;z++)m.f.fill(0,z*m.n+a,z*m.n+b+1)}}cn=W.cols.length}
+ let m=KA.get(k.id);if(!m){const n=Math.ceil(1440/k.g);m={...k,n,f:new Uint8Array(n*n)};KA.set(k.id,m)}return m}
+function feld(m,i,j){if(i<0||j<0||i>=m.n||j>=m.n)return 9;const q=j*m.n+i;let f=m.f[q];if(f)return f;const x=(i+.5)*m.g-720,z=(j+.5)*m.g-720;if(Math.abs(x)>MAX||Math.abs(z)>MAX)f=9;
+ else{const h=W.hAt(x,z),e=1.5,nx=W.hAt(x-e,z)-W.hAt(x+e,z),nz=W.hAt(x,z-e)-W.hAt(x,z+e),ny=3/Math.hypot(nx,3,nz);if(ny<.70)f=9;else{_p.x=x;_p.y=h;_p.z=z;if(W.push(_p,m.r,m.h,m.st))f=9;else{f=ny<.84?2:1;if(f==1&&m.st>1){_p.x=x;_p.y=h;_p.z=z;if(W.push(_p,m.r*.8,m.h,.8))f=2}}}}
+ return m.f[q]=f}
+// Größenklasse: Platzbedarf mit Armen und Waffen, Höhe, Stufe wie in go()
+const KL=new Map;function klasse(u){const t=u.t;let k=KL.get(u.type);if(k&&k.t==t)return k;const gr=t.k=='tank'||t.k=='lauf',r=u.type=='sammler'?4.3:t.h>10?t.r+.9:gr?t.r+.55:t.r+.28,st=gr?Math.max(1.3,t.mech?t.h*.14:0):.6;k={t,r:Math.round(r*4)/4,h:t.h,st,g:gr?2.5:1.25,gr};k.id=[k.r,Math.round(t.h),k.st.toFixed(1),k.g].join();/* enge Fassung, falls es sonst keinen Weg gibt */k.eng={...k,r:t.r+(gr?.25:.04)};k.eng.id=[k.eng.r.toFixed(2),Math.round(t.h),k.st.toFixed(1),k.g].join();KL.set(u.type,k);return k}
+// ---- Bewegliche Hindernisse im Fenster: andere große Einheiten (wo sie gleich sind) und gemerkte Hängestellen
+const D=[];function dyn(u,wg,k,weit){D.length=0;const o=u.pos,zi=u.tgt||u.jagd||u.op;for(const m of C.units){if(m==u||m.dead&&!(m.t.k=='tank'||m.t.k=='lauf')||m.fallt||m.t.k=='auge'||m.dr||m==zi||m.pkz)continue;const r=m.t.r||.4;if(!k.gr&&r<1)continue;if(k.gr&&r<1)continue;const f=m.dead?0:.9,x=m.pos.x+(m.vel?.x||0)*f,z=m.pos.z+(m.vel?.z||0)*f;if(Math.abs(x-o.x)<weit&&Math.abs(z-o.z)<weit){const q=r+k.r+.4;/* wer schon dicht daneben steht, soll weg können */if(Math.hypot(x-o.x,z-o.z)>q*.8)D.push(x,z,q*q)}}
+ if(wg.sp){wg.sp=wg.sp.filter(s=>s[3]>C.t);for(const s of wg.sp)D.push(s[0],s[1],s[2]*s[2])}}
+const belegt=(x,z)=>{for(let i=0;i<D.length;i+=3){const a=x-D[i],b=z-D[i+1];if(a*a+b*b<D[i+2])return true}return false};
+// Gerade Strecke frei? kram: auch keine teuren Felder
+function gerade(m,x0,z0,x1,z1,kram){const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz),n=Math.ceil(l/(m.g*.55)),z9=feld(m,((x0+720)/m.g)|0,((z0+720)/m.g)|0)==9?m.g*1.6:0,b9=D.length&&belegt(x0,z0)?m.g*1.6:0;/* nur wer selbst in einem engen Feld steht, darf das erste Stück übersehen */for(let i=1;i<=n;i++){const q=i/n,x=x0+dx*q,z=z0+dz*q,f=feld(m,((x+720)/m.g)|0,((z+720)/m.g)|0);if(f==9&&l*q>=z9||kram&&f==2&&l*q>m.g*1.1||D.length&&l*q>=b9&&belegt(x,z))return false}return true}
+// ---- Suche (A*) in einem Fenster von 49 x 49 Feldern
+const N=49,H=24,G=new Float32Array(N*N),VO=new Int16Array(N*N),ST=new Int32Array(N*N),ZU=new Uint8Array(N*N);let st=0;const hp=[],hf=new Float32Array(N*N);
+const rein=i=>{let k=hp.push(i)-1;while(k){const p=(k-1)>>1;if(hf[hp[p]]<=hf[i])break;hp[k]=hp[p];k=p}hp[k]=i},raus=()=>{const o=hp[0],l=hp.pop();if(hp.length){let k=0;for(;;){let c=k*2+1;if(c>=hp.length)break;if(c+1<hp.length&&hf[hp[c+1]]<hf[hp[c]])c++;if(hf[hp[c]]>=hf[l])break;hp[k]=hp[c];k=c}hp[k]=l}return o};
+const NB=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
+function suche(m,x0,z0,x1,z1,a0){WEG.suchen++;const ci=((x0+720)/m.g)|0,cj=((z0+720)/m.g)|0;let gx=cl((((x1+720)/m.g)|0)-ci,-H,H),gz=cl((((z1+720)/m.g)|0)-cj,-H,H);const fr=(a,b)=>Math.abs(a)<=H&&Math.abs(b)<=H&&feld(m,ci+a,cj+b)!=9&&!(D.length&&belegt((ci+a+.5)*m.g-720,(cj+b+.5)*m.g-720));
+ if(!fr(gx,gz)){let b=1e9,B=null;for(let q=1;q<9&&!B;q++)for(let a=-q;a<=q;a++)for(let c=-q;c<=q;c++){if(Math.max(Math.abs(a),Math.abs(c))!=q||!fr(gx+a,gz+c))continue;const e=a*a+c*c;if(e<b){b=e;B=[gx+a,gz+c]}}if(B)[gx,gz]=B}
+ st++;hp.length=0;const id=(a,b)=>(b+H)*N+a+H,z=id(gx,gz),s=id(0,0),hz=(a,b)=>{const p=Math.abs(a-gx),q=Math.abs(b-gz);return Math.max(p,q)+.414*Math.min(p,q)};G[s]=0;ST[s]=st;ZU[s]=0;VO[s]=-1;hf[s]=hz(0,0);rein(s);let best=s,bh=hf[s],n=0;const sx=Math.sin(a0),sz=Math.cos(a0),s9=feld(m,ci,cj)==9,sb=D.length&&belegt(x0,z0);
+ while(hp.length&&n++<2400){const i=raus();if(ZU[i])continue;ZU[i]=1;const a=i%N-H,b=(i/N|0)-H,h=hz(a,b);if(h<bh){bh=h;best=i}if(i==z)break;const nah=a*a+b*b;
+  for(const[p,q,l]of NB){const c=a+p,d=b+q;if(Math.abs(c)>H||Math.abs(d)>H)continue;const j=id(c,d);if(ST[j]==st&&ZU[j])continue;let f=feld(m,ci+c,cj+d);const be=D.length&&belegt((ci+c+.5)*m.g-720,(cj+d+.5)*m.g-720);if(f==9||be){/* steht er selbst in einem zu engen Feld, darf er heraus */if(f==9&&!s9||be&&f!=9&&!sb||nah>5||c*c+d*d>8)continue;f=6}else if(p&&q&&(feld(m,ci+c,cj+b)==9||feld(m,ci+a,cj+d)==9)&&(!s9||nah>5))continue;
+   /* an Wänden entlang kostet, damit er mit Abstand vorbeigeht; am Anfang zählt die Blickrichtung */let k=l*(f==1?1:f==2?1.9:7);if(f==1){let w=0;for(const[e,g]of NB)if(feld(m,ci+c+e,cj+d+g)==9)w++;k*=1+w*.10}if(i==s)k+=(1-(p*sx+q*sz)/l)*.8;const g=G[i]+k;if(ST[j]!=st||g<G[j]){ST[j]=st;ZU[j]=0;G[j]=g;VO[j]=i;hf[j]=g+hz(c,d);rein(j)}}}
+ if(best==s)return null;const P=[];for(let i=best;i!=s&&i>=0;i=VO[i])P.push((ci+i%N-H+.5)*m.g-720,(cj+(i/N|0)-H+.5)*m.g-720);const L=[];for(let i=P.length-2;i>=0;i-=2)L.push([P[i],P[i+1]]);L.ganz=best==z||bh<2.5;return L}
+let bt=-1,bn=0;const darf=()=>{if(bt!=C.t){bt=C.t;bn=0}return bn++<3};
+// ---- Weg eines Einzelnen
+const stand=u=>u.wg||(u.wg={P:null,i:0,t:0,b:0,a:null,st:0,n:0,sp:null,raus:null,z:null,nt:R()*.3});
+const hoch=u=>u.pos.y-W.hAt(u.pos.x,u.pos.z)>2.6; // steht auf einem Bau: dort gilt die Karte nicht
+function ziel(u,wg,x,z,a){const o=u.pos,k=klasse(u);let m=karte(k);dyn(u,wg,k,m.g*H+8);
+ if(gerade(m,o.x,o.z,x,z,true)){wg.P=null;wg.z=[x,z];wg.t=C.t+.35;return}
+ /* einmal gewählten Umweg zu Ende gehen, sonst pendelt er zwischen zwei Wegen */if(wg.P&&wg.ganz&&wg.bis>C.t&&Math.hypot(wg.ez[0]-x,wg.ez[1]-z)<Math.max(9,Math.hypot(x-o.x,z-o.z)*.4)&&frisch(wg)){wg.t=C.t+.7;return}
+ if(!darf()){wg.t=C.t+.05;return}let P=suche(m,o.x,o.z,x,z,a);if(!P||!P.ganz){const e=karte(k.eng),Q=suche(e,o.x,o.z,x,z,a);if(Q&&(!P||Q.ganz)){P=Q;m=e}}wg.m=m;wg.ez=[x,z];wg.bis=C.t+14;wg.ganz=P?.ganz;
+ /* steckt in einer Tasche ohne Ausgang (Baumstämme, Trümmer): große steigen darüber hinweg */if(k.gr&&!P?.ganz&&!(wg.ta>C.t)){wg.ta=C.t+4;const T=tasche(u,karte(k.eng));if(T&&freiFeld(u,wg,T))return}
+ /* Sackgasse: nicht gegen die Wand drücken, sondern in eine freie Richtung ausweichen */if(!P||!P.ganz&&P.length<3){P=null;for(const q of[1.2,-1.2,2,-2,2.8,-2.8].map(v=>v*(u.id%2?1:-1)))for(const l of[22,12])if(!P){const X=o.x+Math.sin(a+q)*l,Z=o.z+Math.cos(a+q)*l;if(gerade(m,o.x,o.z,X,Z,true)){P=[[X,Z]];wg.ganz=true;wg.bis=C.t+3.5}}}
+ if(P){wg.P=P;wg.i=0;wg.vt=0;wg.t=C.t+1.5+R()*.4}else{wg.P=null;wg.t=C.t+.6}wg.z=[x,z]}
+const frisch=wg=>{for(let i=wg.i;i<Math.min(wg.P.length,wg.i+8);i++){const p=wg.P[i],m=wg.m;if(feld(m,((p[0]+720)/m.g)|0,((p[1]+720)/m.g)|0)==9||D.length&&belegt(p[0],p[1]))return false}return true};
+// weitester Punkt des Wegs, den er gerade erreicht: so werden Kurven rund statt eckig
+function vorn(u,wg){const P=wg.P,o=u.pos;if(!P)return wg.z;while(wg.i<P.length-1&&Math.hypot(P[wg.i][0]-o.x,P[wg.i][1]-o.z)<wg.m.g*.9)wg.i++;let b=wg.i;for(let i=Math.min(P.length-1,wg.i+9);i>wg.i;i--)if(gerade(wg.m,o.x,o.z,P[i][0],P[i][1],false)){b=i;break}wg.i=Math.max(wg.i,Math.min(b,wg.i+2));return P[b]}
+const aus=u=>{const g=u.wg;if(g.dg&&C.t>g.dt)g.dg=0;return g.dg||0};
+export function richtung(u,a,v,dt,weit=1e9){const wg=stand(u);if(!WEG.an||!W.H||W.noTer||!(v>.3)){wg.a=null;return W.noTer?a+aus(u):a}if(hoch(u))return a+aus(u);const o=u.pos,k=klasse(u),w=Math.min(weit,k.g*(H-3));
+ if(wg.b==null||Math.abs(wrap(a-wg.b))>.55)wg.t=Math.min(wg.t,C.t);
+ if(C.t>=wg.t){wg.b=a;ziel(u,wg,o.x+Math.sin(a)*w,o.z+Math.cos(a)*w,wg.a??a)}
+ let s=a;if(wg.P){dyn(u,wg,k,14);if(!(wg.vt>C.t)){wg.vt=C.t+.12;wg.vp=vorn(u,wg)}const p=wg.vp||wg.z,d=Math.hypot(p[0]-o.x,p[1]-o.z);if(d<k.g*1.2&&wg.i>=wg.P.length-1){wg.P=null;wg.t=C.t}else s=Math.atan2(p[0]-o.x,p[1]-o.z)}
+ /* weich eindrehen: große Mechs langsamer */const x=wrap(s-(wg.a??a)),q=(k.gr?u.t.h>10?1.7:2.6:5)*dt;wg.a=wrap((wg.a??a)+cl(x,-q,q));return wg.a}
+export function punkt(u,x,z){const wg=stand(u),o=u.pos,k=klasse(u);if(!WEG.an||!W.H||W.noTer||hoch(u))return[x,z];const d=Math.hypot(x-o.x,z-o.z),w=k.g*(H-3);if(d<k.g*2)return[x,z];const q=Math.min(1,w/d);
+ if(C.t>=wg.t||!wg.zz||Math.hypot(wg.zz[0]-x,wg.zz[1]-z)>7){wg.zz=[x,z];ziel(u,wg,o.x+(x-o.x)*q,o.z+(z-o.z)*q,u.yaw)}if(!wg.P)return[x,z];dyn(u,wg,k,14);return vorn(u,wg)||[x,z]}
+// Nach dem Schritt: kommt er voran? Sonst Stelle merken und neu suchen, zuletzt langsam zum nächsten freien Feld schieben
+export function pruefe(u,a,v,mv,dt){const wg=stand(u);if(!WEG.an||v<.5){wg.st=0;return}if(W.noTer||hoch(u)){/* in Hallen und auf Bauten: kurz zur Seite ausweichen */if(mv<v*.35){if((wg.st+=dt)>.7){wg.st=0;wg.dg=(R()<.5?-1:1)*(.8+R()*1.1);wg.dt=C.t+1+R()*1.4}}else wg.st=0;return}if(mv<v*.30)wg.st+=dt;else{wg.st=Math.max(0,wg.st-dt*2);if(mv>v*.6&&(wg.gut=(wg.gut||0)+dt)>3)wg.n=0}
+ if(wg.st>.8){wg.st=0;wg.gut=0;wg.n++;WEG.haenger++;if(WEG.L.length<60)WEG.L.push([u.type,Math.round(u.pos.x),Math.round(u.pos.z)]);const r=u.t.r+1.2;(wg.sp||(wg.sp=[])).push([u.pos.x+Math.sin(a)*(r+1),u.pos.z+Math.cos(a)*(r+1),klasse(u).r*.75+1,C.t+9]);wg.t=0;wg.P=null;if(wg.n>=3)freiFeld(u,wg,klasse(u).gr?tasche(u,karte(klasse(u).eng)):null)}}
+// Alle Felder, die er ohne Klettern erreicht; null, wenn es viele sind
+function tasche(u,m,x=u.pos.x,z=u.pos.z){const s=[((x+720)/m.g)|0,((z+720)/m.g)|0],T=new Set([s[1]*m.n+s[0]]);while(s.length){const b=s.pop(),a=s.pop();for(let q=0;q<4;q++){const i=a+NB[q][0],j=b+NB[q][1],e=j*m.n+i;if(T.has(e)||feld(m,i,j)==9)continue;T.add(e);if(T.size>90)return null;s.push(i,j)}}return T}
+function freiFeld(u,wg,T){const k=klasse(u),m=karte(k.eng),i=((u.pos.x+720)/m.g)|0,j=((u.pos.z+720)/m.g)|0;D.length=0;for(let q=1;q<(T?14:9);q++){let b=null,bd=1e9;for(let a=-q;a<=q;a++)for(let c=-q;c<=q;c++){if(Math.max(Math.abs(a),Math.abs(c))!=q||feld(m,i+a,j+c)!=1||T&&T.has((j+c)*m.n+i+a))continue;const x=(i+a+.5)*m.g-720,z=(j+c+.5)*m.g-720;let f=0;for(const[e,g]of NB)if(feld(m,i+a+e,j+c+g)==9)f++;const d=Math.hypot(x-u.pos.x,z-u.pos.z)+f*2;if(d<bd&&!(T&&tasche(u,m,x,z))&&!C.units.some(o=>o!=u&&!o.dead&&(o.t.r||0)>1&&Math.hypot(o.pos.x-x,o.pos.z-z)<o.t.r+u.t.r)){bd=d;b=[x,z]}}if(b){wg.raus=b;wg.rt=0;wg.n=0;WEG.raus++;return true}}wg.n=0;return false}
+export function schiebt(u,dt){const wg=u.wg,z=wg?.raus;if(!z)return false;const o=u.pos,x=z[0]-o.x,y=z[1]-o.z,d=Math.hypot(x,y);if(d<.35||(wg.rt=(wg.rt||0)+dt)>16){wg.raus=null;wg.rt=0;wg.t=0;wg.sp=null;return false}const v=Math.min(d/dt,Math.max(1.1,u.t.v*(klasse(u).gr?.95:.7)));u.vel.x=x/d*v;u.vel.z=y/d*v;o.x+=u.vel.x*dt;o.z+=u.vel.z*dt;const g=W.ground(o.x,o.z,o.y,1.3);o.y+=(g-o.y)*(1-Math.exp(-dt*12));u.sp+=(v-u.sp)*Math.min(1,dt*8);return true}

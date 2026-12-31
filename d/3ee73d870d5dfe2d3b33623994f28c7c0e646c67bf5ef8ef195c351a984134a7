@@ -2,6 +2,7 @@
 // Rauchwerfer am Kopf. Reißt Panzern mit einer Hand den Turm ab und schießt hinein.
 // Eigenes Beinwerk und eigene Arme. Der Baukasten (Bau, fein, stoff) kommt beim Einhängen aus richter.js, damit sich die beiden Dateien nicht im Kreis laden.
 // Gebaut in Baueinheiten, 1 Einheit = .40 m; vorn ist +z, s = +1 ist links. Entwurf und Prüfstand: quellen_mechs/klein
+import {richtung as wegR} from './weg.js';
 import * as THREE from 'three';
 import {C} from './ctx.js';
 import {W} from './world.js';
@@ -211,7 +212,7 @@ const RC=new THREE.Raycaster;function lochHoehe(z,p){z.g.updateMatrixWorld(true)
 function griff(u,k,dt){const q=u.pk,z=q.z,p=z.pkz;if(!p||p.von!=u&&!z.dead||z.dead&&q.t<3){loslassen(u);return false}
  if(q.t<0){// hinlaufen, immer an die Flanke
   q.an+=dt;const c=Math.cos(z.yaw),s=Math.sin(z.yaw),dx=u.pos.x-z.pos.x,dz=u.pos.z-z.pos.z,qu=dx*c-dz*s,la=dx*s+dz*c,sd=qu<0?-1:1,nah=Math.abs(la)<1.5,Q=nah?ABST:4.7,L=nah?0:cl(la,-5.5,5.5)*(Math.abs(qu)>3.6?.25:1),zx=z.pos.x+c*sd*Q+s*L,zz=z.pos.z-s*sd*Q+c*L,ex=zx-u.pos.x,ez=zz-u.pos.z,D=Math.hypot(ex,ez),y=Math.atan2(-dx,-dz);
-  if(q.an>9){loslassen(u);return false}const v=D<.2&&nah?0:cl(D*3.2,.7,u.t.run);u.turn(D>3?Math.atan2(ex,ez):y,3.4,dt);u.dodge=0;u.go(u.pos.x+ex/(D||1)*20,u.pos.z+ez/(D||1)*20,v,dt);u.place();fuesse(u,k,dt);k.tw+=cl(wrap(y-u.yaw)-k.tw,-2*dt,2*dt);haltung(u,k,dt,{phi:-.3,kopf:wrap(y-u.yaw)});
+  if(q.an>9){loslassen(u);return false}const v=D<.2&&nah?0:cl(D*3.2,.7,u.t.run);u.turn(D>3?Math.atan2(ex,ez):y,3.4,dt);u.dodge=0;u.go(u.pos.x+ex/(D||1)*20,u.pos.z+ez/(D||1)*20,v,dt,1);u.place();fuesse(u,k,dt);k.tw+=cl(wrap(y-u.yaw)-k.tw,-2*dt,2*dt);haltung(u,k,dt,{phi:-.3,kopf:wrap(y-u.yaw)});
   if(nah&&D<.35&&Math.abs(wrap(y-u.yaw))<.16){q.t=0;const l=Math.hypot(dx,dz);q.fx=-dx/l;q.fz=-dz/l;q.o=z.pos.clone();q.yaw=y;q.dh=(z.tur.position.y??1.5)-.10;const f=k.F[1];q.s0=f.p.clone();f.halt=1;f.yaw=u.yaw}return true}
  q.t+=dt;const t=q.t,f=k.F[1],zu=V(z.pos.x,q.o.y+1.4,z.pos.z);u.vel.set(0,0,0);u.sp=0;u.turn(q.yaw,2,dt);u.pos.x+=(q.o.x-q.fx*ABST-u.pos.x)*Math.min(1,dt*5);u.pos.z+=(q.o.z-q.fz*ABST-u.pos.z)*Math.min(1,dt*5);u.place();k.sp=0;k.lf=0;
  // rechter Fuß: hoch auf die Wanne und am Ende wieder herunter
@@ -245,7 +246,7 @@ function lauf(u,dt){const k=u.kn||an(u),t=u.t,d=u.lodd();k.stufe(d<24?0:d<70?1:2
  else if(!v&&s){const dx=s.x+u.ox-u.pos.x,dz=s.z+u.oz-u.pos.z,q=Math.hypot(dx,dz);if(q>9){v=q>70?t.run*.85:t.v;b=Math.atan2(dx,dz)}}
  if(k.weg>C.t){v=t.v*1.1;b=u.yaw+PI;bl=u.yaw}
  // Körper dreht beim Rennen in die Laufrichtung, im Gefecht zum Ziel
- const soll=v>t.v*1.3||bl==null?b+(v?u.dodge:0):bl;if(v||bl!=null)u.turn(soll,t.tr_*(v>3?1:.8),dt);if(v)u.go(u.pos.x+Math.sin(b)*20,u.pos.z+Math.cos(b)*20,v,dt);else u.go(u.pos.x,u.pos.z,0,dt);u.place();fuesse(u,k,dt);
+ if(v)b=wegR(u,b,v,dt,u.jagd?Math.hypot(u.jagd.pos.x-u.pos.x,u.jagd.pos.z-u.pos.z):p?k.mo=='seit'||k.mo=='rueck'?22:D:s?Math.hypot(s.x+u.ox-u.pos.x,s.z+u.oz-u.pos.z):22);const soll=v>t.v*1.3||bl==null?b:bl;if(v||bl!=null)u.turn(soll,t.tr_*(v>3?1:.8),dt);if(v)u.go(u.pos.x+Math.sin(b)*20,u.pos.z+Math.cos(b)*20,v,dt,1);else u.go(u.pos.x,u.pos.z,0,dt);u.place();fuesse(u,k,dt);
  const far=d>420&&(u.zae=(u.zae|0)+1)%3;let phi=-.24,quer=0,phiL=0;const frei=tg&&(tg!=C.p||u.see);
  if(p){const e=mitte(tg,_a),gy=u.pos.y+1.9,wa=wrap(Math.atan2(p.x-u.pos.x,p.z-u.pos.z)-u.yaw);k.tw+=cl(cl(wa,-1.35,1.35)-k.tw,-1.9*dt,1.9*dt);phi=cl(Math.atan2(e.y-gy,Math.max(4,D-1)),-.5,.6);phiL=cl(Math.atan2(e.y-gy-.5,D)+.03,-.5,.7);quer=cl(Math.atan2(1.5,Math.max(6,D)),0,.24);const auf=Math.abs(wrap(wa-k.tw));k.kopf=wa;
   if(k.kaN>0){k.kaZ+=dt;const L=SALVE[k.kaS];while(k.kaN>0&&k.kaZ>=L[L.length-k.kaN]){k.kaN--;if(auf<.30&&frei)kanone(u,k,tg)}if(k.kaN<=0)k.kaC=rnd(...t.cd)}else if(k.kaC<0&&frei&&auf<.10&&D<t.rng&&D>5&&k.raN<=0){k.kaS=R()*SALVE.length|0;k.kaN=SALVE[k.kaS].length;k.kaZ=0;salveKlang(k,k.kaS)}

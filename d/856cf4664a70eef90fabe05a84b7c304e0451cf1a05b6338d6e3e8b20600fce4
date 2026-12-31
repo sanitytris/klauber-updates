@@ -3,6 +3,7 @@
 import {V,clamp} from './geo.js';
 import {W} from './world.js';
 import {C} from './ctx.js';
+import {punkt} from './weg.js';
 const R=Math.random,rnd=(a,b)=>a+R()*(b-a),PI=Math.PI,wrap=a=>{while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a},A=V(),B=V(),D=V();
 const frei=(x,z,h=.6)=>Math.max(Math.abs(x),Math.abs(z))<700&&W.nAt(x,z,D).y>.9&&!W.push(D.set(x,W.hAt(x,z)+.3,z),2.9,2.3,h);
 const pzr=u=>u.t.k=='tank';
@@ -14,14 +15,14 @@ function stellung(u,p,ziel,nah,weit){const o=u.pos,dw=Math.hypot(p.x-o.x,p.z-o.z
 // Rückwärts weg vom Gegner, am liebsten dorthin, wo er nicht mehr hinsieht
 function zurueck(u,p,q0,q1,muss){const o=u.pos,w=u.yaw+PI;let best=null,bs=-1e9;for(let i=0;i<9;i++){const a=w+(i-4)*.13,q=rnd(q0,q1),x=o.x+Math.sin(a)*q,z=o.z+Math.cos(a)*q;if(!frei(x,z)||!frei((x+o.x)/2,(z+o.z)/2))continue;const ver=!W.los(A.set(x,W.hAt(x,z)+2.2,z),B.set(p.x,p.y+2,p.z)),s=(ver?3:0)-Math.abs(i-4)*.25-q*.03;if(muss&&!ver)continue;if(s>bs){bs=s;best=[x,z,ver?1:0]}}return best}
 // ---- Lenken: alle halbe Sekunde 13 Richtungen vorausschauend abtasten und die beste nehmen. Die alte Richtung hat Vorrang, damit nichts pendelt
-function richtung(u,k){const o=u.pos,dx=k.z[0]-o.x,dz=k.z[1]-o.z,d=Math.hypot(dx,dz),zu=Math.atan2(dx,dz),wy=k.rw?wrap(u.yaw+PI):u.yaw;let best=zu,bs=1e9,zuB=0;for(let i=-6;i<=6;i++){const h=zu+i*.24;let s=Math.abs(i)*.24+Math.abs(wrap(h-wy))*.30+Math.abs(wrap(h-k.h))*.5;if(k.bann&&C.t<k.bann[1]&&Math.abs(wrap(h-k.bann[0]))<.5)s+=3;
+function richtung(u,k){const o=u.pos,/* rückwärts nur kurze Wege, sonst dem gesuchten Weg um die Hindernisse nach */P=k.rw?k.z:punkt(u,k.z[0],k.z[1]),dx=P[0]-o.x,dz=P[1]-o.z,d=Math.hypot(dx,dz),zu=Math.atan2(dx,dz),wy=k.rw?wrap(u.yaw+PI):u.yaw;let best=zu,bs=1e9,zuB=0;for(let i=-6;i<=6;i++){const h=zu+i*.24;let s=Math.abs(i)*.24+Math.abs(wrap(h-wy))*.30+Math.abs(wrap(h-k.h))*.5;if(k.bann&&C.t<k.bann[1]&&Math.abs(wrap(h-k.bann[0]))<.5)s+=3;
   for(const q of[5,10,16,23]){if(q>d+3)break;const x=o.x+Math.sin(h)*q,z=o.z+Math.cos(h)*q,g=1/(1+q*.09);if(Math.max(Math.abs(x),Math.abs(z))>705||W.nAt(x,z,D).y<.84)s+=5*g;if(W.push(D.set(x,W.hAt(x,z)+.3,z),2.5,2.2,.9))s+=6*g;for(const m of C.units)if(m!=u&&!m.dead&&(m.t.r||0)>1.2&&m.t.k!='auge'){const e=Math.hypot(m.pos.x-x,m.pos.z-z);if(e<7.5)s+=(7.5-e)*.7*g}}
   if(s<bs){bs=s;best=h;zuB=s}}k.h=wrap(best);k.eng=zuB>5}
 // Fahrgestell: träge Beschleunigung, weiche Lenkung, in Kurven langsamer, auf der Stelle nur aus dem Stand
 function kette(u,k,soll,dt){let v=soll,yr=0;if(soll){const e=wrap(k.h-(k.rw?u.yaw+PI:u.yaw)),a=Math.abs(e);if(a>1.15)v=0;else v*=1-.62*a/1.15;if(k.eng)v*=.6;yr=a>1.15&&Math.abs(k.v)>.7?0:clamp(e*1.3,-.42,.42)}
  else if(k.front!=null){const e=wrap(k.front-u.yaw);if(Math.abs(e)>(k.dreht?.04:.16)){k.dreht=1;yr=clamp(e*1.1,-.30,.30)}else k.dreht=0}
  const s=k.rw?-1:1,z=v*s,r=(z*k.v<0||Math.abs(z)<Math.abs(k.v))?2.6:1.25;k.v+=clamp(z-k.v,-r*dt,r*dt);k.yr+=clamp(yr-k.yr,-.55*dt,.55*dt);u.yaw=wrap(u.yaw+k.yr*dt);
- u.dodge=0;u.stk=0;const g=Math.sign(k.v)||1,w=Math.abs(k.v);u.go(u.pos.x+Math.sin(u.yaw)*20*g,u.pos.z+Math.cos(u.yaw)*20*g,w<.05?0:w,dt);
+ u.dodge=0;u.stk=0;const g=Math.sign(k.v)||1,w=Math.abs(k.v);u.go(u.pos.x+Math.sin(u.yaw)*20*g,u.pos.z+Math.cos(u.yaw)*20*g,w<.05?0:w,dt,1);
  // hängt fest: ein Stück in die andere Richtung, dann einen anderen Weg nehmen
  if(w>1&&u.sp<w*.3){if((k.st+=dt)>1){k.st=0;k.bann=[k.h,C.t+9];k.los_=C.t+2.6;k.rw0=k.rw;k.v=0;k.pt=0}}else k.st=Math.max(0,k.st-dt)}
 // Eingeklemmt: Wer fahren will und in zehn Sekunden nicht vom Fleck kommt, wühlt sich langsam zum nächsten freien Platz durch

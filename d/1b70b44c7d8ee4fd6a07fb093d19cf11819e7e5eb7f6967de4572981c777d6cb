@@ -9,6 +9,7 @@ import {kanonenschuss,kanonenSchritt} from './kanone.js';
 import {fahrePanzer} from './panzerki.js';
 import {snd} from './snd.js';
 import {feuerstoss} from './panzermg.js';
+import {richtung as wegR,pruefe as wegP,schiebt as wegS} from './weg.js';
 import {explo,exNeu,exWeg} from './explo.js';
 import {MA,Maschine,leiche,senke,PLAD} from './masch.js';
 import {hofBau} from './hof.js';
@@ -92,12 +93,12 @@ export class Unit{
   // Deckung und Vorrücken
   if(t.k=='bip'&&best&&!this.heavy&&!t.nah&&!this.sq?.fu){if(!this.cov||C.t>this.covT){this.covT=C.t+rnd(5,11);this.cov=null;const tp=best.pos;const dd=Math.hypot(tp.x-this.pos.x,tp.z-this.pos.z);for(let i=0;i<7;i++){const a=R()*6.28,q=rnd(2,15),x=this.pos.x+Math.cos(a)*q,z=this.pos.z+Math.sin(a)*q;const d2=Math.hypot(tp.x-x,tp.z-z);if(d2<14||d2>dd+9||W.nAt(x,z,T2).y<.8)continue;const y=W.hAt(x,z);if(!W.los(T1.set(x,y+.85,z),T2.set(tp.x,tp.y+1.6,tp.z))){this.cov=V(x,y,z);break}}if(!this.cov&&dd>45)this.cov=V(lerp(this.pos.x,tp.x,.25)+rnd(-9,9),0,lerp(this.pos.z,tp.z,.25)+rnd(-9,9))}}}
  // ---- Bewegung mit Ausweichen
- go(x,z,v,dt){const dx=x-this.pos.x,dz=z-this.pos.z,d=Math.hypot(dx,dz);let a=Math.atan2(dx,dz)+this.dodge;if(d<.5){v=0}
+ /* fest: Richtung ist schon gesucht (weg.js) oder wird selbst gelenkt */go(x,z,v,dt,fest){const dx=x-this.pos.x,dz=z-this.pos.z,d=Math.hypot(dx,dz);let a=Math.atan2(dx,dz);if(d<.5){v=0}if(this.wg?.raus&&v&&wegS(this,dt))return d;if(!fest&&!this.plan)a=wegR(this,a,v,dt,this.t.k=='lauf'?24:d);
   const tx=Math.sin(a)*v,tz=Math.cos(a)*v,k=1-Math.exp(-dt*5);this.vel.x+=(tx-this.vel.x)*k;this.vel.z+=(tz-this.vel.z)*k;const ox=this.pos.x,oz=this.pos.z;T1.set(ox+this.vel.x*dt,this.pos.y,oz+this.vel.z*dt);
   for(const u of C.units)if(u!=this&&!u.dead&&!u.fallt&&!u.pkz&&u.t.k!='auge'){const ex=T1.x-u.pos.x,ez=T1.z-u.pos.z,r=this.t.r+u.t.r+.25,q=ex*ex+ez*ez;if(q<r*r&&q>1e-4){const l=Math.sqrt(q);const s=(r-l)*.5;T1.x+=ex/l*s;T1.z+=ez/l*s}}
   const st=this.t.k=='tank'||this.t.k=='lauf'?Math.max(1.3,this.t.mech?this.t.h*.14:0):.6;W.push(T1,this.t.r,this.t.h,st);T1.x=clamp(T1.x,-715,715);T1.z=clamp(T1.z,-715,715);if(W.nAt(T1.x,T1.z,T2).y<.62){T1.x+=T2.x*dt*3;T1.z+=T2.z*dt*3}
   this.pos.x=T1.x;this.pos.z=T1.z;const g=W.ground(T1.x,T1.z,this.pos.y,st);this.pos.y+=(g-this.pos.y)*(1-Math.exp(-dt*12));
-  const mv=Math.hypot(this.pos.x-ox,this.pos.z-oz)/Math.max(dt,1e-3);this.sp+=(mv-this.sp)*Math.min(1,dt*8);if(v>.5&&mv<v*.35){this.stk+=dt;if(this.stk>.7){this.stk=0;this.dodge=(R()<.5?-1:1)*rnd(.8,1.9);this.dodT=C.t+rnd(1,2.4)}}else this.stk=0;if(this.dodge&&C.t>this.dodT)this.dodge=0;return d}
+  const mv=Math.hypot(this.pos.x-ox,this.pos.z-oz)/Math.max(dt,1e-3);this.sp+=(mv-this.sp)*Math.min(1,dt*8);this.dodge=0;if(this.t.k!='tank'&&!this.plan)wegP(this,a,v,mv,dt);return d}
  turn(a,rate,dt){const d=wrap(a-this.yaw);this.yaw=wrap(this.yaw+clamp(d,-rate*dt,rate*dt));return Math.abs(d)}
  update(dt){const t=this.t;this.hit=Math.max(0,this.hit-dt*3);
   if(this.dead){this.dead+=dt;if(this.tb)this.turmLauf(dt);if(this.me&&this.dead<(t.tod?10:6))this.sturz(dt);if(this.ma){if(!this.ma.fest)this.kr?this.krTot(dt):t.nah&&this.auf!=null&&this.auf<.5?this.liegTot(dt):this.fallMa(dt);else if((this.zae=(this.zae|0)+1)%20==0){const d=this.lodd();this.ma.stufe(d<16?0:d<48?1:d<125?2:3)}}else if(t.k=='bip'||t.k=='dog'){if(this.dead<2.2)this.fall(dt)}else if(this.dead<14&&!this.zerr&&t.k!='tank'&&t.k!='lauf'&&!this.me&&R()<dt*2)/* Panzer und Mechs: dafür sorgt allein ihr Brand */puff({x:this.pos.x+rnd(-.4,.4),y:this.pos.y+.8,z:this.pos.z+rnd(-.4,.4),vy:1.5,s:.35,gs:.7,l:4,a:.35,vr:.3,fi:.12,c:[.09,.08,.072]});return}
