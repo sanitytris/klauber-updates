@@ -24,34 +24,34 @@ const EIGEN={
  fracht:{l:[['M4 13h27v21H4zM31 20h8l5 7v7H31zM10 34v4M36 34v4',3.2]]}};
 const bild=n=>{const s=EIGEN[n]||SYM[n]||EIGEN.hand,id='zm_'+n;return`<svg viewBox="0 0 48 48" fill="#fff" stroke="none">${s.w?`<mask id="${id}"><rect width="48" height="48" fill="#fff"/>${s.w.map(p=>`<path d="${p}" fill="#000"/>`).join('')}</mask>`:''}<g${s.w?` mask="url(#${id})"`:''}>${(s.l||[]).map(([p,b])=>`<path d="${p}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="${b+3}"/><path d="${p}" fill="none" stroke="#fff" stroke-width="${b}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}${(s.f||[]).map(p=>`<path d="${p}"/>`).join('')}</g></svg>`};
 // Stationen der Base: [Wort, Symbol]
-const STN={lager:['Öffnen','kiste'],werk:['Herstellen','werkzeug'],post:['Aufträge','zettel'],apotheke:['Handeln','kauf'],sammlung:['Handeln','kauf'],kranken:['Behandeln','kreuz'],quartier:['Ansehen','bett'],strom:['Ansehen','blitz'],rechner:['Ansehen','chip'],wasser:['Ansehen','tropfen'],pilz:['Ansehen','pilz'],funk:['Ansehen','funk'],gras:['Ernten und anbauen','blatt'],btc:['Ansehen','muenze'],tank:['Ansehen','tropfen'],schirm:['Ansehen','schirm']};
+const STN={lager:['Öffnen','kiste'],werk:['Herstellen','werkzeug'],post:['Aufträge','zettel'],apotheke:['Handeln','kauf'],sammlung:['Handeln','kauf'],kranken:['Behandeln','kreuz'],quartier:['Ansehen','bett'],strom:['Ansehen','blitz'],rechner:['Ansehen','chip'],wasser:['Ansehen','tropfen'],pilz:['Ansehen','pilz'],funk:['Ansehen','funk'],gras:['Ernten','blatt'],btc:['Ansehen','muenze'],tank:['Ansehen','tropfen'],schirm:['Ansehen','schirm']};
 const KS={kiste:'kiste',spind:'spind',koffer:'koffer',wasser:'tropfen',automat:'spind',tresor:'tresor',wrack:'werkzeug',leiche:'toter',sack:'sack',truemmer:'werkzeug'};
 export const kistenBild=k=>KS[k]||'kiste';
 // Alten Satz in Wort, Unterzeile und Symbol zerlegen
-const REG=[[/^Mit (.+) reden$/,'Reden','reden'],[/^Mit (.+) handeln$/,'Handeln','kauf'],[/^(.+) losmachen$/,'Losmachen','kette'],[/^An die Theke, zu (.+) setzen$/,'An die Theke setzen','sitz'],[/^Zu (.+) setzen$/,'Hinsetzen','sitz'],[/^Schießstand: (?:Waffe nehmen)$/,'Waffe nehmen','waffe','Schießstand'],[/^Schießstand$/,'Schießen','visier','Schießstand'],[/^Wagen umbauen$/,'Umbauen','werkzeug','Dein Wagen'],[/^Wagen reparieren und umbauen$/,'Reparieren','werkzeug','Dein Wagen'],[/^Waffen umbauen$/,'Umbauen','werkzeug','Waffen'],[/^Musikbox: (.+)$/,'Nächster Song','note','Musikbox'],[/^Förderkorb nach oben$/,'Nach oben','hoch','Förderkorb'],[/^Förderkorb rufen$/,'Rufen','hoch','Förderkorb'],[/^Verschlossen\. (.+)$/,'Verschlossen','schloss'],[/^Hinunter zum (.+)$/,'Hinunter','leiter'],[/^Nach oben klettern$/,'Hochklettern','leiter',''],[/^Autoaufzug nach oben schicken$/,'Hochschicken','hoch','Autoaufzug'],[/^Ware ablegen \((.+)\)$/,'Ablegen','fracht'],[/^(.+) durchsuchen$/,'Durchsuchen','kiste'],[/^(.+) \(durchsucht\)$/,'Öffnen','kiste'],[/^(.+) \(leer\)$/,'Leer','kiste'],[/^(.+) bauen$/,'Bauen','werkzeug']];
+const REG=[[/^Mit (.+) reden$/,'Reden','reden'],[/^Mit (.+) handeln$/,'Handeln','kauf'],[/^(.+) losmachen$/,'Losmachen','kette'],[/^An die Theke, zu (.+) setzen$/,'An die Theke setzen','sitz'],[/^Zu (.+) setzen$/,'Hinsetzen','sitz'],[/^Schießstand: (?:Waffe nehmen)$/,'Waffe nehmen','waffe','Schießstand'],[/^Schießstand$/,'Schießen','visier','Schießstand'],[/^Wagen umbauen$/,'Umbauen','werkzeug','Dein Wagen'],[/^Wagen reparieren und umbauen$/,'Reparieren','werkzeug','Dein Wagen'],[/^Waffen umbauen$/,'Umbauen','werkzeug','Waffen'],[/^Musikbox: (.+)$/,'Nächster Song','note','Musikbox'],[/^Förderkorb nach oben$/,'Hochfahren','hoch'],[/^Förderkorb rufen$/,'Rufen','hoch','Förderkorb'],[/^Verschlossen\. (.+)$/,'Verschlossen','schloss'],[/^Hinunter zum (.+)$/,'Hinunter','leiter'],[/^Nach oben klettern$/,'Hochklettern','leiter',''],[/^Autoaufzug nach oben schicken$/,'Hochschicken','hoch','Autoaufzug'],[/^Ware ablegen \((.+)\)$/,'Ablegen','fracht'],[/^(.+) durchsuchen$/,'Durchsuchen','kiste'],[/^(.+) \(durchsucht\)$/,'Öffnen','kiste'],[/^(.+) \(leer\)$/,'Leer','kiste'],[/^(.+) bauen$/,'Bauen','werkzeug']];
 const AEHNLICH=[[/kerze/i,'flamme'],[/schlafen|ausgeruht/i,'bett'],[/radio|musik/i,'note'],[/lesen|tafel/i,'zettel'],[/ansehen|sehen|horchen|licht/i,'auge'],[/einsatz|lagetisch/i,'karte'],[/fracht|fahrplan/i,'fracht'],[/innehalten/i,'kreuz']];
 function deut(o){if(o._z)return o._z;let w=o.n||'',u='',i='hand';for(const[r,W,I,U]of REG){const m=r.exec(w);if(m){w=W;i=I;u=U??m[1]??'';break}}
- if(o.st&&w!='Bauen'){const s=STN[o.st];if(s){const m=/^(.+?)(?: \((.+)\))?$/.exec(o.n);w=s[0];i=s[1];u=m[2]?m[1]+', '+m[2]:m[1]}}
+ if(o.st&&w!='Bauen'){const s=STN[o.st];if(s){const m=/^(.+?)(?: \((.+)\))?$/.exec(o.n);w=s[0];i=s[1];u=m[2]||''}}
  if(w==o.n){const m=/^(.+?) \((.+)\)$/.exec(w);if(m){w=m[1];u=m[2]}i=AEHNLICH.find(q=>q[0].test(o.n))?.[1]||'hand'}
- return o._z={w:o.w??w,u:o.u??u,i:o.i??i}}
-const CSS=`#zg{position:absolute;inset:0;zoom:calc(1/var(--z,1));overflow:hidden;pointer-events:none;font-family:"Saira Condensed","Arial Narrow",sans-serif;color:#fff}
+ /* Wenig Text: der Name steht schon auf dem Schild oder man sieht den Gegenstand. Unterzeile nur bei Leuten, Ware, Gesperrtem und fertigem Auftrag */if(!o.st&&!['reden','kette','fracht','sitz'].includes(i)&&!o.zu)u='';return o._z={w:o.w??w,u:o.u??u,i:o.i??i}}
+const CSS=`#zg{position:absolute;inset:0;zoom:calc(1/var(--z,1));overflow:hidden;pointer-events:none;font-family:"Saira Condensed","Arial Narrow",sans-serif;color:#e4e0d8}/* Farben wie die schwebenden Schilder nach der Filmfarbe des Spiels, gemessen: Ton 40 Grad, matt */
 #zg .z{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;will-change:transform,opacity;opacity:0}
 #zg .z>*{position:absolute;margin:0}
 #zg .r{left:-80px;top:-80px;width:160px;height:160px}#zg .r circle{fill:none}
-#zg .t{left:-37px;top:-37px;width:74px;height:74px;border:5px solid #fff;border-radius:9px;background:#0a0806f0;display:grid;place-items:center;font:700 56px/1 "Saira Condensed",sans-serif;box-shadow:0 0 14px #0009}
+#zg .t{left:-37px;top:-37px;width:74px;height:74px;border:5px solid #e4e0d8;border-radius:9px;background:#0a0806f0;display:grid;place-items:center;font:700 56px/1 "Saira Condensed",sans-serif;box-shadow:0 0 14px #0009}
 #zg .t svg{width:52px;height:52px}#zg .t.zu{border-color:transparent;background:none;box-shadow:none}
 #zg .x{left:98px;top:0;transform:translateY(-50%);white-space:nowrap;text-shadow:0 0 10px #000d,0 3px 5px #000c}
-#zg .x b{display:block;font:700 62px/1 "Saira Condensed",sans-serif;letter-spacing:.05em;text-transform:uppercase}#zg .x span{display:block;margin-top:5px;font:600 44px/1.05 "Saira Condensed",sans-serif;letter-spacing:.02em;color:#f4ab3a}#zg .x span:empty{display:none}
-#zg .i{left:-24px;top:92px;width:52px;height:52px}#zg .i svg,#zg .m svg{width:100%;height:100%;display:block}
+#zg .x b{display:block;font:700 62px/1 "Saira Condensed",sans-serif;letter-spacing:.05em;text-transform:uppercase}#zg .x span{display:block;margin-top:5px;font:600 44px/1.05 "Saira Condensed",sans-serif;letter-spacing:.02em;color:#c8a869}#zg .x span:empty{display:none}
+#zg .m svg{width:100%;height:100%;display:block}
 #zg .m{left:-36px;top:-36px;width:72px;height:72px}#zg .v{left:46px;top:-27px;white-space:nowrap;font:600 50px/54px "Saira Condensed",sans-serif;text-shadow:0 0 10px #000d,0 3px 5px #000c}
-#zg .p{left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;font:700 96px/1 "Saira Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#f4ab3a;text-shadow:0 0 16px #0008}`;
+#zg .p{left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;font:700 96px/1 "Saira Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#c8a869;text-shadow:0 0 16px #0008}`;
 const UM=2*PI*70;
 let D=null;const M=[],Z={o:null,k:'',a:0,dr:0,fl:0};
 function bau(){const h=document.getElementById('hud');if(!h)return null;const s=document.createElement('style');s.textContent=CSS;document.head.append(s);const g=document.createElement('div');g.id='zg';h.append(g);
  const el=(html)=>{const e=document.createElement('div');e.className='z';e.innerHTML=html;g.append(e);return e};
  for(let i=0;i<8;i++){const e=el('<div class="m"></div><div class="v"></div>');M.push({e,k:null,a:0,w:0,t:0,h:''})}
- const e=el(`<svg class="r" viewBox="-80 -80 160 160"><circle r="70" stroke="#000" stroke-opacity=".38" stroke-width="13"/><circle class="u" r="70" stroke="#fff" stroke-opacity=".5" stroke-width="5"/><circle class="f" r="70" stroke="#f4ab3a" stroke-width="11" transform="rotate(-90)" stroke-dasharray="${UM}" stroke-dashoffset="${UM}"/></svg><div class="t">E</div><div class="x"><b></b><span></span></div><div class="i"></div>`);
- const q=c=>e.querySelector(c);return{g,e,u:q('.u'),f:q('.f'),t:q('.t'),b:q('.x b'),s:q('.x span'),i:q('.i'),p:el('<div class="p"></div>'),pt:9,pm:null}}
+ const e=el(`<svg class="r" viewBox="-80 -80 160 160"><circle r="70" stroke="#000" stroke-opacity=".38" stroke-width="13"/><circle class="u" r="70" stroke="#fff" stroke-opacity=".5" stroke-width="5"/><circle class="f" r="70" stroke="#c8a869" stroke-width="11" transform="rotate(-90)" stroke-dasharray="${UM}" stroke-dashoffset="${UM}"/></svg><div class="t">E</div><div class="x"><b></b><span></span></div>`);
+ const q=c=>e.querySelector(c);return{g,e,u:q('.u'),f:q('.f'),t:q('.t'),b:q('.x b'),s:q('.x span'),p:el('<div class="p"></div>'),pt:9,pm:null}}
 // ---------- Fläche im Raum auf das Bild: O Ort, n Winkel, k Neigung, s Meter je Bildpunkt
 const VP=new THREE.Matrix4,_v=new THREE.Vector4,_c=new THREE.Vector3;let BW=1,BH=1;
 const pr=(x,y,z,w)=>{_v.set(x,y,z,w).applyMatrix4(VP);return[(_v.x+_v.w)*BW/2,(_v.w-_v.y)*BH/2,_v.w]};
@@ -75,16 +75,16 @@ let ziT=0;export function zeigerSchritt(dt,cam,{L,near,srch,use,an,los}){D??=bau
  const k=o?schl(o):'';if(o&&k!=Z.k){if(Z.a>.05&&Z.k){Z.a-=dt*9}else{Z.k=k;Z.w=null;Z.dz=0;Z.o=o;Z.a=0;Z.fl=0}}else if(o){Z.o=o;Z.a+=(1-Z.a)*Math.min(1,dt*13)}else if(!use){Z.a-=dt*7;if(Z.a<=0){Z.a=0;Z.k=''}}
  const q=Z.o;Z.fl=Math.max(0,Z.fl-dt*4);
  if(use&&an){// Heilen und Benutzen: hängt nicht an einem Gegenstand, steht deshalb unter der Bildmitte
-  Z.a=1;Z.k='';const s=BH/720*.44;zeig(D.e,1,`translate(${(BW*.5-60*s).toFixed(1)}px,${(BH*.67).toFixed(1)}px) scale(${s.toFixed(3)})`);D.t.className='t zu';setz(D.t,bild('kreuz'));setz(D.b,use.n);setz(D.s,Math.round(kl(use.t/use.d)*100)+' %');setz(D.i,'');ring(kl(use.t/use.d))}
+  Z.a=1;Z.k='';const s=BH/720*.44;zeig(D.e,1,`translate(${(BW*.5-60*s).toFixed(1)}px,${(BH*.67).toFixed(1)}px) scale(${s.toFixed(3)})`);D.t.className='t zu';setz(D.t,bild('kreuz'));setz(D.b,use.n);setz(D.s,Math.round(kl(use.t/use.d)*100)+' %');ring(kl(use.t/use.d))}
  else if(q&&Z.a>.01){const T=deut(q),O=ort(q);winkel(Z,O,cam,q.a,dt);const s=gross(O,cam,.0023,.38,.66)*(1+.10*Z.fl)*(1.18-.18*Z.a),l=lage(O,Z.w,Z.n,s);
-  if(l){zeig(D.e,kl(Z.a),l.m);const sp=srch?kl(srch.t/srch.d):0;D.t.className=q.zu?'t zu':'t';setz(D.t,q.zu?bild(T.i):'E');setz(D.b,T.w);setz(D.s,srch?Math.round(sp*100)+' %':q.wert||T.u);setz(D.i,q.zu?'':bild(T.i));ring(srch?sp:Z.dr?1-Z.fl*Z.fl*.6:0)}else zeig(D.e,0);if(Z.dr&&Z.fl<=0)Z.dr=0}
+  if(l){zeig(D.e,kl(Z.a),l.m);const sp=srch?kl(srch.t/srch.d):0;D.t.className=q.zu?'t zu':'t';setz(D.t,q.zu?bild(T.i):'E');setz(D.b,T.w);setz(D.s,srch?Math.round(sp*100)+' %':q.wert||T.u);ring(srch?sp:Z.dr?1-Z.fl*Z.fl*.6:0)}else zeig(D.e,0);if(Z.dr&&Z.fl<=0)Z.dr=0}
  else zeig(D.e,0);
  // --- Symbole in der Umgebung
  const N=an&&!use&&!srch?L.filter(e=>ort(e[0])&&!e[0].zu&&schl(e[0])!=Z.k).sort((a,b)=>a[1]-b[1]).slice(0,M.length):[];const frei=[];
  for(const m of M){const e=m.k&&N.find(e=>schl(e[0])==m.k);if(e){m.o=e[0];m.d=e[1];e[2]=1;m.z=1}else{m.z=0;if(m.t<=.01){m.k=null;frei.push(m)}}}
  for(const e of N)if(!e[2]){const m=frei.pop();if(!m)break;Object.assign(m,{k:schl(e[0]),o:e[0],d:e[1],w:null,dz:0,t:0,z:1,s:0,st:0})}
  for(const m of M){if(!m.k){zeig(m.e,0);continue}const O=ort(m.o),T=deut(m.o);if((m.st-=dt)<0){m.st=.22+Math.random()*.1;const c=cam.position,f=1-Math.min(.45,.9/Math.max(1,m.d));m.s=!los||los(c,_c.set(c.x+(O[0]-c.x)*f,c.y+(O[1]-c.y)*f,c.z+(O[2]-c.z)*f))?1:0}
-  const rw=m.o.rw||6,za=m.z&&m.s?kl((m.o.r+rw-m.d)/(rw*.35))*.92:0;m.t+=(za-m.t)*Math.min(1,dt*8);if(m.t<.01&&!za){m.t=0;zeig(m.e,0);continue}
+  const rw=m.o.rw??6,za=m.z&&m.s&&rw>0?kl((m.o.r+rw-m.d)/(rw*.35))*.92:0;m.t+=(za-m.t)*Math.min(1,dt*8);if(m.t<.01&&!za){m.t=0;zeig(m.e,0);continue}
   winkel(m,O,cam,m.o.a,dt);const l=lage(O,m.w,m.n,gross(O,cam,.0023,.26,.48));if(!l){zeig(m.e,0);continue}setz(m.e.children[0],bild(T.i));setz(m.e.children[1],m.o.wert||'');zeig(m.e,m.t,l.m)}
  // --- Ergebnis fliegt heran
  if(D.pt<.55&&D.pO){D.pt+=dt;const t=kl(D.pt/.5),g=.0022*(1+5*t*t*t+.5*t),l=lage(D.pO,D.pw,D.pn,g);zeig(D.p,l&&t<1?1-t*t:0,l?.m)}else zeig(D.p,0)}
