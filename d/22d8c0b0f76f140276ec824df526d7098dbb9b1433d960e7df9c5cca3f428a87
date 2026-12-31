@@ -19,7 +19,7 @@ export const kannPk=(u,z)=>!!P&&!u.pk&&!!z&&!z.dead&&!z.pkz&&(z.t.k=='tank'&&!!z
 const quer=(u,z)=>Math.abs(Math.sin(wrap(Math.atan2(z.pos.x-u.pos.x,z.pos.z-u.pos.z)-z.yaw)));
 export function start(u,z,art){if(!kannPk(u,z))return false;const ru=u.type=='baer',L=['tritt',ru?'spiess':'kappen'];if(quer(u,z)>.62)L.push('kipp','kipp');if(u.pkL&&L.length>1)L.splice(L.indexOf(u.pkL),L.indexOf(u.pkL)<0?0:1);if(z.type=='sammler')art='reissen';art=art||L[R()*L.length|0];u.pkL=art;
   const T=ABL[art];u.pk={art,z,ru,t:-1,an:0,ge:{},i:R()<.5?0:1,s:R()<.5?1:-1,dip:0,nick:0,roll:0,dreh:0,vor:0,sx:0,fuss:null,fw:0,w:{k:0,p:null,r:null,z:V(),schub:0},T:T.T,d0:T.d0(z,u)};
-  z.pkz={von:u,sam:z.type=='sammler'?1:0,E:new THREE.Quaternion,y:0,ke:0,sq:0,kn:0,rh:0,fl:null,dx:0,dz:0,zi:0};z.wp=null;z.cd=99;
+  z.einzeln?.();z.pkz={von:u,sam:z.type=='sammler'?1:0,E:new THREE.Quaternion,y:0,ke:0,sq:0,kn:0,rh:0,fl:null,dx:0,dz:0,zi:0};z.wp=null;z.cd=99;
   if(u.ri){u.ri.nah=null;u.ri.sal=0;u.ri.schwer=0;u.ri.hockt=0}if(u.ba){u.ba.hieb_=null;u.ba.salve=0}
   servo(u,1.6);snd.ort1?.('kette',[z.pos.x,z.pos.y+1,z.pos.z],200,1.4,.7);return true}
 export const servo=(u,k=1)=>{const p=[u.pos.x,u.pos.y+9,u.pos.z];snd.ort1?.('x_servo',p,260,1.5*k,rnd(.42,.56));snd.ort1?.('x_mech',p,260,k,rnd(.5,.62))};

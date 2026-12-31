@@ -15,9 +15,3 @@ export function schmelze(L,wurzel){_i.copy(wurzel.matrixWorld).invert();const g0
 // Alles Feste unter g zusammenfassen, das höchstens max Dreiecke hat. gross: Kantenlänge der Felder, damit das Weglassen außerhalb des Blicks noch greift. weg: alte Formen freigeben
 export function zusammen(g,{max=6000,gross=0,weg=true,wahl=null}={}){g.updateMatrixWorld(true);const K=new Map;g.traverseVisible(o=>{if(!taugt(o)||dreiecke(o.geometry)>max||wahl&&!wahl(o))return;let k=art(o);if(gross){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();_v.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);k+='|'+Math.floor(_v.x/gross)+'|'+Math.floor(_v.z/gross)}(K.get(k)||K.set(k,[]).get(k)).push(o)});let n=0;
   for(const L of K.values()){if(L.length<2)continue;const m=schmelze(L,g);for(const o of L){o.removeFromParent();if(weg)o.geometry.dispose()}g.add(m);m.updateMatrixWorld(true);n+=L.length-1}return n}
-// Fernbild eines beweglichen Gestells (Drohne): ein Netz je Stoff in der jetzigen Haltung, je Art nur einmal gerechnet. Die Einzelteile werden so lange ausgeblendet
-const FERN=new Map;
-export function fernbild(o,art_,an){const w=o.g;if(!!o._fern?.an==an)return;if(an){let F=FERN.get(art_);const T=[];w.updateMatrixWorld(true);w.traverseVisible(q=>{if(taugt(q)&&!q.material.transparent&&q.layers.mask)T.push(q)});if(!T.length)return;
-    if(!F){const K=new Map;for(const q of T){const k=art(q);(K.get(k)||K.set(k,[]).get(k)).push(q)}F=[...K.values()].map(L=>{const m=schmelze(L,w);m.name='fernbild';return m});FERN.set(art_,F)}
-    const M=o._fern?.M||F.map((f,i)=>{const m=new THREE.Mesh(f.geometry,f.material);m.castShadow=f.castShadow;m.receiveShadow=f.receiveShadow;m.matrixAutoUpdate=false;m.name='fernbild';return m});for(const q of T)q.layers.mask=0;for(const m of M)w.add(m);o._fern={an:true,M,T}}
-  else{const f=o._fern;f.an=false;for(const q of f.T)q.layers.mask=1;f.T=null;for(const m of f.M)m.removeFromParent()}}

@@ -1,5 +1,6 @@
 // Grafikkern: Texturen, Materialien, Himmel, Schatten, Nebel, Partikel, Nachbearbeitung
 import * as THREE from 'three';
+import {gestellVor} from './gestell.js';
 import {bauZungen,zungenSchritt} from './mfeuer.js';
 import {bauBallen,ballenSchritt} from './ballen.js';
 import {verdeckt,sonneFest,VD} from './verdeckt.js';
@@ -413,14 +414,14 @@ export class Gfx{
   // Teile einer Szene stückweise vorwärmen: Programme übersetzen lassen, dann Netze und Schattenprogramme mit winzigen Bildern auf die Karte bringen.
   // Zwischen den Portionen läuft das Spiel weiter. Ohne das stünde das erste Bild draußen still
   async warm(scene,L,prog=()=>{},nur=null){const r=this.r,wc=new THREE.PerspectiveCamera(60,1.6,.1,5000),M=[],li=[];wc.layers.set(7);wc.position.set(0,500,0);wc.lookAt(0,0,1);wc.updateMatrixWorld();
-    scene.traverse(o=>{if(o.isLight){o.layers.enable(7);li.push(o)}});for(const o of L)o.traverse(q=>{if((q.isMesh||q.isPoints||q.isLine||q.isSprite)&&q.material&&(!nur||nur(q)))M.push(q)});
+    scene.traverse(o=>{if(o.isLight){o.layers.enable(7);li.push(o)}});const zur=gestellVor(L);for(const o of L)o.traverse(q=>{if((q.isMesh||q.isPoints||q.isLine||q.isSprite)&&q.material&&(!nur||nur(q)))M.push(q)});
     const V=new Map;for(const o of M){const a=o.geometry.attributes;for(const m of[].concat(o.material)){const k=m.uuid+(o.isInstancedMesh?'i':'')+(o.instanceColor?'c':'')+(o.isSkinnedMesh?'s':'')+(a.color?'f'+a.color.itemSize:'')+(a.tangent?'t':'')+(a.normal?'n':'');if(!V.has(k))V.set(k,o)}}
     let i=0;const ist=o=>[].concat(o.material).every(m=>fertig(r,m));for(const o of V.values()){r.setRenderTarget(this.main);try{r.compile(o,wc,scene)}catch(e){console.warn('Vorwärmen',String(e))}r.setRenderTarget(null);await prog(.45*++i/V.size);await atem()}
-    for(const t=performance.now();performance.now()-t<25000&&![...V.values()].every(ist);)await new Promise(f=>setTimeout(f,30));await prog(.6);if(self.__test&&!self.__warm)return;
+    for(const t=performance.now();performance.now()-t<25000&&![...V.values()].every(ist);)await new Promise(f=>setTimeout(f,30));await prog(.6);if(self.__test&&!self.__warm){zur();return}
     if(!this.warmRT){const d=new THREE.DepthTexture(32,20,THREE.FloatType);d.minFilter=d.magFilter=THREE.NearestFilter;this.warmRT=new THREE.WebGLRenderTarget(32,20,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true,depthTexture:d})}
     const ws=new THREE.Scene;ws.matrixWorldAutoUpdate=false;ws.environment=scene.environment;ws.environmentIntensity=scene.environmentIntensity;const da=this.da??=new WeakSet,gr=o=>{let b=0;for(const a of[...Object.values(o.geometry.attributes),o.geometry.index,o.instanceMatrix,o.instanceColor])if(a?.array&&!da.has(a)){da.add(a);b+=a.array.byteLength}return b};
     let P=[],b=0;const los=()=>{const alt=P.map(o=>[o,o.frustumCulled,o.visible,o.count,o.layers.mask]);for(const o of P){o.frustumCulled=false;o.visible=true;o.layers.enable(7);if(o.isInstancedMesh&&!o.count&&o.instanceMatrix.count)o.count=1}ws.children=[...li,...P];const v=li.map(l=>[l,l.visible]);for(const l of li)l.visible=true;try{r.setRenderTarget(this.warmRT);r.clear();r.render(ws,wc)}catch(e){console.warn('Vorwärmen',String(e))}r.setRenderTarget(null);for(const[l,q]of v)l.visible=q;for(const[o,f,s,n,m]of alt){o.frustumCulled=f;o.visible=s;o.layers.mask=m;if(o.isInstancedMesh)o.count=n}ws.children=[];P=[];b=0};
-    for(let j=0;j<M.length;j++){P.push(M[j]);b+=gr(M[j]);if(P.length>=14||b>3e6||j==M.length-1){los();await prog(.6+.4*(j+1)/M.length);await atem()}}}
+    for(let j=0;j<M.length;j++){P.push(M[j]);b+=gr(M[j]);if(P.length>=14||b>3e6||j==M.length-1){los();await prog(.6+.4*(j+1)/M.length);await atem()}};zur()}
   // Was im Einsatz steht oder gleich auftauchen kann und noch nie gezeichnet wurde, hinter dem schwarzen Bild nachholen
   async warmRest(scene){const da=this.da??=new WeakSet;let n=0;await this.warm(scene,[...scene.children],undefined,o=>{const a=o.geometry?.attributes?.position?.array;if(!a||a&&da.has(a)&&bekannt(o))return false;n++;return true});
     // Bilder, die noch nie gebraucht wurden (Funken, Einschläge, Rauch), schon jetzt auf die Karte bringen

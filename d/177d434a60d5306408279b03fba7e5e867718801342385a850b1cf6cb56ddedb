@@ -1,5 +1,6 @@
 // Korpsbomber der KI-Seite: langer Schnabel, geknickte Geierflügel mit Schwenkgelenk und Sichelspitzen, bewegliche Ruder. Eigener Entwurf.
 // Abwurf: im Bauch liegt ein eckiger Gittermast. Er liegt lang im Rumpf, schwingt um ein Gelenk ganz vorn nach unten, hydraulische Arme fangen ihn ab, unten ist er offen. Meter, +z voraus. Haut: quellen_mechs/korps/haut.py
+import {gestellVon} from './gestell.js';
 import * as THREE from 'three';
 import {FZ} from './fahrzeug.js';
 const V3=THREE.Vector3,cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)},lp=(a,b,t)=>a+(b-a)*t;
@@ -127,7 +128,7 @@ export class Korps{
     this.rd=F.ruder.map((q,i)=>{const o=new THREE.Group;o.position.set(...q.p);o.rotation.order='YXZ';o.rotation.y=q.w;o.s=q.s;m(q.g,F.teil,o);(Math.abs(q.p[0])>GX?this.fl[q.s>0?0:1].b:g).add(o);return o});
     // Gittermast, dazu zwei Hydraulikarme aus Rohr und Kolben
     const k=this.k=new THREE.Group;k.position.set(...KG);g.add(k);m(F.mast,F.git,k);this.hy=[1,-1].map(s=>({s,a:m(F.zyl,F.dun),b:m(F.zyl,F.git)}));
-    this.T=[1,-1].map((s,i)=>{const o=m(F.tor[i],F.haut);o.position.set(s*2.8,KY,0);return o});this.setze(0,0)}
+    this.T=[1,-1].map((s,i)=>{const o=m(F.tor[i],F.haut);o.position.set(s*2.8,KY,0);return o});this.setze(0,0);/* 21 Teile, aber nur vier Stoffe: als bewegliches Gesamtstück zeichnen */this.gst=gestellVon(g,60/GR);this.gst.setz(true)}
   setze(auf,aus){this.auf=auf;this.aus=aus;const t=performance.now()/1000,wb=.35+.65*Math.pow(Math.max(0,Math.sin(t*5.2)),3);for(const o of this.w){o.visible=auf>.02;o.material.color.setRGB(3.4*wb,.16*wb,.05*wb)}
     this.T.forEach((o,i)=>{const e=ss(0,1,auf);o.position.x=(i?-1:1)*(2.8+2.75*ss(.12,1,e));o.position.y=KY+.42*ss(0,.25,e)});
     // Schwung nach unten, prallt in die Arme, pendelt aus und hängt danach leicht im Fahrtwind zurück

@@ -46,7 +46,7 @@ class Flug{
     // Druckwelle fegt den Sand hinter ihm auf
     const h=this.pos.y-W.hAt(cl(this.pos.x,-740,740),cl(this.pos.z,-740,740));if(h<60&&d<520){this.staub=(this.staub||0)+dt*(1-ss(32,60,h))*30;while(this.staub>1){this.staub--;const e=rnd(-11,11),r=rnd(8,24),x=this.pos.x-vx*r+vz*e,z=this.pos.z-vz*r-vx*e;puff({x,y:W.hAt(cl(x,-740,740),cl(z,-740,740))+.4,z,vx:vx*rnd(6,17)+rnd(-3,3),vz:vz*rnd(6,17)+rnd(-3,3),vy:rnd(.4,2.2),s:rnd(1.4,2.8),gs:rnd(2.4,4.6),l:rnd(2.2,4.4),a:.26,d:.8,c:C.night?[.42,.40,.42]:[.74,.58,.41]})}}
     if(this.s>1100)this.aus=1}
-  weg(){snd.jetAus?.(this);this.g.removeFromParent()}}
+  weg(){snd.jetAus?.(this);this.b.gst?.weg();this.g.removeFromParent()}}
 export function luftWeg(){for(const v of TRL)v.w=0;for(const f of LUFT.L)f.weg();for(const b of LUFT.B)b.m.removeFromParent();LUFT.L=[];LUFT.B=[];LUFT.ab=C.t+rnd(9,14);LUFT.bo=C.t+rnd(40,70);LUFT.erst=1;LUFT.frei=0;LUFT.anf=C.t}
 export function ruf(art,x,z,h){if(!FZ.typ.korps){korps().catch(e=>console.error('Korpsbomber',e));return null}const f=new Flug(art,x,z,h);LUFT.L.push(f);return f}
 // Ist die Bahn frei von Türmen, Pfeilern, Kränen? Prüft die hohen Bauteile entlang des tiefen Stücks

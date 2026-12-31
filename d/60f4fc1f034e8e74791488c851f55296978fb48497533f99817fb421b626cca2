@@ -2,6 +2,7 @@
 // Rauchwerfer am Kopf. Reißt Panzern mit einer Hand den Turm ab und schießt hinein.
 // Eigenes Beinwerk und eigene Arme. Der Baukasten (Bau, fein, stoff) kommt beim Einhängen aus richter.js, damit sich die beiden Dateien nicht im Kreis laden.
 // Gebaut in Baueinheiten, 1 Einheit = .40 m; vorn ist +z, s = +1 ist links. Entwurf und Prüfstand: quellen_mechs/klein
+import {gestell,GST} from './gestell.js';
 import {richtung as wegR} from './weg.js';
 import * as THREE from 'three';
 import {C} from './ctx.js';
@@ -138,7 +139,7 @@ class Modell{
   const[l,r]=this.arm;fest(l.h,NL,-.75,-.05);fest(r.h,NR,-1.25,.05);l.hq=l.h.quaternion.clone();r.hq=r.h.quaternion.clone();
   this.kan=O(r.v,0,-2.0,-.54);fest(this.kan,NR);N('kan',this.kan);this.rohr=O(this.kan);N('rohr',this.rohr);
   this.rk=O(l.v,1.34,-1.45,.02);fest(this.rk,NL);N('halter',this.rk);this.rak=[[-.3,.3],[.3,.3],[-.3,-.3],[.3,-.3]].map(([x,y])=>{const o=O(this.rk,x,y,0);N('rak',o);return o});
-  this.gurt=N('gurt',Ru);this.tuch=TUCH.map(([q,w,p,d])=>{const o=O(w=='R'?Ru:H,...p,...d),n=new THREE.Mesh(q,ROT);n.castShadow=n.receiveShadow=true;o.add(n);return{o,n,x:d[0]}})}
+  this.gurt=N('gurt',Ru);this.tuch=TUCH.map(([q,w,p,d])=>{const o=O(w=='R'?Ru:H,...p,...d),n=new THREE.Mesh(q,ROT);n.castShadow=n.receiveShadow=true;o.add(n);return{o,n,x:d[0]}});gestell(this,m=>GEO[m.k]?.[2],15,7)}
  stufe(k){if(k==this.st)return;this.st=k;for(const m of this.alle)m.geometry=GEO[m.k][k]}
 }
 // Zwei Glieder auf ein Ziel richten (alles im Raum des Elternteils). pol: wohin das Gelenk knickt; g: Anteil gegenüber der bisherigen Haltung
@@ -208,7 +209,7 @@ export const kannTurm=(u,z)=>!!z&&!u.pk&&!z.dead&&!z.pkz&&!z.tb&&z.f!=u.f&&z.t.k
 const ort=(q,o,[a,s,h])=>o.set(q.o.x+q.fx*a+q.fz*s,q.o.y+h,q.o.z+q.fz*a-q.fx*s),einmal=(q,n,t)=>q.t>=t&&!q.ge[n]&&(q.ge[n]=1);
 export function turmAb(u,z){if(!kannTurm(u,z))return false;const k=u.kn||an(u);u.pk={kn:1,z,t:-1,an:0,d0:ABST,ge:{},n:0,gr:0,h:V(),fx:0,fz:1};z.pkz={von:u,E:new THREE.Quaternion,y:0,ke:0,sq:0,kn:0,rh:0,fl:null,dx:0,dz:0,zi:0};z.wp=null;z.cd=99;KN.turmT=C.t+rnd(...SELTEN.pause);k.raN=0;k.kaN=0;snd.ort1?.('kette',[z.pos.x,z.pos.y+1,z.pos.z],200,1.2,.7);return true}
 export function loslassen(u){const q=u.pk;if(!q)return;u.pk=null;const z=q.z,p=z.pkz;if(u.kn){for(const f of u.kn.F)if(f.halt){f.halt=0;f.a.copy(f.p);f.t=.4;f.ya=f.yaw}u.kn.gi=0}u.jagdT=C.t+rnd(6,12);if(z.tb?.l==1&&z.tb.hand){z.tb.l=0;z.tb.t=2}if(!p||p.von!=u)return;if(z.dead){p.von=null;return}if(z.tb){p.von=null;p.frei=1;z.damage(1e6,u,u.pos);return}z.pkz=null;z.cd=2}
-const RC=new THREE.Raycaster;function lochHoehe(z,p){z.g.updateMatrixWorld(true);const o=z.m.localToWorld(V(p.x,p.y+1.5,p.z)),d=V(0,-1,0).transformDirection(z.m.matrixWorld);let y=p.y;for(const[a,b]of[[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]]){RC.set(o.clone().add(V(a,0,b)),d);RC.near=0;RC.far=2.4;const h=RC.intersectObject(z.pz.rumpf,false)[0];if(h)y=Math.max(y,p.y+1.5-h.distance)}return y}
+const RC=new THREE.Raycaster;RC.layers.enable(GST.EBENE);function lochHoehe(z,p){z.g.updateMatrixWorld(true);const o=z.m.localToWorld(V(p.x,p.y+1.5,p.z)),d=V(0,-1,0).transformDirection(z.m.matrixWorld);let y=p.y;for(const[a,b]of[[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]]){RC.set(o.clone().add(V(a,0,b)),d);RC.near=0;RC.far=2.4;const h=RC.intersectObject(z.pz.rumpf,false)[0];if(h)y=Math.max(y,p.y+1.5-h.distance)}return y}
 function griff(u,k,dt){const q=u.pk,z=q.z,p=z.pkz;if(!p||p.von!=u&&!z.dead||z.dead&&q.t<3){loslassen(u);return false}
  if(q.t<0){// hinlaufen, immer an die Flanke
   q.an+=dt;const c=Math.cos(z.yaw),s=Math.sin(z.yaw),dx=u.pos.x-z.pos.x,dz=u.pos.z-z.pos.z,qu=dx*c-dz*s,la=dx*s+dz*c,sd=qu<0?-1:1,nah=Math.abs(la)<1.5,Q=nah?ABST:4.7,L=nah?0:cl(la,-5.5,5.5)*(Math.abs(qu)>3.6?.25:1),zx=z.pos.x+c*sd*Q+s*L,zz=z.pos.z-s*sd*Q+c*L,ex=zx-u.pos.x,ez=zz-u.pos.z,D=Math.hypot(ex,ez),y=Math.atan2(-dx,-dz);
@@ -222,7 +223,7 @@ function griff(u,k,dt){const q=u.pk,z=q.z,p=z.pkz;if(!p||p.von!=u&&!z.dead||z.de
  const h0=[-.80,.42,q.dh+.78];ort(q,q.h,kf(t,[[0,[-2.2,1.5,2.0]],[.55,[-1.7,1.0,3.3]],[.98,h0,1],[1.62,[h0[0]-.10,h0[1],h0[2]+.10]],[1.86,[-1.25,.95,3.25],2],[2.30,[-1.9,2.5,3.9]],[2.62,[-2.0,3.9,3.1],1],[3.1,[-2.6,2.4,1.9]]]));q.gr=ss(.25,.75,t)*ss(3.15,2.7,t);
  if(einmal(q,'pack',.98)){wuchtKlang(q.h,.9);G_.metallFunken(q.h.clone(),UP,null,.5);p.kv=-.8}
  if(t>=1.0&&!z.tb){// Turm hängt ab jetzt an der Hand
-  const T=z.tur;C.scene.attach(T);z.tb={v:V(),w:V(q.fx,0,q.fz),r:2.4,t:9,l:1,hand:1};q.P0=T.position.clone();q.Q0=T.quaternion.clone();q.H0=q.h.clone();const n=new THREE.Mesh(new THREE.CircleGeometry(1.02,30).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0x060504}));n.position.copy(z.pz.T.H.tur?V(...z.pz.T.H.tur):V(0,1.5,0));{/* genau auf die Oberseite der Wanne legen */const y=lochHoehe(z,n.position);n.position.y=y+.02}z.m.add(n);q.loch=n}
+  z.einzeln?.();const T=z.tur;C.scene.attach(T);z.tb={v:V(),w:V(q.fx,0,q.fz),r:2.4,t:9,l:1,hand:1};q.P0=T.position.clone();q.Q0=T.quaternion.clone();q.H0=q.h.clone();const n=new THREE.Mesh(new THREE.CircleGeometry(1.02,30).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0x060504}));n.position.copy(z.pz.T.H.tur?V(...z.pz.T.H.tur):V(0,1.5,0));{/* genau auf die Oberseite der Wanne legen */const y=lochHoehe(z,n.position);n.position.y=y+.02}z.m.add(n);q.loch=n}
  if(z.tb?.hand&&z.tb.l==1){const T=z.tur,ru=t<1.62?Math.sin(t*46)*.012+Math.sin(t*19)*.016:0,kp=t<1.62?ss(1.0,1.6,t)*.05:lerp(.05,1.15,ss(1.62,2.6,t));_qa.setFromAxisAngle(_a.set(q.fx,0,q.fz),-kp+ru);_qb.setFromAxisAngle(_a.set(q.fz,0,-q.fx),-kp*.35+ru);_qa.multiply(_qb);T.quaternion.copy(q.Q0).premultiply(_qa);T.position.copy(q.P0).sub(q.H0).applyQuaternion(_qa).add(q.h);
   if(t<1.7&&R()<dt*46)G_.metallFunken(ort(q,V(),[rnd(-1,1),rnd(-1,1),q.dh+.1]),UP,V(rnd(-1,1),.2,rnd(-1,1)).normalize(),.18);if(t>1.62&&t<2.6){if(R()<dt*60)puff({x:z.pos.x+rnd(-.5,.5),y:q.o.y+q.dh+.2,z:z.pos.z+rnd(-.5,.5),vx:rnd(-.8,.8),vy:rnd(1.5,4),vz:rnd(-.8,.8),s:.35,gs:1.5,l:rnd(.9,1.9),a:.42,d:1,c:[.10,.09,.08]});if(R()<dt*40)spark(ort(q,_a,[rnd(-.9,.9),rnd(-.9,.9),q.dh+.2]),[9,4.6,1.4],2)}
   if(t>=2.56){const l=z.tb;l.l=0;l.hand=0;l.t=2.2;l.v.set(q.fz*7.5-q.fx*2.2,4.2,-q.fx*7.5-q.fz*2.2);l.w.set(q.fx,0,q.fz);l.r=-2.8;snd.ort1?.('x_kette',[u.pos.x,u.pos.y+3,u.pos.z],120,1,.8)}}
