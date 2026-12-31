@@ -5,6 +5,7 @@ import {puff,line,U} from './gfx.js';
 import {W} from './world.js';
 import {snd} from './snd.js';
 import {hitUnits,boom,spark} from './units.js';
+import {exNeu} from './explo.js';
 import {farbe,einschuss} from './schuss.js';
 import {SD,standTreffer,standWirkung} from './stand.js';
 import {WAF,granate} from './waffen.js';
@@ -39,7 +40,7 @@ export function schritt(dt){for(let i=L.length-1;i>=0;i--){const o=L[i],A=o.A;o.
     else{const w=W.ray(o.p,o.d,l),u=hitUnits(o.p,o.d,w?w.t:l,o.by);if(u&&o.t>.02)hit={t:u.t,u:u.u,n:_b.copy(o.d).multiplyScalar(-1).clone()};else if(w)hit={t:w.t,n:w.n}}
     if(hit){o.p.addScaledVector(o.d,Math.max(0,hit.t-.06));o.m.removeFromParent();L.splice(i,1);
       if(o.drin){if(hit.z)standWirkung(hit.z,o.d,A.d*1.6);else einschuss(o.p,hit.n,'beton',1);knallInnen(o.p.clone(),hit.n,A.k)}
-      else{if(hit.u&&(hit.u.t.k=='tank'||hit.u.t.k=='lauf'||hit.u.t.sc))hit.u.damage(A.dr,o.by,o.p);const p=o.p.clone();p.y+=.1;boom(p,A.r,A.d,o.by,A.k);if(A.s)for(let j=0;j<8;j++)spark(p,[9,3.6,.8],4)}continue}
+      else{if(hit.u&&(hit.u.t.k=='tank'||hit.u.t.k=='lauf'||hit.u.t.sc))hit.u.damage(A.dr,o.by,o.p);const p=o.p.clone();p.y+=.1;boom(p,A.r,A.d,o.by,A.k);if(A.s&&!exNeu())for(let j=0;j<8;j++)spark(p,[9,3.6,.8],4)}continue}
     spur(o,o.p,l);o.p.addScaledVector(o.d,l);o.m.position.copy(o.p);o.m.lookAt(_a.copy(o.p).sub(o.d));o.m.rotateZ(o.w+=dt*(A.s?26:14))}}
 export const leeren=()=>{while(L.length)L.pop().m.removeFromParent()};
 export const fliegt=()=>L.length;
