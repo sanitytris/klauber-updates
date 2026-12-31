@@ -29,7 +29,7 @@ export function schwadenBau(){if(me||!SW.tex)return;const q=new THREE.InstancedB
      vec2 kq=(q-.5)*(1.-.25*vD.x)*.62+vB.y*vec2(7.1,3.3);float g1=texture2D(tNoise,kq*1.15).r,g2=texture2D(tNoise,kq*2.9+g1*.06).g,kl=1.-abs(g1*2.-1.)*1.10-abs(g2*2.-1.)*.55;kl=smoothstep(-.55,.80,kl);
      float F=a.r*a.r,ru=mix(1.,smoothstep(-.02+.30*vD.x,.86+.16*vD.x,kl+F*.24),.40+.56*smoothstep(.02,.24,vD.x)),h=clamp((a.g*.62+a.r*.55-.16)*(.50+.60*kl)*vB.w*mix(1.,.62,smoothstep(.10,.72,vD.x)),0.,1.),e=(1.-exp(-F*8.))*ru;
      vec3 c=mix(mix(vec3(3.3,.085,.006),vec3(5.6,.58,.028),smoothstep(.10,.36,h)),mix(vec3(8.2,2.3,.20),vec3(12.,6.2,1.2),smoothstep(.62,.95,h)),smoothstep(.34,.66,h))*e*mix(1.,.80,smoothstep(.40,.95,vD.x))*mix(vec3(1.),vec3(.44,.50,.55),smoothstep(0.,.5,uHd)*smoothstep(.22,.62,vD.x));
-     float al=min(1.,a.b*1.12)*so,T=exp(-vz*(uFog.x*.55+uFog.z)*.55);vec3 H=skyAmb(vec3(-vF.x,.04,-vF.z))+skyGlow(-vF)*.6;gl_FragColor=vec4(c*so*T+mix(H,vec3(.020,.011,.008)+vec3(.10,.010,.001)*F,T)*al,al);return;}
+     float al=min(1.,a.b*1.12)*so,T=exp(-vz*(uFog.x*.55+uFog.z)*.55);vec3 H=(skyAmb(vec3(-vF.x,.04,-vF.z))+skyGlow(-vF)*.6)*mix(vec3(1.),vec3(.95,.80,.75),step(.3,uHd));gl_FragColor=vec4(c*so*T+mix(H,vec3(.020,.011,.008)+vec3(.10,.010,.001)*F,T)*al,al);return;}
     if(vB.z>.5){// ---- Flamme
      bool ho=vB.z>1.5;float so=clamp((sd-vz)/(vr*.16)+.30,0.,1.)*smoothstep(.3,1.6,vz)*vB.x;if(so<=.002)discard;
      // leichte Unruhe, damit sich dieselbe Folge nicht wiederholt anfühlt
@@ -43,7 +43,7 @@ export function schwadenBau(){if(me||!SW.tex)return;const q=new THREE.InstancedB
      float F=a.r*a.r*(1.-.72*lo),h=clamp(a.g*.62+a.r*.62-.18-.42*lo,0.,1.),e=1.-exp(-F*9.);
      // rote Schleier, orange Zungen, gelber Leib, weißglühender Kern
      vec3 c=mix(mix(vec3(1.5,.085,.004),vec3(5.2,1.02,.055),smoothstep(.12,.46,h)),mix(vec3(10.5,4.2,.55),vec3(17.,10.6,4.0),smoothstep(.70,.98,h)),smoothstep(.40,.78,h))*e;
-     float al=a.b*.94*ra*so,T=exp(-vz*(uFog.x*.55+uFog.z)*.55);vec3 H=skyAmb(vec3(-vF.x,.04,-vF.z))+skyGlow(-vF)*.6;
+     float al=a.b*.94*ra*so,T=exp(-vz*(uFog.x*.55+uFog.z)*.55);vec3 H=(skyAmb(vec3(-vF.x,.04,-vF.z))+skyGlow(-vF)*.6)*mix(vec3(1.),vec3(.95,.80,.75),step(.3,uHd));
      vec3 ru=mix(vec3(.030,.017,.011),vec3(.16,.022,.004),smoothstep(.0,.25,F));gl_FragColor=vec4(c*ra*so*T+mix(H,ru,T)*al,al);return;}
     // ---- Rauch: Licht aus sechs Richtungen steckt im Bild
     float so=smoothstep(0.,1.,(sd-vz)/(.4+vr*.55)+.12)*smoothstep(.5,1.+vr*.8,vz)*vB.x;if(so<=.002)discard;vec2 q=u;if(vD.w<0.)q.x=1.-q.x;
@@ -53,7 +53,7 @@ export function schwadenBau(){if(me||!SW.tex)return;const q=new THREE.InstancedB
     vec3 ab=mix(mix(vec3(.070,.053,.042),vec3(.125,.098,.078),er),mix(vec3(.034,.026,.021),vec3(.072,.055,.043),er),vD.y)*mix(.50,1.,smoothstep(.04,.55,er));
     vec3 c=ab*(uSunC*s*(1.9+3.4*pow(m,5.))*(1.-uStorm*.7)+(uZen*1.15+uHor*.50)*1.7*(P.g*.75+.25*Q.b)+uHor*.5*(Q.g*.6+Q.b*.4));
     c+=vec3(1.,.16,.018)*vB.w*(Q.g*Q.g*.95+.10*Q.b)*(1.+.20*sin(uTime*8.3+vB.y*50.)*sin(uTime*5.1));
-    float hd=step(.3,uHd),T=exp(-vz*(uFog.x*.80+uFog.z)*mix(mix(.42,.95,er),mix(.26,.48,er),hd))*(1.-mix(.24,.12,hd)*er*er);vec3 H=skyAmb(vec3(V.x,.04,V.z))+skyGlow(V)*.6;gl_FragColor=vec4(mix(H,c,T)*a,a);}`}));
+    float hd=step(.3,uHd),T=exp(-vz*(uFog.x*.80+uFog.z)*mix(mix(.42,.95,er),mix(.26,.48,er),hd))*(1.-mix(.24,.12,hd)*er*er);vec3 H=(skyAmb(vec3(V.x,.04,V.z))+skyGlow(V)*.6)*mix(vec3(1.),vec3(.95,.80,.75),step(.3,uHd));gl_FragColor=vec4(mix(H,c,T)*a,a);}`}));
   me.frustumCulled=false;me.renderOrder=-.45;fx.scene.add(me);SW.an=true}
 const P=[];let k=0;const setz=(x,y,z,g,b0,b1,b2,b3,d0,d1,d2,d3,c,vor=0)=>{if(k>=MB)return;const e=P[k]??=new Float32Array(13);k++;e[0]=x;e[1]=y;e[2]=z;e[3]=g;e[4]=b0;e[5]=b1;e[6]=b2;e[7]=b3;e[8]=d0;e[9]=d1;e[10]=d2;e[11]=d3;const l=Math.max(0,Math.sqrt((x-c.x)**2+(y-c.y)**2+(z-c.z)**2)-vor);e[12]=l*l};
 // ---------- Flammen. Jede Feuerstelle: eine große Flamme, dazu je nach Größe ein bis vier weitere mit Abstand zueinander (Tiefe)

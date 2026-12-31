@@ -229,11 +229,11 @@ export function initFx(){
   const uH=fx.uH={value:new THREE.Vector2(1,1)};const pm=new THREE.ShaderMaterial({uniforms:un,transparent:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
    vertexShader:`attribute vec4 iA,iB,iC;uniform float uTeil;varying vec2 vu;varying vec4 vC;varying float vz,vk;varying vec3 vW;varying vec2 vS;varying vec4 vR;
    void main(){vR=vec4(cos(iB.x),sin(iB.x),iB.w,iB.z);vec4 mv=viewMatrix*vec4(iA.xyz,1.);float c=cos(iB.x),s=sin(iB.x);vec2 p=iB.y>.2&&iB.y<.3?position.xy*iA.w*vec2(2.6,.62):mat2(c,s,-s,c)*position.xy*iA.w;mv.xy+=p;vz=-mv.z;vC=iC;vk=iB.y;float f=floor(iB.z);vu=(uv+vec2(mod(f,2.),floor(f/2.)))*.5;vS=uv*2.-1.;vW=iA.xyz;gl_Position=projectionMatrix*mv;if(iC.a<=0.||(iB.y<.5)==(uTeil>.5))gl_Position=vec4(2.,2.,2.,1.);}`,
-   fragmentShader:SKY+DEPTHFN+QVER+`uniform sampler2D tS,tRa,tRb,tNoise;uniform vec2 uHs;uniform float uRk;uniform vec3 uSunV;varying vec2 vu;varying vec4 vC;varying float vz,vk;varying vec3 vW;varying vec2 vS;varying vec4 vR;
+   fragmentShader:SKY+DEPTHFN+QVER+`uniform sampler2D tS,tRa,tRb,tNoise;uniform vec2 uHs;uniform float uRk,uHd;uniform vec3 uSunV;varying vec2 vu;varying vec4 vC;varying float vz,vk;varying vec3 vW;varying vec2 vS;varying vec4 vR;
    void rauch(vec2 q,float f,out vec4 a,out vec3 b){float i=min(floor(f),62.),t=f-i;vec2 u=clamp(vec2(q.x*.5+.5,.5-q.y*.5),.004,.996);vec2 z=vec2(mod(i,8.),floor(i/8.)),y=vec2(mod(i+1.,8.),floor((i+1.)/8.));a=mix(texture2D(tRa,(z+u)/8.),texture2D(tRa,(y+u)/8.),t);b=mix(texture2D(tRb,(z+u)/8.).rgb,texture2D(tRb,(y+u)/8.).rgb,t);}
    void main(){if(uRk>.5&&uIn<.5&&vk<.2){vec2 q=vS;float mi=mod(vR.w,2.)<.5?1.:-1.;q.x*=mi;vec4 A;vec3 B;rauch(q,clamp(vR.z,0.,1.)*46.+4.+vR.w*3.,A,B);vec2 sc=(gl_FragCoord.xy-.25)*uHs;float sd=lin(texture2D(tD,sc).r);float al=A.a*vC.a*qver(sc,vz)*clamp((sd-vz)/1.4,0.,1.)*smoothstep(.1,1.2,vz)*smoothstep(1.,.56,length(vS));if(al<.003)discard;
     vec3 l=uSunV;l.xy=vec2(l.x*vR.x+l.y*vR.y,-l.x*vR.y+l.y*vR.x);l.x*=mi;float s=max(l.x,0.)*A.r+max(-l.x,0.)*B.r+max(l.y,0.)*A.g+max(-l.y,0.)*B.g+max(l.z,0.)*B.b+max(-l.z,0.)*A.b;vec3 d=normalize(vW-cameraPosition);float m=max(dot(d,uSun),0.);float T=exp(-vz*(uFog.x*.55+uFog.z)*.72);
-    vec3 c=vC.rgb*(1.-.45*uRs.y)*(uSunC*s*(1.7+3.2*pow(m,5.))*(1.-uStorm*.7)+(uZen*1.1+uHor*.25)*(A.g*1.3+B.b*.5)+uHor*.55*B.g);c+=uSunC*A.b*pow(m,7.)*.045*(1.-A.a*.6);vec3 H=skyAmb(vec3(d.x,.04,d.z))+skyGlow(d)*.6;c=mix(H,c,T);
+    vec3 c=vC.rgb*(1.-.45*uRs.y)*(uSunC*s*(1.7+3.2*pow(m,5.))*(1.-uStorm*.7)+(uZen*1.1+uHor*.25)*(A.g*1.3+B.b*.5)+uHor*.55*B.g);c+=uSunC*A.b*pow(m,7.)*.045*(1.-A.a*.6);vec3 H=(skyAmb(vec3(d.x,.04,d.z))+skyGlow(d)*.6)*mix(vec3(1.),vec3(.95,.80,.75),step(.3,uHd));c=mix(H,c,T);
     if(vk>.05){float qz=clamp(vR.z,0.,1.);vec2 nq=vS*.21+vR.w*.37+vR.xy*.013;float n1=texture2D(tNoise,nq-vec2(0.,qz*.13)).r,n2=texture2D(tNoise,nq*3.3-vec2(qz*.05,qz*.31)).g,h=clamp(A.a*1.05+(n1*.60+n2*.45-.52)*1.55-qz*1.75+.16,0.,1.)*smoothstep(1.,.38,length(vS));
      c=c*(1.-h*.85)+mix(vec3(2.4,.15,.005),mix(vec3(8.6,1.75,.13),vec3(16.,7.4,1.9),smoothstep(.42,.95,h)),smoothstep(.04,.48,h))*h*mix(T,1.,.45);}
     gl_FragColor=vec4(c*al,al);return;}vec4 t=texture2D(tS,vu);vec2 sc=(gl_FragCoord.xy-.25)*uHs;float sd=lin(texture2D(tD,sc).r);float soft=clamp((sd-vz)/(vk>1.5?.05:1.1),0.,1.)*smoothstep(.1,.7,vz)*qver(sc,vz);
@@ -242,7 +242,7 @@ export function initFx(){
    if(vk>1.5){float a=max(0.,1.-length(vS));a*=a;gl_FragColor=vec4(vC.rgb*a*vC.a*soft,0.);return;}
    float a=t.r*vC.a*soft;if(vk<.5)a*=smoothstep(1.,.42,length(vS));if(a<.003)discard;
    vec3 d=normalize(vW-cameraPosition);float T=exp(-vz*(uFog.x+uFog.z)*.75);float m=max(dot(d,uSun),0.);
-   vec3 c=vC.rgb;if(vk<.5){c*=mix(uZen*.75+uHor*.35,uSunC*(1.5-.85*uRs.y),t.g*t.g)*(1.+1.8*pow(m,6.)*(1.-uIn));c=mix(skyAmb(vec3(d.x,.04,d.z))+skyGlow(d)*.6,c,uIn>.5?1.:T);gl_FragColor=vec4(c*a,a);}
+   vec3 c=vC.rgb;if(vk<.5){c*=mix(uZen*.75+uHor*.35,uSunC*(1.5-.85*uRs.y),t.g*t.g)*(1.+1.8*pow(m,6.)*(1.-uIn));c=mix((skyAmb(vec3(d.x,.04,d.z))+skyGlow(d)*.6)*mix(vec3(1.),vec3(.95,.80,.75),step(.3,uHd)),c,uIn>.5?1.:T);gl_FragColor=vec4(c*a,a);}
    else gl_FragColor=vec4(c*a*(.4+t.g)*mix(T,1.,.5),a*.25);}`});
   const pm_=new THREE.Mesh(pGeo,pm);pm_.frustumCulled=false;fx.scene.add(pm_);
   // Rauchebene: Rauch und Staub sind weich und liegen in vielen Lagen übereinander. Sie werden in halber Auflösung gerechnet und mit der vollen Tiefe wieder kantengenau eingesetzt
