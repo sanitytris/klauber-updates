@@ -13,10 +13,16 @@ Object.defineProperty(THREE.Object3D.prototype,'customDepthMaterial',{configurab
   if(Array.isArray(m)){for(const q of m)if(q&&eigen(q))return undefined}else if(eigen(m))return undefined;
   return tiefe((this.isInstancedMesh?1:0)|(this.isInstancedMesh&&this.instanceColor?2:0)|(this.isSkinnedMesh?4:0)|(g.morphAttributes.position?8:0))}});
 
+// Leere Vielfachteile (count 0) gar nicht erst in die Liste nehmen: Three sortiert sie sonst jedes Bild mit und rechnet ihre Lage aus, auf der Karte waren das über 700.
+// nurSchatten: Teil zeichnet nur in die Schattenkarte. SB.an steht, solange Three die Schatten zeichnet
+const SB={an:false};
+class VEbene extends THREE.Layers{constructor(o){super();this.o=o}test(q){const o=this.o;return o.count>0&&(!o.nurSchatten||SB.an)&&(this.mask&q.mask)!==0}}
+Object.defineProperty(THREE.InstancedMesh.prototype,'layers',{configurable:true,get(){return this._eb},set(l){const e=new VEbene(this);e.mask=l.mask;this._eb=e}});
 const art=(o,g,m)=>(o.isInstancedMesh?1:0)|(o.isInstancedMesh&&o.instanceColor?2:0)|(o.isSkinnedMesh?4:0)|(m.vertexColors&&g.attributes.color?.itemSize==4?8:0);
 const wer=o=>{const N=[];for(let q=o;q&&N.length<3;q=q.parent)if(q.name)N.push(q.name);return N.join('<')||o.type};
 // gibt den Wächter zurück. an: gerade wird das Spielbild gezeichnet; sz, cam: womit
 export function waechter(r){const pr=r.properties,roh=r.renderBufferDirect,D=new WeakSet,W={roh,an:false,sz:null,cam:null,S:new Set,neu:0,weg:0,L:[]};
+  {const sm=r.shadowMap,f=sm.render;sm.render=function(...a){SB.an=true;try{return f.apply(this,a)}finally{SB.an=false}}}
   const bereit=(s,g,m,o,a)=>{const k=a|(s===null?0:m.side<<4),F=m._fp??=new Map;let p=F.get(k);
     if(!p||!p.program){const q=Object.create(o,{material:{value:m},children:{value:[]}});r.compile(q,W.cam,s||W.sz);p=pr.get(m).currentProgram;if(!p)return true;F.set(k,p);if(!p.isReady()){W.neu++;if(W.L.length<60)W.L.push((s?'':'Schatten ')+m.type+' '+(m.name||'')+' '+wer(o))}}
     if(!p.isReady()){W.weg++;return false}F.delete(k);return true};
