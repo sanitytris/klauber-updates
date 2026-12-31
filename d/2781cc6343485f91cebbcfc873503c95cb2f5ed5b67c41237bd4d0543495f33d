@@ -254,7 +254,7 @@ export function einhaengen(werk){if(G_)return;G_=werk;TY.knappe=KTYP;const P=Uni
  P.wreck=function(){const k=this.type=='knappe'&&(this.kn||an(this));wr.call(this);if(k){for(const q of k.tuch)q.n.visible=false;KN.tot=1;this.fr=(R()<.5?1:-1)*.92}};
  P.kill=function(){if(this.type=='knappe'&&this.pk)loslassen(this);ki.call(this)};
  P.think=function(){th.call(this);try{if(this.type=='knappe'&&!this.dead)ziele(this);einsatz()}catch(e){KN.fehler=String(e.stack||e)}};baue()}
-// Turm abreißen ist selten (Tristan, 31.12.): nur Panzer, die ihm ohnehin nahe kommen, je Panzer wird einmal gewürfelt, danach für alle mehrere Minuten Pause. Sonst schießt er auf sie
+// Turm abreißen ist selten: nur Panzer, die ihm ohnehin nahe kommen, je Panzer wird einmal gewürfelt, danach für alle mehrere Minuten Pause. Sonst schießt er auf sie
 const SELTEN={nah:30,chance:.22,pause:[240,420]};
 function ziele(u){if(u.pk||u.jagd||C.t<(u.jagdT||0))return;u.jagdT=C.t+1;if(KN.turmT>C.t+SELTEN.pause[1]+5)KN.turmT=0;if(C.t<(KN.turmT||0))return;const alt=u.gewuerfelt||(u.gewuerfelt=new Set);for(const z of C.units){if(alt.has(z.id)||!kannTurm(u,z)||z.pos.distanceTo(u.pos)>SELTEN.nah)continue;alt.add(z.id);if(R()<SELTEN.chance){u.jagd=z;u.jagdT=C.t+14;return}}}
 export function rufeKnappe(x,z,yaw){const u=new Unit('knappe',x,z,yaw??R()*6.28),s={f:0,kind:'solo',x,z,u:[u],t:C.t+rnd(40,80)};W.push(u.pos,u.t.r,u.t.h,.6);u.sq=s;u.ox=u.oz=0;u.heavy=true;C.units.push(u);G_.WAR.sq.push(s);return u}
