@@ -1,0 +1,119 @@
+// Bodendecke der Grabenfront: echte, halb eingesunkene Steinplatten, Brocken, Erdklumpen, Steinchen, Latten, Blech, Knochen und Hülsen dicht um den Spieler.
+// Nach den Videos (Tristan, 1.1.2027, 21:46): dort ist der Boden Form und keine bemalte Fläche. Jedes 5-m-Feld würfelt seinen Inhalt fest aus, gezeichnet wird nur, was nah ist und im Blick liegt.
+// Die Stücke nehmen dieselben Fotos wie der Boden (gA, gN aus aussen.js) in Weltlage, unten gehen sie in Erde über. Ohne Kollision, sie ragen höchstens gut eine Handbreit heraus; die großen Platten mit Kollision setzt platten()
+import * as THREE from 'three';
+import {U,TRI,sunPatch} from '../gfx.js';
+import {W} from '../world.js';
+import {AU,GEL} from '../aussen.js';
+import {ST} from '../streu.js';
+import {rng} from '../geo.js';
+import {amWeg,imRohr} from './start.js';
+const V3=THREE.Vector3,UP=new V3(0,1,0);
+// ---------- Stoff: Foto von drei Seiten in Weltlage. aM: Lage im Bodenfoto, Maßstab, Rauheit, Metall; aK: Bruchkante
+let MAT=null;
+function stoff(){if(MAT)return MAT;const m=MAT=new THREE.MeshStandardMaterial({roughness:1,metalness:0,vertexColors:true});m.onBeforeCompile=s=>{Object.assign(s.uniforms,{...U,gA:AU.gA,gN:AU.gN});
+  s.vertexShader='attribute vec4 aM;attribute float aK;varying vec3 vTP,vTN,vWP,vWN;varying vec4 vM;varying vec2 vH;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+ vec4 wq=vec4(transformed,1.);mat3 mI=mat3(1.);float hy=1.;
+ #ifdef USE_INSTANCING
+ wq=instanceMatrix*wq;mI=mat3(instanceMatrix);hy=length(instanceMatrix[1].xyz);
+ #endif
+ vWP=wq.xyz;vWN=normalize(mI*(objectNormal/vec3(dot(mI[0],mI[0]),dot(mI[1],mI[1]),dot(mI[2],mI[2]))));vTP=vWP;vTN=vWN;vM=aM;vH=vec2(position.y*hy,aK);`);
+  s.fragmentShader=sunPatch(s.fragmentShader).replace('#include <common>','#include <common>\n'+TRI+'precision highp sampler2DArray;uniform sampler2DArray gA,gN;uniform vec3 uSun;varying vec4 vM;varying vec2 vH;')
+  .replace('#include <map_fragment>',`vec3 gN_=normalize(vWN);if(!gl_FrontFacing)gN_=-gN_;vec3 tw=pow(abs(gN_),vec3(4.));tw/=tw.x+tw.y+tw.z;vec3 tp=vWP*vM.y,dx=dFdx(vWP)*vM.y,dy=dFdy(vWP)*vM.y;float la=floor(vM.x+.5);vec4 ta=vec4(0.),tn=vec4(0.);vec3 nO=vec3(0.);
+ if(tw.x>.03){ta+=tw.x*textureGrad(gA,vec3(tp.zy,la),dx.zy,dy.zy);vec4 q=textureGrad(gN,vec3(tp.zy,la),dx.zy,dy.zy);tn+=q*tw.x;nO+=tw.x*vec3(0.,q.y*2.-1.,q.x*2.-1.);}
+ if(tw.y>.03){ta+=tw.y*textureGrad(gA,vec3(tp.xz,la),dx.xz,dy.xz);vec4 q=textureGrad(gN,vec3(tp.xz,la),dx.xz,dy.xz);tn+=q*tw.y;nO+=tw.y*vec3(q.x*2.-1.,0.,q.y*2.-1.);}
+ if(tw.z>.03){ta+=tw.z*textureGrad(gA,vec3(tp.xy,la),dx.xy,dy.xy);vec4 q=textureGrad(gN,vec3(tp.xy,la),dx.xy,dy.xy);tn+=q*tw.z;nO+=tw.z*vec3(q.x*2.-1.,q.y*2.-1.,0.);}
+ float m1=texture(tNoise,vWP.xz*.23+vWP.y*.17).r,m2=texture(tNoise,vWP.zy*.71+vWP.x*.37).g;vec3 er=texture(gA,vec3(vWP.xz*.42,0.)).rgb*vec3(.80,.60,.45);
+ vec3 al=ta.rgb*vColor.rgb*(.62+.76*m1)*mix(1.,1.55,vH.y*smoothstep(.25,.65,m2));
+ // oben liegt Erde und Staub, unten steckt das Stück im Dreck
+ float up=smoothstep(.62,.97,gN_.y+(m2-.5)*.9+(.5-ta.a)*.5)*.62*(1.-vM.w)*(1.-.7*vH.y),un=smoothstep(.085,-.015,vH.x+(m2-.5)*.07);al=mix(al,er*(.75+.6*m2),up);al=mix(al,er*.50,un*.85);al*=mix(.42,1.,smoothstep(-.03,.10,vH.x+(m1-.5)*.05));
+ diffuseColor.rgb*=al;`).replace('#include <color_fragment>','')
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(mix(vM.z,.97,max(up,un))-.22*vH.y*(1.-un),.2,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vM.w*(1.-up)*(1.-un);')
+  .replace('#include <normal_fragment_maps>','vec3 bN=normalize(gN_+nO*1.15*(1.-.6*vM.w));normal=normalize((viewMatrix*vec4(bN,0.)).xyz);')
+  .replace('#include <aomap_fragment>','{float a_=mix(1.,.40,smoothstep(.12,-.01,vH.x))*mix(1.,tn.w,.8)*mix(.70,1.,smoothstep(-.3,.5,gN_.y)),li=clamp(1.+.95*dot(bN.xz-vec2(0.),normalize(uSun.xz+1e-4)),.5,1.35);reflectedLight.indirectDiffuse*=a_*li;reflectedLight.indirectSpecular*=a_*.6;}')};m.customProgramCacheKey=()=>'decke';return m}
+// ---------- Formen. y=0 ist die Erdoberfläche, darunter steckt das Stück
+class Form{constructor(s){this.R=rng(s);this.p=[];this.c=[];this.m=[];this.k=[];this.farbe=[1,1,1];this.M=[5,.55,.95,0]}
+  rr(a,b){return a+this.R()*(b-a)}
+  tri(a,b,c,k=0){for(const v of[a,b,c]){this.p.push(v[0],v[1],v[2]);this.c.push(...this.farbe);this.m.push(...this.M);this.k.push(k)}}
+  quad(a,b,c,d,k){this.tri(a,b,c,k);this.tri(a,c,d,k)}
+  // Platte über einem Vieleck P (gegen den Uhrzeigersinn von oben): h Höhe oben, kx/kz Neigung, t Tiefe im Boden
+  platte(P,h,kx,kz,t=.25){const cx=P.reduce((a,q)=>a+q[0],0)/P.length,cz=P.reduce((a,q)=>a+q[1],0)/P.length,n=P.length,y=(x,z)=>h+kx*x+kz*z,f=P.map(()=>this.rr(.035,.085)),w=P.map(()=>this.rr(.02,.07)),o=P.map(([x,z],i)=>[x+(cx-x)*f[i]*2.2,y(x,z)+this.rr(-.006,.010),z+(cz-z)*f[i]*2.2]),a=P.map(([x,z],i)=>[x,y(x,z)-w[i],z]),u=P.map(([x,z])=>[cx+(x-cx)*this.rr(.92,1.1),-t,cz+(z-cz)*this.rr(.92,1.1)]),M=[cx+this.rr(-.05,.05),y(cx,cz)+this.rr(-.008,.016),cz+this.rr(-.05,.05)];
+    for(let i=0;i<n;i++){const j=(i+1)%n;this.tri(M,o[i],o[j]);this.quad(o[i],a[i],a[j],o[j],1);this.quad(a[i],u[i],u[j],a[j],.25)}}
+  // Vieleck an einer Geraden teilen
+  teil(P,nx,nz,d){const L=[[],[]];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],s=a[0]*nx+a[1]*nz-d,e=b[0]*nx+b[1]*nz-d;L[s>=0?0:1].push(a);if(s*e<0){const t=s/(s-e),q=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];L[0].push(q);L[1].push(q)}}return L.filter(q=>q.length>2)}
+  viel(n,r0,r1,ex=1){const a0=this.R()*6,P=[];for(let i=0;i<n;i++){const a=a0-(i+this.rr(-.32,.32))/n*6.283,r=this.rr(r0,r1);P.push([Math.cos(a)*r*ex,Math.sin(a)*r/ex])}return P}
+  // kantiger Brocken: Zwanzigflächner, an Ebenen abgeschnitten
+  stein(x,y,z,sx,sy,sz,st=1){const g=Form['i'+st]||=new THREE.IcosahedronGeometry(1,st),p=g.attributes.position,E=Array.from({length:9},()=>[new V3(this.R()-.5,(this.R()-.5)*.9,this.R()-.5).normalize(),this.rr(.58,.9)]),w=this.R()*6.28,c=Math.cos(w),s=Math.sin(w),v=new V3,Q=[];for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);let q=1.05;for(const[e,k]of E){const t=v.dot(e);if(t>.01)q=Math.min(q,k/t)}const a=v.x*q*sx,b=v.z*q*sz;Q.push([x+a*c-b*s,y+v.y*q*sy,z+a*s+b*c])}for(let i=0;i<Q.length;i+=3)this.tri(Q[i],Q[i+1],Q[i+2],this.R()<.22?.7:0)}
+  // kleiner Bruch: Würfel mit verschobenen Ecken, gekippt. Nur 12 Dreiecke
+  bruch(x,y,z,sx,sy,sz){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(this.rr(-.5,.5),this.R()*6.28,this.rr(-.5,.5))),E=[];for(let i=0;i<8;i++){const v=new V3((i&1?1:-1)*this.rr(.52,1),(i&2?1:-1)*this.rr(.55,1),(i&4?1:-1)*this.rr(.52,1)).multiply(_s.set(sx,sy,sz)).applyQuaternion(q);E.push([v.x+x,v.y+y,v.z+z])}for(const[a,b,c,d]of[[2,6,7,3],[0,1,5,4],[0,2,3,1],[4,5,7,6],[0,4,6,2],[1,3,7,5]])this.quad(E[a],E[b],E[c],E[d],this.R()<.2?.6:0)}
+  kasten(a,b,w,h,ro=0){const d=new V3().subVectors(b,a),l=d.length();d.divideScalar(l);const s=new V3().crossVectors(UP,d).normalize().applyAxisAngle(d,ro),u=new V3().crossVectors(d,s),e=(q,i,j)=>{const v=q.clone().addScaledVector(s,i*w/2).addScaledVector(u,j*h/2);return[v.x,v.y,v.z]},A=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let i=0;i<4;i++){const j=(i+1)%4;this.quad(e(a,...A[i]),e(a,...A[j]),e(b,...A[j]),e(b,...A[i]),i%2?.5:0)}this.quad(e(a,...A[3]),e(a,...A[2]),e(a,...A[1]),e(a,...A[0]),1);this.quad(e(b,...A[0]),e(b,...A[1]),e(b,...A[2]),e(b,...A[3]),1)}
+  rund(a,b,r,r2=r,n=7,offen=0){const d=new V3().subVectors(b,a).normalize(),s=new V3().crossVectors(Math.abs(d.y)>.9?new V3(1,0,0):UP,d).normalize(),u=new V3().crossVectors(d,s),e=(q,i,f)=>{const w=i/n*6.283,v=q.clone().addScaledVector(s,Math.cos(w)*f).addScaledVector(u,Math.sin(w)*f);return[v.x,v.y,v.z]};for(let i=0;i<n;i++){this.quad(e(a,i,r),e(a,i+1,r),e(b,i+1,r2),e(b,i,r2));this.tri([a.x,a.y,a.z],e(a,i+1,r),e(a,i,r));if(!offen)this.tri([b.x,b.y,b.z],e(b,i,r2),e(b,i+1,r2))}}
+  fertig(){const g=new THREE.BufferGeometry,f=(n,a,k)=>g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(a),k));f('position',this.p,3);f('color',this.c,3);f('aM',this.m,4);f('aK',this.k,1);g.computeVertexNormals();g.computeBoundingSphere();return g}}
+const F={
+  // Größe 1 = rund 1 m breit
+  platte1:f=>{f.M=[5,.62,.93,0];f.platte(f.viel(8,.40,.56,1.15),.15,.10,-.05)},
+  platte2:f=>{f.M=[4,.80,.94,0];const P=f.viel(9,.42,.58,.9),T=f.teil(P,.8,.6,.03);T.forEach((q,i)=>{const s=i?-1:1;f.platte(q.map(([x,z])=>[x+.8*.022*s,z+.6*.022*s]),.13+(i?.05:0),s*.16,-s*.09)})},
+  platte3:f=>{f.M=[7,.95,.92,0];const P=f.viel(7,.42,.56,1.3),T=f.teil(P,-.3,.95,-.02).flatMap(q=>f.teil(q,.9,.25,.06));T.forEach(q=>f.platte(q,f.rr(.09,.17),f.rr(-.16,.16),f.rr(-.16,.16)))},
+  brocken1:f=>{f.M=[5,.75,.95,0];f.stein(0,.06,0,.52,.27,.42,1);f.M=[4,.9,.95,0];f.bruch(.46,.02,.25,.20,.13,.16);f.bruch(-.40,.02,-.36,.15,.10,.18)},
+  brocken2:f=>{f.M=[4,.85,.95,0];f.stein(0,.05,0,.46,.33,.50,1);f.bruch(.35,.02,-.42,.22,.15,.17);f.bruch(-.48,.0,.18,.13,.10,.13)},
+  // aufgeworfene Erdklumpen
+  klumpen1:f=>{f.M=[0,1.25,.98,0];for(let i=0;i<14;i++){const a=f.R()*6.28,d=.5*Math.sqrt(f.R()),s=f.rr(.05,.17)*(1.15-d);f.bruch(Math.cos(a)*d,s*.3,Math.sin(a)*d,s,s*.75,s*f.rr(.7,1.2))}},
+  klumpen2:f=>{f.M=[3,1.1,.98,0];for(let i=0;i<15;i++){const t=f.rr(-.6,.6),s=f.rr(.05,.14);f.bruch(t,s*.35,f.rr(-.2,.2),s*1.2,s*.8,s)}},
+  steine:f=>{for(let i=0;i<16;i++){const a=f.R()*6.28,d=.62*Math.sqrt(f.R()),s=.014+.055*f.R()**2;f.M=[i%3?4:5,1.6,.94,0];const h=f.rr(.75,1.25);f.farbe=[h,h*f.rr(.93,1),h*f.rr(.85,1)];f.bruch(Math.cos(a)*d,s*.35,Math.sin(a)*d,s*1.3,s*.85,s)}},
+  latten:f=>{f.M=[5,1.3,.93,0];for(let i=0;i<7;i++){const a=f.rr(-.7,.7)+(i>4?1.3:0),l=f.rr(.25,.85),x=f.rr(-.35,.35),z=f.rr(-.45,.45),c=Math.cos(a)*l/2,s=Math.sin(a)*l/2,h=f.rr(.55,1.15);f.farbe=[h*.95,h*.80,h*.62];f.kasten(new V3(x-c,f.rr(-.01,.05),z-s),new V3(x+c,f.rr(.02,.16),z+s),f.rr(.025,.10),f.rr(.015,.03),f.rr(-.3,.3))}},
+  blech:f=>{f.M=[5,.9,.62,.35];for(let i=0;i<4;i++){const P=f.viel(5,.12,.34,1.3),x=f.rr(-.35,.35),z=f.rr(-.35,.35),h=f.rr(.6,1.2);f.farbe=i%2?[h*1.05,h*.56,h*.34]:[h*.62,h*.62,h*.60];f.platte(P.map(([a,b])=>[a+x,b+z]),f.rr(.02,.08),f.rr(-.4,.4),f.rr(-.4,.4),.03)}f.farbe=[.85,.48,.32];f.rund(new V3(-.5,.03,.1),new V3(.25,.10,-.25),.045,.045,8);f.rund(new V3(.1,.0,.4),new V3(.5,.2,.2),.018,.018,5)},
+  eisen:f=>{f.M=[5,1.2,.7,.3];for(let i=0;i<6;i++){f.farbe=[.80,.45,.30];const a=new V3(f.rr(-.5,.5),.01,f.rr(-.5,.5)),b=a.clone().add(new V3(f.rr(-.5,.5),f.rr(0,.16),f.rr(-.5,.5))),c=b.clone().add(new V3(f.rr(-.3,.3),f.rr(-.05,.22),f.rr(-.3,.3)));f.rund(a,b,.010,.010,3,1);f.rund(b,c,.010,.010,3)}},
+  knochen:f=>{f.M=[7,1.6,.80,0];for(let i=0;i<6;i++){const h=f.rr(.95,1.7);f.farbe=[h*1.12,h*1.0,h*.82];const a=new V3(f.rr(-.45,.45),.02,f.rr(-.45,.45)),w=f.R()*6.28,l=f.rr(.12,.40),b=a.clone().add(new V3(Math.cos(w)*l,f.rr(-.01,.05),Math.sin(w)*l)),r=f.rr(.010,.018);f.rund(a,b,r,r,5,1);f.bruch(a.x,a.y,a.z,r*2,r*1.7,r*2);f.bruch(b.x,b.y,b.z,r*2,r*1.7,r*2)}for(let i=0;i<4;i++){let l=new V3(.05,.01,.08*i-.2);for(let k=1;k<=3;k++){const t=k/3*2.5,p=new V3(.05+Math.sin(t)*.16,.01+(1-Math.cos(t))*.07,.08*i-.2+t*.015);f.rund(l,p,.007,.007,3,1);l=p}}},
+  huelsen:f=>{f.M=[7,2.2,.44,.55];for(let i=0;i<5;i++){const h=f.rr(.75,1.3);f.farbe=[h*1.35,h*1.0,h*.42];const r=f.R()<.7?f.rr(.011,.020):f.rr(.026,.040),l=r*f.rr(6,8.5),w=f.R()*6.28,a=new V3(f.rr(-.5,.5),r*.7,f.rr(-.5,.5)),b=a.clone().add(new V3(Math.cos(w)*l,r*f.rr(-.4,.5),Math.sin(w)*l)),m=a.clone().lerp(b,.74);f.rund(a,m,r,r*.96,7,1);f.rund(m,b,r*.74,r*.70,7)}}};
+// ---------- Felder
+const ZE=5,CA=new Map,FC={},_m=new THREE.Matrix4,_q=new THREE.Quaternion,_y=new THREE.Quaternion,_n=new V3,_p=new V3,_s=new V3;
+const h3=(i,j)=>{let n=Math.imul(i,374761393)+Math.imul(j,668265263)|0;n=Math.imul(n^n>>>13,1274126177);return(n^n>>>16)>>>0};
+const H2=(i,j)=>h3(i,j)/4294967296,vn=(x,z)=>{const a=Math.floor(x),b=Math.floor(z),f=x-a,g=z-b,u=f*f*(3-2*f),v=g*g*(3-2*g);return(H2(a,b)*(1-u)+H2(a+1,b)*u)*(1-v)+(H2(a,b+1)*(1-u)+H2(a+1,b+1)*u)*v};
+const mas=(m,x,z,k)=>m[(Math.max(0,Math.min(511,(z+768)/3|0))*512+Math.max(0,Math.min(511,(x+768)/3|0)))*4+k]/255;
+const KRAM=['latten','latten','blech','eisen','knochen','huelsen','latten','knochen'],ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+// große Stücke (Liste 0) mit eigenem Zufall, damit die Ferne dieselben zeigt; Liste 1 mittel, Liste 2 Kleinkram
+function feld(i,j,nd,nurGross){const k=i*8192+j,c=CA.get(k)||{};if(c.g&&(nurGross||c.m))return c;CA.set(k,c);const x0=i*ZE,z0=j*ZE;if(Math.abs(x0)>430||Math.abs(z0)>420){c.g=c.m=c.k=[];return c}
+  const mx=x0+2.5,mz=z0+2.5,ge=mas(GEL.m1,mx,mz,0),br=Math.max(0,mas(GEL.m1,mx,mz,1)*2-1),st=Math.max(0,1-mas(GEL.m1,mx,mz,1)*2),be=mas(GEL.m1,mx,mz,2),tr=Math.max(0,1-mas(GEL.m2,mx,mz,2)*2),na=vn(mx*.055+7,mz*.055+3),nb=vn(mx*.021+31,mz*.021+5);
+  const dicht=(.30+1.25*ss(.30,.68,na*.6+nb*.4)+.5*ge)*(1-.72*ss(.3,.8,be))*(1-.55*tr)*(1-.35*st);
+  const setz=(L,r,t,x,z,s,o={})=>{if(nd(x,z)<(o.nd??1.2)+s*.5)return;if(imRohr(x,z))return;const w=amWeg(x,z);if(w<8&&s>.75)return;const y=W.hAt(x,z);W.nAt(x,z,_n);if(_n.y<(o.ny??.70)||W.ground(x,z,y+.55,.6)>y+.06)return;_q.setFromUnitVectors(UP,_n.lerp(UP,o.ap??.12).normalize()).multiply(_y.setFromAxisAngle(UP,r()*6.283));const sy=s*(o.sy??1)*(.8+r()*.45);_m.compose(_p.set(x,y,z).addScaledVector(_n,-(o.t??0)*sy),_q,_s.set(s*(.85+r()*.3),sy,s*(.85+r()*.3)));
+    // Farbe: rostbraun, graugrün oder fahl, in Flecken von einigen Metern, auf Brandflächen dunkel
+    const q=vn(x*.16+3,z*.16+9)+(r()-.5)*.35,h=(.78+r()*.5)*(1-.45*br)*(o.hell||1),f=o.farbe||(q<.42?[1.02,.66,.45]:q<.68?[.72,.74,.66]:[.98,.88,.70]);L.push([t,Array.from(_m.elements),[f[0]*h,f[1]*h,f[2]*h],s])};
+  if(!c.g){const r=rng(h3(i,j)^5171),L=c.g=[];const n=Math.floor(dicht*5.2*(.5+r())+r());for(let a=0;a<n;a++){const u=r(),s=.62+1.75*u*u*u+.3*r(),t=s>1&&r()<.8||r()<.62?'platte'+(1+(r()*3|0)):'brocken'+(1+(r()*2|0));setz(L,r,t,x0+r()*ZE,z0+r()*ZE,s,{sy:t[0]=='p'?Math.min(1,.95/s)*(.75+r()*.6):Math.min(.8,.72/s),t:t[0]=='p'?r()*.05:.03+r()*.08})}}
+  if(!nurGross&&!c.m){const r=rng(h3(i,j)^9973),M=c.m=[],K=c.k=[];
+    for(let a=Math.floor(dicht*11+r());a>0;a--){const f=r();f<.42?setz(M,r,'platte'+(1+(r()*3|0)),x0+r()*ZE,z0+r()*ZE,.24+r()*.42,{t:r()*.04,nd:.5}):f<.58?setz(M,r,'brocken'+(1+(r()*2|0)),x0+r()*ZE,z0+r()*ZE,.22+r()*.4,{t:.05,sy:.85,nd:.5}):setz(M,r,'klumpen'+(1+(r()*2|0)),x0+r()*ZE,z0+r()*ZE,.6+r()*.95,{farbe:r()<.6?[.92,.66,.48]:[.66,.60,.50],nd:.6,ap:0})}
+    for(let a=Math.floor((3.5+dicht*8)*(.6+r()*.8));a>0;a--)setz(K,r,'steine',x0+r()*ZE,z0+r()*ZE,.7+r()*.9,{nd:-9,ap:0,ny:.6});
+    // Kleinkram in dichten Flecken: dort wurde gekämpft, dazwischen ist Ruhe
+    const kr=ss(.50,.74,vn(mx*.083+50,mz*.083+20)*.65+nb*.35),n=Math.floor((.5+10*kr)*(1-.5*tr)*(.6+r()*.8)+r()*.8),art=[KRAM[r()*8|0],KRAM[r()*8|0]];for(let a=0;a<n;a++)setz(K,r,r()<.65?art[r()*2|0]:KRAM[r()*8|0],x0+r()*ZE,z0+r()*ZE,.75+r()*.6,{farbe:[1,1,1],nd:-9,ap:0,hell:.95})}
+  return c}
+// ---------- Zeichnen: sichtbare Liste und reine Schattennetze (deren Kugel liegt der Kamera im Rücken, so kosten sie im Bild nichts)
+const MENGE={platte1:3000,platte2:3000,platte3:3000,brocken1:1800,brocken2:1800,klumpen1:1700,klumpen2:1700,steine:2600,latten:900,blech:520,eisen:520,knochen:620,huelsen:520};
+// Prüfung: Rauminhalt mit Vorzeichen, muss bei jeder Form größer als 0 sein, sonst liegen Flächen nach innen
+export const formen=()=>Object.fromEntries(Object.keys(F).map(n=>{const f=new Form(5);F[n](f);const p=f.p;let v=0;for(let i=0;i<p.length;i+=9)v+=p[i]*(p[i+4]*p[i+8]-p[i+5]*p[i+7])-p[i+1]*(p[i+3]*p[i+8]-p[i+5]*p[i+6])+p[i+2]*(p[i+3]*p[i+7]-p[i+4]*p[i+6]);return[n,[+(v/6).toFixed(4),p.length/9]]}));
+export function decke({nd}){CA.clear();const g=new THREE.Group,N={},HINTER=new THREE.Sphere(new V3(0,1e6,0),.01),mat=stoff(),kam={m:new THREE.Matrix4,fov:60,asp:1.8,da:0};g.name='bodendecke';
+  const neu=(n,cap,sch)=>{const m=new THREE.InstancedMesh(FC[n]||=(()=>{const f=new Form(h3(n.length*31+n.charCodeAt(n.length-1),n.charCodeAt(0))%99991+7);F[n](f);return f.fertig()})(),mat,cap);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);m.instanceColor.setUsage(THREE.DynamicDrawUsage);m.count=0;m.matrixAutoUpdate=false;m.castShadow=!!sch;m.receiveShadow=true;m.frustumCulled=!!sch;if(sch)m.boundingSphere=HINTER;m.name=(sch?'Schatten ':'')+'decke '+n;g.add(m);return m};
+  for(const n in MENGE){const m=neu(n,MENGE[n]),b=m.geometry.boundingSphere;N[n]={m,s:/^(platte|brocken|klumpen|latten)/.test(n)?neu(n,Math.min(900,MENGE[n]),1):null,a:new Float32Array(MENGE[n]*16),c:new Float32Array(MENGE[n]*3),r:b.radius+b.center.length(),n:0}}
+  N.platte1.m.onBeforeRender=(r,s,c)=>{if(c.isPerspectiveCamera&&c.far>300){kam.m.copy(c.matrixWorld);kam.fov=c.fov;kam.asp=c.aspect;kam.da=1}};
+  const hoch=(b,k,w)=>{b.clearUpdateRanges();if(k){b.addUpdateRange(0,k*w);b.needsUpdate=true}},d=new V3,ld=new V3(9,9,9);let lx=1e9,lz=1e9,lf=0,fe=0;
+  const liste=(L,x,z,sch,min,R2)=>{for(const[t,e,f,s]of L){if(s<min)continue;const q=N[t];if(R2&&(e[12]-x)**2+(e[14]-z)**2>R2*Math.min(4,s*s*1.6))continue;if(q.n>=MENGE[t])continue;q.a.set(e,q.n*16);q.c.set(f,q.n*3);q.n++}};
+  return{g,schritt(p){const w=ST.fein,neuOrt=(p.x-lx)**2+(p.z-lz)**2>6.25||w!=fe;
+    if(neuOrt){lx=p.x;lz=p.z;fe=w;const R=(92*w)**2,Ra=34*Math.min(1.25,w),Rk=23*Math.min(1.3,w),I=Math.floor(p.x/ZE),J=Math.floor(p.z/ZE),r=Math.ceil(92*w/ZE);for(const n in N)N[n].n=0;if(CA.size>5200)CA.clear();
+      // von innen nach außen, damit bei vollem Vorrat nur die Ferne fehlt; die nahen bekommen Schatten
+      let sch=0;for(let q=0;q<=r;q++){if(!sch&&q*ZE>24){sch=1;for(const n in N){const e=N[n];if(!e.s)continue;const k=Math.min(e.n,e.s.instanceMatrix.count);e.s.instanceMatrix.array.set(e.a.subarray(0,k*16));e.s.count=k;hoch(e.s.instanceMatrix,k,16)}}
+        for(let j=-q;j<=q;j++)for(let i=-q;i<=q;i+=Math.abs(j)==q?1:Math.max(1,2*q)){const X=(I+i+.5)*ZE-p.x,Z=(J+j+.5)*ZE-p.z,e=Math.hypot(X,Z);if(e>92*w)continue;const nah=e<Ra+4,c=feld(I+i,J+j,nd,!nah);liste(c.g,p.x,p.z,0,e>58*w?1.05:0);if(nah)liste(c.m,p.x,p.z);if(e<Rk+4)liste(c.k,p.x,p.z,0,0,0)}}}
+    if(!kam.da){for(const n in N){const q=N[n];q.m.count=q.n;q.m.instanceMatrix.array.set(q.a.subarray(0,q.n*16));q.m.instanceColor.array.set(q.c.subarray(0,q.n*3));hoch(q.m.instanceMatrix,q.n,16);hoch(q.m.instanceColor,q.n,3)}return}
+    d.setFromMatrixColumn(kam.m,2).negate();HINTER.center.copy(p).addScaledVector(d,-1);if(!neuOrt&&d.dot(ld)>.994&&Math.abs(kam.fov-lf)<1.5)return;ld.copy(d);lf=kam.fov;
+    // grober Kegel um den Blick, weit genug für schnelles Drehen
+    const h=kam.fov*Math.PI/360,wi=Math.min(1.5,Math.atan(Math.hypot(Math.tan(h),Math.tan(h)*kam.asp))+.22),co=Math.cos(wi),si=Math.sin(wi);for(const n in N){const q=N[n],A=q.m.instanceMatrix.array,C=q.m.instanceColor.array;let k=0;for(let i=0;i<q.n;i++){const o=i*16,x=q.a[o+12]-p.x,y=q.a[o+13]-p.y,z=q.a[o+14]-p.z,t=x*d.x+y*d.y+z*d.z,e=Math.sqrt(Math.max(0,x*x+y*y+z*z-t*t));if(e*co-t*si>3.6)continue;const u=k*16;for(let j=0;j<16;j++)A[u+j]=q.a[o+j];C[k*3]=q.c[i*3];C[k*3+1]=q.c[i*3+1];C[k*3+2]=q.c[i*3+2];k++}q.m.count=k;hoch(q.m.instanceMatrix,k,16);hoch(q.m.instanceColor,k,3)}}}}
+// ---------- große Platten und Felsrücken mit Kollision, fest gebaut: darüber steigt man, dahinter duckt man sich. Wird vor der Kollision aufgerufen
+export function platten({K,o},{nd,gesperrt,halt=[],wege=[]}){const R=()=>K.R(),rr=(a,b)=>K.rr(a,b),wa=(...a)=>K.wahl(...a),h=(x,z)=>K.h(x,z);let n=0;
+  const weg=(x,z)=>wege.some(L=>L.some(([a,b])=>Math.hypot(a-x,b-z)<3));
+  for(let i=0;i<26000&&n<1500;i++){const x=rr(-340,345),z=rr(-280,305),na=vn(x*.055+7,z*.055+3)*.6+vn(x*.021+31,z*.021+5)*.4;if(R()>.05+1.1*ss(.36,.66,na)||nd(x,z)<3.4||gesperrt(x+o[0],z+o[2],1)||weg(x+o[0],z+o[2])||halt.some(p=>Math.hypot(p[0]-x-o[0],p[1]-z-o[2])<4.5)||(K.ruinen||[]).some(p=>Math.hypot(p[0]-x,p[1]-z)<7))continue;
+    const a=R()*6.28,kx=Math.atan2(h(x,z-1.2)-h(x,z+1.2),2.4),k=R(),y=h(x,z);if(Math.abs(kx)>.6)continue;n++;
+    // gebrochene Betonplatten in zwei, drei Schollen
+    if(k<.42){const m=1+(R()*3|0),w=rr(1.5,3.2);for(let j=0;j<m;j++){const X=x+Math.cos(a)*j*w*.95,Z=z-Math.sin(a)*j*w*.95;K.box(wa('conc2','conc2','conc','stein'),X,h(X,Z)+rr(-.06,.14),Z,w,rr(.30,.46),rr(1.3,2.8),rr(-.17,.17),a+rr(-.14,.14),rr(-.17,.17),rr(.5,.95));if(R()<.4)K.ohne(()=>{for(let q=0;q<3;q++){const A=V_(X+rr(-.8,.8),h(X,Z)+.12,Z+rr(-.8,.8));K.ro('rost',A,A.clone().add(V_(rr(-.6,.6),rr(.1,.6),rr(-.6,.6))),.014)}})}}
+    // flache Felsrücken
+    else if(k<.86){const s=rr(.8,2.1);K.z(wa('s4','s5','s6'),wa('fels','fels','stein'),x,y-s*rr(.06,.16),z,s*rr(1,1.5),s*rr(.28,.46),s*rr(.8,1.2),rr(-.12,.12),a,rr(-.12,.12),rr(.45,.95))}
+    // aufgestellte Scholle
+    else K.box(wa('conc2','stein','conc'),x,y+.25,z,rr(1.2,2.4),rr(.24,.4),rr(1.1,2),rr(.3,.75)*(R()<.5?-1:1),a,rr(-.2,.2),rr(.5,.95))}
+  return n}
+const V_=(x,y,z)=>new V3(x,y,z);
