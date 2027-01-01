@@ -10,4 +10,4 @@ export function boeSchritt(dt,cam,an){BO.an=an;if(!an){BO.k=0;BO.t=0;BO.russ=.26
   BO.t-=dt;const x=1-BO.t/BO.l;BO.k=BO.st*Math.min(1,x*3.4,(1-x)*2.2);if(BO.k<=.02)return;
   // weiche Schwaden: entstehen gegen den Wind, ziehen am Spieler vorbei, unten dichter als oben
   if((BO.p-=dt)<0){BO.p=.20/(.35+BO.k);const quer=rnd(-20,20),vor=rnd(20,36),v=rnd(8,13)*(.75+.4*BO.st),X=c.x-WX*vor-WZ*quer,Z=c.z-WZ*vor+WX*quer,Y=W.hAt(X,Z);if(!isFinite(Y))return;const hoch=Math.random()**1.8*6,nah=Math.abs(quer)<5?.6:1;
-   puff({x:X,y:Math.max(Y,W.hAt(c.x,c.z)-.5,W.hAt(X+WX*vor,Z+WZ*vor)-.5)+1+hoch,z:Z,vx:WX*v,vy:rnd(.0,.45),vz:WZ*v,s:rnd(2.2,4.8),gs:rnd(.9,1.7),l:rnd(5,7.5),a:(.10+.17*BO.k)*nah,d:.02,vr:.22,fi:.20,c:C.night?[.40,.38,.38]:[.70,.54,.38]})}}
+   puff({x:X,y:Math.max(Y,W.hAt(c.x,c.z)-.5,W.hAt(X+WX*vor,Z+WZ*vor)-.5)+1+hoch,z:Z,vx:WX*v,vy:rnd(.0,.45),vz:WZ*v,s:rnd(2.2,4.8),gs:rnd(.9,1.7),l:rnd(5,7.5),a:(.10+.17*BO.k)*nah,d:.02,vr:.22,fi:.20,c:C.night?[.40,.38,.38]:W.K?.boeC||[.70,.54,.38]})}}

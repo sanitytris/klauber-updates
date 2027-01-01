@@ -1,0 +1,62 @@
+// Start der Grabenfront: ein Riesenrohr steckt im Osthang, davor ein Felsvorsprung mit Blick über das ganze Feld (Lage vermessen, info/20 und info/23). Eigener Entwurf.
+// ROHR: Mündung und hinteres Ende in Spielmetern. Der Einsatz beginnt im Rohr, der Aufzug hinten ist auch ein Ausgang
+import * as THREE from 'three';
+import {W} from '../world.js';
+import {V,PI} from '../gebiet/bau.js';
+export const ROHR={a:[311,47],b:[350,50.5],r:6.2,start:[322,47.8,1.70]};
+const ab=(x,z)=>{const[ax,az]=ROHR.a,[bx,bz]=ROHR.b,u=bx-ax,v=bz-az,l=Math.hypot(u,v),t=((x-ax)*u+(z-az)*v)/l;return[t,Math.abs((x-ax)*v-(z-az)*u)/l,l]};
+// freihalten: das Rohr selbst und der Platz davor
+export const amRohr=(x,z,r=0)=>{const[t,q,l]=ab(x,z);return t>-3&&t<l+3&&q<8.5+r||Math.hypot(x-ROHR.a[0]+5,z-ROHR.a[1])<11+r};
+export function rohrstart({K,S,o}){
+  const R=()=>K.R(),rr=(a,b)=>K.rr(a,b),wa=(...a)=>K.wahl(...a),h=(x,z)=>K.h(x,z),r=ROHR.r,[ax,az]=ROHR.a,[bx,bz]=ROHR.b,L=Math.hypot(bx-ax,bz-az),ry=Math.atan2(bx-ax,bz-az);
+  // was andere Streuer hierher gesetzt haben, kommt weg
+  const weg=e=>{const x=e[12],z=e[14];if(!amRohr(x+o[0],z+o[2],1))return false;const[t]=ab(x+o[0],z+o[2]);return t>-12||Math.max(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]))>.7};
+  for(const Q of[K.B,K.C,K.S,K.Z,S.L])for(const k in Q)Q[k]=Q[k].filter(([m])=>!weg(m.elements));W.wrecks=W.wrecks.filter(w=>!amRohr(w.x,w.z,4));
+  for(const k of['feu','lam','rau'])K[k]=K[k].filter(p=>!amRohr(p[0]+o[0],p[2]+o[2],3));
+  const ya=h(ax+2,az)+.05,yb=h(bx-6,bz)-.4,nei=(yb-ya)/L,at=(q,y,t)=>{const s=Math.sin(ry),c=Math.cos(ry);return V(ax+s*t+c*q,ya+nei*t+y,az+c*t-s*q)};// q quer (+ = links beim Hinausschauen), y über dem Boden, t ins Rohr hinein
+  const MY=4.5,kipp=-Math.atan(nei);
+  K.bei(ax,ya+MY,az,ry,()=>{
+    K.ohne(()=>{const n=8;for(let i=0;i<n;i++){const Z=(i+.5)*L/n;K.z('h1','rohr',0,0,Z,r,L/n+.1,r,PI/2,0,0,rr(.55,.9));K.z('h1','dunkel',0,0,Z,r-.22,L/n+.1,r-.22,PI/2);K.z('r1','stahl',0,0,Z+L/n/2,r-.18,r-.18,3.4,0,0,0,.7);K.z('r1','rost',0,0,Z+L/n/2,r+.14,r+.14,5,0,0,0,.8)}
+      // innen: Blechbahnen, Flicken und Rohre an der Wand
+      for(let i=0;i<150;i++){const w=rr(-2.5,2.5),Z=rr(.5,L-1),q=Math.sin(w)*(r-.3),y=Math.cos(w)*(r-.3);K.box(wa('blech','rost','panz','stahl','rost'),q,y,Z,rr(.9,2.4),.07,rr(1.2,3.6),rr(-.02,.02),0,-w,rr(.35,.8))}
+      for(const w of[-1.15,-.95,1.05,1.3,.35]){const q=Math.sin(w)*(r-.55),y=Math.cos(w)*(r-.55);K.ro(wa('rost','stahl','lack'),V(q,y,-.4),V(q,y,L-1),rr(.10,.24),undefined,.6)}
+      // Mündung: aufgerissen, Platten nach außen gebogen, Eisen hängt heraus
+      for(let k=0;k<30;k++){const w=k/30*6.283+rr(-.08,.08);if(Math.cos(w)<-.55)continue;K.box(wa('rohr','rost','panz'),Math.sin(w)*(r-.02),Math.cos(w)*(r-.02),-rr(.2,1.5),rr(.5,1.3),.12,rr(1.2,3.2),-rr(-.1,.42)*Math.cos(w),rr(-.2,.2),-w,rr(.45,.9));if(R()<.7){const a=V(Math.sin(w)*(r-.1),Math.cos(w)*(r-.1),.2),b=a.clone().multiplyScalar(rr(.78,1.05)).setZ(-rr(.8,2.6));K.ro('rost',a,b,.03);if(R()<.5)K.ro('rost',b,b.clone().add(V(rr(-.5,.5),-rr(.3,1.1),rr(-.4,.2))),.026)}}
+      for(let i=0;i<7;i++){const q=rr(-4,4),y=Math.sqrt(Math.max(1,(r-.3)**2-q*q)),Z=rr(1,L*.7);K.seil('kabel',V(q,y,Z),V(rr(-4,4),Math.sqrt(20),Z+rr(2,7)),rr(.5,1.9),.045,9)}})},kipp);
+  // Wände und Ende mit Kollision
+  for(let i=0;i<5;i++){const t=(i+.5)*L/5;for(const s of[-1,1]){const p=at(s*5.1,4,t);K.tritt(p.x,p.y,p.z,.9,10,L/5+.2,0,ry)}}
+  {const p=at(0,4,L-1.2);K.tritt(p.x,p.y,p.z,11,11,.8,0,ry)}
+  const box=(m,q,y,t,w,H,d,rx=0,dr=0,rz=0,c=1)=>{const p=at(q,y,t);K.box(m,p.x,p.y,p.z,w,H,d,rx,ry+dr,rz,c)};
+  // Boden im Rohr: Laufroste und Bohlen auf Erde, an den Seiten angewehter Dreck
+  K.ohne(()=>{for(let t=.6;t<L-7;t+=1.28){if(R()<.16)continue;const s=rr(-.25,.25);K.bei(...at(s,.07,t).toArray(),ry+rr(-.07,.07),()=>{K.box('stahl',-.95,0,0,.07,.09,1.2,0,0,0,.6);K.box('stahl',.95,0,0,.07,.09,1.2,0,0,0,.6);for(let i=0;i<9;i++)K.box(wa('stahl','rost'),0,0,-.55+i*.137,1.9,.045,.05,0,0,0,rr(.5,.9))},rr(-.03,.03),rr(-.03,.03))}
+    for(let i=0;i<46;i++){const s=R()<.5?-1:1,t=rr(0,L-5),p=at(s*rr(2.9,4.4),0,t);K.z(wa('s7','s8'),wa('fels','stein'),p.x,p.y+rr(-.15,.1),p.z,rr(.3,1.1),rr(.2,.55),rr(.3,1),rr(-.3,.3),R()*6,rr(-.3,.3),rr(.35,.7))}
+    for(let i=0;i<70;i++){const p=at(rr(-4.2,4.2),0,rr(.4,L-4)),g=h(p.x,p.z);if(g<p.y-.4)continue;K.box(wa('blech','rost','bohle','stein','stahl'),p.x,Math.max(g,p.y-.06)+.05,p.z,rr(.1,.6),rr(.03,.12),rr(.1,.8),rr(-.3,.3),R()*6,rr(-.3,.3),rr(.4,.9))}});
+  // rechte Seite: Schaltschränke mit Lampen, linke Seite: Rohrstapel und Kisten
+  for(let i=0;i<4;i++){const t=2.2+i*2.5;box(wa('lack','gelb','panz'),-3.95,1.25,t,1.0,2.5,2.1,0,rr(-.04,.04),rr(-.03,.03),.7);K.ohne(()=>{box('dunkel',-3.42,1.7,t,.06,.9,1.6);for(let j=0;j<5;j++)box('stahl',-3.38,1.35+j*.17,t,.05,.03,1.5);box(i%2?'kalt':'licht',-3.40,2.3,t-.6,.06,.10,.34);for(let j=0;j<3;j++)box('rotl',-3.38,.75,t-.5+j*.2,.05,.05,.05);const a=at(-3.9,2.5,t),b=at(-3.6,6.4,t+1);K.ro('gummi',a,b,.09)})}
+  for(const[q,y,t]of[[3.7,.28,3],[3.2,.28,3.1],[3.45,.72,3],[3.9,.28,8],[3.4,.28,8.2]]){const a=at(q,y,t-1.9),b=at(q,y,t+1.9);K.ro(wa('rost','stahl'),a,b,.26,.26,.7)}
+  K.ohne(()=>{for(const[q,t]of[[3.5,12],[3.1,13.3],[3.8,14.6],[-3.4,14],[-3.7,15.6]]){const p=at(q,0,t);K.kiste(p.x,Math.max(p.y,h(p.x,p.z)),p.z,rr(.7,1),R()*3)}
+    for(const[q,t]of[[2.6,5.6],[-2.3,17],[1.8,20]]){const p=at(q,0,t),e=new THREE.Quaternion().setFromEuler(new THREE.Euler(rr(-.06,.06),R()*6.28,0));S.frei(wa('hA_tot','hA_tot2'),V(p.x,Math.max(p.y,h(p.x,p.z))+.05,p.z),e,1,rr(.4,.7))}});
+  // Aufzug am Ende: Gittertor, Warnlampe
+  {const t=L-4.6;K.ohne(()=>{for(const s of[-1,1])box('stahl',s*1.9,2.0,t,.3,4.4,.3,0,0,0,.7);box('stahl',0,4.2,t,4.2,.4,.4,0,0,0,.7);for(let i=0;i<13;i++)box('rost',-1.68+i*.28,1.95,t,.05,3.9,.05,0,0,0,.7);for(const y of[.3,1.5,2.7,3.8])box('stahl',0,y,t,3.6,.08,.06,0,0,0,.7);box('dunkel',0,2,t+.6,3.6,4.2,.1);box('rotl',0,4.6,t-.1,.3,.2,.2)});const p=at(0,0,t-2.4);W.exits.push({n:'Aufzug im Riesenrohr',x:p.x+o[0],y:Math.max(p.y,h(p.x,p.z))+o[1],z:p.z+o[2],r:4,open:1,start:[...ROHR.start]});const q=at(0,4.5,t-.6);K.lam.push([q.x,q.y,q.z,-1.2])}
+  for(const[q,y,t,k]of[[0,5.3,9,1],[0,5.3,20,0],[-2.6,3,4,0]]){const p=at(q,y,t);K.lam.push(k?[p.x,p.y,p.z,1.6,,1]:[p.x,p.y,p.z,1.1]);if(y>5)K.ohne(()=>box(k?'kalt':'licht',q,y+.15,t,.22,.10,1.7))}
+  // Vorsprung: gebrochene Betonplatte über dem Hang, verbogenes Geländer, Sandsäcke an den Seiten, zwei Scheinwerfer ins Feld
+  const pl=at(0,0,-6);K.box('conc2',pl.x+1.2,Math.max(h(pl.x+2,pl.z),h(pl.x,pl.z)-.2)-.32,pl.z,7.4,.7,8.5,rr(-.02,.02),.05,.05,.75);K.box('conc',pl.x-.6,h(pl.x,pl.z)-.35,pl.z+7,5.2,.6,5,.10,.3,.08,.7);K.box('conc',pl.x-.2,h(pl.x,pl.z)-.45,pl.z-7.2,4.6,.6,5.4,-.12,-.25,.07,.7);
+  K.ohne(()=>{const x=pl.x-2.2;for(const[z0,z1]of[[-9.5,-3.4],[3.2,9.8]]){let v=null;for(let z=z0;z<=z1;z+=1.5){const Z=pl.z+z,y=h(x,Z)-.3,e=V(x+rr(-.5,.15),y+rr(1.1,1.5),Z+rr(-.15,.15));K.ro('rost',V(x,y,Z),e,.045);if(v)for(const k of[1,.55])K.ro('rost',v.clone().setY(v.y-(1-k)*1.1),e.clone().setY(e.y-(1-k)*1.1),.03);v=R()<.15?null:e}}
+    for(let i=0;i<16;i++){const a=V(pl.x-2.4,h(pl.x-2,pl.z)-.3,pl.z+rr(-4,4));K.ro('rost',a,a.clone().add(V(-rr(.5,1.6),rr(-.5,.35),rr(-.3,.3))),.022)}});
+  for(const s of[-1,1]){for(let j=0;j<3;j++)for(let i=0;i<4-j;i++){const X=pl.x+.6+i*.62+j*.3,Z=pl.z+s*8.6;K.sack(X,h(X,Z)+j*.24,Z,rr(.34,.42))}
+    const x=pl.x+3.4,z=pl.z+s*9.6,y=h(x,z);K.pfahl('stahl',V(x,y-.6,z),V(x-.4,y+6.4,z),.10);K.ohne(()=>{K.box('stahl',x-.7,y+6.5,z,.5,.34,1.7,0,0,.35,.6);K.box('kalt',x-.97,y+6.38,z,.06,.24,1.5,0,0,.35)});K.lam.push([x-1.2,y+6.2,z,3.2,,1]);K.kegel.push([V(x-1,y+6.4,z),V(x-40,y-10,z+s*-6),9])}
+  // der Hang um das Rohr: Fels und Erde drücken von den Seiten und von oben dagegen
+  for(let i=0;i<60;i++){const s=R()<.5?-1:1,t=rr(1.5,L),q=s*rr(r+1.2,r+4.6),p=at(q,0,t),g=h(p.x,p.z),u=rr(1.4,3.6);K.fels(p.x,g+rr(.2,1)+Math.max(0,(t-6)*.14),p.z,u*rr(1,1.5),u*rr(.7,1.3),u*rr(1,1.5),R()*6,rr(-.25,.25),rr(-.25,.25),rr(.45,.8))}
+  for(let i=0;i<26;i++){const t=rr(9,L+2),q=rr(-5,5),p=at(q,MY+Math.sqrt(Math.max(0,r*r-q*q))-.5,t),u=rr(1,2.6);K.ohne(()=>K.fels(p.x,p.y,p.z,u*1.5,u*rr(.4,.8),u*1.4,R()*6,rr(-.2,.2),rr(-.2,.2),rr(.45,.75)))}
+}
+// Umrisse am Horizont: gestürzte Kriegsmaschinen, so groß wie Häuserblöcke. Nur Form, sie stehen immer im Dunst
+export function wrackriesen({K}){const R=()=>K.R(),rr=(a,b)=>K.rr(a,b),wa=(...a)=>K.wahl(...a);
+  const eins=(x,z,s,ry)=>{const y=Math.min(K.h(x-25,z),K.h(x+25,z),K.h(x,z))-4*s;K.ohne(()=>K.bei(x,y,z,ry,()=>{const b=(m,X,Y,Z,w,H,d,rx=0,r2=0,rz=0)=>K.box(m,X*s,Y*s,Z*s,w*s,H*s,d*s,rx,r2,rz,rr(.5,.9)),st=(a,c,q,m='rost')=>K.ro(m,V(...a).multiplyScalar(s),V(...c).multiplyScalar(s),q*s,undefined,rr(.5,.9)),k=rr(-.16,.16);
+      // Rumpf in Stufen, schräg im Boden
+      for(let i=0;i<5;i++)b(wa('panz','rohr','rost'),rr(-4,4)-i*3,9+i*8.5,rr(-3,3),62-i*9+rr(-5,5),9.5,30-i*3.4,k*.5,rr(-.04,.04),k+rr(-.03,.03));
+      for(let i=0;i<46;i++){const e=rr(0,1),X=rr(-32,28)*(1-e*.5);b(wa('panz','rost','blech','stahl'),X,6+e*44,(R()<.5?-1:1)*(15.5-e*6),rr(3,10),rr(2,7),rr(1,5),rr(-.2,.2),0,k+rr(-.25,.25))}
+      // Turm mit gebrochenem Rohr, Ausleger, Masten, herausgerissene Spanten
+      b('panz',-10,55,0,28,12,20,0,.2,k);st([-20,56,3],[-74,66+rr(-8,14),rr(-9,9)],3.1);st([-60,64,3],[-82,54,8],2.1);for(let i=0;i<7;i++){const X=rr(-26,24),q=rr(-9,9);st([X,40,q],[X+rr(-14,14),rr(66,104),q+rr(-8,8)],rr(.35,1.1))}
+      for(let i=0;i<8;i++){const X=22+i*4.5;st([X,4,-13],[X+4,24+rr(-7,11),-15],.9);st([X,4,13],[X+5,22+rr(-9,10),16],.9)}K.fach(V(8*s,46*s,0),V(rr(38,58)*s,rr(70,96)*s,rr(-14,14)*s),7*s,7*s,3*s,3*s,9,.7*s,'rost');
+      for(let i=0;i<9;i++)K.seil('kabel',V(rr(-20,20)*s,rr(50,80)*s,rr(-8,8)*s),V(rr(-60,60)*s,rr(8,30)*s,rr(-26,26)*s),rr(4,14)*s,.22*s,8);for(let i=0;i<5;i++){const p=K.welt(rr(-28,20)*s,rr(20,60)*s,16*s);K.lam.push(R()<.5?[p.x,p.y,p.z,-1.1]:[p.x,p.y,p.z,1.1])}}))};
+  for(const[x,z,s,r]of[[-500,60,1.15,1.3],[-455,-235,.95,.7],[-470,330,1.05,2.1],[-215,-455,1.1,-.2],[-60,500,1.0,3.3],[215,455,.8,2.8]])eins(x,z,s,r)}
