@@ -25,7 +25,7 @@ const mitnehmen=(u,z)=>(u.huckP||(u.huckP=[])).length<2&&(feind(u,50)||R()<.6&&C
 // Körper wieder in die Welt legen, x/z in der Welt
 function ablegen(z,x,w){const dx=x-z.pos.x,dz=w-z.pos.z,y=W.ground(x,w,z.pos.y+2,3),dy=y-z.pos.y;z.pos.set(x,y,w);z.g.position.x+=dx;z.g.position.y+=dy;z.g.position.z+=dz;z.g.visible=true;z.huck=null;z.wkv=null;z.dead=2.2;z.g.updateMatrixWorld(true)}
 // Er selbst fällt: was er trägt, fällt mit
-export function faellt(u){lass(u);const L=u.huckP;u.huckP=[];L?.forEach((z,i)=>{if(z.pos)ablegen(z,u.pos.x+(i?1.6:-1.6)*Math.cos(u.yaw)-Math.sin(u.yaw)*1.2,u.pos.z-(i?1.6:-1.6)*Math.sin(u.yaw)-Math.cos(u.yaw)*1.2)});for(const q of u.kn?.ket||[])if(q.t>2)q.o.visible=false}
+export function faellt(u){lass(u);const L=u.huckP;u.huckP=[];L?.forEach((z,i)=>{if(z.pos)ablegen(z,u.pos.x+(i?1.6:-1.6)*Math.cos(u.yaw)-Math.sin(u.yaw)*1.2,u.pos.z-(i?1.6:-1.6)*Math.sin(u.yaw)-Math.cos(u.yaw)*1.2)});for(const q of u.kn?.ket||[])if(q.t==3||q.t==4)q.o.visible=false}
 export function wittert(u){if(u.huckP?.length)for(const z of u.huckP){z.dead=2.2;z.g.visible=false;const dx=u.pos.x-z.pos.x,dz=u.pos.z-z.pos.z,dy=u.pos.y-z.pos.y;z.pos.copy(u.pos);z.g.position.x+=dx;z.g.position.y+=dy;z.g.position.z+=dz}
  // Lockruf: aus den Trichtern kommen die Schreie der Verwundeten, die er geholt hat
  if(!u.tgt&&C.t>(u.lockT??=C.t+rnd(6,20))){u.lockT=C.t+rnd(14,30);const d=u.pos.distanceTo(C.cam.position);if(d>18&&d<130)snd.ort1?.('x_schmerz',[u.pos.x,u.pos.y+4.5,u.pos.z],140,1,rnd(.84,.94))}
