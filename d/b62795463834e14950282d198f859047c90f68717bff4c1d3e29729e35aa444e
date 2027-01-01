@@ -1,0 +1,65 @@
+// Mechs bemerken den Spieler: Erst dreht sich der Kopf zu ihm, dann springt das Suchlicht an und folgt ihm (Tristan, 1.1.2027, 22:24). Notizen in info/28
+// Läuft auch, wenn die Gegner friedlich sind: eigene Sichtprüfung, an Angriff und Entdecktwerden ändert sich nichts.
+// Keine neue Lampe in der Szene (sonst baut die Grafikkarte alle Stoffe neu): Kegel und Blendfleck sind gemalt, den Schein am Boden gibt das vorhandene Blitzlicht
+import * as THREE from 'three';
+import {C} from './ctx.js';import {W} from './world.js';import {snd} from './snd.js';
+const R=Math.random,rnd=(a,b)=>a+R()*(b-a),cl=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),V=()=>new THREE.Vector3,glatt=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+export const SL={an:true,licht:false,max:3,L:[]};/* licht: auf Tristans Wunsch aus (1.1.2027, 22:59), nur der Kopf dreht sich *//* höchstens drei Lichter zugleich */
+// n: Teil, das sich dreht, p: Ort der Lampe darin, w: weitester Ausschlag, v: Drehtempo, weit: Sichtweite, r: Halbmesser der Lampe
+const ART={
+ richter:{n:u=>u.ri&&u.me.rumpf,p:[0,4.40,3.75],v:1,weit:120,r:.62,rumpf:1},
+ baer:{n:u=>u.ba?.h.turm,p:[.62,.30,1.45],w:1.5,v:1.15,weit:120,r:.55},
+ knappe:{n:u=>u.kn?.K,p:[0,.55,1.55],w:1.35,v:2.3,weit:80,r:.30},
+ knecht:{n:u=>u.kn?.K,p:[.24,.42,1.50],w:1.35,v:2.0,weit:80,r:.30}};
+SL.ART=ART;
+const _a=V(),_b=V(),_d=V(),_q=new THREE.Quaternion,_k=V();
+const KEGEL=(()=>{const g=new THREE.CylinderGeometry(1,.5,1,40,1,true);g.translate(0,.5,0);g.rotateX(Math.PI/2);return g})(),FLECK=new THREE.PlaneGeometry(2,2);
+const TIEFE='#include <common>\n#include <logdepthbuf_pars_vertex>\n',TIEFF='#include <logdepthbuf_pars_fragment>\n';
+const kegelStoff=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false,toneMapped:false,uniforms:{h:{value:0},t:{value:0},r:{value:new THREE.Vector3(.5,6,60)}},
+ vertexShader:TIEFE+`uniform vec3 r;varying float z,e;varying vec3 n,v,o;void main(){z=position.z;float w=mix(r.x,r.y,z);vec3 p=vec3(normalize(position.xy)*w,z*r.z);o=p;vec4 m=modelViewMatrix*vec4(p,1.);v=-m.xyz;e=length(v);n=normalMatrix*vec3(normalize(position.xy),-(r.y-r.x)/r.z);gl_Position=projectionMatrix*m;
+#include <logdepthbuf_vertex>
+}`,fragmentShader:TIEFF+`uniform float h,t;uniform vec3 r;varying float z,e;varying vec3 n,v,o;void main(){
+#include <logdepthbuf_fragment>
+float f=pow(abs(dot(normalize(n),normalize(v))),1.7),s=sin(o.z*.21-t*.55+o.x*.9)*sin(o.y*1.1+t*.31+o.z*.083)*.5+sin(o.z*.47+t*.8-o.y*.7)*.25;float a=(.62*pow(1.-z,2.2)+.085*(1.-z))*(.80+.36*s)*smoothstep(0.,.012,z)*smoothstep(1.5,9.,e);gl_FragColor=vec4(vec3(1.,.93,.78)*a*f*h,1.);}`});
+const fleckStoff=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,toneMapped:false,uniforms:{h:{value:0}},
+ vertexShader:TIEFE+`varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+#include <logdepthbuf_vertex>
+}`,fragmentShader:TIEFF+`uniform float h;varying vec2 q;void main(){
+#include <logdepthbuf_fragment>
+float d=length(q),k=1.-smoothstep(.05,.085,d),s=exp(-d*7.)*.55+exp(-abs(q.y)*52.)*exp(-abs(q.x)*3.6)*.42+exp(-abs(q.x)*70.)*exp(-abs(q.y)*7.)*.16;gl_FragColor=vec4((vec3(1.,.97,.88)*k*3.2+vec3(1.,.86,.62)*s)*h*(1.-smoothstep(.72,1.,d)),1.);}`});
+// Vorrat: wird beim ersten Mech angelegt und danach weitergereicht
+const VOR=[];
+function lampe(){const o=VOR.pop()||{k:new THREE.Mesh(KEGEL,kegelStoff()),f:new THREE.Mesh(FLECK,fleckStoff())};for(const m of[o.k,o.f]){m.frustumCulled=false;m.renderOrder=8;m.raycast=()=>{};m.name='suchlicht'}C.scene.add(o.k,o.f);return o}
+function weg(s){const o=s.o;if(!o)return;s.o=null;o.k.removeFromParent();o.f.removeFromParent();VOR.push(o);const i=SL.L.indexOf(s);if(i>=0)SL.L.splice(i,1)}
+// Sieht er ihn? Wer steht oder läuft, fällt weiter auf als jemand, der geduckt ist oder liegt
+function sieht(u,A,n){const p=C.p;if(!p?.alive||C.titel)return false;const d=u.pos.distanceTo(p.pos),s=u.sl,dran=s.z>0;let w=A.weit*(p.liegt?.34:p.crouch>.5?.55:1)*(p.light?1.35:1)*(p.laut>C.t?1.4:1);if(dran)w=Math.max(w*1.2,A.weit*.7);if(d>w)return false;
+ const a=Math.abs(wrap(Math.atan2(p.pos.x-u.pos.x,p.pos.z-u.pos.z)-u.yaw-(A.rumpf?u.tw||0:0)));if(a>(dran?1.9:d<22?1.5:1.15))return false;
+ n.localToWorld(_a.set(...A.p));_b.copy(p.eye||p.pos);if(!p.eye)_b.y+=1.5;_d.subVectors(_b,_a).normalize();_a.addScaledVector(_d,1.2);return W.los(_a,_b)}
+const klang=(u,f,v,r,w=150)=>snd.ort1?.(f,[u.pos.x,u.pos.y+u.t.h*.8,u.pos.z],w,v,r);
+function schritt(u,A,dt){const n=A.n(u);if(!n)return;const s=u.sl||(u.sl={z:0,t:rnd(0,.3),k:0,l:0,o:null,auf:V(),zi:V(),y:0,x:0,weg:0,ru:rnd(0,9)}),p=C.p;
+ // z: 0 ruhig, 1 hat ihn bemerkt und dreht den Kopf, 2 Licht an, 3 verloren, sucht die Stelle ab
+ if((s.t-=dt)<0){s.t=rnd(.22,.34);/* im Kampf mit anderen schaut der große EU-Mech dorthin, wohin er schießt: sein Kopf sitzt fest im Rumpf */const frei=!u.pk&&!u.fallt&&!(A.rumpf&&u.tgt&&u.tgt!=p);s.da=frei&&(s.z>0||C.t>s.ru)&&sieht(u,A,n);if(!frei&&s.z)s.z=4}
+ if(s.da){s.weg=0;if(!s.z||s.z>2){if(!s.z){s.an=-rnd(.15,.4);klang(u,'x_servo',u.t.h>9?1.5:.9,u.t.h>9?.58:.95)}s.z=s.l>.5||!SL.licht&&s.z==3?2:1}s.zi.copy(p.eye||p.pos);s.zi.y-=.35}
+ else if(s.z){s.weg+=dt;if(s.z<3&&s.weg>1.3)s.z=s.l>.5||!SL.licht&&s.z==2?3:4;if(s.z==3&&s.weg>5.5){s.z=4;if(SL.licht)klang(u,'x_schalt',.8,.8,90)}}
+ if(s.z==4&&s.k<.02&&s.l<.02){s.z=0;s.ru=C.t+rnd(4,10)}
+ if(!s.z){if(s.o)weg(s);return}
+ // Der Lichtpunkt läuft dem Spieler leicht hinterher; verloren: er schwenkt um die letzte Stelle
+ _k.copy(s.zi);if(s.z==3){const q=s.weg-1.3,d=u.pos.distanceTo(s.zi)*.13;_k.x+=Math.sin(q*1.35)*d*Math.cos(u.yaw);_k.z-=Math.sin(q*1.35)*d*Math.sin(u.yaw);_k.y+=Math.sin(q*.9)*.6}if(s.auf.lengthSq()<1e-6)s.auf.copy(_k);s.auf.lerp(_k,1-Math.exp(-dt*(s.z==3?2.2:4.5)));
+ if((s.an=(s.an||0)+dt)<0)return;const soll=s.z==4?0:1;s.k+=cl(soll-s.k,-dt*.8,dt*1.6);
+ // Kopf: Richtung im Raum des Halses, eigenes Tempo, damit er schwer wirkt
+ let fehl=0;if(A.rumpf){const wa=wrap(Math.atan2(s.auf.x-u.pos.x,s.auf.z-u.pos.z)-u.yaw);s.wa=wa;s.wp=Math.atan2(s.auf.y-u.pos.y-13,Math.hypot(s.auf.x-u.pos.x,s.auf.z-u.pos.z));s.dreh=s.z==4?0:1;fehl=Math.abs(wrap(cl(wa+.2,-1.5,1.5)-u.tw))+Math.max(0,Math.abs(wa)-1.55)}
+ else{const pn=n.parent;pn.updateWorldMatrix(true,false);pn.getWorldQuaternion(_q).invert();n.getWorldPosition(_a);_d.subVectors(s.auf,_a).applyQuaternion(_q);const ys=Math.atan2(_d.x,_d.z),y=cl(ys,-A.w,A.w),x=cl(-Math.atan2(_d.y,Math.hypot(_d.x,_d.z)),-.5,.62);if(!s.war){s.war=1;s.y=n.rotation.y;s.x=n.rotation.x}
+  const e=1-Math.exp(-dt*5),v=A.v*dt;s.y+=cl(wrap(y-s.y)*e*1.6,-v,v);s.x+=cl((x-s.x)*e*1.6,-v*.7,v*.7);const k=glatt(0,1,s.k);n.rotation.y+=wrap(s.y-n.rotation.y)*k;n.rotation.x+=(s.x-n.rotation.x)*k;fehl=Math.abs(wrap(s.y-y))+Math.max(0,Math.abs(ys)-A.w);if(s.k<=0)s.war=0}
+ // Licht: erst wenn der Kopf ihn ansieht; zündet mit kurzem Flackern
+ if(!SL.licht){if(s.z==1&&s.k>.9&&fehl<.16)s.z=2;return}const hell=s.z<4&&(s.l>.5?fehl<.75:s.z==1&&s.k>.9&&fehl<.16);if(hell&&s.l<=0){if(SL.L.length>=SL.max&&!s.o)return;s.l=.001;s.zu=0;s.o||=(SL.L.push(s),lampe());klang(u,'x_schalt',1.5,u.t.h>9?.55:.8,170)}
+ if(s.o){if(s.l>0&&hell)s.zu+=dt;if(s.zu>.34&&s.z==1)s.z=2;const z=s.zu;s.l=hell||s.z<4&&z<.34?(z<.06?.75:z<.13?.06:z<.19?.9:z<.27?.25:Math.min(1,.55+(z-.27)*3)):Math.max(0,s.l-dt*5);if(s.l<=0){weg(s);if(s.z<4)s.z=1;return}bild(u,A,n,s,dt)}}
+function bild(u,A,n,s,dt){const{k,f}=s.o,c=C.cam.position,g=n.getWorldScale(_b).x,r=A.r*(A.rumpf?1:g);n.updateWorldMatrix(true,false);n.localToWorld(_a.set(...A.p));_d.subVectors(s.auf,_a);const D=_d.length();_d.divideScalar(D||1);
+ // bis knapp hinter den Spieler, höchstens bis zum Boden dahinter
+ const lang=Math.min(D*1.12+4,190),l=s.l*(.97+.03*Math.sin(C.t*37+u.id));k.position.copy(_a);k.lookAt(_k.copy(_a).add(_d));const K=k.material.uniforms;K.r.value.set(r*.8,r*.8+lang*.062,lang);K.h.value=1.15*l;K.t.value=C.t;
+ // Blendfleck: je genauer der Strahl auf die Kamera zeigt, desto greller
+ _b.subVectors(c,_a);const w=_b.length();_b.divideScalar(w||1);const zu=Math.max(0,_b.dot(_d)),q=.10+.25*glatt(.2,.95,zu)+1.15*glatt(.965,.9985,zu);f.position.copy(_a).addScaledVector(_b,Math.min(r*1.3,w*.3));f.quaternion.copy(C.cam.quaternion);f.scale.setScalar((r*2.6+w*.055)*(.55+.65*q));f.material.uniforms.h.value=q*l*1.25;
+ // Schein auf Boden und Spieler: vor ihm in der Luft, damit er von vorn beleuchtet ist
+ if(s===SL.L[0]&&c.distanceTo(s.auf)<70)C.flashes.push({p:new THREE.Vector3(s.auf.x-_d.x*4.2,s.auf.y-_d.y*4.2+.5,s.auf.z-_d.z*4.2),c:[1,.92,.76],i:13*l,d:.05,t:0})}
+// Einmal je Bild nach den Einheiten
+export function suchlicht(dt){if(!SL.an||!C.units)return;for(const u of C.units){const A=ART[u.type];if(!A)continue;if(u.dead||u.weg_){if(u.sl){weg(u.sl);u.sl=null}continue}try{schritt(u,A,dt)}catch(e){if(u.sl)weg(u.sl);u.sl=null;C.panne?.(e,'suchlicht')}}
+ for(let i=SL.L.length-1;i>=0;i--){const s=SL.L[i];if(!C.units.some(u=>u.sl===s))weg(s)}}
