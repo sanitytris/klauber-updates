@@ -1,7 +1,7 @@
 // Kleiner Mech der KI („Erwecker“): der Sanitäter der Gerippe, kleiner Bruder des Sammlers. Setzt zerstörte Gerippe wieder zusammen und macht aus Gefallenen neue.
 // Statt Kanone und Raketen trägt er zwei Werkzeughände mit je zehn dünnen Fingern, zwei Hilfsarme und zwei Haken für mitgenommene Gerippe am Rücken (Schweißgerät, Zange mit Lampe) und Ersatzteile. Einzige Waffe: die Minigun. Gleiches Gerüst und gleiche Größe wie die kleinen Mechs von EU und RU,
 // aber aus schweren, dunklen, verschraubten Stahlplatten: kantiger Block als Rumpf, flacher Scheibenkopf tief zwischen zwei Panzerwangen, dicke Beine, Klotzfüße.
-// Eigen an ihm: eine runde Kesseltür in der Brust, hinter der es glüht, zwei Tanks am Rücken mit Schläuchen zum linken Arm und dort ein Gerät mit drei Nadeln.
+// Eigen an ihm: eine geschlossene Panzerbrust in V-Form, zwei Tanks am Rücken mit Schläuchen zum linken Arm und dort ein Gerät mit drei Nadeln.
 // Damit weckt er Gefallene und Verwundete: Sie stehen als Gerippe wieder auf (wecken.js). Ihre Helme hängen an Ketten an seiner Seite.
 // Hier stehen nur Form, Farbe und Waffenwerte. 1 Einheit = .40 m, vorn ist +z, s = +1 ist links.
 import * as THREE from 'three';
@@ -48,30 +48,33 @@ export const E={
   b.auf(0,0,0).seite([[1.02,-.74],[1.86,-.74],[1.80,-.56],[1.08,-.26]],-.84,.84,{b:.05,f:'oliv'});for(const v of[-1,0,1])b.auf(v*.52,-.37,1.46,.39).q(0,0,0,.38,.09,.56,{b:.025,f:v?'stahl':'rost'});b.auf(0,-.60,1.84).q(0,0,0,1.36,.20,.12,{b:.03,f:'stahl'});
   for(const q of[-1,1]){b.auf(q*.90,-.55,.05).q(0,0,0,.16,.34,1.55,{b:.04,f:'stahl'});b.auf().kolben([q*.48,-.22,1.05],[q*.42,.34,.42],.10)}b.auf(0,-.52,-1.22).q(0,0,0,1.10,.44,.28,{b:.05,f:'rost'})},
  // Rumpf: gestaffelter Block
- // Oberkörper: V-Form. Unten schmale, rundum gepanzerte Taille, nach oben breiter; gebogene Panzerlamellen um die Seiten lassen vorn einen Spalt, dahinter glüht der Kern. Oben ein dickes Joch von Schulter zu Schulter, darunter hängt der Kopf
+ // Oberkörper: V-Form. Unten schmale, rundum gepanzerte Taille, nach oben breiter; geschlossene glatte Panzerplatten, vorn ein Kiel wie ein Schiffsbug. Nichts Leuchtendes, keine Rippen (Wunsch Tristan). Oben ein dickes Joch von Schulter zu Schulter, darunter hängt der Kopf
  rumpf(b){b.auf().dreh([0,-.62,-.10],[0,-.30,-.10],[[0,0],[.78,0,'kante'],[.84,.15,'stahl'],[.84,.85,'stahl'],[.74,1,'kante'],[0,1]],28);
   // geschlossene Panzertaille: drei Gürtel übereinander, jeder obere etwas breiter, vorn eine verschraubte Platte
   [[-.36,1.42,1.22,1.50,1.30,'stahl'],[-.08,1.54,1.32,1.66,1.42,'oliv'],[.20,1.70,1.46,1.86,1.58,'stahl']].forEach(([y,w,d,w2,d2,f])=>{ka(b,0,y,-.10,[w,d],[w2,d2],.25,f,.045,.26);ring(b,0,y+.265,-.10,w2-.10,d2-.10,.05,.26)});
   b.auf(0,-.02,.60,.16).q(0,0,0,.62,.62,.14,{b:.04,f:'oliv'}).reihe([-.22,.22,.07],[.22,.22,.07],3,.036).reihe([-.22,-.22,.07],[.22,-.22,.07],3,.036);for(const q of[-1,1])b.auf(q*.60,.0,.50,.16,q*.55).q(0,0,0,.44,.56,.12,{b:.035,f:'rost'}).reihe([-.14,.19,.06],[.14,.19,.06],2,.034).reihe([-.14,-.19,.06],[.14,-.19,.06],2,.034);
   for(const q of[-1,1]){b.auf().kolben([q*.84,-.40,.42],[q*1.00,.62,.46],.075).kolben([q*.84,-.40,-.60],[q*.98,.62,-.66],.075);for(let i=0;i<2;i++)b.auf().schlauch([[q*(.72+.05*i),-.42,.20-.30*i],[q*(1.02+.05*i),.02,.22-.34*i],[q*(.94+.05*i),.52,.18-.30*i]],.065,i?'rot':'schwarz',12)}
-  // dunkler Innenkörper, den man nur durch die Spalten sieht
-  ka(b,0,.30,-.10,[1.35,1.15],[2.05,1.65],.72,'schwarz',.05,.28);ka(b,0,1.02,-.10,[2.05,1.65],[2.35,1.85],.86,'schwarz',.05,.28);
-  // vier Lagen Panzerlamellen, jede obere greift über die untere
-  [[.34,.92,.86,.50,'stahl'],[.78,1.12,1.02,.52,'oliv'],[1.24,1.34,1.16,.54,'rost'],[1.70,1.52,1.24,.52,'oliv']].forEach(([y,a,c,h,f],L)=>{const n=6,t0=.50-.03*L,t1=2.62,dt=(t1-t0)/n;for(const s of[-1,1])for(let i=0;i<n;i++){const t=t0+dt*(i+.5),x=S(t)*a,z=K(t)*c-.10,w=dt*Math.hypot(K(t)*a,S(t)*c)*1.07,r=Math.atan2(S(t)/a,K(t)/c),g=i==0?h*1.06:h-(i>3?.06:0);b.auf(s*x,y-(i==0?.05:0),z,.30,s*r).q(0,0,0,w,g,.14,{b:.035,f:i==0?'stahl':(i+L)%4==3?'rost':f});b.reihe([-w*.34,g*.34,.07],[w*.34,g*.34,.07],w>.42?3:2,.036);if(i==0)b.q(0,-g*.47,.05,w*1.02,.07,.10,{b:.015,f:'kante'})}});
-  // Spalt vorn: zwei kräftige Holme, dazwischen gebogene Rippen, dahinter der Kern
-  for(const s of[-1,1]){b.auf().dreh([s*.36,.18,.84],[s*.50,1.86,1.24],[[0,0],[.085,0,'kante'],[.075,.06,'stahl'],[.085,.94,'stahl'],[.11,1,'kante'],[0,1]],12);for(const u of[.12,.5,.88])b.auf(s*(.36+.14*u),.18+1.68*u,.86+.40*u,.24).q(0,0,0,.22,.13,.20,{b:.03,f:'kante'})}
-  for(let i=0;i<7;i++){const u=(i+.5)/7,y=.30+1.40*u,w=.37+.13*u,z=.88+.38*u;b.auf().schlauch([[-w,y+.06,z],[-w*.55,y-.02,z+.10],[0,y-.07,z+.14],[w*.55,y-.02,z+.10],[w,y+.06,z]],.046,i%3==2?'rost':'stahl',12)}
+  // Brustkasten: ein geschlossener, nach oben breiter Block
+  ka(b,0,.42,-.10,[1.90,1.62],[2.86,2.20],1.30,'stahl',.08,.20);ka(b,0,1.72,-.10,[2.86,2.20],[2.50,1.90],.42,'stahl',.07,.20);ring(b,0,1.72,-.10,2.96,2.30,.13,.20);ring(b,0,.44,-.10,1.99,1.71,.12,.20);
+  // vorn: Kiel in der Mitte wie ein Bug, links und rechts je eine dicke schräge Platte, darunter kurze Schürzen
+  b.auf(0,1.10,1.00,.25).loft([[-.17,-.66],[.17,-.66],[.30,.62],[-.30,.62]],-.10,[[-.08,-.60],[.08,-.60],[.18,.54],[-.18,.54]],.20,{b:.04,f:'stahl'}).reihe([0,-.44,.20],[0,.40,.20],4,.045);
+  for(const s of[-1,1]){const P=[[-.40,-.50],[.34,-.56],[.56,.52],[-.34,.58]].map(([x,y])=>[x*s,y]),p=s>0?P:P.reverse();b.auf(s*.72,1.12,.93,.25,s*.24).loft(p,-.06,p.map(([x,y])=>[x*.90,y*.91]),.20,{b:.05,f:'oliv'}).reihe([-.28*s,.44,.19],[.40*s,.40,.19],4,.042).reihe([-.30*s,-.38,.19],[.24*s,-.42,.19],3,.042);
+   b.auf(s*.44,.40,.80,.30,s*.16).q(0,0,0,.74,.34,.18,{b:.04,f:'rost'}).reihe([-.26,0,.09],[.26,0,.09],3,.038);
+   // Flanke: eine große Platte, darauf eine kleinere mit Griff
+   b.auf(s*1.24,1.10,-.12,.33,s*PI/2).q(0,0,0,1.55,1.06,.18,{b:.05,f:'oliv'}).reihe([-.62,.42,.09],[.62,.42,.09],6,.040).reihe([-.56,-.42,.09],[.56,-.42,.09],5,.040);b.auf(s*1.37,1.14,-.14,.33,s*PI/2).q(0,0,0,.82,.56,.10,{b:.03,f:s>0?'rost':'stahl'}).griff(0,0,.40,.14,0,.03)}
+  // Wartungsklappe links auf der Brust, Flickblech mit Schweißnaht rechts
+  b.auf(.74,1.16,1.11,.25,.24).q(0,0,0,.50,.44,.07,{b:.02,f:'rost'}).griff(.12,0,.26,.10,1,.024);for(const y of[-.12,.12])b.q(-.25,y,.02,.07,.13,.10,{b:.012,f:'kante'});flick(b,-.70,1.02,1.12,.25,-.24,.09,.54,.40,'stahl');
   // Joch: Mittelstück, zwei schräg ansteigende Arme, vorn eine überstehende Kante wie ein Helmschirm
   ka(b,0,2.02,-.42,[1.9,1.55],[1.55,1.15],.62,'oliv',.07,.22);ring(b,0,2.04,-.42,1.99,1.64,.12,.22);b.auf(0,2.66,-.42,-PI/2).q(0,0,0,1.0,.66,.08,{b:.02,f:'rost'}).oese(-.34,0,.24).oese(.34,0,.24);
   for(const s of[-1,1]){b.auf(s*1.24,2.16,-.30,0,0,s*.52).q(0,0,0,1.25,.58,1.36,{b:.08,f:'oliv'}).q(s*.05,.31,0,.98,.10,1.02,{b:.03,f:'rost'}).q(0,0,0,.14,.66,1.46,{b:.03,f:'kante'}).q(s*.44,-.02,0,.12,.66,1.46,{b:.03,f:'kante'});b.auf(s*1.22,2.10,.44,-.10,s*.16,s*.52).q(0,0,0,1.02,.40,.14,{b:.035,f:'stahl'}).reihe([-.40,.11,.07],[.40,.11,.07],4).reihe([-.40,-.11,.07],[.40,-.11,.07],4);
-   // Schlüsselbein-Platten laufen vom Joch zum Spalt
-   b.auf(s*.98,1.80,1.02,-.34,s*.50,s*-.20).q(0,0,0,.86,.40,.16,{b:.045,f:'oliv'}).reihe([-.33,.11,.08],[.33,.11,.08],4).reihe([-.33,-.11,.08],[.33,-.11,.08],4);b.auf(s*1.02,1.79,1.11,-.34,s*.50,s*-.20).q(0,0,0,.40,.18,.06,{b:.015,f:'rost'})}
+   // Schlüsselbein-Platten
+   b.auf(s*.98,1.86,1.08,-.34,s*.50,s*-.20).q(0,0,0,.86,.40,.16,{b:.045,f:'oliv'}).reihe([-.33,.11,.08],[.33,.11,.08],4).reihe([-.33,-.11,.08],[.33,-.11,.08],4);b.auf(s*1.02,1.85,1.17,-.34,s*.50,s*-.20).q(0,0,0,.40,.18,.06,{b:.015,f:'rost'})}
   // Lampe am Joch
   b.auf().dreh([.82,2.62,.05],[.82,2.66,.52],[[0,0],[.13,0,'stahl'],[.19,.4,'stahl'],[.21,.9,'kante'],[.18,1,'kante'],[.16,.85,'hell'],[0,.8,'hell']],16);b.auf(.82,2.46,.12).q(0,0,0,.16,.22,.20,{b:.03,f:'stahl'});
   // dünne Achsen hinauf zu den hohen Schultern, darüber und darunter Ketten
   for(const s of[-1,1]){const A=[s*1.45,2.26,-.32],B=[s*(ART.sx-.30),ART.sy,-.32];b.auf().dreh(A,B,[[0,0],[.44,0,'stahl'],[.44,.20,'stahl'],[.32,.27,'kante'],[.24,.30,'schwarz'],[.24,.52,'stahl'],[.30,.53,'kante'],[.30,.57,'kante'],[.24,.58,'stahl'],[.24,.80,'stahl'],[.34,.84,'kante'],[.34,1,'kante'],[0,1]],22);for(const v of[-1,1])b.auf().kolben([s*1.30,1.20,-.32+v*.40],[s*(ART.sx-.22),ART.sy-.30,-.32+v*.28],.085);
    bogen(b,[s*1.42,1.66,.72],[s*(ART.sx-.1),ART.sy-.25,.55],.62);bogen(b,[s*1.02,.62,.70],[s*(ART.sx-.15),ART.sy-.35,.45],.95,.30);bogen(b,[s*1.1,1.9,-1.3],[s*(ART.sx-.1),ART.sy-.25,-1.1],.85)}
-  bogen(b,[-1.02,.50,.62],[1.02,.50,.62],.72,.34);
+  bogen(b,[-1.22,1.62,.98],[1.22,1.62,.98],1.25,.34);
   // dahinter die Anlage: zwei stehende Tanks mit Sichtfenstern, Ventile, Schläuche zum linken Arm
   b.auf(0,1.28,-1.52).q(0,0,0,1.75,1.55,.50,{b:.06,f:'oliv'});for(let i=0;i<7;i++)b.auf(0,.66+i*.17,-1.80).q(0,0,0,.50,.06,.14,{b:.012,f:i%2?'rost':'kante'});
   for(const s of[-1,1]){const x=s*.82,z=-2.20;b.auf().dreh([x,.30,z],[x,2.55,z],[[0,0],[.34,0,'kante'],[.52,.05,'stahl'],[.52,.16,'oliv'],[.56,.17,'kante'],[.56,.21,'kante'],[.52,.22,'oliv'],[.52,.74,'oliv'],[.56,.75,'kante'],[.56,.79,'kante'],[.52,.80,'oliv'],[.50,.90,'stahl'],[.30,.97,'kante'],[.13,.98,'stahl'],[.13,1.06,'kante'],[0,1.06]],26);b.auf(x,1.38,z-.53).q(0,0,0,.26,1.00,.10,{b:.03,f:'kante'});b.auf(x,1.38,z-.585).q(0,0,0,.14,.86,.03,{b:.008,f:'rot'});b.auf(x,2.74,z,0,0,0).dreh([0,-.03,0],[0,.03,0],[[.15,0],[.20,0,'rost'],[.20,1,'rost'],[.15,1]],16);for(const y of[.72,1.95])b.auf(x,y,z+.1).q(0,0,0,1.12,.14,1.0,{b:.03,f:'schwarz'})}
@@ -122,8 +125,8 @@ export const E={
  // drei Nadeln, fahren beim Wecken aus dem Gehäuse
  nadel(b){for(const[x,z]of[[0,.10],[.09,-.06],[-.09,-.06]])b.auf().dreh([x,.9,z],[x*.7,-1.0,z*.7],[[0,0],[.050,0,'stahl'],[.046,.55,'kante'],[.030,.85,'kante'],[.003,1,'kante'],[0,1]],8,{wi:4});b.auf().dreh([0,.55,0],[0,-.05,0],[[0,0],[.15,0,'kante'],[.15,.16,'stahl'],[.13,.20,'rot'],[.13,.78,'rot'],[.15,.82,'stahl'],[.15,1,'kante'],[0,1]],14)}};
 // Abweichungen gegenüber dem EU-Mech. lack: derselbe dunkle Stahl wie beim Sammler
-export const ART={E,leicht:1,gs:.88,ry:1.08,sx:3.30,sy:3.30,mgp:[0,2.92,-.55],halsy:1.72,halsz:.80,kopf:.56,
+export const ART={E,leicht:1,gs:.88,ry:1.08,sx:3.30,sy:3.30,mgp:[0,2.92,-.55],halsy:1.72,halsz:.86,kopf:.56,
  lack:{k:'ki',farbe:[.058,.056,.057],tarn:[[.060,.028,.015],[.020,.019,.020]],ver:3.1,staub:.06,satt:.50,ton:[.47,.485,.54],ritze:[.22,.18,.15]},tuch:[.020,.019,.020],
- augen:[[-.20,.97,.155],[.46,1.0,.085]],kern:[0,1.00,.66,.43],kernH:.60,nadel:[-.74,-1.35,.12],hoehe:1.12,
+ augen:[[-.20,.97,.155],[.46,1.0,.085]],kern:[0,1.00,.66,.43],kernAus:1,nadel:[-.74,-1.35,.12],hoehe:1.12,
  // lose Ketten: [woran (R Rumpf, H Becken), x, y, z, Sorte]
  ketten:[['R',-1.50,3.08,-3.50,3],['R',1.50,3.08,-3.50,4],['R',-1.52,1.40,.45,0],['R',-1.51,1.40,-.35,1],['R',1.52,1.40,.35,1],['R',1.51,1.40,-.50,0],['R',-3.85,2.75,.35,1],['R',3.85,2.75,.30,2],['R',-3.80,2.75,-.85,2],['R',3.80,2.75,-.90,1],['H',-.95,-.30,.95,2],['H',.95,-.30,.95,2],['H',-.55,-.30,-1.15,1],['H',.60,-.30,-1.15,2]]};
