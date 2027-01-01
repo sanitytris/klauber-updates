@@ -1,0 +1,44 @@
+// Rote Sandsteinfelsen der Aschestadt: waagerechte Schichten, harte stehen über, weiche sind ausgewaschen, oben liegt Asche. Nach den Videos (Tristan, 1.1.2027, 22:46), eigener Entwurf.
+// Orte aus felsliste.js (Kuhlen und Wehen im Gelände gehören dazu), am Startweg kommen die Wände dazu. Stoff ist der der Bodendecke, damit Fels, Platten und Boden zusammenpassen
+import * as THREE from 'three';
+import {W} from '../world.js';
+import {rng} from '../geo.js';
+import {stoff} from '../grabenfront/decke.js';
+import {FELSEN} from './felsliste.js';
+const TAU=6.2832,PI_2=1.5708,ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+// Formen: Schichten, Verjüngung, Überhang der harten Schichten, Streckung, Schmalstelle unten
+const ART=[[8,.34,.05,1.15,0],[10,.24,.06,1.0,.06],[6,.46,.05,1.35,0],[11,.22,.06,.9,.10],[8,.14,.07,1.1,.22],[5,.30,.06,1.55,0]];
+function form(k,grob=0){const[n,ver,ub,st,eng]=ART[k],R=rng(311+k*97),rr=(a,b)=>a+R()*(b-a),SE=grob?11:21,g=new THREE.BufferGeometry,p=[],c=[],m=[],e=[],ix=[];
+  // Umriss aus Kluftebenen, mit weicher Welle: kantig, aber ausgewaschen
+  const E=Array.from({length:7},(_,i)=>[i/7*TAU+rr(-.35,.35),rr(.74,1)]),ph=[R()*9,R()*9,R()*9],um=(w,l)=>{let q=1.12;for(const[a,d]of E){const t=Math.cos(w-a);if(t>.2)q=Math.min(q,d/t)}return q*(1+.05*Math.sin(w*5+ph[0]+l*.7)+.035*Math.sin(w*11+ph[1]+l*1.9))};
+  const pt=(x,y,z,f,M,kk)=>{p.push(x,y,z);c.push(...f);m.push(...M);e.push(kk);return p.length/3-1};
+  // Abbrüche: ganze Ecken fehlen oberhalb einer Schicht, so stapelt sich nichts gleichmäßig
+  const AB=Array.from({length:3},(_,i)=>[i*2.1+R()*1.6,rr(.25,.85),rr(.22,.5),rr(.1,.5)]),bruch=(w,u)=>{let q=1;for(const[a,b,t,e]of AB)if(u>b)q*=1-t*ss(e-.25,e+.25,Math.cos(w-a));return q};let gang=0;
+  const H=[-.35];for(let i=0;i<n;i++)H.push(H[i]+(i%2==(n%2?0:1)?rr(.5,2.3):rr(.15,.6)));{const s=1/(H[n]-H[0])*1.35;for(let i=1;i<=n;i++)H[i]=-.35+(H[i]-H[0])*s}
+  const TON=[[1,1,1],[.80,.70,.68],[1.06,1.22,1.34],[.62,.52,.56]];let dx=0,dz=0;
+  for(let i=0;i<n;i++){const u=(i+.5)/n,hart=i%2==(n%2?0:1),q=(1-ver*Math.pow(u,1.6))*(1+(gang=gang*.5+ub*rr(-1,1))-(hart?0:ub*rr(.3,1)))*(1-eng*ss(.5,.05,u)),f=TON[hart?(R()<.7?0:2):(R()<.5?1:3)],y0=H[i],y1=H[i+1],M=[hart?5:4,hart?.85:1.1,.95,0],b=(y1-y0)*.16;dx+=rr(-.035,.035);dz+=rr(-.035,.035);
+    // Band: unten leicht eingezogen, Bauch, oben leicht eingezogen; eigene Ecken je Band, damit die Kanten hart bleiben
+    const ro=grob?[[y0,.98],[y1,.97]]:[[y0,.97],[(y0+y1)/2+b,1],[y1,.965]],o=p.length/3;for(const[y,v]of ro)for(let j=0;j<=SE;j++){const w=(j%SE)/SE*TAU,r=um(w,i*.35)*bruch(w,u)*q*v*(1+.045*Math.sin(w*13+i*2.1)*Math.sin(w*5+i));pt(Math.cos(w)*r*st+dx,y+.018*Math.sin(w*3+ph[2]+i),Math.sin(w)*r/st+dz,f,M,y==y1?.8:y==y0?.3:.1)}
+    for(let a=0;a<ro.length-1;a++)for(let j=0;j<SE;j++){const v=o+a*(SE+1)+j,x=v+SE+1;ix.push(v,x,v+1,v+1,x,x+1)}
+    // Deckel (Absatz): Ring zur Mitte
+    const d=p.length/3;for(let j=0;j<=SE;j++){const a=(o+(ro.length-1)*(SE+1)+j)*3;pt(p[a],p[a+1],p[a+2],f,M,.5)}const z=pt(dx,y1+(i==n-1?.05:0),dz,f,M,0);for(let j=0;j<SE;j++)ix.push(d+j,z,d+j+1);
+    const d2=p.length/3;for(let j=0;j<=SE;j++){const a=(o+j)*3;pt(p[a],p[a+1],p[a+2],f.map(v=>v*.5),M,0)}const z2=pt(dx,y0,dz,f.map(v=>v*.5),M,0);if(i)for(let j=0;j<SE;j++)ix.push(d2+j,d2+j+1,z2)}
+  const s=(n,a,k)=>g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(a),k));s('position',p,3);s('color',c,3);s('aM',m,4);s('aK',e,1);g.setIndex(ix);g.computeVertexNormals();
+  // Naht des Umrisses schließen
+  {const N=g.attributes.normal,P=g.attributes.position;for(let i=0;i+SE<N.count;i++){const j=i+SE;if(Math.abs(P.getX(i)-P.getX(j))<1e-6&&Math.abs(P.getZ(i)-P.getZ(j))<1e-6&&P.getY(i)==P.getY(j)){const v=[0,1,2].map(a=>N.array[i*3+a]+N.array[j*3+a]),l=Math.hypot(...v)||1;for(let a=0;a<3;a++)N.array[i*3+a]=N.array[j*3+a]=v[a]/l}}}
+  g.computeBoundingSphere();return g}
+let FO=null,FG=null;
+// Rauminhalt mit Vorzeichen, muss größer als 0 sein
+export const inhalt=()=>(FO||=ART.map((_,k)=>form(k))).map(g=>{const p=g.attributes.position,I=g.index;let v=0;for(let i=0;i<I.count;i+=3){const[a,b,c]=[0,1,2].map(j=>{const k=I.getX(i+j);return[p.getX(k),p.getY(k),p.getZ(k)]});v+=a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0])}return+(v/6).toFixed(3)});
+// mehr: weitere Felsen [x,z,Halbmesser,Höhe,Drehung,Form,Fußhöhe,Neigung]
+export function felsen(mehr=[]){FO||=ART.map((_,k)=>form(k));FG||=ART.map((_,k)=>form(k,1));const LO=[];const R=rng(5077),T={},q=new THREE.Quaternion,eu=new THREE.Euler,M=new THREE.Matrix4,v=new THREE.Vector3,s=new THREE.Vector3,C=new THREE.Color,g=new THREE.Group;g.name='felsen';
+  for(const[x,z,r,h,ry,k,y0,ne]of[...FELSEN,...mehr]){const a=[0,1,2,3].map(i=>W.hAt(x+Math.cos(i*1.571)*r*.7,z+Math.sin(i*1.571)*r*.7)),y=y0??Math.min(...a)-.05,sch=ne??.05;q.setFromEuler(eu.set((R()-.5)*2*sch,ry,(R()-.5)*2*sch));
+    const t=R(),f=t<.62?[1.36,.74,.54]:t<.85?[1.40,.90,.66]:[.95,.72,.70],w=.72+R()*.5;(T[k+'|'+(Math.floor((x+768)/256)*8+Math.floor((z+768)/256))]||=[]).push([M.compose(v.set(x,y,z),q,s.set(r,h,r)).clone(),f.map(c=>c*w)]);
+    // Kollision: gedrehter Kasten und Rundling
+    const st=ART[k][3],c=Math.cos(ry),n=Math.sin(ry),y1=y+h*.99;W.addCol({x,z,c,s:n,hx:r*.80*st,hz:r*.62/st,y0:y-1,y1,rd:0,sl:0});W.addCol({x,z,c,s:n,hx:r*.56*st,hz:r*.84/st,y0:y-1,y1,rd:0,sl:0})}
+  for(const k in T){const L=T[k],o=new THREE.InstancedMesh(FO[k[0]],stoff(),L.length);L.forEach(([m,f],i)=>{o.setMatrixAt(i,m);o.setColorAt(i,C.setRGB(...f))});o.castShadow=o.receiveShadow=true;o.computeBoundingSphere();o.name='fels '+k;g.add(o);LO.push([o,FO[k[0]],FG[k[0]],o.boundingSphere])}
+  // in der Ferne grobe Formen
+  g.userData.schritt=p=>{for(const[o,a,b,c]of LO){const n=c.center.distanceTo(p)-c.radius<70?a:b;if(o.geometry!==n)o.geometry=n}};
+  // Verwehungen an Mauern und Felsen: flache Hügel aus Asche
+  const we=mehr.wehen||[];if(we.length){const G=new THREE.SphereGeometry(1,20,8,0,TAU,0,PI_2),P=G.attributes.position,n=P.count;for(let i=0;i<n;i++){const y=P.getY(i),l=Math.hypot(P.getX(i),P.getZ(i)),w=Math.atan2(P.getZ(i),P.getX(i)),t=1-y,k=(1+.10*Math.sin(w*3+1)+.06*Math.sin(w*7))*1.15;/* Glocke statt Halbkugel: läuft am Rand flach aus */P.setXYZ(i,Math.cos(w)*t*k,(.5+.5*Math.cos(Math.min(1,t)*3.1416))-.10*t,Math.sin(w)*t*k)}G.computeVertexNormals();const f=(a,v,k)=>G.setAttribute(a,new THREE.BufferAttribute(new Float32Array(n*k).map((_,i)=>v[i%k]),k));f('color',[1,1,1],3);f('aM',[7,.52,.98,0],4);f('aK',[0],1);const o=new THREE.InstancedMesh(G,stoff(),we.length);we.forEach(([x,y,z,a,b,c,w],i)=>{o.setMatrixAt(i,M.compose(v.set(x,y,z),q.setFromEuler(eu.set(0,w,0)),s.set(a,b,c)));o.setColorAt(i,C.setRGB(1.0,.98,1.10))});o.receiveShadow=true;o.computeBoundingSphere();o.name='wehen';g.add(o)}
+  return g}

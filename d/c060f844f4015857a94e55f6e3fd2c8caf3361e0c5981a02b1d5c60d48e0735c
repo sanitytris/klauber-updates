@@ -9,32 +9,35 @@ import {ST} from '../streu.js';
 import {rng} from '../geo.js';
 import {amWeg,imRohr} from './start.js';
 const V3=THREE.Vector3,UP=new V3(0,1,0);
+// Karte: null = Grabenfront, sonst die Angaben der Aschestadt (felsstadt/karte.js): weg, innen, gx, gz
+let AS=null;const uAs={value:0};
 // ---------- Stoff: Foto von drei Seiten in Weltlage. aM: Lage im Bodenfoto, Maßstab, Rauheit, Metall; aK: Bruchkante
 let MAT=null;
-function stoff(){if(MAT)return MAT;const m=MAT=new THREE.MeshStandardMaterial({roughness:1,metalness:0,vertexColors:true});m.onBeforeCompile=s=>{Object.assign(s.uniforms,{...U,gA:AU.gA,gN:AU.gN});
+export function stoff(){if(MAT)return MAT;const m=MAT=new THREE.MeshStandardMaterial({roughness:1,metalness:0,vertexColors:true});m.onBeforeCompile=s=>{Object.assign(s.uniforms,{...U,gA:AU.gA,gN:AU.gN,uAs});
   s.vertexShader='attribute vec4 aM;attribute float aK;varying vec3 vTP,vTN,vWP,vWN;varying vec4 vM;varying vec2 vH;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
  vec4 wq=vec4(transformed,1.);mat3 mI=mat3(1.);float hy=1.;
  #ifdef USE_INSTANCING
  wq=instanceMatrix*wq;mI=mat3(instanceMatrix);hy=length(instanceMatrix[1].xyz);
  #endif
  vWP=wq.xyz;vWN=normalize(mI*(objectNormal/vec3(dot(mI[0],mI[0]),dot(mI[1],mI[1]),dot(mI[2],mI[2]))));vTP=vWP;vTN=vWN;vM=aM;vH=vec2(position.y*hy,aK);`);
-  s.fragmentShader=sunPatch(s.fragmentShader).replace('#include <common>','#include <common>\n'+TRI+'precision highp sampler2DArray;uniform sampler2DArray gA,gN;uniform vec3 uSun;varying vec4 vM;varying vec2 vH;')
+  s.fragmentShader=sunPatch(s.fragmentShader).replace('#include <common>','#include <common>\n'+TRI+'precision highp sampler2DArray;uniform sampler2DArray gA,gN;uniform vec3 uSun;uniform float uAs;varying vec4 vM;varying vec2 vH;')
   .replace('#include <map_fragment>',`vec3 gN_=normalize(vWN);if(!gl_FrontFacing)gN_=-gN_;vec3 tw=pow(abs(gN_),vec3(4.));tw/=tw.x+tw.y+tw.z;vec3 tp=vWP*vM.y,dx=dFdx(vWP)*vM.y,dy=dFdy(vWP)*vM.y;float la=floor(vM.x+.5);vec4 ta=vec4(0.),tn=vec4(0.);vec3 nO=vec3(0.);
  if(tw.x>.03){ta+=tw.x*textureGrad(gA,vec3(tp.zy,la),dx.zy,dy.zy);vec4 q=textureGrad(gN,vec3(tp.zy,la),dx.zy,dy.zy);tn+=q*tw.x;nO+=tw.x*vec3(0.,q.y*2.-1.,q.x*2.-1.);}
  if(tw.y>.03){ta+=tw.y*textureGrad(gA,vec3(tp.xz,la),dx.xz,dy.xz);vec4 q=textureGrad(gN,vec3(tp.xz,la),dx.xz,dy.xz);tn+=q*tw.y;nO+=tw.y*vec3(q.x*2.-1.,0.,q.y*2.-1.);}
  if(tw.z>.03){ta+=tw.z*textureGrad(gA,vec3(tp.xy,la),dx.xy,dy.xy);vec4 q=textureGrad(gN,vec3(tp.xy,la),dx.xy,dy.xy);tn+=q*tw.z;nO+=tw.z*vec3(q.x*2.-1.,q.y*2.-1.,0.);}
- float m1=texture(tNoise,vWP.xz*.23+vWP.y*.17).r,m2=texture(tNoise,vWP.zy*.71+vWP.x*.37).g;vec3 er=texture(gA,vec3(vWP.xz*.42,0.)).rgb*vec3(.80,.60,.45);
+ float m1=texture(tNoise,vWP.xz*.23+vWP.y*.17).r,m2=texture(tNoise,vWP.zy*.71+vWP.x*.37).g;vec3 er=texture(gA,vec3(vWP.xz*.42,uAs*7.)).rgb*vec3(.80,.60,.45);/* Aschestadt: Asche statt Erde, sie liegt dicker auf allem Flachen */if(uAs>.5)er=vec3(1.0,1.0,1.20)*(dot(er,vec3(.40,.95,.24))*.50+.125);
  vec3 al=ta.rgb*vColor.rgb*(.62+.76*m1)*mix(1.,1.55,vH.y*smoothstep(.25,.65,m2));
+ if(uAs>.5){/* Gesteinsschichten: feine Bänder nach Höhe, nur an den Seiten */float y=vWP.y+(m1-.5)*.10,b1=texture(tNoise,vec2(y*.62,.37)).g,b2=texture(tNoise,vec2(y*.19,.81)).r;al*=mix(1.,mix(.58,1.18,smoothstep(.34,.60,b1))*mix(.76,1.14,smoothstep(.36,.60,b2)),smoothstep(.75,.35,abs(gN_.y)));}
  // oben liegt Erde und Staub, unten steckt das Stück im Dreck
- float up=smoothstep(.62,.97,gN_.y+(m2-.5)*.9+(.5-ta.a)*.5)*.62*(1.-vM.w)*(1.-.7*vH.y),un=smoothstep(.085,-.015,vH.x+(m2-.5)*.07);al=mix(al,er*(.75+.6*m2),up);al=mix(al,er*.50,un*.85);al*=mix(.42,1.,smoothstep(-.03,.10,vH.x+(m1-.5)*.05));
+ float up=smoothstep(.62-.10*uAs,.97-.12*uAs,gN_.y+(m2-.5)*.9+(.5-ta.a)*.5)*(.62+.34*uAs)*(1.-vM.w)*(1.-.7*vH.y),un=smoothstep(.085,-.015,vH.x+(m2-.5)*.07);al=mix(al,er*(.75+.6*m2),up);al=mix(al,er*(.50+.34*uAs),un*.85);al*=mix(.42+.22*uAs,1.,smoothstep(-.03,.10,vH.x+(m1-.5)*.05));
  diffuseColor.rgb*=al;`).replace('#include <color_fragment>','')
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(mix(vM.z,.97,max(up,un))-.22*vH.y*(1.-un),.2,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vM.w*(1.-up)*(1.-un);')
   .replace('#include <normal_fragment_maps>','vec3 bN=normalize(gN_+nO*1.15*(1.-.6*vM.w));normal=normalize((viewMatrix*vec4(bN,0.)).xyz);')
   .replace('#include <aomap_fragment>','{float a_=mix(1.,.40,smoothstep(.12,-.01,vH.x))*mix(1.,tn.w,.8)*mix(.70,1.,smoothstep(-.3,.5,gN_.y)),li=clamp(1.+.95*dot(bN.xz-vec2(0.),normalize(uSun.xz+1e-4)),.5,1.35);reflectedLight.indirectDiffuse*=a_*li;reflectedLight.indirectSpecular*=a_*.6;}')};m.customProgramCacheKey=()=>'decke';return m}
 // ---------- Formen. y=0 ist die Erdoberfläche, darunter steckt das Stück
-class Form{constructor(s){this.R=rng(s);this.p=[];this.c=[];this.m=[];this.k=[];this.farbe=[1,1,1];this.M=[5,.55,.95,0]}
+class Form{constructor(s){this.R=rng(s);this.p=[];this.n=[];this.c=[];this.m=[];this.k=[];this.farbe=[1,1,1];this.M=[5,.55,.95,0]}
   rr(a,b){return a+this.R()*(b-a)}
-  tri(a,b,c,k=0){for(const v of[a,b,c]){this.p.push(v[0],v[1],v[2]);this.c.push(...this.farbe);this.m.push(...this.M);this.k.push(k)}}
+  tri(a,b,c,k=0,N){let j=0;for(const v of[a,b,c]){this.n.push(N?N[j++]:null);this.p.push(v[0],v[1],v[2]);this.c.push(...this.farbe);this.m.push(...this.M);this.k.push(k)}}
   quad(a,b,c,d,k){this.tri(a,b,c,k);this.tri(a,c,d,k)}
   // Platte über einem Vieleck P (gegen den Uhrzeigersinn von oben): h Höhe oben, kx/kz Neigung, t Tiefe im Boden
   platte(P,h,kx,kz,t=.25){const cx=P.reduce((a,q)=>a+q[0],0)/P.length,cz=P.reduce((a,q)=>a+q[1],0)/P.length,n=P.length,y=(x,z)=>h+kx*x+kz*z,f=P.map(()=>this.rr(.035,.085)),w=P.map(()=>this.rr(.02,.07)),o=P.map(([x,z],i)=>[x+(cx-x)*f[i]*2.2,y(x,z)+this.rr(-.006,.010),z+(cz-z)*f[i]*2.2]),a=P.map(([x,z],i)=>[x,y(x,z)-w[i],z]),u=P.map(([x,z])=>[cx+(x-cx)*this.rr(.92,1.1),-t,cz+(z-cz)*this.rr(.92,1.1)]),M=[cx+this.rr(-.05,.05),y(cx,cz)+this.rr(-.008,.016),cz+this.rr(-.05,.05)];
@@ -46,9 +49,11 @@ class Form{constructor(s){this.R=rng(s);this.p=[];this.c=[];this.m=[];this.k=[];
   stein(x,y,z,sx,sy,sz,st=1){const g=Form['i'+st]||=new THREE.IcosahedronGeometry(1,st),p=g.attributes.position,E=Array.from({length:9},()=>[new V3(this.R()-.5,(this.R()-.5)*.9,this.R()-.5).normalize(),this.rr(.58,.9)]),w=this.R()*6.28,c=Math.cos(w),s=Math.sin(w),v=new V3,Q=[];for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);let q=1.05;for(const[e,k]of E){const t=v.dot(e);if(t>.01)q=Math.min(q,k/t)}const a=v.x*q*sx,b=v.z*q*sz;Q.push([x+a*c-b*s,y+v.y*q*sy,z+a*s+b*c])}for(let i=0;i<Q.length;i+=3)this.tri(Q[i],Q[i+1],Q[i+2],this.R()<.22?.7:0)}
   // kleiner Bruch: Würfel mit verschobenen Ecken, gekippt. Nur 12 Dreiecke
   bruch(x,y,z,sx,sy,sz){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(this.rr(-.5,.5),this.R()*6.28,this.rr(-.5,.5))),E=[];for(let i=0;i<8;i++){const v=new V3((i&1?1:-1)*this.rr(.52,1),(i&2?1:-1)*this.rr(.55,1),(i&4?1:-1)*this.rr(.52,1)).multiply(_s.set(sx,sy,sz)).applyQuaternion(q);E.push([v.x+x,v.y+y,v.z+z])}for(const[a,b,c,d]of[[2,6,7,3],[0,1,5,4],[0,2,3,1],[4,5,7,6],[0,4,6,2],[1,3,7,5]])this.quad(E[a],E[b],E[c],E[d],this.R()<.2?.6:0)}
+  // rund geschliffener Stein: glatte Normalen, st 0 = 8 Flächen, 1 = 32
+  kiesel(x,y,z,sx,sy,sz,st=0){const g=Form['o'+st]||=new THREE.OctahedronGeometry(1,st),p=g.attributes.position,w=this.R()*6.28,c=Math.cos(w),s=Math.sin(w),a=this.rr(0,9),v=new V3,Q=[],N=[];for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const q=1+.16*Math.sin(v.x*2.3+a)*Math.cos(v.z*2.9+a*2)+.10*Math.sin(v.y*4+a),X=v.x*q*sx,Z=v.z*q*sz,n=new V3(v.x/sx,v.y/sy,v.z/sz).normalize();Q.push([x+X*c-Z*s,y+v.y*q*sy,z+X*s+Z*c]);N.push([n.x*c-n.z*s,n.y,n.x*s+n.z*c])}for(let i=0;i<Q.length;i+=3)this.tri(Q[i],Q[i+1],Q[i+2],0,[N[i],N[i+1],N[i+2]])}
   kasten(a,b,w,h,ro=0){const d=new V3().subVectors(b,a),l=d.length();d.divideScalar(l);const s=new V3().crossVectors(UP,d).normalize().applyAxisAngle(d,ro),u=new V3().crossVectors(d,s),e=(q,i,j)=>{const v=q.clone().addScaledVector(s,i*w/2).addScaledVector(u,j*h/2);return[v.x,v.y,v.z]},A=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let i=0;i<4;i++){const j=(i+1)%4;this.quad(e(a,...A[i]),e(a,...A[j]),e(b,...A[j]),e(b,...A[i]),i%2?.5:0)}this.quad(e(a,...A[3]),e(a,...A[2]),e(a,...A[1]),e(a,...A[0]),1);this.quad(e(b,...A[0]),e(b,...A[1]),e(b,...A[2]),e(b,...A[3]),1)}
   rund(a,b,r,r2=r,n=7,offen=0){const d=new V3().subVectors(b,a).normalize(),s=new V3().crossVectors(Math.abs(d.y)>.9?new V3(1,0,0):UP,d).normalize(),u=new V3().crossVectors(d,s),e=(q,i,f)=>{const w=i/n*6.283,v=q.clone().addScaledVector(s,Math.cos(w)*f).addScaledVector(u,Math.sin(w)*f);return[v.x,v.y,v.z]};for(let i=0;i<n;i++){this.quad(e(a,i,r),e(a,i+1,r),e(b,i+1,r2),e(b,i,r2));this.tri([a.x,a.y,a.z],e(a,i+1,r),e(a,i,r));if(!offen)this.tri([b.x,b.y,b.z],e(b,i,r2),e(b,i+1,r2))}}
-  fertig(){const g=new THREE.BufferGeometry,f=(n,a,k)=>g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(a),k));f('position',this.p,3);f('color',this.c,3);f('aM',this.m,4);f('aK',this.k,1);g.computeVertexNormals();g.computeBoundingSphere();return g}}
+  fertig(){const g=new THREE.BufferGeometry,f=(n,a,k)=>g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(a),k));f('position',this.p,3);f('color',this.c,3);f('aM',this.m,4);f('aK',this.k,1);g.computeVertexNormals();const N=g.attributes.normal;this.n.forEach((n,i)=>n&&N.setXYZ(i,...n));g.computeBoundingSphere();return g}}
 const F={
   // Größe 1 = rund 1 m breit
   platte1:f=>{f.M=[5,.62,.93,0];f.platte(f.viel(8,.40,.56,1.15),.15,.10,-.05)},
@@ -56,6 +61,11 @@ const F={
   platte3:f=>{f.M=[7,.95,.92,0];const P=f.viel(7,.42,.56,1.3),T=f.teil(P,-.3,.95,-.02).flatMap(q=>f.teil(q,.9,.25,.06));T.forEach(q=>f.platte(q,f.rr(.09,.17),f.rr(-.16,.16),f.rr(-.16,.16)))},
   brocken1:f=>{f.M=[5,.75,.95,0];f.stein(0,.06,0,.52,.27,.42,1);f.M=[4,.9,.95,0];f.bruch(.46,.02,.25,.20,.13,.16);f.bruch(-.40,.02,-.36,.15,.10,.18)},
   brocken2:f=>{f.M=[4,.85,.95,0];f.stein(0,.05,0,.46,.33,.50,1);f.bruch(.35,.02,-.42,.22,.15,.17);f.bruch(-.48,.0,.18,.13,.10,.13)},
+  // Aschestadt: flache Bank aus zwei, drei Gesteinsschichten, runde Steine, Kiesfleck, verharschte Aschekruste
+  schicht:f=>{let P=f.viel(8,.40,.56,1.25),y=0;for(let i=0;i<3;i++){const t=f.rr(.06,.12);f.M=[5,.55+i*.1,.95,0];f.farbe=[[1,1,1],[.72,.62,.62],[1.08,1.12,1.16]][i];y+=t;f.platte(P,y,.05,-.03,i?-(y-t-.03):.25);const a=f.rr(.72,.9),dx=f.rr(-.08,.08),dz=f.rr(-.08,.08);P=P.map(([x,z])=>[x*a*f.rr(.92,1.04)+dx,z*a*f.rr(.92,1.04)+dz])}},
+  rund:f=>{f.M=[5,.8,.94,0];f.kiesel(0,.08,0,.50,.30,.40,1);f.kiesel(.46,.03,.28,.17,.11,.14,1);f.M=[4,1.1,.94,0];f.kiesel(-.42,.02,.30,.12,.08,.10)},
+  kiesel:f=>{for(let i=0;i<22;i++){const a=f.R()*6.28,d=.72*Math.sqrt(f.R()),s=.016+.075*f.R()**2.4,h=f.rr(.7,1.3);f.M=[i%3?5:4,1.5,.94,0];f.farbe=i%4?[h,h,h]:[h*.68,h*.78,h];f.kiesel(Math.cos(a)*d,s*.25,Math.sin(a)*d,s*1.2,s*.72,s,s>.055?1:0)}},
+  kruste:f=>{f.M=[7,1.3,.98,0];const P=f.viel(9,.34,.58,1.2);let T=f.teil(P,.7,.7,f.rr(-.1,.1)).flatMap((q,i)=>f.teil(q,-.6,.8,f.rr(-.1,.1)));T.forEach(q=>f.platte(q,f.rr(.03,.10),f.rr(-.22,.22),f.rr(-.22,.22),.12));for(let i=0;i<5;i++){const a=f.R()*6.28,s=f.rr(.03,.08);f.bruch(Math.cos(a)*.6,s*.3,Math.sin(a)*.6,s,s*.7,s)}},
   // aufgeworfene Erdklumpen
   klumpen1:f=>{f.M=[0,1.25,.98,0];for(let i=0;i<14;i++){const a=f.R()*6.28,d=.5*Math.sqrt(f.R()),s=f.rr(.05,.17)*(1.15-d);f.bruch(Math.cos(a)*d,s*.3,Math.sin(a)*d,s,s*.75,s*f.rr(.7,1.2))}},
   klumpen2:f=>{f.M=[3,1.1,.98,0];for(let i=0;i<15;i++){const t=f.rr(-.6,.6),s=f.rr(.05,.14);f.bruch(t,s*.35,f.rr(-.2,.2),s*1.2,s*.8,s)}},
@@ -72,12 +82,21 @@ const H2=(i,j)=>h3(i,j)/4294967296,vn=(x,z)=>{const a=Math.floor(x),b=Math.floor
 const mas=(m,x,z,k)=>m[(Math.max(0,Math.min(511,(z+768)/3|0))*512+Math.max(0,Math.min(511,(x+768)/3|0)))*4+k]/255;
 const KRAM=['latten','latten','blech','eisen','knochen','huelsen','latten','knochen'],ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 // große Stücke (Liste 0) mit eigenem Zufall, damit die Ferne dieselben zeigt; Liste 1 mittel, Liste 2 Kleinkram
-function feld(i,j,nd,nurGross){const k=i*8192+j,c=CA.get(k)||{};if(c.g&&(nurGross||c.m))return c;CA.set(k,c);const x0=i*ZE,z0=j*ZE;if(Math.abs(x0)>430||Math.abs(z0)>420){c.g=c.m=c.k=[];return c}
+function feld(i,j,nd,nurGross){const k=i*8192+j,c=CA.get(k)||{};if(c.g&&(nurGross||c.m))return c;CA.set(k,c);const x0=i*ZE,z0=j*ZE;if(Math.abs(x0)>(AS?745:430)||Math.abs(z0)>(AS?745:420)){c.g=c.m=c.k=[];return c}
   const mx=x0+2.5,mz=z0+2.5,ge=mas(GEL.m1,mx,mz,0),br=Math.max(0,mas(GEL.m1,mx,mz,1)*2-1),st=Math.max(0,1-mas(GEL.m1,mx,mz,1)*2),be=mas(GEL.m1,mx,mz,2),tr=Math.max(0,1-mas(GEL.m2,mx,mz,2)*2),na=vn(mx*.055+7,mz*.055+3),nb=vn(mx*.021+31,mz*.021+5);
   const dicht=(.30+1.25*ss(.30,.68,na*.6+nb*.4)+.5*ge)*(1-.72*ss(.3,.8,be))*(1-.55*tr)*(1-.35*st);
-  const setz=(L,r,t,x,z,s,o={})=>{if(nd(x,z)<(o.nd??1.2)+s*.5)return;if(imRohr(x,z))return;const w=amWeg(x,z);if(w<8&&s>.75)return;const y=W.hAt(x,z);W.nAt(x,z,_n);if(_n.y<(o.ny??.70)||W.ground(x,z,y+.55,.6)>y+.06)return;_q.setFromUnitVectors(UP,_n.lerp(UP,o.ap??.12).normalize()).multiply(_y.setFromAxisAngle(UP,r()*6.283));const sy=s*(o.sy??1)*(.8+r()*.45);_m.compose(_p.set(x,y,z).addScaledVector(_n,-(o.t??0)*sy),_q,_s.set(s*(.85+r()*.3),sy,s*(.85+r()*.3)));
+  const setz=(L,r,t,x,z,s,o={})=>{if(nd(x,z)<(o.nd??1.2)+s*.5)return;if(AS?AS.innen(x,z):imRohr(x,z))return;const w=AS?AS.weg(x,z):amWeg(x,z);if(w<8&&s>.75)return;const y=W.hAt(x,z);W.nAt(x,z,_n);if(_n.y<(o.ny??.70)||W.ground(x,z,y+.55,.6)>y+.06)return;_q.setFromUnitVectors(UP,_n.lerp(UP,o.ap??.12).normalize()).multiply(_y.setFromAxisAngle(UP,r()*6.283));const sy=s*(o.sy??1)*(.8+r()*.45);_m.compose(_p.set(x,y,z).addScaledVector(_n,-(o.t??0)*sy),_q,_s.set(s*(.85+r()*.3),sy,s*(.85+r()*.3)));
     // Farbe: rostbraun, graugrün oder fahl, in Flecken von einigen Metern, auf Brandflächen dunkel
+    if(AS){const q=vn(x*.05+3,z*.05+9)*.6+r()*.4,h=(.78+r()*.5)*(1-.45*br)*(o.hell||1),f=o.farbe||(q<.50?[1.38,.74,.54]:q<.70?[1.36,.92,.68]:[.84,.76,.86]);L.push([t,Array.from(_m.elements),[f[0]*h,f[1]*h,f[2]*h],s]);return}
     const q=vn(x*.16+3,z*.16+9)+(r()-.5)*.35,h=(.78+r()*.5)*(1-.45*br)*(o.hell||1),f=o.farbe||(q<.42?[1.02,.66,.45]:q<.68?[.72,.74,.66]:[.98,.88,.70]);L.push([t,Array.from(_m.elements),[f[0]*h,f[1]*h,f[2]*h],s])};
+  if(AS){const ki=ge,fr=st,kr=be,ri=tr,A_=[1,.97,1.06];
+    if(!c.g){const r=rng(h3(i,j)^5171),L=c.g=[],n=Math.floor((.12+1.1*ss(.55,.8,na)+3.4*fr+2.3*ki)*(1-.75*ri)*(.5+r())+r()*.8);for(let a=0;a<n;a++){const u=r(),s=.55+1.7*u*u*u+.3*r(),k=r(),t=k<.20+.45*fr?'schicht':k<.42+.3*fr?'platte'+(1+(r()*3|0)):k<.86?'rund':'brocken'+(1+(r()*2|0));setz(L,r,t,x0+r()*ZE,z0+r()*ZE,s,{nd:2,sy:/^(p|s)/.test(t)?Math.min(1.1,1.05/s)*(.75+r()*.6):Math.min(.95,1/s),t:.02+r()*.07})}}
+    if(!nurGross&&!c.m){const r=rng(h3(i,j)^9973),M=c.m=[],K=c.k=[];
+      for(let a=Math.floor(kr*6.5*(.5+r())*(1-ri)+r()*.5);a>0;a--)setz(M,r,'kruste',x0+r()*ZE,z0+r()*ZE,.5+r()*1.1,{farbe:A_,nd:.4,ap:0,hell:1.05});
+      for(let a=Math.floor((.4+7*ki+5*fr)*(.5+r())+r());a>0;a--){const k=r();setz(M,r,k<.55?'rund':k<.75?'schicht':k<.9?'platte'+(1+(r()*3|0)):'brocken1',x0+r()*ZE,z0+r()*ZE,.16+r()*.42,{t:.05,nd:.5})}
+      for(let a=Math.floor((.7+15*ki+8*fr+3*kr)*(1-.6*ri)*(.5+r())+r()*.9);a>0;a--)setz(K,r,'kiesel',x0+r()*ZE,z0+r()*ZE,.6+r()*1.1,{nd:-9,ap:0,ny:.6});
+      const kr_=ss(.60,.80,vn(mx*.083+50,mz*.083+20)*.65+nb*.35)+.35*ss(.5,.8,kr),n=Math.floor((.15+6*kr_)*(.5+r()*.8)+r()*.7),art=[KRAM[r()*8|0],KRAM[r()*8|0]];for(let a=0;a<n;a++)setz(K,r,r()<.65?art[r()*2|0]:KRAM[r()*8|0],x0+r()*ZE,z0+r()*ZE,.75+r()*.6,{farbe:[1,1,1],nd:-9,ap:0,hell:.95})}
+    return c}
   if(!c.g){const r=rng(h3(i,j)^5171),L=c.g=[];const n=Math.floor(dicht*5.2*(.5+r())+r());for(let a=0;a<n;a++){const u=r(),s=.62+1.75*u*u*u+.3*r(),t=s>1&&r()<.8||r()<.62?'platte'+(1+(r()*3|0)):'brocken'+(1+(r()*2|0));setz(L,r,t,x0+r()*ZE,z0+r()*ZE,s,{sy:t[0]=='p'?Math.min(1,.95/s)*(.75+r()*.6):Math.min(.8,.72/s),t:t[0]=='p'?r()*.05:.03+r()*.08})}}
   if(!nurGross&&!c.m){const r=rng(h3(i,j)^9973),M=c.m=[],K=c.k=[];
     for(let a=Math.floor(dicht*11+r());a>0;a--){const f=r();f<.42?setz(M,r,'platte'+(1+(r()*3|0)),x0+r()*ZE,z0+r()*ZE,.24+r()*.42,{t:r()*.04,nd:.5}):f<.58?setz(M,r,'brocken'+(1+(r()*2|0)),x0+r()*ZE,z0+r()*ZE,.22+r()*.4,{t:.05,sy:.85,nd:.5}):setz(M,r,'klumpen'+(1+(r()*2|0)),x0+r()*ZE,z0+r()*ZE,.6+r()*.95,{farbe:r()<.6?[.92,.66,.48]:[.66,.60,.50],nd:.6,ap:0})}
@@ -86,12 +105,13 @@ function feld(i,j,nd,nurGross){const k=i*8192+j,c=CA.get(k)||{};if(c.g&&(nurGros
     const kr=ss(.50,.74,vn(mx*.083+50,mz*.083+20)*.65+nb*.35),n=Math.floor((.5+10*kr)*(1-.5*tr)*(.6+r()*.8)+r()*.8),art=[KRAM[r()*8|0],KRAM[r()*8|0]];for(let a=0;a<n;a++)setz(K,r,r()<.65?art[r()*2|0]:KRAM[r()*8|0],x0+r()*ZE,z0+r()*ZE,.75+r()*.6,{farbe:[1,1,1],nd:-9,ap:0,hell:.95})}
   return c}
 // ---------- Zeichnen: sichtbare Liste und reine Schattennetze (deren Kugel liegt der Kamera im Rücken, so kosten sie im Bild nichts)
-const MENGE={platte1:3000,platte2:3000,platte3:3000,brocken1:1800,brocken2:1800,klumpen1:1700,klumpen2:1700,steine:2600,latten:900,blech:520,eisen:520,knochen:620,huelsen:520};
+const MENGE_A={platte1:900,platte2:900,platte3:900,brocken1:900,brocken2:700,schicht:2000,rund:3000,kiesel:3000,kruste:1500,latten:500,blech:320,eisen:320,knochen:420,huelsen:320};
+const MENGE_G={platte1:3000,platte2:3000,platte3:3000,brocken1:1800,brocken2:1800,klumpen1:1700,klumpen2:1700,steine:2600,latten:900,blech:520,eisen:520,knochen:620,huelsen:520};
 // Prüfung: Rauminhalt mit Vorzeichen, muss bei jeder Form größer als 0 sein, sonst liegen Flächen nach innen
 export const formen=()=>Object.fromEntries(Object.keys(F).map(n=>{const f=new Form(5);F[n](f);const p=f.p;let v=0;for(let i=0;i<p.length;i+=9)v+=p[i]*(p[i+4]*p[i+8]-p[i+5]*p[i+7])-p[i+1]*(p[i+3]*p[i+8]-p[i+5]*p[i+6])+p[i+2]*(p[i+3]*p[i+7]-p[i+4]*p[i+6]);return[n,[+(v/6).toFixed(4),p.length/9]]}));
-export function decke({nd}){CA.clear();const g=new THREE.Group,N={},HINTER=new THREE.Sphere(new V3(0,1e6,0),.01),mat=stoff(),kam={m:new THREE.Matrix4,fov:60,asp:1.8,da:0};g.name='bodendecke';
+export function decke({nd,asche=null}){CA.clear();AS=asche;uAs.value=asche?1:0;const MENGE=asche?MENGE_A:MENGE_G,g=new THREE.Group,N={},HINTER=new THREE.Sphere(new V3(0,1e6,0),.01),mat=stoff(),kam={m:new THREE.Matrix4,fov:60,asp:1.8,da:0};g.name='bodendecke';
   const neu=(n,cap,sch)=>{const m=new THREE.InstancedMesh(FC[n]||=(()=>{const f=new Form(h3(n.length*31+n.charCodeAt(n.length-1),n.charCodeAt(0))%99991+7);F[n](f);return f.fertig()})(),mat,cap);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);m.instanceColor.setUsage(THREE.DynamicDrawUsage);m.count=0;m.matrixAutoUpdate=false;m.castShadow=!!sch;m.receiveShadow=true;m.frustumCulled=!!sch;if(sch)m.boundingSphere=HINTER;m.name=(sch?'Schatten ':'')+'decke '+n;g.add(m);return m};
-  for(const n in MENGE){const m=neu(n,MENGE[n]),b=m.geometry.boundingSphere;N[n]={m,s:/^(platte|brocken|klumpen|latten)/.test(n)?neu(n,Math.min(900,MENGE[n]),1):null,a:new Float32Array(MENGE[n]*16),c:new Float32Array(MENGE[n]*3),r:b.radius+b.center.length(),n:0}}
+  for(const n in MENGE){const m=neu(n,MENGE[n]),b=m.geometry.boundingSphere;N[n]={m,s:/^(platte|brocken|klumpen|latten|schicht|rund|kruste)/.test(n)?neu(n,Math.min(900,MENGE[n]),1):null,a:new Float32Array(MENGE[n]*16),c:new Float32Array(MENGE[n]*3),r:b.radius+b.center.length(),n:0}}
   N.platte1.m.onBeforeRender=(r,s,c)=>{if(c.isPerspectiveCamera&&c.far>300){kam.m.copy(c.matrixWorld);kam.fov=c.fov;kam.asp=c.aspect;kam.da=1}};
   const hoch=(b,k,w)=>{b.clearUpdateRanges();if(k){b.addUpdateRange(0,k*w);b.needsUpdate=true}},d=new V3,ld=new V3(9,9,9);let lx=1e9,lz=1e9,lf=0,fe=0;
   const liste=(L,x,z,sch,min,R2)=>{for(const[t,e,f,s]of L){if(s<min)continue;const q=N[t];if(R2&&(e[12]-x)**2+(e[14]-z)**2>R2*Math.min(4,s*s*1.6))continue;if(q.n>=MENGE[t])continue;q.a.set(e,q.n*16);q.c.set(f,q.n*3);q.n++}};

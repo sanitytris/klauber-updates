@@ -1,0 +1,21 @@
+// Start der Aschestadt: eine ausgebrannte Hausruine steckt im Ascherücken südlich der Ebene, davor ein geschützter Weg zwischen roten Felsen und Mauerresten, am Ende eine Felskante mit Blick über die ganze Karte (info/23). Eigener Entwurf.
+// HAUS: vordere und hintere Wand in Spielmetern, r halbe Breite. Hinten liegt ein Aufzug, er ist auch ein Ausgang
+import {V} from '../gebiet/bau.js';
+export const HAUS={a:[368,566],b:[371,590],r:6.4,y:44.7,start:[369.3,576.5,.12]};
+// WEG: x, z, Höhe der Sohle, halbe Breite, Höhe der Wände. Das Gelände schneidet werkzeug/gebiet/boden_felsstadt.py danach aus (liest diese Zeilen), nach Änderungen neu rechnen
+export const GASSE=[[368,566,44.6,3.8,6],[366.5,555,43.5,3.3,6.6],[361,545,42.3,3.0,6.6],[352,538.5,41.2,2.8,6.4],[342.5,534,40.3,2.7,6.2],[335.5,527,39.7,2.5,6.4],[335,517,39.2,2.5,6],[339,507,38.8,2.7,5.6],[336.5,497,38.4,2.8,5],[328,489.5,38.1,3,3.6],[322,481,38,3.6,1.6],[320,473,37.9,4.6,0]];
+// Abstieg von der Felskante in die Ebene
+export const AB=[[319,474,37.8,3.4,0],[308,475,35,2.6,0],[297,471,31,2.5,0],[287,462,26.8,2.6,0],[281,449,23.4,3,0],[278,434,21.6,3.6,0]];
+// Aussicht: Mitte des Platzes
+export const VOR=[319.5,472];
+const kurve=P=>{const L=[],n=P.length;for(let i=0;i<n-1;i++){const p=[P[Math.max(0,i-1)],P[i],P[i+1],P[Math.min(n-1,i+2)]];for(let k=0;k<24;k++){const t=k/24;L.push([0,1,2,3,4].map(c=>.5*(2*p[1][c]+(p[2][c]-p[0][c])*t+(2*p[0][c]-5*p[1][c]+4*p[2][c]-p[3][c])*t*t+(3*p[1][c]-p[0][c]-3*p[2][c]+p[3][c])*t*t*t)))}}L.push(P[n-1].slice());
+  const A=[];let s=0,g=0;for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);while(g<=s+d){const t=(g-s)/d;A.push([...a.map((v,c)=>v+(b[c]-v)*t),(b[0]-a[0])/d,(b[1]-a[1])/d]);g+=.5}s+=d}return A};
+// alle 0,5 m ein Stück: [x,z,y,Breite,Wand,tx,tz]
+export const WEG=kurve(GASSE),STEIG=kurve(AB);
+// kleine Feuer am Weg: luft.js lässt dort Funken steigen
+export const GLUT=[];
+const ab=(x,z)=>{const[ax,az]=HAUS.a,[bx,bz]=HAUS.b,u=bx-ax,v=bz-az,l=Math.hypot(u,v);return[((x-ax)*u+(z-az)*v)/l,Math.abs((x-ax)*v-(z-az)*u)/l,l]};
+export const imHaus=(x,z)=>{const[t,q,l]=ab(x,z);return t>-.5&&t<l+1&&q<HAUS.r+.4};
+export const amWeg=(x,z)=>{if(x<262||x>392||z<420||z>605)return 99;let m=99;for(const A of[WEG,STEIG])for(let i=0;i<A.length;i+=3)m=Math.min(m,Math.hypot(A[i][0]-x,A[i][1]-z));return m};
+export const amStart=(x,z,r=0)=>{const[t,q,l]=ab(x,z);return t>-3&&t<l+3&&q<HAUS.r+3+r||Math.hypot(x-VOR[0],z-VOR[1])<10+r||amWeg(x,z)<8+r};
+export const quer=(s,q)=>{const a=WEG[Math.max(0,Math.min(WEG.length-1,Math.round(s*2)))];return[a[0]+a[6]*q,a[1]-a[5]*q,a]};

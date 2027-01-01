@@ -1,0 +1,20 @@
+// Luft der Aschestadt: violettgraue Schwaden kriechen durch die Senken und vor den Mauern entlang, feine Asche schwebt, Funken steigen aus den Feuern am Startweg, kalte Scheinwerfer haben einen sichtbaren Kegel
+import * as THREE from 'three';
+import {U,puff} from '../gfx.js';
+import {W} from '../world.js';
+import {GLUT,amWeg} from './start.js';
+const R=(a,b)=>a+Math.random()*(b-a);
+export function luft(){let alt=0,tq=0,ta=0,tw=0;return p=>{const t=performance.now()/1000,dt=Math.min(.1,Math.max(0,t-alt));alt=t;const na=U.uSun.value.y<.25;
+  const C=na?[.17,.115,.16]:[.30,.150,.150];
+  // kniehoch, bevorzugt dort, wo der Boden tiefer liegt als ringsum
+  if((tq-=dt)<0){tq=.12;for(let n=0;n<4;n++){const a=R(0,6.283),r=5+Math.random()**1.3*52,x=p.x+Math.cos(a)*r-5,z=p.z+Math.sin(a)*r-2,y=W.hAt(x,z);if(!isFinite(y)||Math.abs(y-p.y)>18)continue;const tief=(W.hAt(x+9,z)+W.hAt(x-9,z)+W.hAt(x,z+9)+W.hAt(x,z-9))/4-y;if(Math.random()>.30+tief*.8)continue;const e=amWeg(x,z)<5,ru=e?.3:1;puff({x,y:y+R(.1,.6),z,vx:R(.3,.9)*ru,vy:.012,vz:R(.1,.4)*ru,s:R(3.2,7)*(e?.45:1),gs:R(.2,.5),l:R(9,15),a:R(.05,.13),d:.01,vr:.08,fi:.25,c:C});break}}
+  // ferne Schleier, größer und dünner
+  if((tw-=dt)<0){tw=.7;const a=R(0,6.283),r=R(55,130),x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r,y=W.hAt(x,z);if(isFinite(y)&&y>8)puff({x,y:y+R(1,4),z,vx:R(.5,1.2),vz:R(.2,.5),s:R(12,22),gs:.5,l:R(12,18),a:R(.02,.05),d:.01,vr:.04,fi:.3,c:C})}
+  if((ta-=dt)<0){ta=.10;const a=R(0,6.283),r=R(1.2,13);puff({x:p.x+Math.cos(a)*r,y:p.y+R(.1,4.5),z:p.z+Math.sin(a)*r,vx:R(.2,.9),vy:R(-.22,.04),vz:R(-.1,.45),s:R(.009,.022),l:R(4,7),a:.6,d:.02,fi:.2,c:na?[.40,.30,.38]:[.62,.40,.36]});
+    for(const g of GLUT)if(Math.hypot(g[0]-p.x,g[2]-p.z)<60&&Math.random()<.35+g[3]*.4)puff({x:g[0]+R(-.35,.35),y:g[1]+R(.3,.9),z:g[2]+R(-.35,.35),vx:R(-.1,.7),vy:R(.7,2.1),vz:R(-.3,.5),k:2,s:R(.025,.06),l:R(2,4.5),a:.9,d:.05,fi:.05,c:[3.2,.55,.10]})}}}
+// Lichtkegel: ein Netz für alle. L: [von, nach, Halbmesser am Ende] in Baukoordinaten, o Verschiebung ins Spiel
+export function lichtkegel(L,[ox,oy,oz]){const P=[],A=[],N=[],I=[],UP=new THREE.Vector3(0,1,0),n=18;for(const[a,b,r]of L){const d=b.clone().sub(a),l=Math.min(d.length(),46),g=r*l/d.length();d.normalize();const s=new THREE.Vector3().crossVectors(d,Math.abs(d.y)>.95?new THREE.Vector3(1,0,0):UP).normalize(),u=new THREE.Vector3().crossVectors(s,d),o=P.length/3,S=6;for(let i=0;i<=S;i++)for(let j=0;j<=n;j++){const t=i/S,w=j/n*6.2832,q=.22+(g-.22)*t,c=Math.cos(w),e=Math.sin(w),x=s.x*c+u.x*e,y=s.y*c+u.y*e,z=s.z*c+u.z*e;P.push(a.x+ox+d.x*l*t+x*q,a.y+oy+d.y*l*t+y*q,a.z+oz+d.z*l*t+z*q);N.push(x,y,z);A.push(t)}for(let i=0;i<S;i++)for(let j=0;j<n;j++){const v=o+i*(n+1)+j;I.push(v,v+1,v+n+1,v+1,v+n+2,v+n+1)}}
+  const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('ta',new THREE.Float32BufferAttribute(A,1));g.setIndex(I);g.computeBoundingSphere();
+  const o=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,uniforms:{uTime:U.uTime},
+   vertexShader:'attribute float ta;varying vec3 vN,vP;varying float vT;void main(){vN=normal;vP=position;vT=ta;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
+   fragmentShader:'uniform float uTime;varying vec3 vN,vP;varying float vT;void main(){vec3 v=vP-cameraPosition;float d=length(v);float k=pow(abs(dot(normalize(vN),v/d)),2.2),a=k*exp(-vT*3.6)*(1.-smoothstep(.55,1.,vT))*smoothstep(1.,7.,d)*exp(-d*.0045);a*=.82+.18*sin(vP.x*.35+vP.y*.5+uTime*.5)*sin(vP.z*.3-uTime*.35);gl_FragColor=vec4(vec3(.30,.33,.40)*a,0.);}'}));o.name='lichtkegel';o.renderOrder=7;return o}

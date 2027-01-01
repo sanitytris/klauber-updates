@@ -1,0 +1,70 @@
+// Der Start der Aschestadt: Hausruine im Ascherücken, Weg zwischen Felsen und Mauerresten, Felskante mit Blick über die Karte. Lage und Höhen in start.js. Eigener Entwurf
+import * as THREE from 'three';
+import {W} from '../world.js';
+import {V,PI} from '../gebiet/bau.js';
+import {HAUS,WEG,STEIG,VOR,GLUT,quer,imHaus,amWeg,amStart} from './start.js';
+// gibt weitere Felsen für felsen() zurück
+export function ruine({K,S,o}){const R=()=>K.R(),rr=(a,b)=>K.rr(a,b),wa=(...a)=>K.wahl(...a),h=(x,z)=>K.h(x,z),L=(WEG.length-1)/2,F=Object.assign([],{wehen:[]}),T=S.T.O,UP=V(0,1,0);
+  // alles andere räumt den Platz
+  const weg=e=>amStart(e[12]+o[0],e[14]+o[2],3);for(const Q of[K.B,K.C,K.S,K.Z,S.L])for(const k in Q)Q[k]=Q[k].filter(([m])=>!weg(m.elements));W.wrecks=W.wrecks.filter(w=>!amStart(w.x,w.z,5));for(const k of['feu','lam','rau'])K[k]=K[k].filter(p=>!amStart(p[0]+o[0],p[2]+o[2],4));
+  const an=s=>WEG[Math.max(0,Math.min(WEG.length-1,Math.round(s*2)))],ry=s=>{const a=an(s);return Math.atan2(a[5],a[6])},auf=(s,q,dy=0)=>{const a=quer(s,q),x=a[0]-o[0],z=a[1]-o[2];return V(x,h(x,z)+dy,z)},so=(s,q,dy=0)=>{const a=quer(s,q);return V(a[0]-o[0],a[2][2]-o[1]+dy,a[1]-o[2])};
+  // ---------- Mauer aus Streifen: Fensterreihen, oben ausgebrochen, Eisen ragt heraus. a, b in Baukoordinaten, y Fuß
+  const mauer=(a,b,y,H_,{fen=[[1.0,2.7],[4.6,6.3]],br=1.05,d=.55,tuer,zack=.45,m=['conc','conc2']}={})=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.round(l/br),w=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),f1=R()*9;K.bei(a[0],y,a[1],w,()=>{for(let i=0;i<n;i++){const X=(i+.5)*l/n,t=H_*(1-zack*(.5+.5*Math.sin(i*.55+f1)*Math.sin(i*.23+f1*2)))+rr(-.5,.5),st=(u,v,c=rr(.62,.98))=>{if(v-u<.15)return;K.box(wa(...m),X+rr(-.02,.02),(u+v)/2,rr(-.03,.03),l/n+.06,v-u,d*rr(.94,1.06),0,rr(-.012,.012),0,c)};
+        if(tuer&&X>tuer[0]&&X<tuer[1]){const u=tuer[2]+rr(-.15,.5);st(u,t);continue}
+        if(i%3==1){let u=-1;for(const[p,q]of fen){if(p>t)break;st(u,Math.min(t,p+rr(-.25,.1)));u=q+rr(-.1,.35)}if(u<t)st(u,t)}else st(-1,t);
+        // Putzreste innen und außen
+        if(R()<.55)for(const s of[-1,1])if(R()<.6)K.box(wa('stein','conc2','conc'),X,rr(.4,t-.5),s*(d/2+.03),l/n*rr(.5,1),rr(.5,1.7),.05,0,0,rr(-.06,.06),rr(.45,.9));
+        if(R()<.5)for(let k=0;k<3;k++){const p=V(X+rr(-.3,.3),t-.1,rr(-.15,.15));K.ro('rost',p,p.clone().add(V(rr(-.5,.5),rr(.3,1.3),rr(-.5,.5))),.014)}}
+      // Gesimse zwischen den Stockwerken
+      for(const y of[3.55,7.1])for(let x=0;x<l-1;x+=1.9)if(R()<.72&&y<H_*.8)K.box('conc',x+.95,y,0,1.86,.26,d+.26,0,rr(-.02,.02),rr(-.02,.02),rr(.6,.95))})};
+  // ---------- Hausruine
+  const[ax,az]=[HAUS.a[0]-o[0],HAUS.a[1]-o[2]],[bx,bz]=[HAUS.b[0]-o[0],HAUS.b[1]-o[2]],LH=Math.hypot(bx-ax,bz-az),u=(bx-ax)/LH,v=(bz-az)/LH,Y=HAUS.y-o[1],r=HAUS.r-.5,at=(q,y,t)=>V(ax+u*t+v*q,Y+y,az+v*t-u*q),RY=Math.atan2(u,v),p2=(q,t)=>{const p=at(q,0,t);return[p.x,p.z]};// q: + ist links beim Hinausgehen
+  mauer(p2(r,0),p2(r,LH),Y,10.5);mauer(p2(-r,LH),p2(-r,0),Y,9.2);mauer(p2(-r,0),p2(r,0),Y,8.6,{tuer:[r-1.7,r+1.7,3.1],zack:.6});mauer(p2(r,LH),p2(-r,LH),Y,11,{fen:[[4.6,6.3]],zack:.3});
+  const box=(m,q,y,t,w,H_,d,rx=0,dr=0,rz=0,c=.8)=>{const p=at(q,y,t);K.box(m,p.x,p.y,p.z,w,H_,d,rx,RY+dr,rz,c)};
+  // Rest der Decke über dem hinteren Teil, eine Scholle hängt schief herunter; vorn nur noch Balken
+  box('conc2',0,4.0,LH-3.4,r*2,.42,6.6,0,0,0,.7);box('conc',-2.6,3.1,LH-8.1,5.2,.36,3.4,.42,.05,.06,.75);
+  K.ohne(()=>{for(let i=0;i<5;i++){const t=3+i*3.1;if(i==2)continue;const a=at(-r,3.75+rr(-.1,.1),t),b=at(i==3?rr(0,2):r,3.7-(i==3?2.1:0),t+rr(-.3,.3));K.hp(wa('rost','stahl'),a,b,.22,.34,rr(.5,.9))}
+    for(let i=0;i<24;i++){const p=at(rr(-r,r),3.8,rr(LH-9.8,LH-6.6));K.ro('rost',p,p.clone().add(V(rr(-.3,.3),-rr(.3,1.4),rr(-.6,.6))),.014)}
+    for(let i=0;i<6;i++)K.seil('kabel',at(rr(-4,4),3.7,rr(2,LH-7)),at(rr(-4,4),3.7,rr(2,LH-7)),rr(.5,1.5),.02,8)});
+  // Asche ist durch Türen und Fenster hereingeweht und liegt an den Wänden hoch
+  K.ohne(()=>{for(let i=0;i<46;i++){const s=R()<.5?-1:1,t=rr(.5,LH-1.5),p=at(s*rr(3.4,5.6),-.1,t);F.wehen.push([p.x+o[0],p.y+o[1],p.z+o[2],rr(1.1,2.4),rr(.3,.95),rr(1.1,2.4),R()*6])}
+    for(let i=0;i<150;i++){const s=rr(-1,1),p=at(s*5.2,.06,rr(.3,LH-3)),k=R();k<.45?K.box(wa('conc','conc2','stein'),p.x,p.y,p.z,rr(.15,.8),rr(.08,.3),rr(.15,.7),rr(-.4,.4),R()*6,rr(-.4,.4),rr(.5,.95)):k<.75?K.box(wa('bohle','holz','rost'),p.x,p.y,p.z,rr(.06,.2),.04,rr(.5,2),rr(-.12,.12),R()*6,rr(-.12,.12),rr(.45,.95)):K.box(wa('blech','rost','stein'),p.x,p.y,p.z,rr(.1,.5),.03,rr(.1,.6),rr(-.3,.3),R()*6,rr(-.3,.3),rr(.4,.9))}
+    for(const[q,t]of[[3.9,6],[3.3,7.1],[-4,11],[-3.3,16.5]]){const p=at(q,0,t);K.kiste(p.x,p.y,p.z,rr(.7,1),R()*3)}for(const[q,t]of[[-4.1,4.2],[4,13],[4.2,14.1]]){const p=at(q,0,t);K.tonne(p.x,p.y,p.z)}});
+  // Aufzug hinten: Gittertor mit Warnlampe
+  {const t=LH-1.9;K.ohne(()=>{for(const s of[-1,1])box('stahl',s*1.9,1.8,t,.3,3.7,.3,0,0,0,.7);box('stahl',0,3.6,t,4.2,.36,.4,0,0,0,.7);for(let i=0;i<13;i++)box('rost',-1.68+i*.28,1.75,t,.05,3.4,.05,0,0,0,.7);for(const y of[.3,1.3,2.4,3.3])box('stahl',0,y,t,3.6,.08,.06,0,0,0,.7);box('dunkel',0,1.8,t+.7,3.6,3.6,.1);box('rotl',0,3.5,t-.24,.3,.18,.08)});const g=at(0,1.8,t+.3);K.tritt(g.x,g.y,g.z,4.2,3.6,.8,0,RY);const p=at(0,0,t-2.4);W.exits.push({n:'Aufzug in der Ruine',x:p.x+o[0],y:Math.max(p.y,h(p.x,p.z))+o[1],z:p.z+o[2],r:4,open:1,start:[...HAUS.start]});const q=at(0,3.2,t-.8);K.lam.push([q.x,q.y,q.z,-1.3])}
+  {const p=at(-3.6,3.3,LH-6.9);K.ohne(()=>box('kalt',-3.6,3.42,LH-6.9,1.2,.08,.2));K.lam.push([p.x,p.y-.3,p.z,1.5,,1])}
+  const toter=(p,c=rr(.35,.75),tief=rr(-.03,.12),k=.25)=>{const q=new THREE.Quaternion().setFromAxisAngle(UP,R()*6.28).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rr(-k,k),0,rr(-k,k))));S.frei(wa('hA_tot','hA_tot2'),V(p.x,p.y-tief,p.z),q,rr(.95,1.06),c)};
+  for(const[q,t]of[[3.2,3.5],[-3.6,7.4],[2.2,11.5],[-2.6,15]])toter(at(q,.1,t));
+  // ---------- Weg: rote Felsen bilden die Wände, unten groß, darüber kleinere zurückgesetzt
+  for(const s of[-1,1])for(let t=1.5;t<L-6;){const a=an(t),H_=a[4],g=rr(1.2,2.5)*(H_<3?.8:1);if(H_>1.2){const q=quer(t,s*(a[3]+g*.80+.35));if(!imHaus(q[0],q[1]))F.push([q[0],q[1],g,Math.max(1.6,H_*rr(.55,1.02)),rr(0,6.28),R()*6|0,a[2]-.5,.09]);if(R()<.55){const e=quer(t+rr(-1,1),s*(a[3]+g*1.9+1.4));if(!imHaus(e[0],e[1]))F.push([e[0],e[1],g*rr(.8,1.2),g*rr(.5,1),rr(0,6.28),R()*6|0,W.hAt(e[0],e[1])-.6,.12])}}t+=g*rr(1.15,1.55)}
+  // abgebrochene Blöcke am Fuß
+  for(let i=0;i<46;i++){const t=rr(3,L-4),a=an(t),s=R()<.5?-1:1,q=quer(t,s*(a[3]+rr(-.45,.25))),g=rr(.28,.75);F.push([q[0],q[1],g,g*rr(.6,1.2),rr(0,6.28),R()*6|0,W.hAt(q[0],q[1])-.08,.3])}
+  // ---------- Mauerreste zwischen den Felsen: zwei Fassaden, eine Ecke, Schutt davor
+  const fas=(t0,t1,q,H_,z)=>{const a=so(t0,q),b=so(t1,q),y=Math.min(a.y,b.y);mauer([a.x,a.z],[b.x,b.z],y,H_,{zack:z??.6});for(let i=0;i<34;i++){const e=auf(rr(t0-1,t1+1),q-Math.sign(q)*rr(.2,1.7));K.box(wa('conc','conc2','stein'),e.x,e.y+rr(0,.3),e.z,rr(.3,1.5),rr(.15,.5),rr(.3,1.2),rr(-.6,.6),R()*6,rr(-.6,.6),rr(.5,.95))}};
+  F.splice(0,F.length,...F.filter(([x,z,g])=>{for(const[a,b,q]of[[20,33,4.1],[46,57,-4.0],[70,82,4.0]])for(let t=a;t<=b;t+=1.5){const e=quer(t,q);if(Math.hypot(e[0]-x,e[1]-z)<g+.3)return false}return true}));
+  fas(20,33,4.1,9.5);fas(46,57,-4.0,8);fas(70,82,4.0,7.2,.7);
+  // gestürzter Pfeiler quer über dem Weg, darunter hindurch
+  {const t=61,a=so(t,-5.2,3.6),b=so(t+1.4,5.4,5.0);K.tr('conc2',a,b,1.0,1.1,.75);K.tr('conc',a.clone().setY(a.y+.7),b.clone().setY(b.y+.55).lerp(a,.3),.7,.5,.7);K.ohne(()=>{for(let i=0;i<18;i++){const p=a.clone().lerp(b,R());K.ro('rost',p,p.clone().add(V(rr(-.5,.5),-rr(.3,1.2),rr(-.5,.5))),.016)}for(let i=0;i<4;i++){const p=a.clone().lerp(b,.25+i*.16);p.y-=.4;K.seil('kabel',p,p.clone().add(V(rr(-2,2),rr(-.1,.3),rr(-1,1))),rr(.5,1.3),.025,8)}})}
+  // ---------- tote Bäume, Pfähle, Draht
+  for(const[t,q]of[[12,4.6],[40,-4.8],[66,4.9],[88,-4.4],[97,4.2]]){const p=auf(t,q,-.3),k=wa('baum1','baum2','baum3');if(T[k])S.frei(k,p,new THREE.Quaternion().setFromEuler(new THREE.Euler(rr(-.12,.12),R()*6,rr(-.12,.12))),rr(.8,1.1),.42)}
+  // ---------- Gefallene, Schädel auf Spießen, Hülsen: nicht überall, in kleinen Gruppen
+  for(const[t,q,n]of[[9,2.1,4],[27,2.3,6],[43,-1.8,5],[59,1.7,6],[76,2.0,4],[92,-2.1,3]])for(let i=0;i<n;i++)toter(auf(t+rr(-1.6,1.6),q+rr(-.9,.9),i*.05),rr(.34,.72),rr(0,.16),.35);for(const[t,q]of[[17,-.6],[52,.5]])toter(auf(t,q),.6,.17,.1);
+  const schaedel=(x,y,z,a,s=rr(1.25,1.45))=>{const e=[rr(-.25,.3),a,rr(-.28,.28)];K.z('k1','bein',x,y,z,s,s,s,...e,rr(.55,.95));K.z('k2','dunkel',x,y,z,s,s,s,...e,.5)};
+  K.ohne(()=>{for(let i=0;i<34;i++){const t=i<24?[14,31,48,64,80,94][i%6]+rr(-2.4,2.4):rr(8,L-10),a=an(t),q=(R()<.5?-1:1)*(a[3]*rr(.62,1)+rr(0,.5)),p=auf(t,q),e=V(p.x+rr(-.25,.25),p.y+rr(.9,2.3),p.z+rr(-.25,.25));K.spitze(p.clone().setY(p.y-.4),e.clone().setY(e.y+.3),.03,'stahl');schaedel(e.x,e.y-.1,e.z,ry(t)+PI+rr(-.5,.5))}
+    for(let i=0;i<26;i++){const p=auf(rr(8,L-6),rr(-2.2,2.2));schaedel(p.x,p.y+.06,p.z,R()*6)}
+    for(let i=0;i<120;i++){const t=rr(4,L-3),p=auf(t,rr(-1,1)*an(t)[3]),a=R()*6.28,s=rr(.012,.03);K.ro('messing',V(p.x,p.y+s,p.z),V(p.x+Math.cos(a)*s*7,p.y+s,p.z+Math.sin(a)*s*7),s)}
+});
+  // ---------- zwei kleine Feuer, kalte Scheinwerfer im Dunst
+  for(const[t,q,g]of[[24,2.9,.6],[73,-2.3,.55]]){const p=auf(t,q);K.ohne(()=>{for(let i=0;i<13;i++){const a=R()*6.28;K.ro(wa('dunkel','holz'),p.clone().add(V(Math.sin(a)*rr(.3,.8)*g,.03,Math.cos(a)*rr(.3,.8)*g)),p.clone().add(V(rr(-.15,.15),rr(.3,.7)*g,rr(-.15,.15))),.045)}for(let i=0;i<8;i++)K.ku('rotl',p.x+rr(-.4,.4)*g,p.y+.05,p.z+rr(-.4,.4)*g,rr(.03,.08),rr(.02,.05),rr(.03,.08))});W.fires.push({x:p.x+o[0],y:p.y+o[1]+.05,z:p.z+o[2],s:.12+g*.3,gr:1,nr:1});K.lam.push([p.x,p.y+1.1,p.z,-(1.1+g)]);GLUT.push([p.x+o[0],p.y+o[1],p.z+o[2],g])}
+  const strahler=(p,z,r)=>{const e=p,a=Math.atan2(z.x-e.x,z.z-e.z);K.ohne(()=>{K.pfahl('stahl',V(e.x,h(e.x,e.z)-.5,e.z),e,.07);K.bei(e.x,e.y+.1,e.z,a,()=>{K.box('stahl',0,.05,-.1,.62,.5,.5,0,0,0,.6);K.box('kalt',0,.05,.17,.5,.38,.05)},Math.atan2(e.y-z.y,Math.hypot(z.x-e.x,z.z-e.z)))});K.lam.push([e.x+(z.x-e.x)*.02,e.y,e.z+(z.z-e.z)*.02,2.4,,1]);K.kegel.push([e.clone(),z,r])};
+  strahler(auf(36.5,-4.6,5.4),so(50,1.5,0),3.4);strahler(auf(84,4.6,4.6),so(99,-1,.5),3.2);
+  // ---------- Felskante: Brüstung aus Beton, von der nur Stücke stehen, Pfähle mit Draht, Säcke, ein Suchscheinwerfer übers Feld
+  const vx=VOR[0]-o[0],vz=VOR[1]-o[2],vy=h(vx,vz);
+  for(let i=-3;i<=3;i++){const x=vx+i*1.9,z=vz-5.4-Math.abs(i)*.12,y=h(x,z);if(i==0||i==-2)continue;K.box(wa('conc','conc2'),x,y+.30,z,1.8,rr(1.0,1.35),.42,rr(-.1,.05),rr(-.06,.06),rr(-.06,.06),rr(.65,.95))}
+  K.ohne(()=>{let a=null;for(let i=-4;i<=4;i++){const x=vx+i*1.7+rr(-.3,.3),z=vz-6.2+rr(-.3,.3),y=h(x,z),e=V(x+rr(-.25,.25),y+rr(1.5,2.3),z-rr(0,.4));K.pfahl('holz',V(x,y-.7,z),e,.075);if(a&&R()<.8)for(const k of[.15,.65])K.seil('kabel',a.clone().setY(a.y-k),e.clone().setY(e.y-k),rr(.1,.4),.016,8);a=e}});
+  for(const s of[-1,1])for(let j=0;j<3;j++)for(let i=0;i<4-j;i++){const x=vx+s*5.6,z=vz-3.6+i*.64+j*.32;K.sack(x,h(x,z)+j*.24,z,rr(.34,.42))}
+  strahler(V(vx+6.6,h(vx+6.6,vz-2)+5.2,vz-2),V(vx-24,vy-15,vz-62),8);
+  {const p=V(vx-5.6,h(vx-5.6,vz+1.5)-.3,vz+1.5);if(T.baum2)S.frei('baum2',p,new THREE.Quaternion().setFromAxisAngle(UP,2),1.15,.35)}toter(V(vx+3.3,h(vx+3.3,vz-3.6)+.05,vz-3.6),.6);toter(V(vx-2.4,h(vx-2.4,vz-4)+.05,vz-4),.5);
+  // Felsen an der Kante nach außen, damit der Platz wie abgebrochen wirkt
+  for(const[x,z,g,hh]of[[VOR[0]-7.5,VOR[1]-9,3.4,9],[VOR[0]-.5,VOR[1]-11.5,3.8,11],[VOR[0]+7.5,VOR[1]-9.5,3.6,10.5],[VOR[0]+13,VOR[1]-4,3.2,8]])F.push([x,z,g,hh,rr(0,6.28),[0,2,5,0][R()*4|0],VOR[2]??(W.hAt(VOR[0],VOR[1])-hh-.6),.04]);
+  return F}
