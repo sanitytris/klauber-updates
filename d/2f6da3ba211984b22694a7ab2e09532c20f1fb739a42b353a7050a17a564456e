@@ -17,7 +17,7 @@ export function schwadenBau(){if(me||!SW.tex)return;const q=new THREE.InstancedB
    vertexShader:`attribute vec4 iA,iB,iD;attribute float iE;varying float vT,vS;varying vec2 v;varying vec3 vR,vO,vF,vW;varying vec4 vB,vD;varying float vz,vr;void main(){vec3 f=normalize(cameraPosition-iA.xyz),r=normalize(cross(vec3(0.,1.,0.),f)+vec3(1e-5,0.,0.)),o=cross(f,r),p;v=position.xy;
     if(iB.z>.5&&iB.z<2.5){/* steht auf dem Boden, folgt dem Hang und kippt nur wenig zur Kamera */vec3 u=normalize(vec3(0.,1.,0.)-f*f.y*.45);p=iA.xyz+r*position.x*iD.x*.5+u*((position.y*.5+.5)*iA.w)+vec3(0.,position.x*iD.x*.5*iD.y,0.)+r*(iD.w*iA.w*pow(position.y*.5+.5,1.6));}
     else{float c=cos(iD.z),s=sin(iD.z);vec3 a=r*c+o*s,b=o*c-r*s;if(iB.z>2.5&&iB.z<3.5){a=r;b=o;}p=iA.xyz+(a*position.x+b*position.y)*iA.w;r=a;o=b;}
-    vS=iE;vT=exp(-iE*.92);vR=r;vO=o;vF=f;vW=p;vB=iB;vD=iD;vr=iA.w;vec4 m=viewMatrix*vec4(p,1.);vz=-m.z;gl_Position=projectionMatrix*m;}`,
+    vS=iE;vT=exp(-iE*(iB.z<2.5?.74:.92));vR=r;vO=o;vF=f;vW=p;vB=iB;vD=iD;vr=iA.w;vec4 m=viewMatrix*vec4(p,1.);vz=-m.z;gl_Position=projectionMatrix*m;}`,
    fragmentShader:SKY+`uniform sampler2D tD,tNoise,tFb,tFh,tBf,tBa,tBb,tFl;uniform vec2 uNF,uHs;uniform float uHd;varying vec2 v;varying vec3 vR,vO,vF,vW;varying vec4 vB,vD;varying float vz,vr,vT,vS;
    // ganz fern löst sich der Körper im Staub auf, statt als Fleck stehen zu bleiben
    vec3 rotT(float T){return vec3(T,pow(T,1.28),pow(T,1.75));}float weg(float T){return min(1.,T*2.8);}float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
@@ -43,7 +43,7 @@ export function schwadenBau(){if(me||!SW.tex)return;const q=new THREE.InstancedB
      // Klumpen: runde Ballen mit schwarzen Fugen, sitzen fest im Ball und werden mit dem Alter schwärzer
      vec2 kq=(q-.5)*(1.-.25*vD.x)*.62+vB.y*vec2(7.1,3.3);float g1=texture2D(tNoise,kq*1.15).r,g2=texture2D(tNoise,kq*2.9+g1*.06).g,kl=1.-abs(g1*2.-1.)*1.10-abs(g2*2.-1.)*.55;kl=smoothstep(-.55,.80,kl);
      float F=a.r*a.r,ru=mix(1.,smoothstep(-.02+.30*vD.x,.86+.16*vD.x,kl+F*.24),.40+.56*smoothstep(.02,.24,vD.x)),h=clamp((a.g*.62+a.r*.55-.16)*(.50+.60*kl)*vB.w*mix(1.,.62,smoothstep(.10,.72,vD.x)),0.,1.),e=(1.-exp(-F*8.))*ru;
-     vec3 c=mix(mix(vec3(3.3,.085,.006),vec3(5.6,.58,.028),smoothstep(.10,.36,h)),mix(vec3(8.2,2.3,.20),vec3(12.,6.2,1.2),smoothstep(.62,.95,h)),smoothstep(.34,.66,h))*e*mix(1.,.80,smoothstep(.40,.95,vD.x))*mix(vec3(1.),vec3(.44,.50,.55),smoothstep(0.,.5,uHd)*smoothstep(.22,.62,vD.x));
+     vec3 c=mix(mix(vec3(3.3,.085,.006),vec3(5.6,.58,.028),smoothstep(.10,.36,h)),mix(vec3(8.0,1.45,.10),vec3(19.,13.,7.8),smoothstep(.64,.86,h)),smoothstep(.34,.66,h))*e*mix(1.,.80,smoothstep(.40,.95,vD.x))*mix(vec3(1.),vec3(.44,.50,.55),smoothstep(0.,.5,uHd)*smoothstep(.22,.62,vD.x));
      float al=min(1.,a.b*1.12)*so*weg(vT),T=vT;vec3 H=(skyAmb(vec3(-vF.x,.04,-vF.z))+skyGlow(-vF)*.6)*mix(vec3(1.),vec3(.95,.80,.75),step(.3,uHd));gl_FragColor=vec4(c*so*rotT(T)+mix(H,vec3(.020,.011,.008)+vec3(.10,.010,.001)*F,T)*al,al);return;}
     if(vB.z>.5){// ---- Flamme
      bool ho=vB.z>1.5;float so=clamp((sd-vz)/(vr*.16)+.30,0.,1.)*smoothstep(.3,1.6,vz)*vB.x;if(so<=.002)discard;
@@ -56,8 +56,8 @@ export function schwadenBau(){if(me||!SW.tex)return;const q=new THREE.InstancedB
      // dunkle Taschen: Ruß reißt Löcher in den Leib, sie wandern mit der Flamme hoch
      vec2 lq=vec2(u.x*vD.x,u.y*vr);float ls=.55/max(.8,vr*.42),l1=texture2D(tNoise,lq*.30*ls+vB.y*5.-vec2(0.,uTime*.34*ls)).r,l2=texture2D(tNoise,lq*.82*ls+n1*.2-vec2(0.,uTime*.62*ls)).g,lo=smoothstep(.46,.78,l1*.55+l2*.45)*smoothstep(.04,.22,u.y)*(1.-.45*smoothstep(0.,.5,uHd));
      float F=a.r*a.r*(1.-.72*lo),h=clamp(a.g*.62+a.r*.62-.18-.42*lo,0.,1.),e=1.-exp(-F*9.);
-     // rote Schleier, orange Zungen, gelber Leib, weißglühender Kern
-     vec3 c=mix(mix(vec3(1.5,.085,.004),vec3(5.2,1.02,.055),smoothstep(.12,.46,h)),mix(vec3(10.5,4.2,.55),vec3(17.,10.6,4.0),smoothstep(.70,.98,h)),smoothstep(.40,.78,h))*e;
+     // roter glühender Rand, satt orange Zungen, kaum Gelb, dann gleich der weiße Kern (gemessen, info/09, Dreizehnte Runde)
+     vec3 c=mix(mix(vec3(2.5,.105,.005),vec3(5.6,.70,.030),smoothstep(.12,.48,h)),mix(vec3(8.6,1.45,.09),vec3(26.,20.,14.5),smoothstep(.63,.78,h)),smoothstep(.42,.66,h))*e;
      float al=a.b*.94*ra*so*weg(vT),T=vT;vec3 H=(skyAmb(vec3(-vF.x,.04,-vF.z))+skyGlow(-vF)*.6)*mix(vec3(1.),vec3(.95,.80,.75),step(.3,uHd));
      vec3 ru=mix(vec3(.030,.017,.011),vec3(.16,.022,.004),smoothstep(.0,.25,F));gl_FragColor=vec4(c*ra*so*rotT(T)+mix(H,ru,T)*al,al);return;}
     // ---- Rauch: Licht aus sechs Richtungen steckt im Bild
