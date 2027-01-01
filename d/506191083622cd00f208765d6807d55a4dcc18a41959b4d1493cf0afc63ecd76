@@ -5,7 +5,8 @@ import {atem} from '../lad.js';
 import {grabenHimmel} from './himmel.js';
 import {truemmer} from './truemmer.js';
 import {foto} from '../gebiet/bau.js';
-import {ROHR,amRohr,rohrstart,wrackriesen} from './start.js';
+import {ROHR,VOR,amRohr,rohrstart,wrackriesen} from './start.js';
+import {gasse} from './gasse.js';
 const SCH=[-120,300],HG=[-175,-150],LAZ=[-62,-205],LAB=[28,-130],WEST=[-268,27],FEST=[168,4],RAD=[195,-74],KRAT=[-160,109],DORF=[-147,174],FRIED=[239,-60];
 // Licht und Farben zu den beiden Himmeln (himmel.js). Die Sonne steht dort, wo sie im Bild durch die Wolken bricht (20 Grad hoch). as: Kuppelbild
 const TAGE={abend:{n:'Fahles Licht',d:'Die Sonne steckt hinter schweren Wolken, nur an einer Stelle bricht es hell durch. Wer den Kopf hebt, wird gesehen.',hiB:'abend',as:['graben_tag.webp',8192,2048],sun:[.498,.364,-.797],c:[1,.80,.54],i:2.4,boden:1,hor:[.078,.081,.061],zen:[.040,.043,.036],glow:[.25,.15,.085],env:10,fog:[.0090,15,.0015,0],exp:2.5,hi:[.10,.30,0],ws:.45},
@@ -27,7 +28,7 @@ export const grabenfront=()=>({n:'Grabenfront',ohne:['mittag'],tage:TAGE,schacht
   async bau(B,prog){await prog(.26,'Schacht am Dorf');B.headframe(SCH[0],SCH[1]);W.exits[0].n='Schacht am Dorf';
     for(const[x,z,r,h,n]of[[-19,6,.1,0,'cont'],[-19.4,5,.3,2.6,'cont'],[19,8,-.2,0,'cont'],[23,-3,1.45,0,'conto']])B.box20(SCH[0]+x,SCH[1]+z,r,{n,...(h?{h,k:0}:{}),c:LACK[(Math.abs(x*3)|0)%LACK.length]});B.bags(SCH[0]-9,SCH[1]-30,Math.PI,6,3);B.bags(SCH[0]+11,SCH[1]-28,Math.PI+.2,5,3);
     const[{aufbau,beute},M]=await Promise.all([import('../gebiet/karte.js'),import('./graben.js')]);await atem();this.nd=M.nd;/* Fels mit feinerer Zeichnung und dunkler, aus der Nähe sah er weich aus */const FS=await foto('fels',{sc:.46,f:0x62544a,r:.98,dreck:.45,nk:1.7});const HI=grabenHimmel();W.group.add(HI.m);
-    const A=await aufbau({M,ort:new URL('./',import.meta.url),saat:1200,name:'Grabenfront',prog,nach:k=>{k.K.M={...k.K.M,fels:FS};rohrstart(k);wrackriesen(k);truemmer(k,{M,gesperrt:(x,z,r)=>this.gesperrt(x,z,r),wege:this.ROADS,halt:[[ROHR.a[0]-6,ROHR.a[1]],...this.HOT,...this.EDGE.flat(),...this.HUND,...this.riese,...this.luft,...this.lager]});this.nach?.(k)}});this.sicht=p=>{A.schritt(p);HI.schritt(p)};
+    const A=await aufbau({M,ort:new URL('./',import.meta.url),saat:1200,name:'Grabenfront',prog,nach:k=>{k.K.M={...k.K.M,fels:FS};rohrstart(k);wrackriesen(k);truemmer(k,{M,gasse,gesperrt:(x,z,r)=>this.gesperrt(x,z,r),wege:this.ROADS,halt:[[VOR.a[0]-6,VOR.a[1]],...this.HOT,...this.EDGE.flat(),...this.HUND,...this.riese,...this.luft,...this.lager]});this.nach?.(k)}});this.sicht=p=>{A.schritt(p);HI.schritt(p)};
     await prog(.76,'Beute');beute(B,[['kiste',-160,-160,.3],['tresor',-192,-172,1],['koffer',-150,-130,2],['kiste',-268,27,.4],['spind',-300,40,1],['koffer',-240,60,2],['kiste',160,16,.2],['tresor',174,-8,1],['koffer',195,-66,.4],['kiste',-150,182,1],['koffer',-135,166,2],['kiste',-160,104,.5],['kiste',236,-52,1],['koffer',250,-84,.4]]);
     // in den Gräben und Räumen: wo der Boden tief liegt
     const R=()=>B.R();let n=0;for(let i=0;i<9000&&n<30;i++){const x=-340+R()*480,z=-250+R()*330;if(M.nd(x,z)>-.9||W.nAt(x,z).y<.9)continue;const p={x,y:W.hAt(x,z),z};if(W.push(p,.8,2,.1))continue;beute(B,[[['kiste','kiste','koffer','spind'][R()*4|0],x,z,R()*6]]);n++}

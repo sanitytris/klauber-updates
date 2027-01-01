@@ -6,7 +6,7 @@ import {V,PI} from '../gebiet/bau.js';
 import {grauen} from './grauen.js';
 const UP=V(0,1,0),vn=(x,z)=>{const a=Math.floor(x),b=Math.floor(z),f=x-a,g=z-b,h=(i,j)=>{const q=Math.sin(i*127.1+j*311.7)*43758.5453;return q-Math.floor(q)},u=f*f*(3-2*f),v=g*g*(3-2*g);return(h(a,b)*(1-u)+h(a+1,b)*u)*(1-v)+(h(a,b+1)*(1-u)+h(a+1,b+1)*u)*v};
 export const GALGEN={x:0,z:0,r:17,ry:.62};
-export function truemmer({K,S,o},{M,gesperrt,wege=[],halt=[]}){
+export function truemmer({K,S,o},{M,gesperrt,wege=[],halt=[],gasse}){
   const R=()=>K.R(),rr=(a,b)=>K.rr(a,b),wa=(...a)=>K.wahl(...a),h=(x,z)=>K.h(x,z),nd=M.nd,q=new THREE.Quaternion,q2=new THREE.Quaternion,T=S.T.O;
   const neig=(x,z,d=1.2)=>V(h(x-d,z)-h(x+d,z),2*d,h(x,z-d)-h(x,z+d)).normalize();
   const weg=(x,z)=>wege.reduce((m,L)=>{for(let i=1;i<L.length;i++){const[a,b]=L[i-1],[c,d]=L[i],u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));m=Math.min(m,Math.hypot(x-a-u*t,z-b-v*t))}return m},99);
@@ -26,7 +26,7 @@ export function truemmer({K,S,o},{M,gesperrt,wege=[],halt=[]}){
     if(k<.24)K.box(wa('panz','panz','stahl','blech','lack','rost'),x,y,z,g*rr(.5,1.9),rr(.04,.13),g*rr(.4,1.4),n(),a,n(),rr(.4,.95));
     else if(k<.42)K.blech(x,y-.3*g,z,g*rr(.6,1.5),g*rr(.7,1.9),a,{rx:rr(-1.5,1.5),kipp:rr(-.4,.4)});
     else if(k<.56){const d=V(rr(-1,1),rr(-.15,.9),rr(-1,1)).normalize().multiplyScalar(g*rr(1,3.2));K.tr(wa('rost','stahl','rost'),V(x,y,z).addScaledVector(d,-.35),V(x,y,z).add(d),rr(.07,.2),rr(.06,.16),rr(.45,.9))}
-    else if(k<.68){const d=V(rr(-1,1),rr(-.1,.7),rr(-1,1)).normalize().multiplyScalar(g*rr(.8,2.6));K.ro(wa('rost','stahl','blankst'),V(x,y,z).addScaledVector(d,-.4),V(x,y,z).add(d),rr(.03,.11))}
+    else if(k<.68){const d=V(rr(-1,1),rr(-.1,.7),rr(-1,1)).normalize().multiplyScalar(g*rr(.8,2.6));K.ro(wa('rost','stahl','rost'),V(x,y,z).addScaledVector(d,-.4),V(x,y,z).add(d),rr(.03,.11))}
     else if(k<.77)rolle(x,y+.05,z,rr(.85,1.15));
     else if(k<.83)K.reifen(x,y+.1,z,rr(.8,1.3),PI/2+n()*.7,a);
     else if(k<.88)K.bei(x,y,z,a,()=>K.tonne(0,-.2,0),R()<.6?PI/2+n()*.3:n()*.4,n()*.3);
@@ -115,4 +115,5 @@ export function truemmer({K,S,o},{M,gesperrt,wege=[],halt=[]}){
     // in den Gräben
     for(let i=0,k=0;i<9000&&k<130;i++){const x=rr(-340,160),z=rr(-280,110);if(nd(x,z)>-.7||gesperrt(x+o[0],z+o[2],-60)||neig(x,z,.6).y<.95)continue;k++;const t=R();t<.55?leiche(x,z):t<.7?knochen(x,z):t<.85?gewehr(x,z):gepaeck(x,z);if(R()<.5)helm(x+rr(-.5,.5),z+rr(-.5,.5))}
     ort(200,1,(x,z)=>toter(x,z));ort(260,.6,knochen);ort(260,.6,(x,z)=>helm(x,z));ort(190,.6,(x,z)=>gewehr(x,z));ort(240,.6,gepaeck);ort(130,1,(x,z)=>kette(x,z,null,8+R()*22|0));
-    for(let i=0,k=0;i<160000&&k<15000;i++){const x=rr(-340,340),z=rr(-280,300);if(R()>.12+1.7*Math.max(0,dicht(x,z)-.34)||!frei(x,z,.5))continue;k++;teil(x,h(x,z)+.05,z,R()<.55?rr(.25,.5):rr(.5,1.1))}})}
+    for(let i=0,k=0;i<160000&&k<15000;i++){const x=rr(-340,340),z=rr(-280,300);if(R()>.12+1.7*Math.max(0,dicht(x,z)-.34)||!frei(x,z,.5))continue;k++;teil(x,h(x,z)+.05,z,R()<.55?rr(.25,.5):rr(.5,1.1))}
+    gasse?.({K,S,o,h,neig,leiche,helm,gewehr,teil,rolle,kette,knochen,...spaeter.teile})})}
