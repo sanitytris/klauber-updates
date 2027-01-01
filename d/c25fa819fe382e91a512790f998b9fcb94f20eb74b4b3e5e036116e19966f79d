@@ -235,7 +235,7 @@ function kachelWahl(cam){if(!kachel)return;cam.updateMatrixWorld();_fr.setFromPr
 AU.fein=1;
 const BODEN=`
 precision highp sampler2DArray;uniform sampler2DArray gA,gN;uniform sampler2D tM1,tM2,tNo,tKr;uniform vec4 uKr;uniform float uPom;
-const float SC[9]=float[9](.42,.36,.52,.40,.40,.15,.34,.27,.40);const float TI[9]=float[9](.80,1.,.52,1.05,.80,.0,.55,.72,.92);
+const float SC[9]=float[9](.42,.21,.52,.40,.40,.15,.34,.27,.40);const float TI[9]=float[9](.80,.72,.22,.95,.80,.0,.55,.72,.92);
 uniform vec4 uRo[NRO];vec2 rT=vec2(1.,0.),rO=vec2(0.);float rD=1e3,rS=0.;
 // nächste Straße: Richtung, Ursprung, Abstand mit Vorzeichen, Länge entlang
 uniform vec2 uOrt;uniform sampler2D tSn;/* tSn: Karte aus 6-m-Feldern, 1 = eine Straße liegt nah genug. Sonst wird gar nicht erst gesucht */void strasse(vec2 P){vec2 f=P/6.+128.;if(all(greaterThanEqual(f,vec2(0.)))&&all(lessThan(f,vec2(256.)))&&texelFetch(tSn,ivec2(f),0).r<.5)return;float m=1e9;for(int i=0;i<NRO;i++){vec2 a=uRo[i].xy,b=uRo[i].zw-a,q=P-a;float L=length(b);vec2 t=b/L;float u=clamp(dot(q,t),0.,L);vec2 r=q-t*u;float d=dot(r,r);if(d<m){m=d;rT=t;rO=a;rS=u;}}vec2 q=P-rO;rD=(rT.x*q.y-rT.y*q.x<0.?-1.:1.)*sqrt(m);}
@@ -287,7 +287,7 @@ export function bodenMat(gel){
 vec3 nz=texture(tNoise,P*.0131).rgb,nf=texture(tNoise,P*.11).rgb;float slope=1.-gN_.y;lage(P);
  // Gewichte der Lagen
  float wg=smoothstep(.40,.66,mp.r+(nf.g-.5)*.5+(nz.r-.5)*.4+smoothstep(.08,.2,slope)*.35),wc=smoothstep(.40,.60,mp.b+(nf.r-.5)*.45+(nz.b-.5)*.5)*(1.-wg);
- float wb=smoothstep(.25,.70,mp.g+(nf.b-.5)*.4)*.85;float wf=smoothstep(.44,.60,nz.g+(nf.g-.5)*.25)*(1.-wg)*(1.-wc);float ws=smoothstep(.62,.40,nz.b+(nf.r-.5)*.4);
+ float wb=smoothstep(.25,.70,mp.g+(nf.b-.5)*.4)*.85;float wf=smoothstep(.60,.72,nz.g+(nf.g-.5)*.25)*(1.-wg)*(1.-wc);float ws=smoothstep(.62,.40,nz.b+(nf.r-.5)*.4);
  W7[1]=wc*(1.-wb);W7[2]=wf*(1.-wb);W7[3]=wg*(1.-ws)*(1.-wb);W7[4]=wg*ws*(1.-wb);W7[5]=0.;W7[6]=wb;W7[0]=max(0.,1.-wc-wf-wg)*(1.-wb);
  // Straßen: in der Stadt Fahrbahn bis zum Bordstein und Gehweg, draußen Reste unter dem Sand
  W7[7]=0.;W7[8]=0.;strasse(P);float ad=abs(rD),mk=0.;if(ad<9.5){float city=smoothstep(200.,160.,distance(P,uOrt)),br=smoothstep(.34,.60,mp.r+(nf.g-.5)*.34),ka=(nf.r-.5)*1.1+(nz.g-.5)*1.4;
@@ -298,7 +298,7 @@ vec3 nz=texture(tNoise,P*.0131).rgb,nf=texture(tNoise,P*.11).rgb;float slope=1.-
  {vec2 q=vWP.xz-vec2(-429.,449.);float pl=max(abs(q.x)-24.,abs(q.y)-13.5)+(nf.r-.5)*2.6+(nz.g-.5)*5.;if(pl<0.&&ad>4.9){float br=smoothstep(.40,.66,mp.r+(nf.g-.5)*.4),sb=smoothstep(.40,.68,nz.b*.60+nf.g*.40),a8=smoothstep(0.,-.8,pl)*(1.-br)*(1.-.94*sb);rT=vec2(1.,0.);rO=vec2(-429.,449.);for(int i=0;i<8;i++)W7[i]*=1.-a8;W7[8]=max(W7[8],a8);}}
  float wr=smoothstep(.27,.43,slope+(nf.b-.5)*.14);
  // Aufgerissener Boden: Platten in drei Lagen, der Sand füllt zuerst die Spalten. Nicht auf Straßen, Hängen und Schutt
- float rq=texture(tNoise,P*.0031+.17).r*.62+texture(tNoise,P*.0112+.4).g*.26+nf.b*.12,rs_=clamp(smoothstep(.50,.63,rq)*1.12-.10+smoothstep(.55,.95,mp.r)*.55+smoothstep(.2,.6,W7[7]+W7[8])*1.3+wb*.35,0.,1.1),rg_=uRis*(1.-smoothstep(.07,.20,slope));Riss rR;rR.m=0.;rR.sch=1.;
+ float rq=texture(tNoise,P*.0031+.17).r*.62+texture(tNoise,P*.0112+.4).g*.26+nf.b*.12,rGr=texture(tNoise,P*.0019+.63).g,rs_=clamp(smoothstep(.47,.61,rq)*1.12-.06+1.2*smoothstep(.030,.010,abs(rGr-.5))+smoothstep(.55,.95,mp.r)*.55+smoothstep(.2,.6,W7[7]+W7[8])*1.3+wb*.35,0.,1.1),rg_=uRis*(1.-smoothstep(.07,.20,slope));Riss rR;rR.m=0.;rR.sch=1.;/* Abwechslung: in manchen Gegenden sind die Platten fast doppelt so groß, dazwischen liegt Sand */if(rGr>.5){rMas=10.5;rTie=.125;}
  if(rg_>.01&&rs_<1.){rR=riss(vWP,DX,DY,gN_,-Vw,uSun,mix(99.,vd,step(.5,uPom)),rs_);rR.m*=rg_;}
  // unter den Platten ist vom übrigen Boden nichts zu sehen: nur eine Lage rechnen
  if(rR.m>.96){for(int i=1;i<9;i++)W7[i]=0.;W7[0]=1.;}
