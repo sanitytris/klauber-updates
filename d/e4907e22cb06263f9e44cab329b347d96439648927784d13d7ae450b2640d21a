@@ -1,0 +1,16 @@
+// Freiflug durch Wände (Taste L), in der Base und auf jeder Karte. Wunsch von Tristan, 1.1.2027.
+// Hier: Zustand, Tempo, Bewegung und die kleine Anzeige. An- und Ausschalten sitzt in game.js (flugAn, flugAus).
+export const FLUG={an:0,v:{basis:7,raid:28},von:null,x:0,y:0,z:0};
+let el=null,alt='';
+export function flugAnzeige(m){
+  if(!m){el?.remove();el=null;alt='';return}
+  if(!el){el=document.createElement('div');el.id='flug';el.style.cssText='position:fixed;left:50%;bottom:2.2vh;transform:translateX(-50%);z-index:60;pointer-events:none;padding:.35em .9em;background:#000a;color:#ffe9b0;font:500 clamp(12px,1.6vh,26px)/1.35 "Saira Condensed",Arial,sans-serif;white-space:nowrap';document.body.append(el)}
+  const v=FLUG.v[m],t=`Freiflug   ${v<10?v.toFixed(1).replace('.',','):Math.round(v)} m/s   |   WASD fliegen   |   Leertaste hoch, C runter   |   Umschalt schneller   |   Mausrad Tempo   |   L beenden`;
+  if(t!=alt)el.textContent=alt=t}
+export const flugRad=(m,hoch)=>{FLUG.v[m]=Math.min(200,Math.max(.5,FLUG.v[m]*(hoch?1.25:.8)))};
+// Bewegt p in Blickrichtung, weich angefahren und gebremst, ohne jede Wand
+export function flugZug(dt,m,p,K,yaw,pitch,frei){
+  const h=(a,b)=>(frei&&(K[a]||K[b])?1:0),f=h('KeyW','ArrowUp')-h('KeyS','ArrowDown'),r=h('KeyD','ArrowRight')-h('KeyA','ArrowLeft'),u=h('Space')-h('KeyC'),c=Math.cos(pitch),sy=Math.sin(yaw),cy=Math.cos(yaw);
+  let x=-sy*c*f+cy*r,y=Math.sin(pitch)*f+u,z=-cy*c*f-sy*r;const l=Math.hypot(x,y,z),v=l?FLUG.v[m]*(K.ShiftLeft?4:1)/l:0,k=1-Math.exp(-dt*9);
+  FLUG.x+=(x*v-FLUG.x)*k;FLUG.y+=(y*v-FLUG.y)*k;FLUG.z+=(z*v-FLUG.z)*k;
+  const R=m=='raid'?722:420;p.x=Math.min(R,Math.max(-R,p.x+FLUG.x*dt));p.z=Math.min(R,Math.max(-R,p.z+FLUG.z*dt));p.y=Math.min(600,Math.max(-120,p.y+FLUG.y*dt))}
