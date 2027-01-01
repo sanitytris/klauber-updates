@@ -12,7 +12,7 @@ export const MONT=/*{{*/{
  "griff":{"vgriff":{"da":[["vgriff",0,"gy","gz"]]},"winkel":{"da":[["winkel",0,"gy","gz"]]},"stopp":{"da":[["stopp",0,"gy","gz"]]},"lampe":{"da":[["lampe","-gs","hy","gz"]]},"laser":{"da":[["laser","gs","hy","gz"]]},"bein":{"da":[["bein",0,"gy","gz"]]}},
  "hgriff":{"gummi":{"weg":["griff"],"da":[["griff_g",0,0.037,-0.108]]}},
  "mag":{"lang":{"mag":"mag_lang"},"trommel":{"mag":"-","da":[["trommel",0,-0.018,0.018]]}},
- "schaft":{"*":{"weg":["schaft"]},"tele":{"da":[["schaft_m4",0,0.0825,-0.168]]},"praez":{"da":[["praez",0,0.0825,-0.170]]}}},
+ "schaft":{"*":{"weg":["schaft"]},"tele":{"da":[["tele",0,0.0825,-0.172]]},"praez":{"da":[["praez",0,0.0825,-0.170]]}}},
 "scar":{"mass":{"gy":0.046,"gz":0.195,"gs":0.0265,"hy":0.0735},"laufz":0.4384,"laufy":0.0735,
  "optik":{"*":{"weg":["visv","vish"]},"punkt":{"da":[["punkt",0,0.1209,-0.045]],"auge":[0.0338,0.175]},"holo":{"da":[["holo",0,0.1209,-0.035]],"auge":[0.0272,0.175]},"hololupe":{"da":[["holo",0,0.1209,0.020],["lupe",0,0.1209,-0.052]],"auge":[0.0272,0.175]},"zf":{"da":[["zf",0,0.1209,-0.050]],"auge":[0.036,0.135]}},
  "muend":{"*":{"weg":["muend"]},"komp":{"da":[["komp",0,"ly","lz"]]},"bremse":{"da":[["bremse",0,"ly","lz"]]},"feuer":{"da":[["feuer",0,"ly","lz"]]}},
