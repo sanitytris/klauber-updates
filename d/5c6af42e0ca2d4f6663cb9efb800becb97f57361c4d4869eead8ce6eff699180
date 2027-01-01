@@ -1,0 +1,81 @@
+// Überreste auf der Grabenfront: große und kleine Schrotthaufen, Gefallene in Gruppen, Ausrüstung, Knochen, lose Panzerteile, dazu das Galgengeschütz (Rohr nach oben, Gefallene daran aufgehängt).
+// Wird in aufbau() über nach: eingehängt, also nach den Bauten und vor der Kollision. Alles in der Koordinate der Ansicht (o = Versatz zur Spielwelt). Eigene Entwürfe
+import * as THREE from 'three';
+import {W} from '../world.js';
+import {V,PI} from '../gebiet/bau.js';
+const UP=V(0,1,0),vn=(x,z)=>{const a=Math.floor(x),b=Math.floor(z),f=x-a,g=z-b,h=(i,j)=>{const q=Math.sin(i*127.1+j*311.7)*43758.5453;return q-Math.floor(q)},u=f*f*(3-2*f),v=g*g*(3-2*g);return(h(a,b)*(1-u)+h(a+1,b)*u)*(1-v)+(h(a,b+1)*(1-u)+h(a+1,b+1)*u)*v};
+export const GALGEN={x:0,z:0,r:17};
+export function truemmer({K,S,o},{M,gesperrt,wege=[],halt=[]}){
+  const R=()=>K.R(),rr=(a,b)=>K.rr(a,b),wa=(...a)=>K.wahl(...a),h=(x,z)=>K.h(x,z),nd=M.nd,q=new THREE.Quaternion,q2=new THREE.Quaternion,T=S.T.O;
+  const neig=(x,z,d=1.2)=>V(h(x-d,z)-h(x+d,z),2*d,h(x,z-d)-h(x,z+d)).normalize();
+  const weg=(x,z)=>wege.reduce((m,L)=>{for(let i=1;i<L.length;i++){const[a,b]=L[i-1],[c,d]=L[i],u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));m=Math.min(m,Math.hypot(x-a-u*t,z-b-v*t))}return m},99);
+  const frei=(x,z,a)=>nd(x,z)>a&&!gesperrt(x+o[0],z+o[2],a)&&weg(x+o[0],z+o[2])>a+2.5&&Math.hypot(x-GALGEN.x,z-GALGEN.z)>GALGEN.r+a;
+  // ---------- Gefallene: liegen am Hang an, manche halb im Dreck
+  const leiche=(x,z,{y,tief=0,c}={})=>{const n=neig(x,z,.9);q.setFromUnitVectors(UP,n).multiply(q2.setFromAxisAngle(UP,rr(0,6.283)));if(R()<.28)q.multiply(q2.setFromAxisAngle(V(0,0,1),rr(-.5,.5)));S.frei(wa('hA_tot','hA_tot2'),V(x,(y??h(x,z))+.03-tief,z),q,rr(.94,1.06),c??rr(.38,.8))};
+  const helm=(x,z,y=h(x,z))=>K.z('q0',wa('panz','stahl','rost'),x,y+rr(-.02,.05),z,.17,.15,.19,rr(-.9,.9),R()*6,rr(-.9,.9),rr(.5,.9));
+  const gewehr=(x,z,y=h(x,z))=>K.bei(x,y+.06,z,R()*6.28,()=>{K.box('stahl',0,0,.1,.05,.08,.62,0,0,0,.6);K.ro('stahl',V(0,.02,.4),V(0,.02,.82),.016);K.box(wa('holz','dunkel'),0,-.02,-.33,.05,.12,.30,.12,0,0,.6);K.box('stahl',0,-.11,.12,.035,.18,.07,.2,0,0,.5)},0,rr(-.3,.3)+(R()<.6?PI/2:0));
+  const gepaeck=(x,z)=>{const y=h(x,z),k=R();if(k<.5){K.sack(x,y-.04,z,rr(.26,.38));K.sack(x+rr(-.2,.2),y+.12,z+rr(-.2,.2),rr(.16,.24))}else if(k<.8)K.bei(x,y+.13,z,R()*6,()=>{K.box(wa('lack','gelb','stahl'),0,0,0,.52,.24,.28,0,0,0,.6);K.box('stahl',0,.13,0,.5,.02,.05)},rr(-.15,.15),rr(-.2,.2));else for(let i=0;i<7;i++)K.ro('gelb',V(x+rr(-.5,.5),y+.03,z+rr(-.5,.5)),V(x+rr(-.5,.5),y+.05,z+rr(-.5,.5)).lerp(V(x,y+.04,z),.6),.03)};
+  const knochen=(x,z)=>{const y=h(x,z);K.bei(x,y+.05,z,R()*6.28,()=>{for(let i=0;i<5;i++)K.z('r2','mark',0,.02,i*.085,.17-i*.008,.20-i*.012,.17,0,0,0,1.5);K.ro('mark',V(0,-.10,-.12),V(0,-.10,.55),.022,.022,1.5);K.ku('mark',.05,.02,.72,.10,.11,.13,1.5);for(let i=0;i<4;i++){const a=V(rr(-.5,.5),-.03,rr(-.7,-.1));K.ro('mark',a,a.clone().add(V(rr(-.3,.3),.02,rr(-.35,.35))),.022,.022,1.4)}},0,rr(-.25,.25))};
+  const toter=(x,z)=>{leiche(x,z,{tief:R()<.3?rr(.05,.16):0});const g=()=>[x+rr(-1.5,1.5),z+rr(-1.5,1.5)];if(R()<.6)helm(...g());if(R()<.55)gewehr(...g());if(R()<.4)gepaeck(...g())};
+  // ---------- einzelne Schrottteile; y und Neigung gibt der Haufen vor
+  const rolle=(x,y,z,s=1)=>K.bei(x,y,z,R()*6,()=>{K.ro('stahl',V(0,-.09*s,0),V(0,.09*s,0),.34*s,.34*s,.7);K.ro('gummi',V(0,-.07*s,0),V(0,.07*s,0),.42*s,.42*s);K.ro('rost',V(0,-.13*s,0),V(0,.13*s,0),.13*s)},rr(-.7,.7),rr(-.7,.7));
+  const kette=(x,z,y0,n=9)=>{let a=R()*6.28,X=x,Z=z;for(let i=0;i<n;i++){const y=(y0?y0(X,Z):h(X,Z))+.06;K.box('stahl',X,y,Z,.58,.07,.17,rr(-.15,.15),a,rr(-.12,.12),.6);K.box('rost',X,y+.05,Z,.12,.08,.12,0,a,0,.7);X+=Math.sin(a)*.19;Z+=Math.cos(a)*.19;a+=rr(-.10,.13)}};
+  const teil=(x,y,z,g=1,k=R())=>{const a=R()*6.28,n=()=>rr(-.75,.75);
+    if(k<.24)K.box(wa('panz','panz','stahl','blech','lack','rost'),x,y,z,g*rr(.5,1.9),rr(.04,.13),g*rr(.4,1.4),n(),a,n(),rr(.4,.95));
+    else if(k<.42)K.blech(x,y-.3*g,z,g*rr(.6,1.5),g*rr(.7,1.9),a,{rx:rr(-1.5,1.5),kipp:rr(-.4,.4)});
+    else if(k<.56){const d=V(rr(-1,1),rr(-.15,.9),rr(-1,1)).normalize().multiplyScalar(g*rr(1,3.2));K.tr(wa('rost','stahl','rost'),V(x,y,z).addScaledVector(d,-.35),V(x,y,z).add(d),rr(.07,.2),rr(.06,.16),rr(.45,.9))}
+    else if(k<.68){const d=V(rr(-1,1),rr(-.1,.7),rr(-1,1)).normalize().multiplyScalar(g*rr(.8,2.6));K.ro(wa('rost','stahl','blankst'),V(x,y,z).addScaledVector(d,-.4),V(x,y,z).add(d),rr(.03,.11))}
+    else if(k<.77)rolle(x,y+.05,z,rr(.85,1.15));
+    else if(k<.83)K.reifen(x,y+.1,z,rr(.8,1.3),PI/2+n()*.7,a);
+    else if(k<.88)K.bei(x,y,z,a,()=>K.tonne(0,-.2,0),R()<.6?PI/2+n()*.3:n()*.4,n()*.3);
+    else if(k<.93)for(let i=0;i<3;i++)K.z('r1','kabel',x+rr(-.3,.3),y+.06,z+rr(-.3,.3),g*rr(.25,.6),g*rr(.25,.6),1.2,PI/2+n()*.4,a,0);
+    else K.box(wa('conc2','stein'),x,y,z,g*rr(.3,1.1),g*rr(.2,.6),g*rr(.3,.9),n(),a,n(),rr(.5,.9))};
+  const kerne=[],spaet=[];
+  // ---------- Haufen: Dreckkern trägt (Deckung, mit Kollision), darüber Schrott in allen Lagen, am Rand Gefallene
+  const haufen=(x,z,r,H_,tote)=>{const ph=R()*9,ho=(X,Z)=>{const d=Math.hypot(X-x,Z-z)/r*(1+.25*Math.sin(Math.atan2(X-x,Z-z)*3+ph));return h(X,Z)+H_*Math.max(0,1-Math.pow(Math.min(1,d),1.35))};
+    kerne.push(()=>{K.z('s7','fels',x,h(x,z)-.1*H_,z,r*.60,H_*.86,r*.56,rr(-.1,.1),R()*6,rr(-.1,.1),.42);for(let i=0;i<5;i++){const a=i*1.257+ph,d=r*rr(.38,.62),X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;K.z('s7',wa('fels','stein'),X,h(X,Z)-.05,Z,r*rr(.20,.34),H_*rr(.28,.5),r*rr(.2,.32),rr(-.2,.2),R()*6,rr(-.2,.2),rr(.4,.6))}});
+    spaet.push(()=>{const n=Math.round(r*r*4.2+12);for(let i=0;i<n;i++){const a=R()*6.283,d=r*Math.pow(R(),.62)*1.12,X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;teil(X,ho(X,Z)+rr(-.05,.22),Z,Math.min(1.7,.75+r*.16))}
+      if(r>2.6)for(let i=0;i<r*.5;i++){const a=R()*6.28,d=r*rr(1.15,1.5);kette(x+Math.sin(a)*d,z+Math.cos(a)*d,null,6+R()*12|0)}
+      if(r>3.6){const a=R()*6.28,l=rr(3.5,6.5),p=V(x+Math.sin(a)*r*.3,ho(x,z)-rr(.4,1),z+Math.cos(a)*r*.3),d=V(Math.sin(a),rr(.25,1.1),Math.cos(a)).normalize();K.ro('stahl',p,p.clone().addScaledVector(d,l),.11,.11,.6);K.ro('panz',p.clone().addScaledVector(d,l*.45),p.clone().addScaledVector(d,l*.62),.17,.17,.7);K.ro('stahl',p.clone().addScaledVector(d,l*.95),p.clone().addScaledVector(d,l*1.02),.17,.17,.6)}
+      for(let i=0;i<tote;i++){const a=R()*6.28,d=r*rr(.55,1.25),X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;leiche(X,Z,{y:ho(X,Z)+.05});if(R()<.5)helm(X+rr(-1,1),Z+rr(-1,1))}})};
+  // ---------- Galgengeschütz: ebene, freie Stelle im Mittelfeld suchen
+  {let best=1e9;for(let x=-70;x<=130;x+=6)for(let z=20;z<=190;z+=6){if(nd(x,z)<24||gesperrt(x+o[0],z+o[2],20)||weg(x+o[0],z+o[2])<20)continue;let a=1e9,b=-1e9;for(let i=0;i<12;i++)for(const d of[6,13]){const y=h(x+Math.sin(i*.5236)*d,z+Math.cos(i*.5236)*d);a=Math.min(a,y);b=Math.max(b,y)}const w=(b-a)*6+Math.hypot(x-10,z-110)*.05-h(x,z)*.25;if(w<best){best=w;GALGEN.x=x;GALGEN.z=z}}}
+  galgen(GALGEN.x,GALGEN.z);
+  function galgen(x,z){const y=Math.min(h(x,z),h(x+6,z),h(x-6,z),h(x,z+6),h(x,z-6)),ry=.62,el=1.03,L=44,f=V(Math.sin(ry)*Math.cos(el),Math.sin(el),Math.cos(ry)*Math.cos(el)),re=V(Math.cos(ry),0,-Math.sin(ry)),P0=V(x,y+8.2,z).addScaledVector(f,-5),at=t=>P0.clone().addScaledVector(f,t),un=V(0,0,0).crossVectors(f,re).normalize();if(un.y>0)un.negate();
+    // Sockel und Lafette tragen und halten auf, deshalb mit Kollision
+    K.z('z0','conc2',x,y+.1,z,9.2,2.6,9.2,0,0,0,.7);K.z('z0','stahl',x,y+1.7,z,7.2,.7,7.2,0,0,0,.6);K.z('z0','panz',x,y+2.3,z,6.2,.6,6.2,0,0,0,.7);
+    K.bei(x,y+2.5,z,ry,()=>{for(const s of[-1,1]){K.box('panz',s*3.1,2.2,-1.6,.9,4.6,8.2,0,0,0,.75);K.box('stahl',s*3.1,5.2,-.4,.8,2.2,4.6,0,0,0,.65);K.box('panz',s*3.75,1.4,1.2,.5,2.6,3.2,0,0,0,.85);K.box('rost',s*3.7,3.4,-3.4,.4,1.6,2.6,0,0,0,.7)}K.box('panz',0,.9,-4.6,5.6,2,2.4,0,0,0,.7)});
+    K.ohne(()=>{// Rohr: Mantel, Ringe, Verschluss, Rückholer, Mündungsbremse
+      const ro=(m,a,b,r,c=1)=>K.ro(m,at(a),at(b),r,r,c);ro('panz',-4,4.5,2.05,.75);ro('stahl',-5.6,-3.8,1.7,.6);ro('rost',4.3,15,1.62,.7);ro('panz',14.5,27,1.34,.75);ro('rost',26.5,L-3,1.08,.72);ro('panz',L-3.4,L,1.5,.7);ro('dunkel',L-.1,L+.06,.98,1);
+      for(const t of[1,4.4,8,11.6,15,19,23,26.8,31,35,L-3.2])ro('stahl',t-.28,t+.28,(t<5?2.05:t<15.5?1.62:t<27?1.34:1.08)+.22,.6);
+      for(let i=0;i<3;i++)for(const s of[-1,1]){const p=at(L-2.7+i*.95);K.tr('dunkel',p.clone().addScaledVector(re,s*1.2),p.clone().addScaledVector(re,s*1.58),.5,1.4)}
+      for(const s of[-1,1]){const e=re.clone().multiplyScalar(s*1.25).addScaledVector(un,-1.5);K.ro('stahl',at(-3).add(e),at(9).add(e),.42,.42,.7);K.ro('blankst',at(9).add(e),at(15).add(e),.24);K.ro('panz',V(x,y+4,z).addScaledVector(re,s*1.6).addScaledVector(f,1),at(7).addScaledVector(re,s*1.5).addScaledVector(un,1.5),.34,.34,.7);K.ro('stahl',V(x,y+8.2,z).addScaledVector(re,s*2.0),V(x,y+8.2,z).addScaledVector(re,s*3.9),1.15,1.15,.65)}
+      // Leiter oben auf dem Rohr, lose Platten, Kabel
+      const ob=un.clone().negate();for(let t=5;t<L-4;t+=.55){const r=t<15?1.75:t<27?1.47:1.2,p=at(t).addScaledVector(ob,r);K.ro('rost',p.clone().addScaledVector(re,-.32),p.clone().addScaledVector(re,.32),.028)}
+      for(let i=0;i<46;i++){const t=rr(-3,L-4),w=rr(0,6.28),r=(t<4.4?2.05:t<15?1.62:t<27?1.34:1.08)+.05,d=re.clone().multiplyScalar(Math.cos(w)).addScaledVector(ob,Math.sin(w)),p=at(t).addScaledVector(d,r),m=new THREE.Matrix4().makeBasis(V(0,0,0).crossVectors(d,f).negate(),d,f).scale(V(rr(.5,1.3),.10,rr(.7,2.4))).setPosition(p);K._(K.B,wa('panz','rost','blech','stahl'),m,rr(.5,.9))}
+      for(let i=0;i<5;i++)K.seil('kabel',at(rr(4,12)).addScaledVector(re,rr(-1.7,1.7)),V(x+rr(-7,7),y+2.6,z+rr(-7,7)),rr(.6,2),.05,9);
+      // Abspannungen
+      for(const s of[-1,1]){const e=V(x,0,z).addScaledVector(re,s*22).addScaledVector(V(f.x,0,f.z).normalize(),6);e.y=h(e.x,e.z)+.3;K.seil('kabel',at(30).addScaledVector(re,s*1.1),e,1.2,.045,12);K.box('conc2',e.x,e.y,e.z,1.6,1.2,1.6,rr(-.1,.1),R()*3,0,.7)}
+      // die Aufgehängten: Seile und Ketten an den Ringen und am Rohr, oben kurz, unten lang, in Trauben
+      const TO=T.hA_tot,l=TO.hi[2]-TO.lo[2];let n=0;for(let t=6;t<L-.5;t+=rr(.35,.8)){const r=t<15?1.62:t<27?1.34:1.08;for(let k=0,N=1+(R()<.45)+(R()<.2);k<N;k++){const s=rr(-.95,.95),p=at(t+rr(-.2,.2)).addScaledVector(re,s*r).addScaledVector(un,r*Math.sqrt(Math.max(0,1-s*s))*.95),bo=h(p.x,p.z),frei_=p.y-bo-l-1.2;if(frei_<.6)continue;const S_=Math.min(frei_,R()<.3?rr(3,13):rr(.7,4.5)),e=p.clone();e.y-=S_;e.x+=rr(-.12,.12);e.z+=rr(-.12,.12);
+          if(R()<.35)K.kette('stahl',p,e,0,.34);else K.ro('seilh',p,e,.028);
+          const kopf=R()<.72,ko=wa('hA_tot','hA_tot2'),O=T[ko],mx=(O.lo[0]+O.hi[0])/2,my=(O.lo[1]+O.hi[1])/2;q.setFromEuler(new THREE.Euler(rr(-.10,.10),R()*6.283,rr(-.12,.12),'YXZ')).multiply(q2.setFromAxisAngle(V(1,0,0),kopf?-PI/2:PI/2));const a=V(mx,my,kopf?O.hi[2]-.12:O.lo[2]+.10).applyQuaternion(q);S.frei(ko,e.clone().sub(a),q,1,rr(.34,.72));n++}}
+      // Lampen am Sockel strahlen das Rohr von unten an, unten liegt, was heruntergefallen ist
+      for(const s of[-1,1]){const p=V(x,y+3,z).addScaledVector(re,s*6).addScaledVector(V(f.x,0,f.z).normalize(),5);K.box('stahl',p.x,p.y+.2,p.z,.7,.5,.5,-.7,ry,0,.6);K.box('rotl',p.x,p.y+.42,p.z,.4,.1,.3,-.7,ry);K.lam.push([p.x,p.y+.7,p.z,-1.7])}
+      const fl=V(f.x,0,f.z).normalize();for(let i=0;i<54;i++){const t=rr(3,26),w=rr(-5,5)*(1-t/50),p=V(x,0,z).addScaledVector(fl,t).addScaledVector(re,w);if(nd(p.x,p.z)<1||Math.hypot(p.x-x,p.z-z)<9.6)continue;const k=R();k<.5?toter(p.x,p.z):k<.75?knochen(p.x,p.z):helm(p.x,p.z)}
+      for(let i=0;i<60;i++){const a=R()*6.28,d=rr(9.6,15),X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;teil(X,h(X,Z)+.08,Z,rr(.6,1.1))}});
+    for(let t=2;t<L;t+=2.6){const p=at(t);W.addCol({x:p.x+o[0],z:p.z+o[2],c:1,s:0,hx:1.5,hz:1.5,y0:p.y+o[1]-1.9,y1:p.y+o[1]+1.9,rd:1,sl:0})}}
+  // ---------- Verteilen: dicht, wo gekämpft wurde (Rauschen), sonst dünner
+  const P=[],dicht=(x,z)=>vn(x*.021+4,z*.021+9),setz=(n,r,ab,f)=>{for(let i=0,k=0;i<n*40&&k<n;i++){const x=rr(-335,335),z=rr(-270,295);if(R()>.25+1.5*Math.max(0,dicht(x,z)-.3)||!frei(x,z,r)||neig(x,z,r*.7).y<.90||halt.some(p=>Math.hypot(p[0]-x-o[0],p[1]-z-o[2])<r+6)||P.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+r+ab))continue;P.push([x,z,r]);f(x,z,r);k++}};
+  setz(26,6.2,20,(x,z)=>haufen(x,z,rr(5.2,7.2),rr(2.4,3.9),5+R()*7|0));
+  setz(70,3.8,7,(x,z)=>haufen(x,z,rr(3,4.5),rr(1.3,2.3),2+R()*4|0));
+  setz(290,2,2,(x,z)=>haufen(x,z,rr(1.4,2.4),rr(.5,1.1),R()*2.4|0));
+  for(const f of kerne)f();
+  K.ohne(()=>{for(const f of spaet)f();
+    const ort=(n,a,f)=>{for(let i=0,k=0;i<n*12&&k<n;i++){const x=rr(-340,340),z=rr(-280,300);if(!frei(x,z,a))continue;f(x,z);k++}};
+    // Gruppen von Gefallenen, dort wo sie überrannt wurden
+    for(let i=0,k=0;i<3500&&k<110;i++){const x=rr(-325,325),z=rr(-265,290);if(!frei(x,z,2)||R()>.2+1.6*Math.max(0,dicht(x,z)-.3))continue;k++;const n=4+R()*8|0,a=R()*6.28,l=rr(3,9);for(let j=0;j<n;j++){const t=rr(-1,1)*l,w=rr(-2.2,2.2),X=x+Math.sin(a)*t+Math.cos(a)*w,Z=z+Math.cos(a)*t-Math.sin(a)*w;if(frei(X,Z,.8))toter(X,Z)}}
+    // in den Gräben
+    for(let i=0,k=0;i<9000&&k<130;i++){const x=rr(-340,160),z=rr(-280,110);if(nd(x,z)>-.7||gesperrt(x+o[0],z+o[2],-60)||neig(x,z,.6).y<.95)continue;k++;const t=R();t<.55?leiche(x,z):t<.7?knochen(x,z):t<.85?gewehr(x,z):gepaeck(x,z);if(R()<.5)helm(x+rr(-.5,.5),z+rr(-.5,.5))}
+    ort(200,1,(x,z)=>toter(x,z));ort(260,.6,knochen);ort(260,.6,(x,z)=>helm(x,z));ort(190,.6,(x,z)=>gewehr(x,z));ort(240,.6,gepaeck);ort(130,1,(x,z)=>kette(x,z,null,8+R()*22|0));
+    for(let i=0,k=0;i<160000&&k<15000;i++){const x=rr(-340,340),z=rr(-280,300);if(R()>.12+1.7*Math.max(0,dicht(x,z)-.34)||!frei(x,z,.5))continue;k++;teil(x,h(x,z)+.05,z,R()<.55?rr(.25,.5):rr(.5,1.1))}})}

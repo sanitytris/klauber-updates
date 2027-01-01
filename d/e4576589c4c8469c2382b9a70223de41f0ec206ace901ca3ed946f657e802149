@@ -10,17 +10,19 @@ const TL=new THREE.TextureLoader,TC={};
 export const tex=(n,srgb)=>TC[n]||=TL.loadAsync(new URL(n+'.webp',import.meta.url).href).then(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t});
 export const ENV={tex:null,mats:[]};// gemeinsame Spiegelung des Himmels
 const merk=m=>{ENV.mats.push(m);m.envMap=ENV.tex;return m};
+// Streulicht auf den Bauteilen: gegen den Himmel und von vorn. Grundwert ist die rote Glut der Schwarzen Sonne, jede Karte stellt ihr eigenes ein
+export const STREU={a:{value:new THREE.Vector3(.62,.27,.17)},b:{value:new THREE.Vector3(.34,.12,.06)}};export const setzStreu=(a=[.62,.27,.17],b=[.34,.12,.06])=>{STREU.a.value.set(...a);STREU.b.value.set(...b)};
 export const setzEnv=t=>{for(const m of ENV.mats){const neu=!m.envMap!=!t;m.envMap=t;if(neu)m.needsUpdate=true}ENV.tex=t};
 // Oberfläche: Foto von drei Seiten am Bauteil ausgerichtet, abgestoßene Kanten, Dreckläufer, Rost
 export async function foto(n,{sc=.35,f=0xffffff,r=.9,me=0,nk=1,rost=0,kante=0,dreck=.5,env=.5,side=THREE.FrontSide,heb=0}={}){const[a,b]=await Promise.all([tex('x_'+n+'_a',1),tex('x_'+n+'_n')]),m=merk(new THREE.MeshStandardMaterial({color:f,roughness:r,metalness:me,envMapIntensity:env,side}));
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tA:{value:a},tB:{value:b},uO:{value:new THREE.Vector4(sc,nk,rost,kante)},uD:{value:new THREE.Vector2(dreck,(1.6+heb)*.85)}});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTp,vTn,vHa,vR0,vR1,vR2;').replace('#include <begin_vertex>',`#include <begin_vertex>
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tA:{value:a},tB:{value:b},uO:{value:new THREE.Vector4(sc,nk,rost,kante)},uD:{value:new THREE.Vector2(dreck,(1.6+heb)*.85)},uSa:STREU.a,uSb:STREU.b});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTp,vTn,vHa,vR0,vR1,vR2;').replace('#include <begin_vertex>',`#include <begin_vertex>
 {mat4 im=mat4(1.);
 #ifdef USE_INSTANCING
 im=instanceMatrix;
 #endif
 vec3 s=vec3(length(im[0].xyz),length(im[1].xyz),length(im[2].xyz));vHa=s*.5-abs(position*s);vTp=position*s+fract(im[3].xyz*vec3(.137,.071,.193))*29.;vTn=normal/max(s,vec3(1e-4));mat3 M=mat3(modelViewMatrix);vR0=M*(im[0].xyz/s.x);vR1=M*(im[1].xyz/s.y);vR2=M*(im[2].xyz/s.z);}`);
    s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-{vec3 q=(viewMatrix*vec4(.55,.30,.78,0.)).xyz,u=(viewMatrix*vec4(-.5,-.75,.4,0.)).xyz;totalEmissiveRadiance+=diffuseColor.rgb*uD.y*(vec3(.62,.27,.17)*pow(max(0.,dot(normal,q)*.5+.5),2.)+vec3(.34,.12,.06)*max(0.,dot(normal,u)));}`);s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTp,vTn,vHa,vR0,vR1,vR2;uniform sampler2D tA,tB;uniform vec4 uO;uniform vec2 uD;vec3 gW;').replace('#include <color_fragment>',`#include <color_fragment>
+{vec3 q=(viewMatrix*vec4(.55,.30,.78,0.)).xyz,u=(viewMatrix*vec4(-.5,-.75,.4,0.)).xyz;totalEmissiveRadiance+=diffuseColor.rgb*uD.y*(uSa*pow(max(0.,dot(normal,q)*.5+.5),2.)+uSb*max(0.,dot(normal,u)));}`);s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTp,vTn,vHa,vR0,vR1,vR2;uniform sampler2D tA,tB;uniform vec4 uO;uniform vec2 uD;uniform vec3 uSa,uSb;vec3 gW;').replace('#include <color_fragment>',`#include <color_fragment>
 {gW=pow(abs(normalize(vTn)),vec3(5.));gW/=gW.x+gW.y+gW.z;vec3 p=vTp*uO.x;vec3 a=texture2D(tA,p.zy).rgb*gW.x+texture2D(tA,p.xz).rgb*gW.y+texture2D(tA,p.xy).rgb*gW.z;vec3 g=p*.17;vec3 q=texture2D(tA,g.zy+.3).rgb*gW.x+texture2D(tA,g.xz+.3).rgb*gW.y+texture2D(tA,g.xy+.3).rgb*gW.z;float l=dot(q,vec3(.33));a*=.55+l*1.25;
 float la=texture2D(tA,vec2((vTp.x+vTp.z)*.11,vTp.y*.011)).g;a*=1.-uD.x*smoothstep(.30,.62,la)*(1.-gW.y);
 a=mix(a,vec3(.16,.062,.026)*(.6+1.6*l),smoothstep(.34,.60,l*.7+la*.5)*uO.z);

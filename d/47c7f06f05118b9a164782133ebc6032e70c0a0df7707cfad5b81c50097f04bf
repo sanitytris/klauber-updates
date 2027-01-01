@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {W} from '../world.js';
 import {atem} from '../lad.js';
-import {teile,Satz} from './bau.js';
+import {teile,Satz,setzStreu} from './bau.js';
 import {Werk,stoffe,wind} from './werk.js';
 import {kollision,netzKollision} from './kollision.js';
 const ST={};
@@ -22,7 +22,7 @@ const TON={wRot:['wRost',[1.12,.86,.78]],wGelb:['wGrau',[1.02,.90,.66]]},FO={b1:
 const sorten=K=>{for(const k of Object.keys(K.Z)){const[f,m]=k.split('|'),t=TON[m],z=(FO[f]||f)+'|'+(t?t[0]:m);if(z==k)continue;const L=K.Z[k];delete K.Z[k];if(t)for(const e of L)e[1]=t[1].map(v=>v*e[1]);const Q=K.Z[z]||=[];for(const e of L)Q.push(e)}for(const m in K.B){if(m=='asche'||m=='asph'){}}};
 // Maschinen, die es im Spiel nicht mehr gibt, werden durch das große Gerippe ersetzt oder fallen weg
 const ersatz=S=>{for(const k in S.L){if(/^kl_/.test(k))delete S.L[k];else if(/^mi_/.test(k)){const z='gr_'+k.slice(3);(S.L[z]||=[]).push(...S.L[k]);delete S.L[k]}}};
-export async function aufbau({M:mod,ort,saat,ton,nach,haut=()=>0,prog,name,ab=.3,bis=.72}){const o=[mod.OX,mod.OY,mod.OZ],b=mod.BASEN[0],Mt=ST[ton||'']||=await stoffe(ton),T=await teile(ort);await atem();
+export async function aufbau({M:mod,ort,saat,ton,nach,haut=()=>0,prog,name,ab=.3,bis=.72}){setzStreu();const o=[mod.OX,mod.OY,mod.OZ],b=mod.BASEN[0],Mt=ST[ton||'']||=await stoffe(ton),T=await teile(ort);await atem();
   const G=new THREE.Group;G.name=name;G.position.set(...o);const K=new Platz(Mt,(x,z)=>b.h(x,z),saat),S=new Satz(T);
   await prog(ab,name);await b.bau(K,S,G,T);ersatz(S);await prog(ab+(bis-ab)*.45,name);
   // Panzerwracks stellt das Spiel selbst auf (Kollision, Brand, Fernstufen); Wanne und Turm aus dem Satz entfallen dafür
@@ -46,7 +46,7 @@ function schein(L,[ox,oy,oz]){const n=L.length,P=new Float32Array(n*3),C=new Flo
 // Grobe Fassung für die Ferne: Eckpunkte in einem Raster zusammenlegen, entartete Dreiecke weg
 function grob(g,z){const P=g.attributes.position,N=g.attributes.normal,Q=g.attributes.uv,I=g.index,K=new Map,m=new Uint32Array(P.count),p=[],n=[],q=[],ix=[];for(let i=0;i<P.count;i++){const nx=N.getX(i),ny=N.getY(i),nz=N.getZ(i),a=Math.abs(nx),b=Math.abs(ny),c=Math.abs(nz),s=b>.6?(ny>0?2:3):a>c?0:1,k=(Math.round(P.getX(i)/z)+512)*6291456+(Math.round(P.getY(i)/z)+512)*6144+(Math.round(P.getZ(i)/z)+512)*6+s;let j=K.get(k);if(j===undefined){j=p.length/3;K.set(k,j);p.push(P.getX(i),P.getY(i),P.getZ(i));n.push(nx,ny,nz);q.push(Q.getX(i),Q.getY(i))}m[i]=j}
   for(let i=0;i<I.count;i+=3){const a=m[I.getX(i)],b=m[I.getX(i+1)],c=m[I.getX(i+2)];if(a!=b&&b!=c&&a!=c)ix.push(a,b,c)}const o=new THREE.BufferGeometry;o.setAttribute('position',new THREE.Float32BufferAttribute(p,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));o.setAttribute('uv',new THREE.Float32BufferAttribute(q,2));o.setIndex(ix);o.computeBoundingSphere();return o}
-const GROB={gr_:[.34,24],eu_:[.40,60],tu_:[.26,14],wa_:[.26,14]};
+const GROB={gr_:[.34,24],eu_:[.40,60],tu_:[.26,14],wa_:[.26,14],hA_:[.10,16]};
 // Kleinkram nur nah, Großes weit; grobe Fassung ab der Stufengrenze. Je Aufruf ein Viertel der Teile
 function sicht(G){const L=[];G.updateMatrixWorld(true);for(const o of G.children){if(!o.isInstancedMesh)continue;let g=0;const n=o.count,e=o.instanceMatrix.array;o.geometry.boundingSphere||o.geometry.computeBoundingSphere();for(let i=0;i<n;i++){const q=i*16;g+=Math.max(Math.hypot(e[q],e[q+1],e[q+2]),Math.hypot(e[q+4],e[q+5],e[q+6]),Math.hypot(e[q+8],e[q+9],e[q+10]))}g=g/n*o.geometry.boundingSphere.radius;const s=o.boundingSphere;if(g<.55)o.castShadow=false;
     L.push([o,s.center.clone().applyMatrix4(G.matrixWorld),s.radius,/^(gr_|eu_)/.test(o.name)?(o.name[0]=='e'?4000:900):/^(mantel|kopf_)/.test(o.name)?160:/^b_(licht|rotl|kalt|fenster)/.test(o.name)?1400:Math.min(4000,Math.max(70,g*130)),o.userData.stufen])}
