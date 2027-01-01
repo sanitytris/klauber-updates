@@ -12,7 +12,7 @@ export const U={ // gemeinsame Uniforms
   uTime:{value:0},uStorm:{value:0},uSun:{value:new V3(.33,.24,-.9).normalize()},uSunC:{value:new V3(1,.68,.4)},
   uHor:{value:new V3(.66,.45,.26)},uZen:{value:new V3(.27,.285,.315)},uGlow:{value:new V3(1,.55,.24)},uIn:{value:0},
   uFog:{value:new THREE.Vector4(.0030,26,.00085,.010)},uHd:{value:0},uFar:{value:null},uFarM:{value:new THREE.Matrix4()},uFarOn:{value:0},uNearC:{value:new V3()},
-  tNoise:{value:null},uWet:{value:0},tHi:{value:null},uHi:{value:new THREE.Vector4(.34,.30,.35,0)},uBz:{value:new THREE.Vector4(0,1,0,0)},uWs:{value:0},tBo:{value:null},uBo:{value:0},tDe:{value:null},uDe:{value:0},uBoe:{value:new THREE.Vector2(1,1)},uRs:{value:new THREE.Vector4(.14,0,2.4,0)},uKg:{value:0},uBl:{value:1},uKb:{value:0},tAs:{value:null},uAsP:{value:-1},tRs:{value:null},uPw:{value:.0006}}; // uRs: Riesensonne (Halbmesser im Bogenmaß, an, Helligkeit)
+  tNoise:{value:null},uWet:{value:0},tHi:{value:null},uHi:{value:new THREE.Vector4(.34,.30,.35,0)},uBz:{value:new THREE.Vector4(0,1,0,0)},uWs:{value:0},tBo:{value:null},uBo:{value:0},tDe:{value:null},uDe:{value:0},uBoe:{value:new THREE.Vector2(1,1)},uRs:{value:new THREE.Vector4(.14,0,2.4,0)},uKg:{value:0},uBl:{value:1},uKl:{value:new THREE.Vector3(12,38,.40)},uKb:{value:0},tAs:{value:null},uAsP:{value:-1},tRs:{value:null},uPw:{value:.0006}}; // uRs: Riesensonne (Halbmesser im Bogenmaß, an, Helligkeit)
 {const t=new THREE.DataTexture(new Uint8Array(4),1,1);t.needsUpdate=true;U.tHi.value=t;const z=new THREE.DataTexture(new Uint8Array([0,0,255,255]),1,1);z.needsUpdate=true;U.tRs.value=z}
 // Unter Windows (Direct3D, RTX 50) steigt der Treiber beim Programm mit der Riesensonne aus, teils erst Sekunden später. Dort gilt der Himmel, der sicher läuft
 export const BEWAEHRT=(/Windows/i.test(navigator.userAgent)&&!/[?&]neuhimmel/.test(location.search))||/[?&]althimmel/.test(location.search);
@@ -227,9 +227,14 @@ export const QVER=`uniform sampler2D tQa,tQb;uniform float uQn;float qver(vec2 s
 export const QK={tQa:{value:null},tQb:{value:null},uQn:{value:0}};{const t=new THREE.DataTexture(new Uint8Array(4),1,1);t.needsUpdate=true;QK.tQa.value=QK.tQb.value=t}
 // Staub zwischen Kamera und Punkt, im Mittel über den Strahl: dieselbe Dichte wie dichte() in aussen.js, als Formel für Rauch und Teilchen (staub.js rechnet es auf dem Prozessor genauer).
 // 0 klar, 1 noch 37 Prozent, 3 noch 5 Prozent. uKb: Boden unter der Kamera
-export const STAUB=`uniform float uKb;
-float stMit(float a,float b,float H){float d=b-a;return abs(d)<.5?exp(-.5*(a+b)/H):H*(exp(-a/H)-exp(-b/H))/d;}
-float staubTau(vec3 p){float a=max(cameraPosition.y-uKb,0.),b=max(p.y-uKb,0.),g=max(uKb*.4,-14.);return length(p-cameraPosition)*((uFog.x*.95*stMit(a+g,b+g,uFog.y)+uFog.z)*(1.+7.*uStorm)+uStorm*uStorm*.035+step(.5,uKg)*(1.-.5*uStorm)*.0150*stMit(a,b,4.8));}
+// Freier Umkreis auf der ersten Karte (gemessen an Scorched Enclave, info/09, Zehnte Runde): bis uKl.x Metern kein Staub, bis uKl.y wächst er auf den Anteil uKl.z,
+// zwischen 170 und 420 m auf die volle Dichte. klarD: Anteil in der Entfernung t, klarW: wie viele Meter vollen Staubs bis L zusammenkommen (Integral von klarD)
+export const KLAR=`float klarI(float a,float b,float L){float c=clamp((L-a)/(b-a),0.,1.);return (b-a)*c*c*c*(1.-.5*c)+max(L-b,0.);}
+float klarD(float t){return uKg>.5?mix(uKl.z*smoothstep(uKl.x,uKl.y,t)+(1.-uKl.z)*smoothstep(170.,420.,t),1.,uStorm):1.;}
+float klarW(float L){return uKg>.5?mix(uKl.z*klarI(uKl.x,uKl.y,L)+(1.-uKl.z)*klarI(170.,420.,L),L,uStorm):L;}\n`;
+export const STAUB=`uniform float uKb;uniform vec3 uKl;
+${KLAR}float stMit(float a,float b,float H){float d=b-a;return abs(d)<.5?exp(-.5*(a+b)/H):H*(exp(-a/H)-exp(-b/H))/d;}
+float staubTau(vec3 p){float a=max(cameraPosition.y-uKb,0.),b=max(p.y-uKb,0.),g=max(uKb*.4,-14.);return klarW(length(p-cameraPosition))*((uFog.x*.95*stMit(a+g,b+g,uFog.y)+uFog.z)*(1.+7.*uStorm)+uStorm*uStorm*.035+step(.5,uKg)*(1.-.5*uStorm)*.0150*stMit(a,b,4.8));}
 // ganz fern löst sich dunkler Rauch auf, statt als Fleck stehen zu bleiben
 float staubWeg(float T){return min(1.,T*2.8);}`;
 const DEPTHFN=`uniform sampler2D tD;uniform vec2 uNF;float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}`;
