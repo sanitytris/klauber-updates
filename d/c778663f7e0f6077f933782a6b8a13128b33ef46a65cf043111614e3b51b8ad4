@@ -10,7 +10,7 @@ Riss riss(vec3 w,vec2 dX,vec2 dY,vec3 N,vec3 V,vec3 S,float L,float sa){Riss r;V
   // steile Bruchkante: eigene Richtung und Lage entlang der Kante, dort wird Fels von der Seite aufgetragen
   {float e=.0021+length(dx)*.6;vec2 g=vec2(textureGrad(tRh,u+vec2(e,0.),dx,dy).r-textureGrad(tRh,u-vec2(e,0.),dx,dy).r,textureGrad(tRh,u+vec2(0.,e),dx,dy).r-textureGrad(tRh,u-vec2(0.,e),dx,dy).r)*rTie/(2.*e*rMas);float gs=length(g);if(gs>.05){r.wn=-g/gs;r.wa=smoothstep(.8,2.4,gs)*p*step(sa+.01,h);r.wt=abs(r.wn.x)>abs(r.wn.y)?w.z+r.v.y:w.x+r.v.x;h=mix(h,max(k,sa),r.wa);}}
   if(S.y>.02&&p>.25){vec2 e=S.xz/max(S.y,.10)*rTie/rMas*p;float g=0.;for(int i=1;i<=7;i++){float t=float(i)/7.;t*=t;t*=1.-h;g=max(g,(textureGrad(tRh,u+e*t,dx,dy).r-h-t)/(t*.35+.05));}r.sch=1.-clamp(g*1.5,0.,1.)*p;}}
- vec3 a=textureGrad(tRh,u,dx,dy).rgb;vec2 c=mat2(.8,.6,-.6,.8)*w.xz/(rMas*3.7);mat2 M=mat2(.8,.6,-.6,.8);vec2 cx=M*dX/(rMas*3.7),cy=M*dY/(rMas*3.7);vec3 b=textureGrad(tRh,c,cx,cy).rgb;float f=smoothstep(14.,70.,L);
- vec3 n=textureGrad(tRn,u,dx,dy).xyz*2.-1.,o=textureGrad(tRn,c,cx,cy).xyz*2.-1.;n.xy=n.xy*(1.-f*.45)*1.1+vec2(o.x*.8+o.y*.6,o.y*.8-o.x*.6)*(.25+.75*f);
- r.ton=mix(a.b,b.b,.25+.35*f);r.ao=mix(a.g,a.g*.45+b.g*.55,.2+.6*f);h=mix(a.r,b.r,.55*f);r.h=h;r.m=smoothstep(-.05,.07,h-sa);r.n=normalize(vec3(n.x,1.,n.y));return r;}
+ vec3 a=textureGrad(tRh,u,dx,dy).rgb;vec2 c=mat2(.8,.6,-.6,.8)*w.xz/(rMas*3.7);mat2 M=mat2(.8,.6,-.6,.8);/* zweite, größere Kopie nur als weiche Tönung gegen Wiederholung. Ihre Risse und Neigungen dürfen nie dazukommen: Sie haben keine Tiefe und lagen als aufgemalte Wülste quer über den Platten (Tristan, 1.1.2027, 17:05) */float f=smoothstep(14.,70.,L);vec3 b=textureLod(tRh,c,6.5).rgb,aw=textureLod(tRh,u,5.).rgb;
+ vec3 n=textureGrad(tRn,u,dx,dy).xyz*2.-1.;n.xy*=1.25;
+ r.ton=clamp(mix(a.b,aw.b,.38)+(b.b-.54)*(.7+.5*f),0.,1.);r.ao=a.g*a.g;h=a.r;r.h=h;r.m=smoothstep(-.05,.07,h-sa);r.n=normalize(vec3(n.x,1.,n.y));return r;}
 `;
