@@ -1,7 +1,7 @@
 // Eintrag der Felsstadt für karten.js. Plan und Bauten aus der Ansicht werkzeug/aschestadt, umgesetzt mit werkzeug/gebiet/umbau.py
 import {W} from '../world.js';
 import {LACK} from '../hof.js';
-import {atem} from '../lad.js';
+import {atem,warte} from '../lad.js';
 import {ascheHimmel} from '../finsternis.js';
 const SCH=[470,285],KREUZ=[-644,214],PANZ=[-386,63],WRACK=[422,58],FELS=[31,-192],FEST=[107,168],BR=[523,-122],OST=[634,-181];
 const nah=(x,z,p,r)=>Math.hypot(x-p[0],z-p[1])<r,bahn=(x,z)=>{const q=(z+60-(390-.4745*(x-170+840)))*.903;return x<470?Math.min(Math.abs(q),Math.abs(q-40)):99};
@@ -23,7 +23,7 @@ export const felsstadt=tage=>({n:'Aschestadt',ohne:['mittag'],tage:klar(tage),sc
   lager:[[SCH[0],SCH[1]-14,26,22,'LAG'],[-170,110,26,14,'KRIEG'],[300,270,22,14,'KRIEG'],[-480,130,22,12,'KRIEG'],[-620,240,24,12,'LAG'],[40,-90,30,16,'HAUS']],
   async bau(B,prog){await prog(.26,'Schacht am Bruch');B.headframe(SCH[0],SCH[1]);W.exits[0].n='Schacht am Bruch';
     for(const[x,z,r,h,n]of[[-19,6,.1,0,'cont'],[-19.4,5,.3,2.6,'cont'],[19,8,-.2,0,'cont'],[23,-3,1.45,0,'conto']])B.box20(SCH[0]+x,SCH[1]+z,r,{n,...(h?{h,k:0}:{}),c:LACK[(Math.abs(x*3)|0)%LACK.length]});B.bags(SCH[0]-9,SCH[1]-30,Math.PI,6,3);B.bags(SCH[0]+11,SCH[1]-28,Math.PI+.2,5,3);
-    const[{aufbau,beute,frei},M]=await Promise.all([import('../gebiet/karte.js'),import('./stadt.js')]);await atem();W.group.add(ascheHimmel());
+    const[{aufbau,beute,frei},M]=await warte(Promise.all([import('../gebiet/karte.js'),import('./stadt.js')]));await atem();W.group.add(ascheHimmel());
     const A=await aufbau({M,ort:new URL('./',import.meta.url),saat:1200,name:'Aschestadt',prog,nach:k=>frei(k,[[[-66,216],[32,178],[58,168]],[[88,116],[112,126],[117,140],[108,158]]],3.4),haut:m=>m.name=='schmelzer'?.663:null});this.sicht=A.schritt;
     await prog(.76,'Beute');const N=(A.nester||[]).map(q=>Array.isArray(q)?q:[q.x,q.y,q.z]).filter(q=>q.length>=3);
     beute(B,[['kiste',-630,224,.4],['tresor',-658,228,2],['koffer',-640,246,1],['kiste',-330,20,.6],['koffer',-440,140,1.4],['kiste',-350,150,2],['kiste',20,-120,.3],['spind',52,-110,1],['koffer',-20,-130,2],['kiste',90,-130,.2],['kiste',390,120,1],['koffer',470,10,.4],['kiste',340,40,2],['kiste',600,-120,.3],['tresor',618,-150,1],['koffer',650,-130,2],['kiste',60,100,.3],['kiste',170,110,.5]]);

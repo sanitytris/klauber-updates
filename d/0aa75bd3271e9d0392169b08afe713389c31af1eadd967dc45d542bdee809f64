@@ -12,7 +12,10 @@ export const vorrat=()=>VR.size;
 export const AT={ms:6,t:0,voll:false,vor:null,nach:null,pausen:0};
 const eilig=()=>AT.voll||self.__test&&!self.__fein;
 const bildAb=()=>new Promise(r=>{let f=0;const z=()=>{if(!f){f=1;r()}};if(eilig())setTimeout(z);else{requestAnimationFrame(()=>setTimeout(z));setTimeout(z,140)}});
-export async function atem(){const n=performance.now();if(self.__fein)(self.__LANG||(self.__LANG=[])).push([n,new Error().stack.split('\n').slice(2,4).join('|')]);if(n-AT.t<(document.hidden?300:eilig()?70:AT.ms))return;AT.pausen++;AT.vor?.();try{await bildAb()}finally{AT.nach?.();AT.t=performance.now()}}
+export async function atem(){const n=performance.now();if(self.__fein)(self.__LANG||(self.__LANG=[])).push([n,new Error().stack.split('\n').slice(2,4).join('|')]);if(n-AT.t<(document.hidden?300:eilig()?70:AT.ms))return;AT.pausen++;const war=AT.vor?.();try{await bildAb()}finally{if(war)AT.nach?.();AT.t=performance.now()}}
+// Beim Bauen einer Karte NIE schlicht `await` auf Dateien oder import(): Solange gewartet wird, läuft das Spiel weiter, und wer in der Base steht, sähe die halbfertige Karte (Tristan, 1.1.2027, Grabenfront).
+// warte(p) gibt dem Spieler für die Wartezeit seine Umgebung zurück, so wie atem() es tut
+export async function warte(p){const war=AT.vor?.();try{return await p}finally{if(war)AT.nach?.()}}
 // Pakete nacheinander aufbauen: Während eins entsteht, wird das nächste schon entpackt. Fehlt eins, kommen die übrigen trotzdem
 const TIEF=Math.max(2,Math.min(4,(navigator.hardwareConcurrency||4)>>1));/* so viele Pakete werden gleichzeitig entpackt */
 export async function reihe(L,holen,bauen,prog){const V=[];let k=0,f=0,err=null;for(;;){while(V.length<TIEF&&k<L.length){const n=L[k++];V.push([n,holen(n).then(d=>({d}),e=>({e}))])}const q=V.shift();if(!q)break;const{d,e}=await q[1];if(e)err??=e;else try{await atem();await bauen(q[0],d);await BC.platz()}catch(x){err??=x}prog?.(++f/L.length);await atem()}if(err)throw err}

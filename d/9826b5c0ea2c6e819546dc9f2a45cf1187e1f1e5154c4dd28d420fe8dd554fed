@@ -6,7 +6,7 @@ import {TEX} from '../gfx.js';
 import {bodenMat,AU} from '../aussen.js';
 import {stell,LACK} from '../hof.js';
 import {FZ} from '../fahrzeug.js';
-import {hol,atem} from '../lad.js';
+import {hol,atem,warte} from '../lad.js';
 import {Wagen,ladeWagen} from '../auto.js';
 import {Bau,Satz,teile,fern,reihe,brocken,stoffe,V,zufall,lerp,clamp,ss} from '../asche/bau.js';
 import {bagger} from './bagger.js';
@@ -29,7 +29,7 @@ export const tagebau=tage=>({ein:1,ohneHorizont:1,far:15000,n:'Tagebau',tage,sch
   lager:[[SCH[0],SCH[1]-14,26,22,'LAG'],[LAGER[0],LAGER[1],40,26,'LAG'],[BAG[0]+40,BAG[1]+20,40,30,'LAG'],[START[0],START[1],18,10,'KRIEG'],[HALDE[0],HALDE[1],24,14,'KRIEG'],[260,60,20,14,'KRIEG'],[-380,240,20,14,'KRIEG']],
   async bau(B_,prog){const h=(x,z)=>W.hAt(x,z),R=zufall(907),rr=(a,b)=>a+R()*(b-a);await prog(.27,'Förderschacht');B_.headframe(...SCH);W.exits[0].n='Förderschacht';W.exits[0].start=[START[0]+5,START[1]+4,2.6];
     for(const[x,z,r,g,n]of[[-19,6,.1,0,'cont'],[-19.4,5,.3,2.6,'cont'],[19,8,-.2,0,'cont'],[23,-3,1.45,0,'conto']])B_.box20(SCH[0]+x,SCH[1]+z,r,{n,...(g?{h:g,k:0}:{}),c:LACK[(Math.abs(x*3)|0)%LACK.length]});
-    const T=await teile(hol);await atem();const G=new THREE.Group;G.name='tagebau';W.group.add(G);await prog(.33,'Umland');const UL=await umland(G,this.tage?.abend?.sun);
+    const T=await warte(teile(hol));await atem();const G=new THREE.Group;G.name='tagebau';W.group.add(G);await prog(.33,'Umland');const UL=await umland(G,this.tage?.abend?.sun);
     await prog(.38,'Riesenbagger');{const st=stoffe(),S=(f,r,o={})=>{const m=(o.me>.05||o.rost?st.steel:st.conc).clone();m.onBeforeCompile=(o.me>.05||o.rost?st.steel:st.conc).onBeforeCompile;m.customProgramCacheKey=(o.me>.05||o.rost?st.steel:st.conc).customProgramCacheKey;const c=new THREE.Color(f);m.color.setRGB(c.r*5.2+.12,c.g*5.2+.10,c.b*5.2+.08);return m};
       const g=bagger(S);g.position.set(BAG[0],14-1.6,BAG[1]);g.rotation.y=PI;g.scale.setScalar(BAG[2]);g.name='bagger';G.add(g);const L=[];for(const o of g.children)if(o.isInstancedMesh&&!o.geometry.attributes.color)o.geometry.setAttribute('color',new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count*3).fill(1),3));void L;
       // Raupen und Unterbau fest, darüber ist er unerreichbar
@@ -63,7 +63,7 @@ export const tagebau=tage=>({ein:1,ohneHorizont:1,far:15000,n:'Tagebau',tage,sch
       mr.map=TEX.rock_a;mr.normalMap=TEX.rock_n;rohr(-9,-3,1.5,10,.35,.03);rohr(8.5,-4,1.1,8,-.3,-.05)}
     await prog(.66,'Aufbau');await K.fuellen(G);SA.fuellen(G);
     // dein Wagen, oder was davon übrig ist
-    if(TR.r)try{await ladeWagen(TR.r,WAGEN.k,()=>{},1)}catch(e){console.warn('Wagen',String(e))}if(FZ.typ['au_'+WAGEN.k]){const w=new Wagen(WAGEN),[x,z]=WRACK,y=h(x,z);w.licht(3,1.2,1.6);TR.wagen=w;w.m.position.set(x,y+.32,z);w.m.rotation.set(.19,WAGENY,.10,'YXZ');w.achse[0].position.y-=.12;w.achse[0].rotation.z=.2;G.add(w.m);W.addCol({x,z,c:Math.cos(WAGENY),s:Math.sin(WAGENY),hx:1.05,hz:2.4,y0:y-1,y1:y+1.7,rd:0,sl:0});W.lamps.push({x:x+2.6,y:y+.8,z:z-.6,c:[1,.80,.55],s:.7})}
+    if(TR.r)try{await warte(ladeWagen(TR.r,WAGEN.k,()=>{},1))}catch(e){console.warn('Wagen',String(e))}if(FZ.typ['au_'+WAGEN.k]){const w=new Wagen(WAGEN),[x,z]=WRACK,y=h(x,z);w.licht(3,1.2,1.6);TR.wagen=w;w.m.position.set(x,y+.32,z);w.m.rotation.set(.19,WAGENY,.10,'YXZ');w.achse[0].position.y-=.12;w.achse[0].rotation.z=.2;G.add(w.m);W.addCol({x,z,c:Math.cos(WAGENY),s:Math.sin(WAGENY),hx:1.05,hz:2.4,y0:y-1,y1:y+1.7,rd:0,sl:0});W.lamps.push({x:x+2.6,y:y+.8,z:z-.6,c:[1,.80,.55],s:.7})}
     W.fires.push(TR.feuer={x:WRACK[0]-4.4,y:h(WRACK[0]-4.4,WRACK[1]+1.6)+.1,z:WRACK[1]+1.6,s:.5,oel:1});
     for(const[x,z,s]of[[-420,60,2.2],[300,330,2],[-240,420,2.4],[520,60,1.8],[40,470,2]]){W.fires.push({x,y:h(x,z)+.1,z,s,oel:1});W.schwel.push({x,y:h(x,z),z,H:s*24,dn:.34,r:12})}
     await prog(.72,'Beute');const L_=(n,x,z,r)=>{const p={x,y:h(x,z),z};if(W.push(p,.8,2,.1)&&W.push(p,.8,2,.1))return;B_.G.push(p.x,h(p.x,p.z),p.z);B_.loot(n,0,0,0,r);B_.G.pop()};
@@ -75,7 +75,7 @@ function triUv(g){const p=g.attributes.position,u=new Float32Array(p.count*2);fo
 const UX=-6464,UZ=-1120,UD=12;
 const bildU=async n=>{const b=await createImageBitmap(await(await hol(new URL(n,import.meta.url).href)).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}),t=new THREE.Texture(b);t.flipY=false;t.colorSpace=THREE.NoColorSpace;t.anisotropy=8;t.needsUpdate=true;return t};
 const SAUM=576,SK=192; // Ring hinter dem Kartenrand: feines Netz, Kacheln zu 192 m
-async function umland(G,so=[-.62,.42,.40]){const[lh,lN,bu,tN,tF]=await Promise.all([hol(new URL('land_h.bin',import.meta.url).href).then(r=>r.arrayBuffer()),bildU('land_n.webp'),hol(new URL('umland.bin',import.meta.url).href).then(r=>r.arrayBuffer()),bildU('umland_n.webp'),bildU('umland_f.webp')]),D=new Uint16Array(bu),NX=667,NZ=587,Y=new Float32Array(NX*NZ);
+async function umland(G,so=[-.62,.42,.40]){const[lh,lN,bu,tN,tF]=await warte(Promise.all([hol(new URL('land_h.bin',import.meta.url).href).then(r=>r.arrayBuffer()),bildU('land_n.webp'),hol(new URL('umland.bin',import.meta.url).href).then(r=>r.arrayBuffer()),bildU('umland_n.webp'),bildU('umland_f.webp')])),D=new Uint16Array(bu),NX=667,NZ=587,Y=new Float32Array(NX*NZ);
   for(let j=0,k=0;j<NZ;j++){let v=0;for(let i=0;i<NX;i++,k++){v=(v+D[k]-32768)&65535;Y[k]=(v-30000)/100}}const Y0=Y.slice();
   /* Höhen aufrauen, an Hängen mehr als auf Flächen: Das Gitter allein war zu glatt */{const h=(i,j)=>{const s=Math.sin(i*127.1+j*311.7)*43758.5453;return s-Math.floor(s)-.5},Z=new Float32Array(NX*NZ);for(let j=1;j<NZ-1;j++)for(let i=1;i<NX-1;i++){const k=j*NX+i,st=Math.min(1,(Math.abs(Y[k+1]-Y[k-1])+Math.abs(Y[k+NX]-Y[k-NX]))/16);Z[k]=h(i,j)*(.7+4.6*st)+h(i>>2,j>>2)*2.2*st}for(let k=0;k<Y.length;k++)Y[k]+=Z[k]}
   await atem();

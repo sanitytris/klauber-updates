@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {W} from '../world.js';
 import {stell,LACK} from '../hof.js';
 import {FZ} from '../fahrzeug.js';
-import {hol,atem} from '../lad.js';
+import {hol,atem,warte} from '../lad.js';
 import {ascheHimmel} from '../finsternis.js';
 import {teile,linD} from './bau.js';
 import {baueAsche,SCH,KREUZ,BR,HUETT,KLUFT,HOCH,SUED} from './stadt.js';
@@ -24,7 +24,7 @@ export const asche=tage=>({ein:1,n:'Alte Aschestadt',tage,schacht:'Schacht Süd'
   lager:[[SCH[0],SCH[1]-14,26,22,'LAG'],[KREUZ[0]+6,KREUZ[1]+36,26,14,'LAG'],[210,395,20,16,'KRIEG'],[-190,350,20,16,'KRIEG'],[-420,560,20,16,'KRIEG'],[330,620,20,16,'KRIEG'],[-140,-30,40,26,'HAUS'],[60,96,22,12,'KRIEG'],[60,318,24,12,'KRIEG']],
   async bau(B,prog){const P=async(p,t)=>{await prog(p,t)};await P(.27,'Schacht Süd');B.headframe(SCH[0],SCH[1]);W.exits[0].n='Schacht Süd';
     for(const[x,z,r,h,n]of[[-19,6,.1,0,'cont'],[-19.4,5,.3,2.6,'cont'],[-22,-8,1.7,0,'conto'],[19,8,-.2,0,'cont'],[23,-3,1.45,0,'conto']])B.box20(SCH[0]+x,SCH[1]+z,r,{n,...(h?{h,k:0}:{}),c:LACK[(Math.abs(x*3)|0)%LACK.length]});B.bags(SCH[0]-9,SCH[1]-30,PI,6,3);B.bags(SCH[0]+11,SCH[1]-28,PI+.2,5,3);
-    const T=await teile(hol);await atem();const G=new THREE.Group;G.name='aschestadt';W.group.add(G);W.group.add(ascheHimmel());
+    const T=await warte(teile(hol));await atem();const G=new THREE.Group;G.name='aschestadt';W.group.add(G);W.group.add(ascheHimmel());
     const lampen={add(x,y,z,s,f,fl){if(W.lamps.length<90&&f!=0xcfe0ff&&s<200)W.lamps.push({x,y,z,c:[1,.52,.20],s:Math.min(1.2,.4+s*.012)})}};
     this.sicht=await baueAsche({G,T,FZ,L_:lampen,stell,B_:B,feuerZu:f=>W.fires.push(f),rauchZu:q=>W.schwel.push(q),prog:P});
     // Beute an den Orten: auf der Brücke, am Kreuz, im Hüttenhang, zwischen den Türmen

@@ -10,7 +10,7 @@ import {stell,LACK,HOF} from './hof.js';
 import {brueckenBau} from './bruecke.js';
 import {RU as RUI} from './ruinen.js';
 import {HO} from './horizont.js';
-import {atem} from './lad.js';
+import {atem,warte} from './lad.js';
 // Fernleitung aus dem Modul der Riesenbauten; vorher geladen, damit der Bau nicht auf das Netz wartet
 let leitung_=null;export const vorRiesen=async()=>{leitung_=(await import('./riesen.js')).leitung};
 export const SIZE=1536,N=2048,CELL=.75,HS=SIZE/2;
@@ -309,7 +309,7 @@ export async function buildWorld(prog,K){setKarte(K);AU.ris.value=(!K||K.ris)&&A
   await prog(.5,'Kühlwerk');cooler(478,330,78,0,3);await atem();cooler(400,418,78,.75,9);await atem();hall(478,418,.2,26,7,10);G.push(525,W.hAt(525,372),372);G.cyl('turm',0,27,0,3.6,2.7,56,34,{b:0,s:1,c:[.86,.82,.76]});for(let i=1;i<7;i++)G.torus('steel',0,i*8.2,0,3.62-i*.128,.09,{u:34,v:5,c:DK});G.pop();rubble(520,366,10,40,'stein');
   await prog(.58,'Der Liegende');bagger(330,-70,.75);
   await prog(.64,'Frachter Ikarus');freighter(-480,-40,.6);
-  {if(!leitung_)await vorRiesen();leitung_(G,[[[-352,506],[-300,498]],[[-284,494],[-224,502],.5],[[-206,508],[-154,498],1.6],[[-300,-486],[-248,-498]],[[-232,-502],[-176,-514],.8],[[-160,-516],[-112,-528]],[[-575,96],[-520,106],1],[[-505,110],[-446,102]],[[120,470],[172,462]],[[188,458],[246,466],1.2]],4.3)}
+  {if(!leitung_)await warte(vorRiesen());leitung_(G,[[[-352,506],[-300,498]],[[-284,494],[-224,502],.5],[[-206,508],[-154,498],1.6],[[-300,-486],[-248,-498]],[[-232,-502],[-176,-514],.8],[[-160,-516],[-112,-528]],[[-575,96],[-520,106],1],[[-505,110],[-446,102]],[[120,470],[172,462]],[[188,458],[246,466],1.2]],4.3)}
   await prog(.7,'Tanklager');[[-410,-470,2.9,0,[.80,.76,.66]],[-385,-475,1.2,0,[.62,.64,.56]],[-360,-470,-1.20,1],[-412,-440,-.4,0,[.72,.62,.50]],[-392,-418,3.9,0,[.78,.76,.72]]].forEach(a=>tank(...a));await atem();for(const[X,r]of[[-418,0],[-406,1],[-394,0],[-382,1],[-358,0],[-346,1]])stell('rohrbr',X,-455,Math.PI/2+r*Math.PI,{c:[[.62,.60,.54],[.56,.60,.58]][r]});stell('rohrbr',-370,-454.4,Math.PI/2+.16,{h:-.55,rz:.30,frei:1});{const y=W.hAt(-370,-455);for(const a of[-4,0,4])kast(-370+a,-454.4,.0,2.1,1.5,y-1,y+2.2)}
   // Beute auf den Dächern: ein Ausguck mit Sandsäcken
   {const y=W.hAt(-385,-475)+11.6;G.push(-385,y,-475,0);loot('kiste',5.2,.30,4.2,.6);loot('koffer',-4.4,.32,5.0,2);G.pop();for(const[a,b,r]of[[7.2,3.4,-.44],[5.6,5.6,-.79],[3.4,7.2,-1.13]])stell('sackw',-385+a,-475+b,r,{y:y+.02,c:[.95,.92,.86]})}  await prog(.76,'Bunkerlinie');bunker(372,-420,Math.PI/2+.1);bunker(392,-462,Math.PI/2-.1);bunker(405,-380,Math.PI/2+.35);bunker(-255,-215,-1.7);await atem();teeth(345,-425,Math.PI/2,24);teeth(-215,-190,1.4,12);for(const[a,b]of[[[336,-470],[332,-380]],[[-205,-235],[-198,-165]],[[150,-250],[205,-205]]]){wire(a,b);await atem()}for(let i=0;i<46;i++){const x=-180+R()*560,z=-330+R()*150;if(Math.hypot(x-GR.x,z-GR.z)>GR.R+12)hedge(x,z)}for(let i=0;i<30;i++){const x=(R()-.5)*900,z=(R()-.5)*760;if(Math.hypot(x-GR.x,z-GR.z)>GR.R+14&&!T.some(d=>Math.hypot(d.x-x,d.z-z)<18))bags(x,z,R()*6.28,3+R()*3,2+(R()*2|0))}

@@ -1,7 +1,7 @@
 // Gemeinsamer Aufbau der großen Gebiete (Felsstadt, Grabenfront): Bausatz füllen, Kollision, Lichter, Feuer, Rauch, Sichtweiten
 import * as THREE from 'three';
 import {W} from '../world.js';
-import {atem} from '../lad.js';
+import {atem,warte} from '../lad.js';
 import {teile,Satz,setzStreu} from './bau.js';
 import {Werk,stoffe,wind} from './werk.js';
 import {kollision,netzKollision} from './kollision.js';
@@ -22,7 +22,7 @@ const TON={wRot:['wRost',[1.12,.86,.78]],wGelb:['wGrau',[1.02,.90,.66]]},FO={b1:
 const sorten=K=>{for(const k of Object.keys(K.Z)){const[f,m]=k.split('|'),t=TON[m],z=(FO[f]||f)+'|'+(t?t[0]:m);if(z==k)continue;const L=K.Z[k];delete K.Z[k];if(t)for(const e of L)e[1]=t[1].map(v=>v*e[1]);const Q=K.Z[z]||=[];for(const e of L)Q.push(e)}for(const m in K.B){if(m=='asche'||m=='asph'){}}};
 // Maschinen, die es im Spiel nicht mehr gibt, werden durch das große Gerippe ersetzt oder fallen weg
 const ersatz=S=>{for(const k in S.L){if(/^kl_/.test(k))delete S.L[k];else if(/^mi_/.test(k)){const z='gr_'+k.slice(3);(S.L[z]||=[]).push(...S.L[k]);delete S.L[k]}}};
-export async function aufbau({M:mod,ort,saat,ton,nach,haut=()=>0,prog,name,ab=.3,bis=.72}){setzStreu();const o=[mod.OX,mod.OY,mod.OZ],b=mod.BASEN[0],Mt=ST[ton||'']||=await stoffe(ton),T=await teile(ort);await atem();
+export async function aufbau({M:mod,ort,saat,ton,nach,haut=()=>0,prog,name,ab=.3,bis=.72}){setzStreu();const o=[mod.OX,mod.OY,mod.OZ],b=mod.BASEN[0],Mt=ST[ton||'']||=await warte(stoffe(ton)),T=await warte(teile(ort));await atem();
   const G=new THREE.Group;G.name=name;G.position.set(...o);const K=new Platz(Mt,(x,z)=>b.h(x,z),saat),S=new Satz(T);
   await prog(ab,name);await b.bau(K,S,G,T);ersatz(S);await prog(ab+(bis-ab)*.45,name);
   // Panzerwracks stellt das Spiel selbst auf (Kollision, Brand, Fernstufen); Wanne und Turm aus dem Satz entfallen dafür
