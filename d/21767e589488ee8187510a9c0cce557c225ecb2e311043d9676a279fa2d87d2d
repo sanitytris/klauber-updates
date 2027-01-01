@@ -19,7 +19,7 @@ kalk:{n:'Kalkgrund',tage:{abend:{n:'Glutstaub',d:'Die Sonne steckt irgendwo im S
 asche:asche(SONNE),
 // Felsstadt: aus der 3D-Ansicht des vierten Chats übernommen (werkzeug/aschestadt, werkzeug/gebiet)
 felsstadt:felsstadt(SONNE),
-graben:grabenfront(SONNE),
+graben:grabenfront(),
 // Der Tagebau: Ankunft nach dem Sandsturm (sturm/), steht noch nicht in der Auswahl am Aufzug
 tagebau:tagebau({abend:{n:'Nach dem Sturm',d:'Der Staub hängt noch in der Luft. Die Sonne kommt nur als trüber Fleck durch.',hiB:'blei',sun:[-.62,.42,.40],c:[1,.68,.40],i:8.5,hor:[.62,.325,.145],zen:[.115,.082,.062],glow:[1.9,.90,.33],env:4.6,fog:[.00045,60,.00007,0],exp:1.62,hi:[.56,.50,.14],ws:.85}}),
 // Das Anfangsgebiet (anfang.js): Schlucht vom Wrack zum Schacht. ein: steht nicht in der Auswahl am Aufzug. Gelände und Weg aus werkzeug/anfang_gel.py

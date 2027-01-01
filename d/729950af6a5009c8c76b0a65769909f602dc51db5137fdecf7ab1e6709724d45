@@ -1,0 +1,45 @@
+// Himmel der Grabenfront: am Tag schwere graubraune Haufenwolken mit blassgelben Löchern, nachts blaugrüner Nebel mit sinkenden roten Leuchtkugeln.
+// Eigene Kuppel über dem gerechneten Himmel. Bilder au/graben_tag.webp und au/graben_nacht.webp: Helligkeit auf der Farbrampe, räumlich gerechnet mit werkzeug/himmel (finster.c ART 4 und 5, pack.py).
+// Mitte des Bildes = Richtung der Sonne. Geladen wird über as: in der Tageszeit (aussen.js ladeAsche), im Speicher liegt immer nur eines
+import * as THREE from 'three';
+import {U,SKY,puff} from '../gfx.js';
+import {W} from '../world.js';
+// Lichtwerte je Helligkeit: GOLD Tag, GLUT Tag nahe der Sonne, MOND Nacht
+const ORT=[0,.16,.30,.44,.57,.70,.82,.92,1],
+ GOLD=[[.0068,.0107,.0094],[.0170,.0200,.0170],[.0331,.0331,.0272],[.0529,.0488,.0384],[.0840,.0752,.0498],[.1520,.1300,.0740],[.3050,.2560,.1230],[.5800,.4760,.2080],[1.5600,1.2150,.4300]],
+ GLUT=[[.0107,.0100,.0081],[.0239,.0193,.0156],[.0430,.0331,.0247],[.0728,.0508,.0348],[.1321,.0728,.0411],[.2822,.1249,.0529],[.6956,.2338,.0802],[1.6521,.4214,.1397],[3.8973,.9227,.2822]],
+ MOND=[[0,.0045,.0051],[.0001,.0094,.0100],[.0004,.0156,.0163],[.0016,.0216,.0231],[.0045,.0288,.0305],[.0100,.0384,.0402],[.0193,.0549,.0581],[.0357,.0802,.0840],[.0635,.1214,.1267]];
+// weiche Kurven ohne Knick, sonst sieht man Stufen
+function rampen(){const N=512,n=ORT.length,d=new Uint16Array(N*3*4),hf=THREE.DataUtils.toHalfFloat,h=ORT.slice(1).map((o,i)=>o-ORT[i]);
+ [GOLD,GLUT,MOND].forEach((R,z)=>{for(let c=0;c<3;c++){const s=h.map((e,i)=>(R[i+1][c]-R[i][c])/e),m=[s[0]];m[n-1]=s[n-2];for(let i=1;i<n-1;i++){const a=2*h[i]+h[i-1],b=h[i]+2*h[i-1];m[i]=s[i-1]*s[i]<=0?0:(a+b)/(a/s[i-1]+b/s[i])}
+  for(let x=0,i=0;x<N;x++){const t=x/(N-1);while(i<n-2&&t>ORT[i+1])i++;const u=(t-ORT[i])/h[i],v=u*u,w=v*u;d[(z*N+x)*4+c]=hf(Math.max(0,(2*w-3*v+1)*R[i][c]+(w-2*v+u)*h[i]*m[i]+(3*v-2*w)*R[i+1][c]+(w-v)*h[i]*m[i+1]));d[(z*N+x)*4+3]=hf(1)}}});
+ const t=new THREE.DataTexture(d,N,3,THREE.RGBAFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t}
+const nacht=()=>U.uSun.value.x<0; // am Tag steht die Sonne im Osten, nachts der Mond im Westen
+const SCHEIN=[[7,.14],[16,.055],[34,.028],[62,.014]]; // Größe und Stärke der Lichthöfe, übereinander laufen sie weich aus
+export function grabenHimmel(){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(1,64,24,0,Math.PI*2,0,Math.PI*.58),new THREE.ShaderMaterial({uniforms:{...U,tRa:{value:rampen()},uNa:{value:0}},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.ZeroFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
+  vertexShader:`varying vec3 vR;void main(){vR=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.);gl_Position=vec4(p.xy,p.w*.9999993,p.w);}`,
+  fragmentShader:SKY+`uniform sampler2D tAs,tRa;uniform float uNa;varying vec3 vR;
+  float wol(float az,float v){return textureLod(tAs,vec2(fract((az+.4*sin(az))*.15915494+.5),v),0.).r;}
+  vec3 ra(float t,float z){return textureLod(tRa,vec2(clamp(t,0.,1.)*(511./512.)+.5/512.,(z+.5)/3.),0.).rgb;}
+  void main(){vec3 d=normalize(vR);vec2 s=normalize(uSun.xz);float az=atan(dot(d.xz,vec2(-s.y,s.x)),dot(d.xz,s)),el=asin(clamp(d.y,0.,1.))*.63661977,h=degrees(asin(clamp(d.y,-1.,1.))),v=1.-pow(max(el,1e-5),.70);
+   // die Wolken ziehen sehr langsam, am Ende jeder Runde weich überblendet
+   float a=fract(uTime/300.+.5),b=smoothstep(.84,1.,a),w=.045*(.35+.65*smoothstep(4.,30.,h));float t=wol(az-w*(a-.5),v);if(b>0.)t=mix(t,wol(az-w*(a-1.5),v),b);
+   t+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))+uTime*.37))-.5)/190.;
+   float q=degrees(acos(clamp(dot(d,normalize(uSun)),-1.,1.)));vec3 c,f;
+   if(uNa<.5){/* um die Sonne glüht es orange, sie selbst ist nur ein kleiner heller Fleck */c=mix(ra(t,0.),ra(t,1.),exp(-pow(q/11.,1.6)))+vec3(2.2,1.36,.57)*exp(-pow(q/1.6,1.3))*smoothstep(.30,.75,t);
+    // schmales rosa Band über dem grauen Dunst
+    f=mix(uHor*.95+skyGlow(normalize(vec3(d.x,max(d.y,0.),d.z)))*.25,vec3(.1437,.0964,.0728),.85*exp(-pow((h-6.)/2.,2.)));c=mix(f,c,smoothstep(4.5,13.,h));}
+   else{t=.2+.5*t+(fract(52.9829189*fract(dot(gl_FragCoord.yx,vec2(.06711056,.00583715))+uTime*.29))-.5)/190.;c=ra(t,2.);/* ferne Blitze und Mündungsfeuer färben den Nebel rot */c+=vec3(.16,.030,.018)*uBz.w*pow(max(dot(normalize(vec3(d.x,max(d.y,0.)*.55,d.z)),uBz.xyz),0.),14.)*(.35+t);c=mix(uHor*.95,c,smoothstep(.5,12.,h));}
+   c*=1.-.35*smoothstep(-1.,-9.,h);c=mix(c,uHor*1.25,uStorm*.85);gl_FragColor=vec4(c,1.);}`}));
+ m.onBeforeRender=()=>{m.material.uniforms.uNa.value=nacht()?1:0};m.frustumCulled=false;m.renderOrder=-9.5;m.name='grabenhimmel';
+ // Leuchtkugeln: steigen nicht, sie hängen hoch im Nebel, sinken langsam, ziehen einen Rauchfaden und färben den Nebel um sich rot
+ const K=Array.from({length:6},(_,i)=>({x:0,y:-999,z:0,c:[1,.10,.04],s:3.2,an:0,w:i*6,i})),R=(a,b)=>a+Math.random()*(b-a);W.lamps.push(...K);let alt=0,tG=0;
+ const schritt=p=>{const j=performance.now()/1000,dt=Math.min(.1,Math.max(0,j-alt));alt=j;if(!dt)return;if(!nacht()){for(const k of K){k.an=0;k.y=-999}return}
+  const gl=(tG-=dt)<0;if(gl)tG=.09;
+  for(const k of K){if(!k.an){if((k.w-=dt)>0)continue;const a=R(0,6.283),r=R(70,230);k.x=p.x+Math.cos(a)*r;k.z=p.z+Math.sin(a)*r;k.bo=W.hAt(k.x,k.z);k.y=k.bo+R(55,95);k.an=1;k.t=0;k.v=R(1.3,2.0);k.q=0;continue}
+   k.t+=dt;k.y-=k.v*dt;k.x+=(.55+.25*Math.sin(k.t*.6+k.i))*dt;k.z+=.22*dt;const ho=k.y-k.bo;if(ho<1.2){k.an=0;k.y=-999;k.w=R(3,14);continue}
+   const fl=(.82+.18*Math.sin(k.t*23+k.i)*Math.sin(k.t*9.1))*Math.min(1,k.t*2)*Math.min(1,ho/5+.25);k.s=2.6*fl;
+   if(gl)for(const[g,a]of SCHEIN)puff({x:k.x,y:k.y,z:k.z,k:2,s:g,l:.14,a:a*fl,fi:.01,c:[1.5,.13,.05]});
+   if((k.q-=dt)<0){k.q=.42;puff({x:k.x,y:k.y+.8,z:k.z,vx:.5,vy:.35,vz:.2,s:.55,gs:.34,l:11,a:.30,d:.02,fi:.10,c:[.16,.075,.068]})}}};
+ return{m,schritt}}
