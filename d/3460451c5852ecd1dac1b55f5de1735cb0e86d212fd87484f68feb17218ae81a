@@ -8,7 +8,7 @@ const nah=(x,z,p,r)=>Math.hypot(x-p[0],z-p[1])<r,bahn=(x,z)=>{const q=(z+60-(390
 // weite Sicht: weniger Dunst als in der Aschestadt, von der Felskante sieht man bis zum Schmelzer
 const klar=t=>({abend:{...t.abend,fog:[.0021,34,.00055,0]},nacht:{...t.nacht,fog:[.0021,26,.0003,0]}});
 // im Spiel heißt die Karte seit 1.1.2027 „Aschestadt“, der Schlüssel bleibt felsstadt (Spielstände, Dateinamen)
-export const felsstadt=tage=>({n:'Aschestadt',tage:klar(tage),schacht:'Schacht am Bruch',gel:'felsstadt',fz:[],saat:3107,hoch:340,bild:'felsstadt',bilder:['felsstadt'],g:4,
+export const felsstadt=tage=>({n:'Aschestadt',ohne:['mittag'],tage:klar(tage),schacht:'Schacht am Bruch',gel:'felsstadt',fz:[],saat:3107,hoch:340,bild:'felsstadt',bilder:['felsstadt'],g:4,
   u:'Häuser auf Stelzen am Fels, eine fahrende Festung, die nie wieder losfuhr.',
   luft:[[-180,180,1.5708],[240,60,-1.5708],[-60,300,1.5708],[-520,-40,1.5708],[300,330,-1.5708]],
   POI:[{n:'Schacht am Bruch',x:SCH[0],z:SCH[1],r:46},{n:'Felsstadt',x:FELS[0],z:FELS[1],r:120},{n:'Der Schmelzer',x:PANZ[0],z:PANZ[1],r:90},{n:'Der Aufgehängte',x:KREUZ[0],z:KREUZ[1],r:60},{n:'Bergfeste',x:FEST[0],z:FEST[1],r:85},{n:'Ausgebranntes Kettenschiff',x:WRACK[0],z:WRACK[1],r:80},{n:'Rippenbrücke',x:BR[0],z:BR[1],r:80},{n:'Tiefer Keller',x:OST[0],z:OST[1],r:50}],
