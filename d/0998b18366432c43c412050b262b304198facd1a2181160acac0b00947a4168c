@@ -1,11 +1,12 @@
 // Wagen der Anfangsszene in feiner Auflösung: über den gebackenen Bildern liegen Kratzer, abgeplatzter Lack, Rost, Laufspuren, Staub und Gummi, gerechnet im Raum des Wagens (rund 1600 Bildpunkte je Meter).
 // Dazu Scheinwerfer mit Riffelglas und Rücklichter mit Waben statt heller Flächen. Eigener Entwurf
-import {Vector3} from 'three';
+import {Vector2,Vector3} from 'three';
 import {FZ,stoffF} from '../fahrzeug.js';
 import {TEX} from '../gfx.js';
 import {HELL} from '../auto.js';
 const F=4;
 // Rückstrahlung vom Boden und heller Rand vom Himmel, damit die Schattenseite nicht schwarz zuläuft. Farbe setzt ablauf.js je Stimmung
+/* Farbe des Staubs (teilt sich das Objekt mit luft.js) und Bodenhöhe am Wagen, y: 1 am Boden, 0 in der Luft */export const WDUNST={value:new Vector3},WBODEN={value:new Vector2(0,1)};
 export const FUELL={value:new Vector3(.34,.165,.075)};
 const FEIN=`
  vec3 nO=vec3(0.),oN=normalize(vOn);float stO=0.;{vec3 oa=abs(oN),px=dFdx(vOp),py=dFdy(vOp);float ds=length(vWP-cameraPosition),nah=smoothstep(34.,5.,ds);bool ax=oa.x>max(oa.y,oa.z),ay=!ax&&oa.y>oa.z;
@@ -15,11 +16,11 @@ const FEIN=`
  float lk=lkO,mt=pN.a*(1.-eG),kv=length(fwidth(oN))/max(length(px)+length(py),1e-5),ka=smoothstep(3.,16.,kv)*nah;
  // Lack: Wolken, Ausbleichen, feine und tiefe Kratzer
  float kr=smoothstep(.70,.80,textureGrad(tNoise,vec2(q.x*.55+q.y*.10,q.y*21.),vec2(gx.x*.55,gx.y*21.),vec2(gy.x*.55,gy.y*21.)).r*.75+g1.g*.30),kq=smoothstep(.74,.82,textureGrad(tNoise,vec2(q.x*17.+q.y*9.,q.y*1.3-q.x*.7),vec2(gx.x*17.,gx.y*1.3),vec2(gy.x*17.,gy.y*1.3)).g*.8+g2.r*.24);
- float ab=smoothstep(.60,.68,g1.r*.36+g2.g*.34+g3.r*.22+ka*.30+(1.-pA.a)*.12);ab=max(ab*lk,kq*lk*.75);
+ float ab=smoothstep(.630,.672,g1.r*.24+g2.g*.36+g3.r*.33+ka*.30+(1.-pA.a)*.14);ab=max(ab*lk,kq*lk*.75);
  float sl=(dot(s1,vec3(.33))-.053)*9.;vec3 ro=mix(vec3(.105,.040,.016),vec3(.235,.098,.034),clamp(.5+sl+(g2.b-.5),0.,1.))*(.55+.9*g3.g)*(.7+dot(s2,vec3(3.)));
  float bl=ka*smoothstep(.45,.62,g3.r*.6+g2.r*.4);
  pA.rgb*=mix(1.,.62+.76*g1.b,lk*.8)*mix(1.,.80+.40*g2.r,.9);pA.rgb=mix(pA.rgb,pA.rgb*1.35+.012,kr*lk*nah*.7);
- pA.rgb=mix(pA.rgb,ro,ab*.92);pN.b=mix(pN.b,mix(.46+.22*g2.b,.90,ab),max(lk,ab)*.85);
+ pA.rgb=mix(pA.rgb,ro,ab*.92);pN.b=mix(pN.b,mix(.30+.24*g2.b+.10*g1.g,.90,ab),max(lk,ab)*.85);
  // blanke Kanten
  pA.rgb=mix(pA.rgb,vec3(.40,.37,.33)*(.7+.5*g3.b),bl*.75);pN.a=mix(pN.a,.85,bl*.8);pN.b=mix(pN.b,.34,bl*.7);
  // nacktes Metall und Gummi: Korn und Flecken
@@ -37,16 +38,18 @@ const LAMPE=`{float ro=step(gA.g*2.5,gA.r);vec3 L_=normalize(vOn);float mi=pow(m
  vec3 we=vec3(1.,.80,.52)*(.10+1.05*mi*ri*qu)*(.35+1.1*bk)*.62;
  vec2 c=vOp.xy/vec2(.030,.026);c.x+=.5*step(1.,mod(c.y,2.));vec2 f=fract(c)-.5;float wa=smoothstep(.50,.10,length(f));vec2 b=vec2(fract(vOp.x*6.5)-.5,0.);float he=exp(-b.x*b.x*26.);
  vec3 rt=vec3(1.,.040,.012)*(.10+.95*wa*(.25+1.25*he))*(.45+.7*bk);
- vec3 Nw=inverseTransformDirection(normal,viewMatrix);float bo=clamp(.62-.55*Nw.y,0.,1.),ra=pow(1.-clamp(dot(Nw,V_),0.,1.),3.);totalEmissiveRadiance+=(1.-eG)*uFu*pA.a*((pA.rgb+.012)*(.30+bo)+ra*(1.-pN.b*.85)*.30*(.4+.6*max(Nw.y+.3,0.)));
+ vec3 Nw=inverseTransformDirection(normal,viewMatrix);float bo=clamp(.62-.55*Nw.y,0.,1.),ra=pow(1.-clamp(dot(Nw,V_),0.,1.),3.);/* kein Eigenleuchten mehr: nur Rückstrahlung vom Boden, und die kommt nicht in Ecken, unter den Wagen oder in den Innenraum (Tristan, 1.1.2027, 06:18) */totalEmissiveRadiance+=(1.-eG)*uFu*.62*aoW*(pA.rgb+.006)*bo*bo*(1.-.6*pN.a);
  totalEmissiveRadiance+=eG*mix(we*uLi.x*min(1.,dot(gA,vec3(.6))),rt*uLi.y,ro);}`;
 export function autoStoff(n,la){const T=FZ.typ[n],m=stoffF(T.ta,T.tn,T.H.fein,0,6,0,0,0,1,{...la,uHe:{value:HELL[n]||2}}),alt=m.onBeforeCompile,key=m.customProgramCacheKey();
- m.onBeforeCompile=(s,r)=>{alt(s,r);Object.assign(s.uniforms,{stA:{value:TEX.steel_a},stN:{value:TEX.steel_n},arA:{value:TEX.armor_a},arN:{value:TEX.armor_n},uFu:FUELL});
+ m.onBeforeCompile=(s,r)=>{alt(s,r);Object.assign(s.uniforms,{stA:{value:TEX.steel_a},stN:{value:TEX.steel_n},arA:{value:TEX.armor_a},arN:{value:TEX.armor_n},uFu:FUELL,uDu:WDUNST,uBH:WBODEN});
   const v=s.vertexShader;s.vertexShader='varying vec3 vOp,vOn;\n'+v.replace('#include <project_vertex>','vOp=transformed;vOn=objectNormal;\n#include <project_vertex>');
   const t=(a,b)=>{if(!s.fragmentShader.includes(a)){console.error('Lack: Stelle fehlt '+a.slice(0,50));return}s.fragmentShader=s.fragmentShader.replace(a,()=>b)};
   t('vec3 gA=pA.rgb;','vec3 gA=pA.rgb;float lkO=smoothstep(.030,.088,pN.a)*(1.-smoothstep(.114,.155,pN.a));');
-  t('diffuseColor.rgb*=pA.rgb*(1.-eG*.8);',FEIN+'diffuseColor.rgb*=pA.rgb*(1.-eG*.8);');
+  t('diffuseColor.rgb*=pA.rgb*(1.-eG*.8);',FEIN+`float aoW;{vec3 a_=abs(vOp);float in_=smoothstep(.86,.72,a_.x)*smoothstep(1.30,1.14,vOp.y)*smoothstep(.12,.30,vOp.y)*smoothstep(-1.7,-1.4,vOp.z)*smoothstep(.85,.65,vOp.z),un_=smoothstep(.50,.16,vOp.y)*smoothstep(1.04,.84,a_.x),ge_=smoothstep(.85,.02,vWP.y-uBH.x)*smoothstep(.5,-.7,normalize(vWN).y)*uBH.y;aoW=pA.a*pA.a*mix(1.,.34,in_)*mix(1.,.38,un_)*mix(1.,.45,ge_);}diffuseColor.rgb*=pA.rgb*(1.-eG*.8);`);
   t('totalEmissiveRadiance+=gA*eG*mix(uLi.x,uLi.y,step(gA.g*2.5,gA.r));',LAMPE);
+  t('reflectedLight.indirectDiffuse*=pA.a;reflectedLight.indirectSpecular*=pA.a*pA.a;',`reflectedLight.indirectDiffuse*=aoW;reflectedLight.indirectSpecular*=mix(aoW,1.,.15)*clamp(1.15-.35*pN.b,.5,1.);`);
+  t('#include <opaque_fragment>',`{/* Staub in der Luft zwischen Kamera und Wagen, unten am dichtesten: bindet ihn in die Szene ein */float h_=max(vWP.y-uBH.x,0.),f_=uBH.y*(.03+.19*exp(-h_*2.4))*(1.-.75*eG);outgoingLight=mix(outgoingLight,uDu*.85,clamp(f_*smoothstep(1.2,6.,length(vWP-cameraPosition)),0.,.6));}\n#include <opaque_fragment>`);
   t('float n1_=uLi.z;','float n1_=uLi.z*.22;');
   t('normal=normalize(tbn*mapN);','normal=normalize(tbn*mapN+normalize(normalMatrix*nO+1e-6)*length(nO)*1.0);');
-  s.fragmentShader='varying vec3 vOp,vOn;uniform mat3 normalMatrix;uniform vec3 uFu;uniform sampler2D stA,stN,arA,arN;\n'+s.fragmentShader};
- m.envMapIntensity=2.1;m.customProgramCacheKey=()=>key+'fein4k'+F;return m}
+  s.fragmentShader='varying vec3 vOp,vOn;uniform mat3 normalMatrix;uniform vec3 uFu,uDu;uniform vec2 uBH;uniform sampler2D stA,stN,arA,arN;\n'+s.fragmentShader};
+ m.envMapIntensity=1.25;m.customProgramCacheKey=()=>key+'fein5k'+F;return m}
