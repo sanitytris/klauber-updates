@@ -1,0 +1,22 @@
+// Anzeige der Bilder je Sekunde. Gezählt wird, was das Spiel wirklich zeichnet.
+// Links: Schnitt der letzten halben Sekunde. Rechts klein: Tiefstwert der letzten drei Sekunden (aus dem längsten Bild).
+export const FPS={an:false};
+let el=null,gr,kl,t=0,n=0,lang=[0,0,0,0,0,0],i=0,bild=-1,seit=0;
+export function fpsAn(v){
+  FPS.an=!!v;t=n=seit=0;lang.fill(0);
+  if(!v){el?.remove();el=null;return}
+  if(el)return;
+  el=document.createElement('div');el.id='fps';
+  el.style.cssText='position:fixed;left:0;top:0;z-index:70;pointer-events:none;padding:1px 8px;background:#000a;color:#ffe9b0;font:600 clamp(13px,1.65vh,28px)/1.3 Consolas,Menlo,monospace;white-space:pre';
+  gr=document.createElement('span');kl=document.createElement('span');kl.style.cssText='font-size:.72em;font-weight:400;opacity:.75';
+  gr.textContent='-- FPS';el.append(gr,kl);document.body.append(el);
+}
+// nr: laufende Bildnummer des Zeichners. Takte ohne neues Bild zählen nicht mit
+export function fpsBild(ms,nr){
+  if(!el)return;
+  t+=ms;seit+=ms;if(nr!=bild){bild=nr;n++;if(seit>lang[i])lang[i]=seit;seit=0}
+  if(t<500)return;
+  gr.textContent=Math.round(n/t*1000)+' FPS';
+  kl.textContent='  tiefster Wert '+Math.round(1000/Math.max(seit,...lang));
+  t=n=0;i=(i+1)%6;lang[i]=0;
+}
