@@ -1,0 +1,16 @@
+// Funk der Soldaten (kl/funk.mp3, Notizen in info/28): Man hört sie nur über ihre Funkgeräte, dauernd und fast unverständlich. Europa (f 0) Englisch, Russland (f 3) Russisch.
+// Je Seite ein Kanal: Einer spricht, ein anderer antwortet, kurze Pause. Es klingt aus dem Gerät des nächsten Soldaten. Auch neben Gefallenen läuft der Funk leise weiter
+import {C} from './ctx.js';import {snd} from './snd.js';import {PAK} from './klangdat.js';
+const R=Math.random,rnd=(a,b)=>a+R()*(b-a);
+export const FK={an:true,weit:78,K:{0:{s:'ea eb ec ed'.split(' ')},3:{s:'ra rb rc rd'.split(' ')}},n:0};
+// Jeder Spruch kommt erst wieder, wenn alle seiner Stimme dran waren
+const TOPF={};const zieh=s=>{let t=TOPF[s];if(!t?.length){t=TOPF[s]=Object.keys(PAK.funk||{}).filter(k=>k.startsWith('fu_'+s));for(let i=t.length-1;i>0;i--){const j=R()*(i+1)|0;[t[i],t[j]]=[t[j],t[i]]}}return t.pop()};
+function geraet(f,c){let b=null,bd=FK.weit,z=null,zd=1e9;for(const u of C.units){if(u.f!=f||u.t.k!='bip'||u.t.nah||u.weg_)continue;const x=u.pos.x-c.x,z_=u.pos.z-c.z;if(x*x+z_*z_>FK.weit*FK.weit)continue;let d=Math.hypot(x,u.pos.y-c.y,z_);if(u.dead){if(u.dead>150)continue;d=d*1.8+6}if(d<bd){z=b;zd=bd;b=u;bd=d}else if(d<zd&&d<FK.weit){z=u;zd=d}}
+ /* meist das nächste, ab und zu das zweite: so wandert der Funk etwas */return z&&zd<bd*1.7&&R()<.35?z:b}
+export function funkTon(dt){if(!FK.an||!snd.fud||C.titel)return;const c=C.cam.position;for(const f of[0,3]){const k=FK.K[f];if((k.t=(k.t??rnd(.5,3))-dt)>0)continue;
+  const u=geraet(f,c);if(!u){k.t=rnd(.6,1.2);k.re=0;continue}
+  // Gespräch: zwei bis fünf Sprüche im Wechsel zwischen zwei Stimmen
+  if(!(k.re>0)){k.re=2+(R()*4|0);const i=R()*4|0;k.a=k.s[i];k.b=k.s[(i+1+(R()*3|0))%4]}
+  const n=zieh(k.a);if(!n){k.t=5;continue}const r=rnd(.95,1.04),y=u.dead?.35:u.t.h*.72;[k.a,k.b]=[k.b,k.a];k.re--;
+  const ok=snd.ort1(n,[u.pos.x,u.pos.y+y,u.pos.z],FK.weit,(u.dead?1.15:1.75)*rnd(.9,1.08),r,0,1e9,.12);if(ok)FK.n++;
+  k.t=ok?(PAK.funk[n][1]/6000)/r+(k.re>0?rnd(.15,1.1):rnd(1.6,5.5)):1}}

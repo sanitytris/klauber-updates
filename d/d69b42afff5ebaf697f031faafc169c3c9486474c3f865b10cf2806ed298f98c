@@ -45,7 +45,7 @@ import {ruinenLaden,ruinenBau,ruinenFern,ruinenLeeren,RU} from './ruinen.js';
 import {horizont,horizontSchritt,HO} from './horizont.js';
 import {WA} from './wanderer.js';
 import {exBlendung} from './explo.js';
-import {feuerTon} from './feuerton.js';import {suchlicht} from './suchlicht.js';
+import {feuerTon} from './feuerton.js';import {suchlicht} from './suchlicht.js';import {funkTon} from './funkton.js';
 import {KT,greifen,loslassen,kletterTakt,haltung as kletterHalt} from './klettern.js';
 import {feuerSchritt,blendung,glutBereit,feuerGross,bettVor,FNAH} from './feuer.js';
 import {behZu,behAuf} from './hof.js';
@@ -689,7 +689,7 @@ function fahren(dt){const s=S.opt.sens*.0021,r=ride;yaw-=mdx*s;pitch=clamp(pitch
   if(r.ab){if(r.y<=0){ride=null;hub(0)}}else if(r.t>6.4&&!r.f){r.f=1;r.los()}}
 // ---- Hauptschleife
 let last=0,acc=0;const _mz=V(),_md=V();
-const RAIDT=[['gegner',d=>{ruheSchritt();stepWar(d);suchlicht(d)}],['luft',d=>luftSchritt(d)],['geschosse',d=>stepArt(d)],['riese',d=>riese.update(d)],['wurf',d=>stepThr(d)],['schrott',d=>schrottFall(d)]];
+const RAIDT=[['gegner',d=>{ruheSchritt();stepWar(d);suchlicht(d);funkTon(d)}],['luft',d=>luftSchritt(d)],['geschosse',d=>stepArt(d)],['riese',d=>riese.update(d)],['wurf',d=>stepThr(d)],['schrott',d=>schrottFall(d)]];
 // Freiflug (Taste L): ohne Körper, ohne Wände, unverwundbar und unsichtbar für Gegner; die Uhr des Einsatzes steht so lange
 function flugAn(){if(panel||dead||ride||NKF.an||AK.an||srch||use||mode!='basis'&&mode!='raid')return;standZu();FLUG.an=mode;FLUG.x=FLUG.y=FLUG.z=0;FLUG.von=[P.pos.x,P.pos.y,P.pos.z];if(lieg)aufDenBauch(false);rut=hec=null;loslassen();landT=9;rutW=tief=liegW=0;P.crouch=0;P.pos.copy(cam.position);trig=false;K={cr:false};C.seen=0;$('hud').classList.add('hide');$('sc').classList.add('hide')}
 function flugAus(still){const m=FLUG.an;FLUG.an=0;flugAnzeige(0);friede();K={cr:false};trig=false;vy=air=stepO=ads=vis=0;P.vel.set(0,0,0);kam.e=.6;KV_.o=0;if(still&&mode!=m)return;$('hud').classList.remove('hide');
