@@ -7,7 +7,8 @@ const SCH=[470,285],KREUZ=[-644,214],PANZ=[-386,63],WRACK=[422,58],FELS=[31,-192
 const nah=(x,z,p,r)=>Math.hypot(x-p[0],z-p[1])<r,bahn=(x,z)=>{const q=(z+60-(390-.4745*(x-170+840)))*.903;return x<470?Math.min(Math.abs(q),Math.abs(q-40)):99};
 // weite Sicht: weniger Dunst als in der Aschestadt, von der Felskante sieht man bis zum Schmelzer
 const klar=t=>({abend:{...t.abend,fog:[.0021,34,.00055,0]},nacht:{...t.nacht,fog:[.0021,26,.0003,0]}});
-export const felsstadt=tage=>({n:'Felsstadt',tage:klar(tage),schacht:'Schacht am Bruch',gel:'felsstadt',fz:[],saat:3107,hoch:340,bild:'felsstadt',bilder:['felsstadt'],g:4,
+// im Spiel heißt die Karte seit 1.1.2027 „Aschestadt“, der Schlüssel bleibt felsstadt (Spielstände, Dateinamen)
+export const felsstadt=tage=>({n:'Aschestadt',tage:klar(tage),schacht:'Schacht am Bruch',gel:'felsstadt',fz:[],saat:3107,hoch:340,bild:'felsstadt',bilder:['felsstadt'],g:4,
   u:'Häuser auf Stelzen am Fels, eine fahrende Festung, die nie wieder losfuhr.',
   luft:[[-180,180,1.5708],[240,60,-1.5708],[-60,300,1.5708],[-520,-40,1.5708],[300,330,-1.5708]],
   POI:[{n:'Schacht am Bruch',x:SCH[0],z:SCH[1],r:46},{n:'Felsstadt',x:FELS[0],z:FELS[1],r:120},{n:'Der Schmelzer',x:PANZ[0],z:PANZ[1],r:90},{n:'Der Aufgehängte',x:KREUZ[0],z:KREUZ[1],r:60},{n:'Bergfeste',x:FEST[0],z:FEST[1],r:85},{n:'Ausgebranntes Kettenschiff',x:WRACK[0],z:WRACK[1],r:80},{n:'Rippenbrücke',x:BR[0],z:BR[1],r:80},{n:'Tiefer Keller',x:OST[0],z:OST[1],r:50}],
@@ -23,7 +24,7 @@ export const felsstadt=tage=>({n:'Felsstadt',tage:klar(tage),schacht:'Schacht am
   async bau(B,prog){await prog(.26,'Schacht am Bruch');B.headframe(SCH[0],SCH[1]);W.exits[0].n='Schacht am Bruch';
     for(const[x,z,r,h,n]of[[-19,6,.1,0,'cont'],[-19.4,5,.3,2.6,'cont'],[19,8,-.2,0,'cont'],[23,-3,1.45,0,'conto']])B.box20(SCH[0]+x,SCH[1]+z,r,{n,...(h?{h,k:0}:{}),c:LACK[(Math.abs(x*3)|0)%LACK.length]});B.bags(SCH[0]-9,SCH[1]-30,Math.PI,6,3);B.bags(SCH[0]+11,SCH[1]-28,Math.PI+.2,5,3);
     const[{aufbau,beute,frei},M]=await Promise.all([import('../gebiet/karte.js'),import('./stadt.js')]);await atem();W.group.add(ascheHimmel());
-    const A=await aufbau({M,ort:new URL('./',import.meta.url),saat:1200,name:'Felsstadt',prog,nach:k=>frei(k,[[[-66,216],[32,178],[58,168]],[[88,116],[112,126],[117,140],[108,158]]],3.4),haut:m=>m.name=='schmelzer'?.663:null});this.sicht=A.schritt;
+    const A=await aufbau({M,ort:new URL('./',import.meta.url),saat:1200,name:'Aschestadt',prog,nach:k=>frei(k,[[[-66,216],[32,178],[58,168]],[[88,116],[112,126],[117,140],[108,158]]],3.4),haut:m=>m.name=='schmelzer'?.663:null});this.sicht=A.schritt;
     await prog(.76,'Beute');const N=(A.nester||[]).map(q=>Array.isArray(q)?q:[q.x,q.y,q.z]).filter(q=>q.length>=3);
     beute(B,[['kiste',-630,224,.4],['tresor',-658,228,2],['koffer',-640,246,1],['kiste',-330,20,.6],['koffer',-440,140,1.4],['kiste',-350,150,2],['kiste',20,-120,.3],['spind',52,-110,1],['koffer',-20,-130,2],['kiste',90,-130,.2],['kiste',390,120,1],['koffer',470,10,.4],['kiste',340,40,2],['kiste',600,-120,.3],['tresor',618,-150,1],['koffer',650,-130,2],['kiste',60,100,.3],['kiste',170,110,.5]]);
     for(const[i,q]of N.entries())if(i%3==0)beute(B,[[i%6?'kiste':'koffer',q[0]+A.o[0],q[2]+A.o[2],i,q[1]+A.o[1]]]);

@@ -8,7 +8,8 @@ import {ascheHimmel} from '../finsternis.js';
 import {teile,linD} from './bau.js';
 import {baueAsche,SCH,KREUZ,BR,HUETT,KLUFT,HOCH,SUED} from './stadt.js';
 const PI=Math.PI,kl=linD([KLUFT],110),nah=(x,z,p,r)=>Math.hypot(x-p[0],z-p[1])<r;
-export const asche=tage=>({n:'Aschestadt',tage,schacht:'Schacht Süd',gel:'asche',fz:[],saat:2912,hoch:340,bild:'asche',bilder:['asche'],g:3,
+// ein: seit 1.1.2027 nicht mehr in der Auswahl am Aufzug (Wunsch von Tristan), die frühere Felsstadt heißt jetzt Aschestadt. Dateien bleiben, gebiet/ und finsternis.js nutzen Teile davon
+export const asche=tage=>({ein:1,n:'Alte Aschestadt',tage,schacht:'Schacht Süd',gel:'asche',fz:[],saat:2912,hoch:340,bild:'asche',bilder:['asche'],g:3,
   u:'Eine Großstadt unter Asche. Eine Maschine liegt als Brücke über der Schlucht.',
   luft:[[-200,420,1.5708],[260,420,-1.5708],[40,520,1.5708],[-380,600,1.5708],[380,600,-1.5708],[-120,60,1.5708]],
   POI:[{n:'Schacht Süd',x:SCH[0],z:SCH[1],r:46},{n:'Der Gekreuzigte',x:KREUZ[0],z:KREUZ[1],r:56},{n:'Maschinenbrücke',x:BR[0],z:BR[1],r:74},{n:'Hüttenhang',x:HUETT[0],z:HUETT[1],r:80},{n:'Hochstraße',x:62,z:-60,r:46},{n:'Bunker West',x:-420,z:560,r:46},{n:'Bunker Ost',x:330,z:620,r:46},{n:'Kluftwacht',x:210,z:395,r:44},{n:'Aschetürme',x:-262,z:-300,r:90}],
