@@ -27,7 +27,7 @@ export function lack(a,o){const B_=ATLAS[o.atlas||'gross'];const q=huelle(a,'lac
  float l_=dot(pA.rgb,vec3(.33,.5,.17)),w1=texture(tNoise,vWP.xy*0.+vMapUv*1.7+.13).r;vec3 lk=${F(o.farbe)}*(.80+.34*w1)*mix(1.,clamp(.55+l_*9.,.45,1.25),.45);${o.tarn?`{/* Tarnflecken: große weiche Formen mit klarem Rand, leicht übergesprüht */vec2 q=vec2(vLP.x*.8+vLP.z*.62+${(o.ver||0).toFixed(2)},vLP.y*.92-vLP.z*.38)*.030;float a=texture(tNoise,q).r+(texture(tNoise,q*3.1+.4).g-.5)*.05,b=texture(tNoise,q*.83+.47).g+(texture(tNoise,q*3.7).r-.5)*.05;lk=mix(lk,${F(o.tarn[0])}*(.8+.4*w1),smoothstep(.560,.572,a));lk=mix(lk,${F(o.tarn[1])}*(.8+.4*w1),smoothstep(.610,.622,b));}`:''}lk=mix(lk,vec3(dot(lk,vec3(.33,.5,.17)))*1.12,.25*w1);
  diffuseColor.rgb=mix(diffuseColor.rgb,lk,max(pl*.92,ro*.55));pN.a=mix(pN.a,.02,max(pl,ro*.8));pN.b=mix(pN.b,.56+.16*w1,max(pl,ro*.6));pN.xy=mix(pN.xy,vec2(.5),pl*.45);
  // blanker Stahl: brünierte, ruhige Fläche statt heller Sprenkel; Kanten: abgegriffener Lack
- float sa=${band(B_.stahl)},ka=${band(B_.kante)};diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.029,.028)*(.65+.7*w1),sa*.88);pN.a=mix(pN.a,.70,sa*.9);pN.b=mix(pN.b,.36+.22*w1,sa*.9);
+ float sa=${band(B_.stahl)},ka=${band(B_.kante)};diffuseColor.rgb=mix(diffuseColor.rgb,${F(o.chrom||[.030,.029,.028])}*(.65+.7*w1),sa*.88);pN.a=mix(pN.a,.70,sa*.9);pN.b=mix(pN.b,${(o.glanz??.36).toFixed(2)}+.22*w1,sa*.9);
  // Kanten: bis aufs Metall abgewetzt, mit Resten von Lack
  float ab=smoothstep(.40,.56,texture(tNoise,vMapUv*vec2(9.,2.)+.31).r);diffuseColor.rgb=mix(diffuseColor.rgb,mix(lk*1.1,vec3(.40,.37,.33),ab),ka*.92);pN.a=mix(pN.a,ab*.95,ka);pN.b=mix(pN.b,mix(.6,.34,ab),ka);}
  `+Z)});q.lack_=1;return q}
