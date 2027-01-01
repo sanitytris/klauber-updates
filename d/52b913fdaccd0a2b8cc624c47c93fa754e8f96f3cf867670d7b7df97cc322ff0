@@ -1,0 +1,34 @@
+// Die Spielfigur am Steuer: sitzt im Wagen, hält das Lenkrad, lenkt mit, schaut in die Kurve. Alle Maße im Raum des Aufbaus (wagen.leib): x nach links, y hoch, z nach vorn
+import * as THREE from 'three';
+import {qmal as mul,qum as umk,qdreh as dr,vp,vm,vs} from '../arme.js';
+import {LOCKER,haltung,griffDa} from '../arme.js';
+import {MIMIK} from '../mensch.js';
+const V3=THREE.Vector3,PI=Math.PI,cl=(v,a,b)=>v<a?a:v>b?b:v,RX=a=>[Math.sin(a/2),0,0,Math.cos(a/2)],RY=a=>[0,Math.sin(a/2),0,Math.cos(a/2)],RZ=a=>[0,0,Math.sin(a/2),Math.cos(a/2)],n3=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
+// Sitz (Hüftgelenk), Lenkrad: Mitte, Halbmesser, Achse zum Fahrer, Richtung zur Oberkante
+export const SITZ=[.440,.455,-.300],RAD={c:[.416,.847,.1745],r:.186,n:n3([0,.47,-.883]),u:n3([0,.883,.47])};
+const KASTEN=[[.205,.655,.065],[.625,1.035,.295]];
+// Lenkrad aus dem Innenraum lösen, damit es sich drehen kann: alle zusammenhängenden Stücke, die ganz im Kasten um den Ring liegen
+function rad(w){let m0=null;for(const m of w.alle)if(m.parent==w.leib){const b=m.geometry,p=b.attributes.position,ix=b.index?.array;if(!ix)continue;const n=p.count,par=new Int32Array(n).map((_,i)=>i),f=i=>{while(par[i]!=i)i=par[i]=par[par[i]];return i},K=new Map;let in_=0;for(let i=0;i<n;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(x<0||x>1||y<.3||y>1.2||z<-.1||z>.9)continue;const k=Math.round(x*2e3)+','+Math.round(y*2e3)+','+Math.round(z*2e3),j=K.get(k);if(j!=null)par[f(i)]=f(j);else K.set(k,i);if(x>KASTEN[0][0]&&x<KASTEN[1][0]&&y>KASTEN[0][1]&&y<KASTEN[1][1]&&z>KASTEN[0][2]&&z<KASTEN[1][2])in_++}
+   if(in_<400)continue;for(let i=0;i<ix.length;i+=3){par[f(ix[i])]=f(ix[i+1]);par[f(ix[i+1])]=f(ix[i+2])}const raus=new Uint8Array(n);for(let i=0;i<n;i++){const q=[p.getX(i),p.getY(i),p.getZ(i)];if(q.some((v,k)=>v<KASTEN[0][k]||v>KASTEN[1][k]))raus[f(i)]=1}const A=[],B=[];for(let i=0;i<ix.length;i+=3)(raus[f(ix[i])]?A:B).push(ix[i],ix[i+1],ix[i+2]);if(B.length<600)continue;
+   const neu=I=>{const g=new THREE.BufferGeometry;for(const a in b.attributes)g.setAttribute(a,b.attributes[a]);g.setIndex(new THREE.BufferAttribute(n>65535?new Uint32Array(I):new Uint16Array(I),1));g.boundingSphere=b.boundingSphere;return g};m.geometry=neu(A);m.lod=[m.geometry,m.geometry,m.geometry];const o=new THREE.Mesh(neu(B),m.material);o.castShadow=o.receiveShadow=true;o.matrixAutoUpdate=false;w.leib.add(o);m0=o;break}return m0}
+export class Fahrer{
+ constructor(f,w,sc){this.f=f;this.w=w;this.sc=sc;this.rad=rad(w);this.lk=0;this.t=0;this.kx=this.ky=0;this.zx=this.zy=0;this.vis=0;this.lehn=0;this.qu=0;this.griff=null;this.weg=[];
+  /* Finger um den Kranz geschlossen */const W=[[.15,.85,.95],[1.05,1.25,.75],[1.12,1.30,.80],[1.15,1.32,.82],[1.15,1.30,.85]];this.faust=LOCKER().map(F=>F.map((q,i)=>{const l=Math.hypot(q[0],q[1],q[2]);if(l<1e-6)return q;const a=W[i/3|0][i%3]/2,s=Math.sin(a)/l;return[q[0]*s,q[1]*s,q[2]*s,Math.cos(a)]}))}
+ // vor der Szene: Figur in die Szene holen, Gepäck und Waffen ablegen
+ an(){const f=this.f;this.weg=[];this.alt??={vis:f.vis,k:MIMIK.kneif,sx:f.m.scale.clone()};f.gang.hf=null;f.akt=null;f.szene(this.sc,false);for(const m of f.kl||[])if(/^(kraxe|gurte)/.test(m.userData.id)){this.weg.push([m,m.visible]);m.visible=false}for(const g of[f.waffe?.g,...f.beute.map(b=>b.g),...(f.bein||[]).map(b=>b.g)])if(g){this.weg.push([g,g.visible]);g.visible=false}f.m.visible=true;f.vis=f.visZiel=1;if(f.ar)f.ar.g.visible=true}
+ // e: lenk (Einschlag, links positiv), ruck (Seitenkraft), stoss (Holpern), blick [seit, hoch], visier 0 zu bis 1 auf
+ schritt(dt,e={}){const f=this.f,G=f.gang,B=G.B,L=f.L,P=f.P,w=this.w;this.t+=dt;const k=s=>1-Math.exp(-dt*s);this.lk+=((e.lenk||0)-this.lk)*k(9);this.qu+=((e.ruck||0)-this.qu)*k(5);this.kx+=((e.blick?.[0]??0)-this.kx)*k(5);this.ky+=((e.blick?.[1]??0)-this.ky)*k(5);f.vis=f.visZiel=e.visier??1;
+  const a=this.lk*1.5,t=this.t,st=e.stoss||0,at=Math.sin(t*1.5)*.006,hol=(Math.sin(t*23.1)*.4+Math.sin(t*37.7)*.35+Math.sin(t*14.3)*.5)*st;
+  if(this.rad){const c=new V3(...RAD.c),M=this.rad.matrix;M.makeTranslation(-c.x,-c.y,-c.z).premultiply(new THREE.Matrix4().makeRotationAxis(new V3(...RAD.n),a)).premultiply(new THREE.Matrix4().makeTranslation(c.x,c.y,c.z));this.rad.matrixWorldNeedsUpdate=true}
+  L.set(G.ru.q);P[0]=P[1]=P[2]=0;const qz=cl(-this.qu,-1,1)*.10,T=[mul(RZ(qz*.3),RX(-.46)),mul(RZ(qz*.6),RX(-.40)),mul(RZ(qz*.9),RX(-.28+at)),mul(RZ(qz),RX(-.14+at+hol*.006))],S=[0,B.spine_01,B.spine_02,B.spine_03];L.set(T[0],0);for(let i=1;i<4;i++)L.set(mul(umk(T[i-1]),T[i]),S[i]*4);
+  const hq=mul(RY(this.kx),mul(RZ(-qz*.5+hol*.012),RX(-this.ky+hol*.014+.02))),nq=mul(RY(this.kx*.45),mul(RZ(qz*.3),RX(-this.ky*.4+.24)));L.set(mul(umk(T[3]),nq),B.neck_01*4);L.set(mul(umk(nq),hq),B.head*4);f.fk();
+  const b=.955,O=p=>[(p[0]-SITZ[0])/b,(p[1]-SITZ[1])/b,(p[2]-SITZ[2])/b];
+  // Füße an den Pedalen, rechts aufs Gas
+  for(const[g,z,sg,x,ho]of[['bl',[.53,.375,.40],1,.10,-.55],['br',[.335,.375,.425],-1,-.06,-.50]]){const Q=G.gl[g],A=G.pt(Q.a),E=G.zwei(Q,A,O(z),[x*2.4,1,.15]);L.set(mul(umk(T[0]),E.q1),Q.a*4);L.set(mul(umk(E.q1),E.q2),Q.b*4);L.set(mul(umk(E.q2),mul(RY(x),RX(ho))),Q.c*4);f.ab(Q.a);f.fk(Q.a)}
+  // Hände am Kranz: links kurz über der Mitte, rechts ebenso; sie drehen mit, bei starkem Einschlag rutschen sie nach
+  const aa=cl(a,-.95,.95);for(const[s,sg,w0]of[['l',1,.34],['r',-1,.30]]){const wi=w0*sg+aa*1,X=[1,0,0],ra=vp(vs(X,Math.cos(wi)*sg),vs(RAD.u,Math.sin(wi)*sg)),ta=vp(vs(X,-Math.sin(wi)*sg),vs(RAD.u,Math.cos(wi)*sg)),tan=sg>0?ta:vs(ta,-1),p=vp(RAD.c,vs(ra,RAD.r)),d=n3(vp(vs(RAD.n,-.80),vp(vs(tan,.34),vs(ra,-.30)))),hp=vp(vp(p,vs(ra,-.002)),vs(d,-.078)),q=G.handRuhe(s,null,0,d,n3(vp(tan,vs(RAD.n,.25))));const wr=vp(hp,[0,hol*.0012,0]);G.armN(s,O(wr),q,[sg*.55,-.8,-.25],1)}
+  w.leib.updateWorldMatrix(true,false);const M=new THREE.Matrix4().makeTranslation(...SITZ).premultiply(w.leib.matrixWorld),s_=new V3;M.decompose(f.m.position,f.m.quaternion,s_);f.m.scale.setScalar(b);f.m.updateMatrix();f.m.updateMatrixWorld(true);
+  if(!this.echt){this.echt=1;/* wirkliche Griffhaltung aus den Aufnahmen: eine Faust um einen Pistolengriff */for(const id of['niet','m4','scar','ak'])if(griffDa(id)){const h=haltung(id,'halt',0);if(h?.fr?.length==15&&h.fl?.length==15){this.faust=[h.fl.map(q=>[...q]),h.fr.map(q=>[...q])];this.griff=id;break}}}
+  G.hf=[this.faust[0],this.faust[1],1];if(f.ar){G.neueArme();f.ar.g.visible=true}f.matrizen()}
+ /* Kopfgelenk im Raum des Aufbaus */kopf(o=new V3){const P=this.f.P,i=this.f.gang.B.head*3;return o.set(SITZ[0]+P[i]*.955,SITZ[1]+P[i+1]*.955,SITZ[2]+P[i+2]*.955)}
+ frei(){const f=this.f;if(!this.alt)return;for(const[m,v]of this.weg)m.visible=v;MIMIK.kneif=this.alt.k;f.vis=f.visZiel=this.alt.vis;f.m.scale.copy(this.alt.sx);f.m.rotation.set(0,0,0);f.gang.hf=null;f.gang.by=null;this.alt=null}}

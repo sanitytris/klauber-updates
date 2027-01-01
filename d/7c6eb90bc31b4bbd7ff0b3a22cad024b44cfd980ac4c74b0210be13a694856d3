@@ -6,6 +6,7 @@ import {FZ,ladeFz} from '../fahrzeug.js';
 import {Wagen,ladeWagen} from '../auto.js';
 import {hol} from '../lad.js';
 import {autoStoff} from './lack.js';
+import {Fahrer} from './fahrer.js';
 import {teile,brocken} from '../asche/bau.js';
 import {L,F,luftM,endM,runterM,hochM,schichten,bild,rausch3} from './luft.js';
 import {Jagd,ladeJagd} from './jagd.js';
@@ -56,8 +57,8 @@ export class Sturm{
   const T=await teile(hol);this.bau(T,p);this.ferne=await new Ferne(this.sc,this.fx).lade().catch(e=>{console.warn('Fernkulisse',String(e));return null});this.groesse();await prog(.95);return this}
  bau(T,ballen){const s=this.sc;this.umgebung();this.boden=boden();s.add(this.boden);this.grube=grube();this.grube.visible=false;s.add(this.grube);
   const w=this.wagen=new Wagen(this.wagenArt,autoStoff);w.licht(9,3,.55);this.auto=new THREE.Group;this.auto.add(w.m);s.add(this.auto);
-  // Fahrer als dunkle Gestalt hinter dem Lenkrad
-  {const k=w.H.kopf,z=w.H.sitz,m=new THREE.MeshStandardMaterial({color:0x14100d,roughness:.95}),g=new THREE.Group,add=(q,x,y,zz,rx=0,rz=0)=>{const o=new THREE.Mesh(q,m);o.position.set(x,y,zz);o.rotation.set(rx,0,rz);g.add(o);return o};add(new THREE.SphereGeometry(.125,18,14),k[0],k[1]-.02,k[2]).scale.set(.86,1.08,1);add(new THREE.CapsuleGeometry(.16,.30,4,12),z[0],z[1]+.28,z[2]-.02,.12).scale.set(1.25,1,.8);for(const a of[-1,1])add(new THREE.CapsuleGeometry(.045,.42,3,8),z[0]+a*.21,z[1]+.40,z[2]+.24,1.25,a*.12);w.leib.add(g)}
+  // Am Steuer sitzt die Spielfigur (fahrer.js); fehlt sie, eine dunkle Gestalt
+  this.fahrer=null;if(this.figur)try{this.fahrer=new Fahrer(this.figur,w,s);/* Licht aufs Gesicht in der Nahaufnahme */}catch(e){console.warn('Fahrer',String(e.stack||e).slice(0,400));this.fahrer=null}this.gesL=new THREE.PointLight(0xffc496,0,3.5,1.6);this.gesK=new THREE.PointLight(0x9fb4d8,0,3.5,1.6);s.add(this.gesL,this.gesK);if(!this.fahrer){const k=w.H.kopf,z=w.H.sitz,m=new THREE.MeshStandardMaterial({color:0x14100d,roughness:.95}),g=new THREE.Group,add=(q,x,y,zz,rx=0,rz=0)=>{const o=new THREE.Mesh(q,m);o.position.set(x,y,zz);o.rotation.set(rx,0,rz);g.add(o);return o};add(new THREE.SphereGeometry(.125,18,14),k[0],k[1]-.02,k[2]).scale.set(.86,1.08,1);add(new THREE.CapsuleGeometry(.16,.30,4,12),z[0],z[1]+.28,z[2]-.02,.12).scale.set(1.25,1,.8);for(const a of[-1,1])add(new THREE.CapsuleGeometry(.045,.42,3,8),z[0]+a*.21,z[1]+.40,z[2]+.24,1.25,a*.12);w.leib.add(g)}
   const so=this.sonne=new THREE.DirectionalLight(0xffffff,3);so.castShadow=true;so.shadow.mapSize.set(2048,2048);const q=so.shadow.camera;q.left=q.bottom=-9;q.right=q.top=9;q.near=1;q.far=90;so.shadow.bias=-.0006;so.shadow.normalBias=.03;s.add(so,so.target);
   this.blL=new THREE.DirectionalLight(new THREE.Color(.78,.88,1.15),0);s.add(this.blL,this.blL.target);
   this.sw=new THREE.SpotLight(0xffc78a,0,120,.42,.7,1.5);s.add(this.sw,this.sw.target);this.feuerL=new THREE.PointLight(0xff6a22,0,160,1.4);s.add(this.feuerL);
