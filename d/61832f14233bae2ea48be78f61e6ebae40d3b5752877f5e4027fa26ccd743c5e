@@ -1,0 +1,100 @@
+// Kleiner RU-Mech („Knecht“): das Gegenstück zum kleinen EU-Mech. Gleiches Gerüst, gleiche Größe und gleiche Aufgaben, aber Bauart Ost:
+// gegossener runder Rumpf mit Ziegelkragen, Kuppelkopf mit Gitterdach und einem roten Auge, Krallenfüße, Treibstofffässer und Balken am Heck.
+// Waffen: Zwillingskanone unter dem rechten Unterarm, vier Raketenrohre am linken, Zwillings-MG auf der linken Schulter, Nebelrohre am Kopf.
+// Hier stehen nur Form, Farbe und Waffenwerte; Gang, Griff und Verhalten kommen aus knappe.js. 1 Einheit = .40 m, vorn ist +z, s = +1 ist links.
+import * as THREE from 'three';
+const PI=Math.PI,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),S=Math.sin,K=Math.cos;
+const topf=(b,P,sx=1,sz=1,x=0,y=0,z=0,n=28)=>{/* Profil von unten nach oben, sonst zeigen die Flächen nach innen */if(P[0][1]>P[P.length-1][1])P=P.map((p,i)=>[p[0],p[1],(P[i+1]||p)[2]]).reverse();b.auf(x,y,z,0,0,0,V(sx,1,sz)).dreh([0,0,0],[0,1,0],P,n,{abs:1});return b};
+// Ziegelreihe um eine runde Fläche: Mitte (x,z), Halbmesser r, Höhe y, von Winkel a0 bis a1, nach hinten geneigt um k
+const kranz=(b,x,y,z,r,a0,a1,n,k,o={})=>{let s=(o.saat||1)*7919;const zu=()=>(s=(s*16807)%2147483647)/2147483647;zu();for(let i=0;i<n;i++){const a=a0+(a1-a0)*(i+.5)/n,w=Math.abs(a1-a0)*r/n,q=zu(),f=zu(),h=zu();if(q<(o.weg??.06))continue;b.auf(x+S(a)*r*(o.sx||1),y,z+K(a)*r,-k,a,q<.14?(h-.5)*.14:0).q(0,0,h*.03,w*.94,o.h||.50,o.d||.20,{b:.035,f:f<.25?'rost':f<.62?'oliv':'platte'})}return b};
+const bolz=(b,L,r,d)=>b.niete(L,r,d);
+export const E={
+ becken(b){b.auf().dreh([-1.05,.05,0],[1.05,.05,0],[[0,0],[.55,0,'kante'],[.78,.06,'stahl'],[.86,.30,'oliv'],[.86,.70,'oliv'],[.78,.94,'stahl'],[.55,1,'kante'],[0,1]],22);topf(b,[[.35,-1.20],[.62,-1.05,'kante'],[.80,-.55,'oliv'],[.80,-.2,'oliv'],[0,-.2]],1,.92,0,0,.05,20);kranz(b,0,-.25,.10,.98,-.95,.95,4,.10,{saat:5,h:.62,weg:0});
+  for(const s of[-1,1]){b.auf().rohr([s*.8,0,0],[s*2.0,0,0],.27,'stahl',14);b.auf().bolzen(s*1.62,0,0,.46,.42);b.auf().kolben([s*.6,.5,-.7],[s*1.55,-.75,-.72],.11)}
+  b.auf(0,.05,-.85).q(0,0,0,1.2,.75,.35,{b:.05,f:'rost'});for(let i=0;i<4;i++)b.auf(-.42+i*.28,.05,-1.05).q(0,0,0,.10,.62,.10,{b:.02,f:'schwarz'});
+  b.auf().dreh([0,.65,-.05],[0,1.75,-.05],[[.78,0,'kante'],[.78,.16,'stahl'],[.48,.24,'schwarz'],[.48,.40,'schwarz'],[.56,.43,'schwarz'],[.48,.48,'schwarz'],[.56,.55,'schwarz'],[.48,.60,'schwarz'],[.56,.67,'schwarz'],[.48,.74,'schwarz'],[.82,.84,'kante'],[.82,1,'stahl']],24);for(const q of[-1,1])b.auf().kolben([q*.72,.55,.25],[q*.92,1.75,.35],.11).kolben([q*.6,.55,-.55],[q*.72,1.75,-.62],.11)},
+ // Beine: runde gegossene Schalen, vorn Ziegel, die dicken Kolben liegen hinten offen
+ schenkel(b,s){const L=3.35;b.auf().bolzen(0,0,0,.50,.95);b.auf().dreh([0,-.25,0],[0,-L+.25,0],[[.30,0,'stahl'],[.30,1,'stahl']],14);topf(b,[[.44,-.55],[.66,-.62,'kante'],[.78,-1.0,'oliv'],[.80,-1.7,'oliv'],[.66,-2.35,'oliv'],[.56,-2.52,'kante'],[.36,-2.58,'schwarz']],1.02,.98,0,0,.06,18);
+  for(const[y,w]of[[-.92,5],[-1.42,5],[-1.92,4]])kranz(b,0,y,.06,y<-1.8?.86:.92,-1.05,1.05,w,.02,{saat:31+s*7+w-y*9|0,h:.47,d:.17});
+  for(const y of[-.66,-2.44])b.auf().dreh([0,y-.06,.06],[0,y+.06,.06],[[.5,0],[y<-2?.66:.76,.1,'kante'],[y<-2?.66:.76,.9,'kante'],[.5,1]],18);
+  for(const q of[-1,1])b.auf().kolben([q*.34,-.15,-.68],[q*.24,-L+.15,-.58],.14);b.auf().schlauch([[-s*.4,-.2,-.3],[-s*.95,-1.3,-.45],[-s*.42,-L+.3,-.25]],.075)},
+ schienbein(b,s){const L=3.25;b.auf().bolzen(0,0,0,.48,1.25);b.auf().dreh([0,-.25,0],[0,-L+.15,0],[[.30,0,'stahl'],[.26,1,'stahl']],14);
+  // runde Kniekappe mit Dorn-Schraube
+  b.auf().dreh([0,.02,.34],[0,.02,.86],[[0,0],[.66,0,'kante'],[.68,.25,'oliv'],[.56,.62,'oliv'],[.30,.88,'kante'],[.16,.9,'stahl'],[.13,1.05,'stahl'],[0,1.08,'stahl']],20);for(let i=0;i<8;i++){const a=i/8*2*PI+.2;b.niete([[K(a)*.52,.02+S(a)*.52,.66]],.055,[0,0,1])}
+  topf(b,[[.40,-.62],[.60,-.68,'kante'],[.76,-1.1,'oliv'],[.84,-1.9,'oliv'],[.80,-2.55,'oliv'],[.70,-2.78,'kante'],[.36,-2.82,'schwarz']],1,1,0,0,-.02,18);
+  for(const[y,w]of[[-1.02,4],[-1.50,5],[-1.98,5],[-2.46,5]])kranz(b,0,y,-.02,y>-1.2?.86:.95,-1.1,1.1,w,y>-1.2?-.10:-.03,{saat:61+s*5+(y*-10|0),h:.45,d:.17});
+  // Gummischürze außen, dahinter zwei Kolben
+  for(let i=0;i<4;i++)b.auf(s*.98,-2.05,-.48+i*.30,0,0,s*.05).q(0,0,0,.05,1.15-.10*(i%2),.28,{b:.012,f:'schwarz'});b.auf(s*.97,-1.44,-.03).q(0,0,0,.10,.10,1.25,{b:.02,f:'kante'});
+  for(const q of[-1,1])b.auf().kolben([q*.50,-.10,-.30],[q*.44,-L+.15,-.74],.13);b.auf().schlauch([[-s*.40,-.10,-.35],[-s*.84,-1.0,-.85],[-s*.80,-2.0,-.85],[-s*.30,-L+.2,-.45]],.08,'schwarz')},
+ // Krallenfuß: runder Teller, drei kräftige Krallen vorn, eine hinten
+ fuss(b,s){b.auf().bolzen(0,0,0,.38,1.05);topf(b,[[0,-.92],[.96,-.92,'schwarz'],[1.0,-.80,'stahl'],[.92,-.62,'oliv'],[.62,-.40,'oliv'],[.46,-.12,'kante'],[.40,.16,'stahl'],[0,.18]],1,1.08,0,0,-.05,20);
+  const kralle=(a,l,w)=>{b.auf(S(a)*.55,0,K(a)*.55-.05,0,a);const M=b.M.clone();b.seite2([[0,-.34],[l*.45,-.30],[l*.82,-.52],[l+.06,-.92],[l*.55,-.92],[l*.35,-.74],[0,-.70]],-w,w,{b:.06,f:'stahl'},M);b.M.copy(M);b.dreh([-w*1.25,-.42,.12],[w*1.25,-.42,.12],[[0,0],[.20,0,'kante'],[.20,1,'kante'],[0,1]],12)};
+  kralle(0,1.55,.25);kralle(.62,1.42,.22);kralle(-.62,1.42,.22);kralle(PI,1.02,.24);for(const q of[-1,1])b.auf().kolben([q*.30,.05,.18],[q*.42,-.42,.86],.07)},
+ // Rumpf: ein gegossener Kessel, davor ein Kragen aus Reaktivziegeln, hinten Maschine, Fässer und Balken
+ rumpf(b){topf(b,[[.60,-1.14,'schwarz'],[1.02,-1.10,'kante'],[1.22,-.72,'stahl'],[1.52,-.12,'oliv'],[1.94,.56,'oliv'],[2.06,1.0,'oliv'],[1.92,1.34,'oliv'],[1.54,1.62,'oliv'],[1.20,1.78,'oliv'],[1.14,1.84,'kante'],[0,1.86,'stahl']],1.02,1.04,0,0,.05,32);
+  // oben zwei schwere Keilreihen, darunter läuft die Panzerung schräg nach innen weg
+  kranz(b,0,1.44,.05,1.88,-1.30,1.30,7,.80,{saat:11,h:.66,d:.30,weg:0});kranz(b,0,.96,.05,2.26,-1.34,1.34,8,-.10,{saat:12,h:.56,d:.34});kranz(b,0,.44,.05,2.06,-1.22,1.22,8,-.50,{saat:13,h:.54,d:.22});kranz(b,0,-.02,.05,1.76,-1.05,1.05,6,-.52,{saat:14,h:.48,d:.20});
+  for(let i=0;i<9;i++){const a=(i-4)*.26;b.auf().rohr([S(a)*1.60,-.22,K(a)*1.60+.05],[S(a)*1.16,-1.02,K(a)*1.16+.05],.045,'rost',6)}for(const[y,q]of[[-.45,1.50],[-.78,1.32]])for(let i=0;i<8;i++){const a=(i-4)*.26,e=a+.26;b.auf().rohr([S(a)*q,y,K(a)*q+.05],[S(e)*q,y,K(e)*q+.05],.035,'kante',5)}
+  // Scheinwerfer hinter Bügeln, Abschlepphaken
+  for(const s of[-1,1]){b.auf().dreh([s*1.02,.10,1.50],[s*1.10,.06,2.02],[[0,0],[.16,0,'stahl'],[.23,.35,'oliv'],[.25,.9,'kante'],[.21,1,'kante'],[.19,.86,'hell'],[0,.84,'hell']],16);for(const q of[-.1,.1])b.auf(s*1.11+q,.06,2.04).q(0,0,0,.03,.42,.03,{b:.006,f:'stahl'});
+   // Schultertrommel: daraus ragt die Achse
+   b.auf().dreh([s*1.05,1.72,-.32],[s*2.36,2.12,-.32],[[0,0],[.66,0,'oliv'],[.74,.30,'oliv'],[.82,.55,'oliv'],[.84,.80,'kante'],[.84,.92,'stahl'],[.62,1,'kante'],[0,1,'stahl']],22);b.auf().rohr([s*2.2,2.12,-.32],[s*2.9,2.12,-.32],.22,'stahl',14);for(let i=0;i<8;i++){const a=i/8*2*PI;b.niete([[s*2.34,2.10+S(a)*.68,-.32+K(a)*.68]],.055,[s,.3,0])}
+   // Werkzeugkiste und Seil an der Flanke
+   b.auf(s*1.66,.45,-1.0,0,s*.55).q(0,0,0,.42,.85,1.0,{b:.05,f:'rost'});b.auf().schlauch([[s*1.72,-.05,.5],[s*1.80,-.32,-.3],[s*1.55,-.30,-1.1],[s*1.25,-.25,-1.75]],.06,'stahl')}
+  b.seite([[-1.1,1.75],[-1.7,1.80],[-2.05,1.45],[-2.10,.10],[-1.75,-.45],[-1.1,-.50]],-1.12,1.12,{b:.09,f:'oliv'});for(let i=0;i<6;i++)b.auf(-.80+i*.32,1.80,-1.50,.05).q(0,0,0,.20,.09,.62,{b:.02,f:'schwarz'});
+  // zwei Fässer, ein Balken
+  for(const s of[-1,1]){b.auf().dreh([s*.06,.98,-2.52],[s*1.42,.98,-2.52],[[0,0],[.42,0,'rost'],[.47,.03,'kante'],[.45,.07,'rost'],[.45,.30,'rost'],[.48,.33,'kante'],[.45,.36,'oliv'],[.45,.64,'oliv'],[.48,.67,'kante'],[.45,.70,'rost'],[.45,.93,'rost'],[.47,.97,'kante'],[.42,1,'rost'],[0,1,'rost']],22);for(const x of[.36,1.12])b.auf(s*x,.98,-2.52).q(0,-.02,.0,.09,1.0,1.0,{b:.02,f:'schwarz'});b.auf(s*.74,.46,-2.28).q(0,0,0,1.25,.12,.55,{b:.02,f:'stahl'})}
+  b.auf().dreh([-1.72,.10,-2.42],[1.75,.06,-2.38],[[0,0],[.20,0,'braun'],[.23,.10,'braun'],[.21,.45,'braun'],[.24,.72,'braun'],[.21,1,'braun'],[0,1,'hell']],12);for(const x of[-.95,.95])b.auf(x,.08,-2.38).q(0,0,0,.10,.50,.52,{b:.02,f:'schwarz'});
+  // Auspuff links flach, Schnorchel rechts hoch, Antenne
+  b.auf().dreh([1.0,1.55,-1.65],[1.22,2.55,-2.15],[[.17,0,'stahl'],[.17,.55,'rost'],[.24,.60,'kante'],[.24,.94,'rost'],[.17,1,'schwarz'],[.14,.8,'schwarz'],[0,.8,'schwarz']],14);b.auf().dreh([-1.05,1.45,-1.75],[-1.18,3.55,-1.98],[[.19,0,'oliv'],[.19,.45,'oliv'],[.22,.46,'kante'],[.22,.50,'kante'],[.19,.51,'oliv'],[.19,.90,'oliv'],[.27,.92,'kante'],[.27,.98,'kante'],[0,1,'schwarz']],14);b.auf().rohr([.55,1.8,-1.8],[.72,5.0,-2.45],.028,'schwarz',6);
+  b.auf().dreh([0,1.76,-.42],[0,1.98,-.42],[[1.02,0,'stahl'],[1.06,.4,'kante'],[1.06,.8,'stahl'],[.9,1,'kante']],28)},
+ // Kopf: gegossene Kuppel mit Ziegelkeilen, ein Auge, daneben der blinde Scheinwerfer; darüber ein Gitterdach gegen Drohnen
+ turm(b){topf(b,[[.90,0,'schwarz'],[1.16,.03,'kante'],[1.30,.14,'oliv'],[1.34,.34,'oliv'],[1.26,.58,'oliv'],[1.02,.82,'oliv'],[.64,.98,'oliv'],[.30,1.05,'oliv'],[0,1.07,'oliv']],1,1.02,0,0,0,36);
+  for(const s of[-1,1])for(let i=0;i<3;i++){const a=s*(.62+i*.44);b.auf(S(a)*1.40,.38,K(a)*1.42,-.62,a).q(0,0,0,.58,.62,.20,{b:.035,f:i==1?'rost':'platte'});b.auf(S(a)*1.44,.10,K(a)*1.46,.30,a).q(0,0,0,.56,.28,.18,{b:.03,f:'oliv'})}
+  // Blende mit Auge rechts und Scheinwerfer links
+  b.auf(0,.40,1.24,-.10).q(0,0,0,.84,.46,.30,{b:.05,f:'stahl'});b.auf().dreh([-.20,.42,1.30],[-.20,.45,1.56],[[0,0],[.21,0,'kante'],[.21,.75,'stahl'],[.19,1,'kante'],[.145,1,'schwarz'],[.135,.55,'schwarz'],[0,.5,'schwarz']],20);b.auf(-.20,.67,1.46,-.1).q(0,0,0,.50,.05,.30,{b:.012,f:'stahl'});
+  b.auf().dreh([.24,.40,1.28],[.24,.42,1.48],[[0,0],[.16,0,'kante'],[.17,.8,'stahl'],[.14,1,'kante'],[0,.9,'schwarz']],18);for(const x of[-.06,.06])b.auf(.24+x,.42,1.49).q(0,0,0,.035,.26,.03,{b:.008,f:'stahl'});
+  // Luke
+  b.auf().dreh([-.30,.90,-.30],[-.30,1.10,-.34],[[.42,0,'kante'],[.42,.6,'stahl'],[.36,.9,'kante'],[0,1,'stahl']],22);b.auf(-.30,1.12,-.34).q(0,0,0,.34,.05,.08,{b:.012,f:'stahl'});
+  // Gitterdach auf vier Stützen, leicht schief
+  const D=(x,z)=>1.86+x*.05-z*.07;for(const x of[-1,1])for(const z of[-1,1])b.auf().rohr([x*.92,.55,z*.82],[x*1.22,D(x*1.22,z*1.12),z*1.12],.045,'stahl',7);for(const q of[-1,1]){b.auf().rohr([-1.62,D(-1.62,q*1.5),q*1.5],[1.62,D(1.62,q*1.5),q*1.5],.05,'rost',7).rohr([q*1.62,D(q*1.62,-1.5),-1.5],[q*1.62,D(q*1.62,1.5),1.5],.05,'rost',7)}
+  for(let i=0;i<9;i++){const x=-1.36+i*.34;if(i==6)continue;b.auf().rohr([x,D(x,-1.5),-1.5],[x+(i==3?.10:0),D(x,1.5)+(i==3?-.10:0),1.5],.026,'kante',5)}for(let i=0;i<7;i++){const z=-1.2+i*.40;b.auf().rohr([-1.62,D(-1.62,z)+.03,z],[1.62,D(1.62,z)+.03,z],.022,'kante',5)}
+  for(let i=0;i<10;i++){const x=-1.5+i*.333;b.auf().rohr([x,D(x,1.5),1.5],[x,D(x,1.5)-.34-(i%3)*.05,1.58],.022,'kante',5)}for(const q of[-1,1])for(let i=0;i<9;i++){const z=-1.4+i*.35;b.auf().rohr([q*1.62,D(q*1.62,z),z],[q*1.70,D(q*1.62,z)-.38-(i%2)*.06,z],.022,'kante',5)}},
+ // Nebelwerfer: vier dicke kurze Rohre im Fächer
+ rauch(b,s){b.auf(0,0,0,-.5,s*.95).q(0,-.02,-.10,.62,.50,.16,{b:.04,f:'stahl'});for(let i=0;i<4;i++){const x=(i%2-.5)*.30,y=((i>>1)-.5)*.30;b.auf(0,0,0,-.5-(i>>1)*.14,s*.95+x*.5*1).dreh([x,y,-.14],[x,y,.44],[[0,0],[.115,0,'kante'],[.14,.12,'oliv'],[.14,.86,'oliv'],[.15,.88,'kante'],[.15,.98,'kante'],[.11,1,'schwarz'],[.10,.7,'schwarz'],[0,.7,'schwarz']],14,{wi:3})}},
+ // Zwillings-MG: Säule, Gabel und Schutzschild
+ dach(b){b.auf().dreh([0,-.72,0],[0,-.25,0],[[.42,0,'kante'],[.42,.35,'stahl'],[.26,.5,'schwarz'],[.26,1,'schwarz']],18);b.auf(0,-.24,0).q(0,0,0,.92,.13,.55,{b:.03,f:'stahl'});for(const q of[-1,1])b.auf(q*.43,.0,0).q(0,0,0,.10,.55,.44,{b:.02,f:'stahl'});b.auf().bolzen(0,.05,0,.15,.98)},
+ kanonchen(b,t){if(t!=2){for(const q of[-.17,.17]){b.auf(q,0,-.05).q(0,0,0,.26,.40,1.5,{b:.035,f:'stahl'});b.auf(q,.02,-.86).q(0,0,0,.16,.16,.20,{b:.02,f:'schwarz'})}b.auf(0,.24,-.10).q(0,0,0,.52,.09,.9,{b:.02,f:'kante'});
+   b.auf(-.62,-.10,-.05).q(0,0,0,.50,.66,.95,{b:.05,f:'oliv'});b.auf(.58,-.06,-.05).q(0,0,0,.42,.56,.85,{b:.05,f:'rost'});for(const q of[-1,1])b.auf(q*.36,.12,.02).q(0,0,0,.20,.10,.34,{b:.02,f:'messing'});
+   // zwei schräge Schildplatten
+   for(const q of[-1,1])b.auf(q*.56,.16,.78,-.16,q*.32).q(0,-.04,0,.66,.78,.08,{b:.025,f:q<0?'platte':'oliv'})}
+  if(t!=1)for(const q of[-.17,.17]){b.auf().dreh([q,.02,.65],[q,.02,3.0],[[0,0],[.085,0,'stahl'],[.085,.22,'stahl'],[.058,.25,'kante'],[.052,.84,'stahl'],[.085,.86,'kante'],[.095,.98,'kante'],[.05,1,'schwarz'],[0,.96,'schwarz']],12,{wi:3});for(let i=0;i<5;i++)b.auf().dreh([q,.02,.74+i*.10],[q,.02,.79+i*.10],[[.07,0],[.115,.2,'schwarz'],[.115,.8,'schwarz'],[.07,1]],12,{wi:5})}},
+ // Schulterschalen: gebogenes Blech mit Ziegeln, außen Gummi (links) oder Gitter (rechts)
+ schulter(b,s){const R=1.12,cx=-s*.42,cy=-.62;for(let i=0;i<5;i++){const a=-.35+i*.46;b.auf(cx+s*S(a)*R,cy+K(a)*R,0,0,0,-s*a).q(0,0,0,.56,.12,2.05,{b:.03,f:'oliv'});if(i>0)for(let j=0;j<4;j++)if((i*3+j*5+(s>0?1:0))%11)b.auf(cx+s*S(a)*(R+.15),cy+K(a)*(R+.15),-.75+j*.50,0,0,-s*a).q(0,0,0,.45,.19,.46,{b:.035,f:(i+j)%3?'platte':'rost'})}
+  const ax=-.35+4*.46,x=cx+s*(S(ax)*R+.06),y=cy+K(ax)*R-.24;if(s>0){for(let i=0;i<6;i++)b.auf(x,y-.42,-.85+i*.34,0,0,s*.06).q(0,0,0,.05,.95-.12*(i%2),.31,{b:.012,f:'schwarz'});b.auf(x,y,0).q(0,0,0,.11,.11,2.05,{b:.02,f:'kante'})}
+  else{for(let i=0;i<4;i++)b.auf().rohr([x-.12,y-.04-i*.27,-1.05],[x-.12,y-.04-i*.27,1.05],.03,'kante',6);for(const z of[-1.0,-.34,.34,1.0])b.auf().rohr([x-.10,y+.12,z],[x-.12,y-.98,z],.038,'rost',6)}
+  for(const z of[-.6,.6])b.auf().rohr([-s*.2,-.05,z*.4],[s*.2,.30,z],.07,'stahl',8)},
+ oberarm(b,s){b.auf().bolzen(0,0,0,.46,.90);b.auf().dreh([0,-.2,0],[0,-2.45,0],[[.27,0],[.27,1]],14);topf(b,[[.42,-.48],[.62,-.55,'kante'],[.74,-.85,'oliv'],[.76,-1.45,'oliv'],[.64,-1.90,'oliv'],[.54,-2.0,'kante'],[.30,-2.04,'schwarz']],1,1,0,0,0,18);for(const y of[-.95,-1.38])kranz(b,0,y,0,.84,s*PI/2-.85,s*PI/2+.85,3,0,{saat:81+s*3+(y*-9|0),h:.36,d:.15});for(const q of[-1,1])b.auf().kolben([q*.26,-.2,-.62],[q*.24,-2.4,-.52],.11);b.auf().schlauch([[-s*.15,-.2,.5],[-s*.4,-1.3,.90],[-s*.12,-2.4,.45]],.07)},
+ unterarm(b,s){b.auf().bolzen(0,0,0,.46,1.0);b.auf().dreh([0,-.2,0],[0,-2.55,0],[[.27,0],[.25,1]],14);topf(b,[[.40,-.38],[.58,-.44,'kante'],[.70,-.80,'oliv'],[.80,-1.55,'oliv'],[.80,-1.95,'oliv'],[.72,-2.12,'kante'],[.34,-2.16,'schwarz']],1,1,0,0,0,18);b.auf().dreh([0,-1.84,0],[0,-1.66,0],[[.6,0],[.88,.1,'kante'],[.88,.9,'kante'],[.6,1]],20);for(let i=0;i<8;i++){const a=i/8*2*PI+.2;b.niete([[S(a)*.88,-1.75,K(a)*.88]],.055,[S(a),0,K(a)])}if(s>0)for(const y of[-.85,-1.28])kranz(b,0,y,0,.84,PI-.9,PI+.9,3,0,{saat:91-(y*9|0),h:.38,d:.15});else for(const y of[-.85,-1.28])kranz(b,0,y,0,.84,-PI/2-.85,-PI/2+.85,3,0,{saat:97-(y*9|0),h:.38,d:.15});for(const q of[-1,1])b.auf().kolben([q*.34,-1.9,-.34],[q*.22,-2.68,-.22],.07);b.auf().dreh([0,-2.3,0],[0,-2.62,0],[[.32,0,'kante'],[.32,.7,'stahl'],[.24,1,'schwarz']],16)},
+ // Greifhand: drei dicke Krallen und ein Gegenhaken
+ hand(b,s,Q=[.10,1.05,1.15]){b.auf().dreh([0,.12,0],[0,-.14,0],[[.20,0,'schwarz'],[.20,1,'schwarz']],14);b.auf().dreh([s*.02,-.40,0],[s*.34,-.40,0],[[0,0],[.40,0,'kante'],[.46,.15,'stahl'],[.46,.65,'oliv'],[.34,.9,'kante'],[0,1,'stahl']],18);
+  const fin=(x,y,z,r,G,h)=>{b.auf(x,y,z,0,r);const g=(y0,L,w,a,sp)=>{b.M.multiply(new THREE.Matrix4().compose(V(0,y0,0),new THREE.Quaternion().setFromAxisAngle(V(1,0,0),a),V(1,1,1)));const N=b.M.clone();b.dreh([-w*.62,0,0],[w*.62,0,0],[[0,0],[.115,0,'kante'],[.115,1,'kante'],[0,1]],12,{wi:4});b.M.copy(N);if(sp)b.dreh([0,.02,0],[0,-L,.03],[[.10,0,'stahl'],[.115,.2,'stahl'],[.085,.6,'kante'],[.012,1,'hell'],[0,1]],10,{wi:4});else b.q(0,-L/2,0,w,L*.90,w*.92,{b:.035,tx:.9,f:'stahl'});b.M.copy(N)};g(0,.44*h,.25,G[0]);g(-.44*h,.38*h,.22,G[1]);g(-.38*h,.46*h,.2,G[2],1)};
+  for(let i=0;i<3;i++)fin(s*.18,-.72,(i-1)*.32,s*PI/2,Q,i==1?1.04:1);fin(-s*.02,-.38,.44,s*PI*.62,[.95,-.55,-.75],1.02)},
+ // Zwillingskanone: zwei Verschlüsse in einem runden Gehäuse, große Trommel außen, gerippte Rohre mit Trichtern
+ mk(b,t){const Y=-.88;if(t!=2){for(const z of[-.85,.10]){b.auf(0,-.36,z).q(0,0,0,.66,.42,.36,{b:.05,f:'stahl'});b.auf(0,-.12,z).q(0,0,0,1.2,.17,.42,{b:.04,f:'kante'})}
+   b.auf(0,Y,0,0,0,0,V(1.18,1,1)).dreh([0,0,-1.95],[0,0,.95],[[0,0],[.30,0,'kante'],[.42,.05,'stahl'],[.44,.10,'oliv'],[.44,.62,'oliv'],[.48,.64,'kante'],[.48,.70,'kante'],[.42,.72,'stahl'],[.40,.96,'stahl'],[.34,1,'kante'],[0,1,'schwarz']],20);b.auf(0,Y+.42,-.55).q(0,0,0,.50,.14,1.5,{b:.03,f:'stahl'});for(let i=0;i<5;i++)b.auf(0,Y+.50,-1.1+i*.26).q(0,0,0,.42,.05,.10,{b:.012,f:'schwarz'});
+   // Trommel
+   b.auf().dreh([-.48,Y-.10,-.35],[-1.02,Y-.10,-.35],[[0,0],[.60,0,'kante'],[.66,.08,'oliv'],[.66,.42,'oliv'],[.69,.45,'kante'],[.69,.55,'kante'],[.66,.58,'rost'],[.66,.92,'rost'],[.58,1,'kante'],[.20,1,'stahl'],[.16,1.1,'kante'],[0,1.1,'stahl']],26);for(let i=0;i<6;i++){const a=i/6*2*PI;b.auf(-1.03,Y-.10+S(a)*.40,-.35+K(a)*.40,-a).q(0,0,0,.05,.07,.30,{b:.012,f:'stahl'})}
+   b.auf().dreh([.52,Y+.10,-1.35],[.52,Y+.10,-.35],[[0,0],[.18,0,'kante'],[.20,.06,'rost'],[.20,.86,'rost'],[.15,1,'kante'],[0,1]],16);b.auf(0,Y,1.05).q(0,0,0,.92,.58,.22,{b:.05,f:'kante'});b.auf(0,Y-.33,1.55).q(0,0,0,.34,.14,1.5,{b:.03,f:'stahl'});b.auf(0,Y-.06,2.25).q(0,0,0,.88,.50,.16,{b:.04,f:'kante'})}
+  if(t!=1){for(const q of[-.19,.19]){b.auf().dreh([q,Y,.8],[q,Y,7.98],[[0,0],[.165,0,'stahl'],[.165,.36,'stahl'],[.13,.38,'kante'],[.12,.62,'stahl'],[.105,.64,'kante'],[.10,.885,'stahl'],[.13,.90,'kante'],[.155,.985,'kante'],[.15,1,'kante'],[.08,1,'schwarz'],[.065,.94,'schwarz'],[0,.94,'schwarz']],16);for(let i=0;i<11;i++)b.auf().dreh([q,Y,1.35+i*.17],[q,Y,1.43+i*.17],[[.14,0],[.195,.15,'schwarz'],[.195,.85,'schwarz'],[.14,1]],14,{wi:5})}
+   for(const z of[3.75,5.55])b.auf(0,Y,z).q(0,0,0,.66,.30,.14,{b:.04,f:'kante'})}},
+ // Raketen: vier glatte Startrohre im Bündel; vorn und hinten Deckel, die mit der Rakete verschwinden
+ raketen(b,s){const d=.30;for(const x of[-d,d])for(const y of[-d,d])b.auf().dreh([x,y,-1.55],[x,y,1.95],[[.18,0,'schwarz'],[.27,0,'kante'],[.27,.035,'kante'],[.245,.045,'oliv'],[.245,.30,'oliv'],[.262,.31,'kante'],[.262,.335,'kante'],[.245,.345,'oliv'],[.245,.70,'oliv'],[.262,.71,'kante'],[.262,.735,'kante'],[.245,.745,'oliv'],[.245,.955,'oliv'],[.27,.965,'kante'],[.27,1,'kante'],[.20,1,'schwarz'],[.19,.45,'schwarz'],[0,.45,'schwarz']],20);
+  for(const z of[-.72,.62])b.auf(0,0,z).q(0,0,0,1.18,1.18,.14,{b:.05,f:'stahl'});for(const z of[-.72,.52])b.auf(-s*.66,0,z).q(0,0,0,.50,.17,.22,{b:.03,f:'stahl'});b.auf(-s*.86,0,-.10).q(0,0,0,.14,.55,1.75,{b:.04,f:'stahl'});b.auf(0,.66,-.05).q(0,0,0,.30,.10,1.1,{b:.02,f:'rost'})},
+ rakete(b){b.auf().dreh([0,0,1.80],[0,0,2.10],[[0,0],[.20,0,'rot'],[.20,.45,'rot'],[.15,.85,'kante'],[0,1,'kante']],18);b.auf().dreh([0,0,-1.62],[0,0,-1.45],[[0,0],[.17,0,'rot'],[.20,.5,'rot'],[0,.9,'rot']],16)}};
+export const QS=[1,1,1];
+// was sich gegenüber dem EU-Mech unterscheidet
+export const ART={E,schultern:['schulter','schulter'],rauch:[1.30,.30,-.55],
+ /* Farbe: dunkles, verrußtes Oliv */ton:{satt:.50,f:[.43,.455,.40],k:'knecht'},tuch:[.075,.072,.055],tuchOrt:0,
+ auge:[-.20,.447,1.50],rohre:[-.19,.19],hoehe:.78/* Tonhöhe der Kanone: tiefer und schwerer */,mg:{zwei:.17,ost:true}};
+export const TYP={f:3,n:'Mech RU, klein'};
