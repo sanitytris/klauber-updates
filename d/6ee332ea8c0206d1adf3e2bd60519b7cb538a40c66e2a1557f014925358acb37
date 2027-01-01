@@ -1,0 +1,203 @@
+// Nahkampf: Bewegungsdaten und Haltung. Bewegungen: fig/kampf.json + kampf.png (Bauweg quellen_mechs/nahkampf/bauen.py), Maße und Zeiten: info/23_Nahkampf_Analyse.md
+import * as THREE from 'three';
+import {hol} from './lad.js';
+import {roh,nl,figInfo} from './figur.js';
+import {LOCKER} from './arme.js';
+import {W} from './world.js';
+import {snd} from './snd.js';
+import {puff} from './gfx.js';
+import {HA,sonnig,lichtrichtung} from './w/halle.js';
+import {LEUTE,baueGegner,KOERPER} from './w/leute.js';
+import {scheinM,lichter} from './garage.js';
+import {nw,fin} from './models.js';
+import {dingMatFest} from './figur.js';
+const PI=Math.PI,wrap=a=>a-Math.round(a/(2*PI))*2*PI,B0=new URL('fig/',import.meta.url),cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)};
+export const NK={C:null,A:null,HB:null,nB:0};
+let lade=null;
+export const ladeKampf=()=>lade||(lade=(async()=>{const[j,b]=await Promise.all([hol(new URL('kampf.json',B0)).then(r=>r.json()),roh('kampf.png')]);const H=figInfo();NK.HB=H.haupt;NK.nB=H.namen.length;NK.A=new Int16Array(b.buffer,b.byteOffset,b.length>>1);NK.C=j;return NK})());
+const T4=new Float32Array(4);
+/** Haltung aus einer Bewegung: q je Knochen (Lage zum Elternknochen), p Versatz des Beckens */
+export class KHaltung{
+  constructor(){this.q=new Float32Array(NK.nB*4);for(let i=3;i<this.q.length;i+=4)this.q[i]=1;this.p=[0,0,0]}
+  /** Zeit t in Sekunden; Schleifen (ring) laufen um, alles andere bleibt auf dem letzten Bild stehen. Weiche Kurve durch vier Bilder, damit an den Stützbildern nichts knickt */
+  nimm(k,t){const c=NK.C[k],A=NK.A,m=c.n-1,n=NK.HB.length,S=n*4,B=c.o>>1;let f=t/c.T;f=c.ring?f-Math.floor(f):cl(f);f*=m;const i=Math.min(Math.floor(f),m-1),u=f-i,q=this.q,i0=i>0?i-1:c.ring?m-1:0,i3=i+2<=m?i+2:c.ring?1:m,u2=u*u,u3=u2*u,a0=(-u3+2*u2-u)*.5,a1=(3*u3-5*u2+2)*.5,a2=(-3*u3+4*u2+u)*.5,a3=(u3-u2)*.5,P0=B+i0*S,P1=B+i*S,P2=P1+S,P3=B+i3*S;
+    for(let j=0;j<S;j+=4){const d0=A[P0+j]*A[P1+j]+A[P0+j+1]*A[P1+j+1]+A[P0+j+2]*A[P1+j+2]+A[P0+j+3]*A[P1+j+3]<0?-a0:a0,d3=A[P3+j]*A[P2+j]+A[P3+j+1]*A[P2+j+1]+A[P3+j+2]*A[P2+j+2]+A[P3+j+3]*A[P2+j+3]<0?-a3:a3,o=NK.HB[j>>2]*4;let l=0;for(let x=0;x<4;x++){const v=d0*A[P0+j+x]+a1*A[P1+j+x]+a2*A[P2+j+x]+d3*A[P3+j+x];T4[x]=v;l+=v*v}l=1/Math.sqrt(l);q[o]=T4[0]*l;q[o+1]=T4[1]*l;q[o+2]=T4[2]*l;q[o+3]=T4[3]*l}
+    const po=B+c.n*S;for(let j=0;j<3;j++)this.p[j]=(a0*A[po+i0*3+j]+a1*A[po+i*3+j]+a2*A[po+i*3+3+j]+a3*A[po+i3*3+j])/1e4;return this}
+  misch(b,w){if(w<=0)return this;const q=this.q,r=b.q;for(let i=0;i<q.length;i+=4)nl(q,i,q,i,r,i,w);for(let j=0;j<3;j++)this.p[j]+=(b.p[j]-this.p[j])*w;return this}
+  wie(b){this.q.set(b.q);for(let j=0;j<3;j++)this.p[j]=b.p[j];return this}}
+// Drehung von b nach a als Drehvektor: o = log(a * b^-1)
+const dv=(o,i,a,b,j)=>{const ax=a[j],ay=a[j+1],az=a[j+2],aw=a[j+3],bx=-b[j],by=-b[j+1],bz=-b[j+2],bw=b[j+3];let x=aw*bx+ax*bw+ay*bz-az*by,y=aw*by-ax*bz+ay*bw+az*bx,z=aw*bz+ax*by-ay*bx+az*bw,w=aw*bw-ax*bx-ay*by-az*bz;if(w<0){x=-x;y=-y;z=-z;w=-w}const s=Math.hypot(x,y,z),k=s<1e-6?2:2*Math.atan2(s,w)/s;o[i]=x*k;o[i+1]=y*k;o[i+2]=z*k};
+/** Spielt Bewegungen auf einer Figur ab. Beim Wechsel läuft der Schwung der alten Bewegung gedämpft aus (Abweichung und Tempo je Knochen klingen ab): kein Sprung, kein Knick */
+export class KFigur{
+  constructor(f){this.f=f;this.jetzt=new KHaltung;this.vor=new KHaltung;this.zeig=new KHaltung;this.h=new KHaltung;this.h2=new KHaltung;const n=NK.HB.length*3+3;this.X=new Float32Array(n);this.V=new Float32Array(n);this.k='kampf';this.t=0;this.bt=9;this.w=20;this.bd=.2;this.v=1;this.halt=0;this.h0=1;this.hg=0;this.ld=1/60;this.lg=null;this.og=0;this.ox=this.oz=0}
+  spiel(k,{blende=.2,ab=0,tempo=1}={}){const n=NK.HB,X=this.X,V=this.V,D=this.ld,a=new Float32Array(3);this.h.nimm(k,ab);this.h2.nimm(k,ab+.016*tempo);this.w=5/blende;this.bd=blende;const mx=this.w*.9;
+    for(let i=0;i<n.length;i++){const j=n[i]*4,o=i*3;dv(X,o,this.jetzt.q,this.h.q,j);dv(V,o,this.jetzt.q,this.vor.q,j);dv(a,0,this.h2.q,this.h.q,j);const g=.35+Math.hypot(X[o],X[o+1],X[o+2]);let l=0;for(let c=0;c<3;c++){V[o+c]=V[o+c]/D-a[c]/.016;l+=V[o+c]**2}l=Math.sqrt(l);const s=l>mx*g?mx*g/l:1;for(let c=0;c<3;c++)V[o+c]*=s}
+    for(let c=0;c<3;c++){const o=n.length*3+c;X[o]=this.jetzt.p[c]-this.h.p[c];V[o]=cl((this.jetzt.p[c]-this.vor.p[c])/D-(this.h2.p[c]-this.h.p[c])/.016,-2.5,2.5)}
+    this.k=k;this.t=ab;this.bt=0;this.v=tempo}
+  get fertig(){const c=NK.C[this.k];return!c.ring&&this.t>=c.T}
+  /** Trefferhalt: Zeit wird zäh und läuft weich wieder an; g: wie zäh (0 bis 1) */
+  zaeh(s,g){this.halt=this.h0=s;this.hg=g}
+  schritt(dt){const d0=dt;if(this.halt>0){dt*=1-this.hg*ss(0,.7,this.halt/this.h0);this.halt-=d0}this.t+=dt*this.v;this.bt+=dt;const q=this.vor;this.vor=this.jetzt;this.jetzt=q;this.ld=Math.max(d0,.003);this.jetzt.nimm(this.k,this.t);
+    if(this.bt<this.bd*1.7){const t=this.bt,w=this.w,e=Math.exp(-w*t),n=NK.HB,X=this.X,V=this.V,r=q.q;const fx=(1+w*t)*e,fv=t*e;for(let i=0;i<n.length;i++){const o=i*3,x=X[o]*fx+V[o]*fv,y=X[o+1]*fx+V[o+1]*fv,z=X[o+2]*fx+V[o+2]*fv,a=Math.hypot(x,y,z);if(a<1e-5)continue;const s=Math.sin(a/2)/a,ax=x*s,ay=y*s,az=z*s,aw=Math.cos(a/2),j=n[i]*4,bx=r[j],by=r[j+1],bz=r[j+2],bw=r[j+3];r[j]=aw*bx+ax*bw+ay*bz-az*by;r[j+1]=aw*by-ax*bz+ay*bw+az*bx;r[j+2]=aw*bz+ax*by-ay*bx+az*bw;r[j+3]=aw*bw-ax*bx-ay*by-az*bz}for(let c=0;c<3;c++){const o=n.length*3+c;q.p[c]+=X[o]*fx+V[o]*fv}}
+    this.zeig.wie(this.jetzt);return this}
+  /** fängt Sprünge in Ort und Blickrichtung ab, die Figur zieht weich nach */
+  fang(x,z,gy,dt){if(this.lg!=null){const g=wrap(gy-this.lg),dx=x-this.lx,dz=z-this.lz;if(Math.abs(g)>.09)this.og=wrap(this.og-g);if(Math.hypot(dx,dz)>.16){this.ox-=dx;this.oz-=dz}}this.lg=gy;this.lx=x;this.lz=z;const e=Math.exp(-dt*11);this.og*=e;this.ox*=e;this.oz*=e;return[x+this.ox,z+this.oz,gy+this.og]}
+  /** Haltung auf Skelett und Haut übertragen; x,y,z Ort, gy Blickrichtung */
+  male(x,y,z,gy){const f=this.f,J=f.Jf||NK.J||(NK.J=new Float32Array(figInfo().J.flat())),h=this.zeig;f.L.set(h.q);f.P[0]=J[0]+h.p[0];f.P[1]=J[1]+h.p[1];f.P[2]=J[2]+h.p[2];f.fk();f.m.position.set(x,y,z);f.m.rotation.y=gy;f.m.updateMatrix();f.m.updateMatrixWorld(true);f.matrizen();
+    // Was am Körper hängt, geht mit: Gepäck und Waffen am Traggestell, Ärmel und Handschuhe
+    for(const q of f.beute||[])f.anKraxe(q.g,...q.p,q.r,q.s);if(f.ar&&f.gang){f.gang.hf=faust();f.gang.neueArme()}}}
+// Hände zur Faust: die lockeren Finger um ihre eigene Achse weiter schließen
+let FAUST=null;const faust=()=>FAUST||(FAUST=[...LOCKER().slice(0,2).map(L=>L.map((q,i)=>{const l=Math.hypot(q[0],q[1],q[2]);if(l<1e-5)return q;const w=i<3?.55:[1.35,1.60,1.05][i%3],s=Math.sin(w/2)/l;return[q[0]*s,q[1]*s,q[2]*s,Math.cos(w/2)]})),1]);
+// ================= Kampf: Spieler, Scavenger, Trefferwucht, Prüfstand =================
+
+const V3=THREE.Vector3,rnd=(a,b)=>a+Math.random()*(b-a),lp=(a,b,t)=>a+(b-a)*t,weich=(dt,k)=>1-Math.exp(-dt*k);
+const MITTE={x:15,z:-4,r:9.2};                       // freier Platz in der Halle
+const SL={   // Schläge des Spielers: d Abstand beim Treffer, s Schaden, r Reaktion, f Sturz, h Trefferhalt, k Kamerastoß
+  s1:{d:.98,s:9,r:'t_l',f:'f_hinten',h:.07,k:.10},s2:{d:.98,s:11,r:'t_r',f:'f_hinten',h:.08,k:.13},s3:{d:1.12,s:12,r:'t_bauch',f:'f_vorn',h:.10,k:.17},
+  s4:{d:.96,s:12,r:'t_kinn',f:'f_hinten',h:.09,k:.17},s5:{d:1.15,s:22,r:'t_schwer',f:'f_flug',h:.17,k:.5,gross:1},
+  schwer:{d:1.12,s:34,r:'t_schwer',f:'f_flug',h:.22,k:.7,gross:1},schwerl:{d:1.12,s:34,r:'t_schwer',f:'f_flug',h:.22,k:.7,gross:1}};
+const AN={a1:{d:1.08,s:12,r:'t_r',p:['1','2']},a2:{d:.98,s:9,r:'t_r',p:['2','1']},a3:{d:1.12,s:12,r:'t_schwer',p:['3']},a5:{d:1.08,s:12,r:'t_l',p:['1s','2s']},a4:{d:1.0,s:20,r:'t_schwer',rot:1}};
+export const NKF={an:false,laedt:false,G:[],fehler:null};
+const FOLGE=['s1','s2','s3','s4','s5'];
+const gr=(L,t)=>L.map(n=>Array.isArray(n)?n:[n,t]);
+const TYPEN=()=>{const K=KOERPER,haut=[1.15,.86,.70,.85],staub=[1.15,1.02,.84,.55],leder=[.62,.40,.28,.8];return[
+  {n:'Kalkkopf',teile:[[K.KLEID,[.50,.36,.27,.82]],[K.HOSE,[.52,.47,.40,.8]],[K.KNIE,leder],[K.STIEF,[.7,.6,.5,.5]],[K.HAND,haut],[K.GURT,leder]],extra:[[['k_haut'],staub],[['k_tuch','k_knoten','k_halstuch'],[.62,.13,.08,.85]]]},
+  {n:'Brille',teile:[[K.KLEID,[.34,.31,.28,.85]],[K.HOSE,[.44,.33,.24,.82]],[K.KNIE,leder],[K.STIEF,[.6,.5,.42,.6]],[K.HAND,haut],[K.GURT,leder]],extra:[[['f_haut'],staub],[['f_brille','f_muetze'],[.50,.34,.20,.8]]]},
+  {n:'Filter',teile:[[K.KLEID,[.58,.50,.38,.8]],[K.HOSE,[.33,.31,.30,.85]],[K.KNIE,leder],[K.STIEF,[.6,.5,.42,.6]],[K.HAND,[.55,.45,.36,.7]],[K.GURT,leder],[['maske'],[.66,.56,.44,.55]],[K.TUCH,[.55,.15,.09,.8]]],extra:[]},
+  {n:'Blechhaube',teile:[[K.KLEID,[.42,.24,.17,.82]],[K.HOSE,[.50,.44,.36,.8]],[K.KNIE,leder],[K.STIEF,[.6,.5,.42,.6]],[K.HAND,haut],[K.GURT,leder]],extra:[[['a_haut','a_mund'],staub],[['a_brille','a_brille_band'],leder]]},
+  {n:'Roter',teile:[[K.KLEID,[.70,.16,.10,.80]],[K.HOSE,[.28,.26,.25,.85]],[K.KNIE,leder],[K.STIEF,[.5,.42,.36,.6]],[K.HAND,haut],[K.GURT,leder],[['maske','helm','krempe','halter'],[.42,.38,.34,.6]]],extra:[]}]};
+const WELLEN=[2,3,4,5];
+// ---------- Platz: fünf Hängelampen, das Licht liegt auf Boden und Leuten (scheinM, garage.js)
+const LAMPEN=[[0,5.6,0,[19,16.5,13]],[-5.4,5.0,-4.6,[15,11.5,7.6]],[5.6,5.2,-4.2,[12,12.5,12.6]],[-5.2,5.1,5.0,[12,12.5,12.6]],[5.4,4.9,5.2,[15,11.5,7.6]]];
+NKF.platz=cam=>{const c=cam.position,d=Math.hypot(c.x-MITTE.x,c.z-MITTE.z);if(!NKF.pl){if(!HA.scene||!HA.pu?.tD?.value||d>40)return;const L=LAMPEN.map(([x,y,z,f])=>({p:[MITTE.x+x,y-.25,MITTE.z+z],c:f,r:13})),li=lichter(L),G=new THREE.Group,g=nw(51),ST=[.72,.35,0],LA=[1,-.55,0];
+  for(const[x,y,z,f]of LAMPEN){const X=MITTE.x+x,Z_=MITTE.z+z,m=Math.max(...f);g.s(0,ST,[.3,.29,.28]).P([X,y+.25,Z_],[X,y+26,Z_],.012,5);g.push(X,y,Z_,0,0,0);g.s(0,LA,[.34,.38,.33]).C(0,.10,0,.34,.10,.24,22,{b:0,open:1}).C(0,.26,0,.10,.07,.12,14);g.s(0,[1,0,1],f.map(v=>v/m*5)).C(0,-.01,0,.20,.20,.01,18,{b:0});g.pop()}
+  const M=new THREE.Mesh(fin(g),dingMatFest());M.frustumCulled=false;G.add(M);HA.scene.add(G);NKF.pl={G,s:scheinM(li,G,[MITTE.x,2.4,MITTE.z],[24,7.5,24],.62)}}
+  NKF.pl.G.visible=d<75;NKF.pl.s.visible=d<38};
+// ---------- Anzeige
+let UI=null;
+function anzeige(){if(UI)return UI;const s=document.createElement('style');s.textContent=`body.nkan #hud{opacity:0!important}#nk{position:fixed;inset:0;z-index:6;pointer-events:none;font-family:"Saira Condensed",sans-serif;color:#f1e6d2;text-shadow:0 2px 6px #000b}
+#nk>*{position:absolute}#nk .bl{inset:0;opacity:0;background:#c2402c}#nk .wu{inset:0;opacity:0;background:radial-gradient(ellipse at center,#0000 46%,#05070ce0 100%)}
+#nk .li{inset:-6%;opacity:0;filter:blur(3px);background:radial-gradient(circle at 12% 18%,#fff8 0 1.1%,#0000 1.7%),radial-gradient(circle at 84% 12%,#fff7 0 .8%,#0000 1.4%),radial-gradient(circle at 91% 64%,#fff8 0 1.5%,#0000 2.3%),radial-gradient(circle at 7% 74%,#fff7 0 1.3%,#0000 2%),radial-gradient(circle at 24% 90%,#fff6 0 .7%,#0000 1.2%),radial-gradient(circle at 70% 93%,#fff8 0 1%,#0000 1.6%),radial-gradient(circle at 52% 5%,#fff6 0 .6%,#0000 1.1%),radial-gradient(circle at 37% 11%,#fff7 0 .9%,#0000 1.5%)}
+#nk .rg{left:0;top:0;width:150px;height:150px;margin:-75px 0 0 -75px;display:none}#nk .rg i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#120d08d9;border:2px solid #f0b43c;color:#ffd27a;font:700 15px/40px "Saira Condensed";text-align:center;font-style:normal;box-sizing:border-box}#nk .rg b{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px;border-radius:50%;border:3px solid #f0b43c;box-sizing:border-box}#nk .rg.rot i,#nk .rg.rot b{border-color:#e5402a;color:#ff8a73}
+#nk .zs{right:5%;top:17%;text-align:right}#nk .zs .za{font:800 46px/1 "Saira Condensed";color:#f0b43c}#nk .zs .ak{font:600 19px/1.3 "Saira Condensed";letter-spacing:.06em}
+#nk .gw{right:5%;top:29%;font:800 40px/1 "Saira Condensed";color:#f0b43c;transform:rotate(-3deg);transform-origin:100% 50%;opacity:0}
+#nk .un{left:50%;bottom:2.2%;white-space:nowrap;transform:translateX(-50%);text-align:center;font:600 17px/1.5 "Saira Condensed";letter-spacing:.02em}#nk .un u{text-decoration:none;color:#f0b43c;font-weight:800}
+#nk .lb{left:50%;bottom:12.2%;width:340px;margin-left:-170px;height:9px;background:#0009;border:1px solid #f1e6d255}#nk .lb i{display:block;height:100%;background:#d9482e}#nk .wb{left:50%;bottom:11%;width:340px;margin-left:-170px;height:5px;background:#0009}#nk .wb i{display:block;height:100%;background:#f0b43c}`;document.head.append(s);
+  const d=document.createElement('div');d.id='nk';d.innerHTML='<div class=wu></div><div class=bl></div><div class=li></div><div class=rg><b></b><i></i></div><div class=zs><div class=za></div><div class=ak></div></div><div class=gw></div><div class=lb><i></i></div><div class=wb><i></i></div><div class=un></div>';document.body.append(d);const q=c=>d.querySelector(c);
+  UI={d,bl:q('.bl'),wu:q('.wu'),li:q('.li'),rg:q('.rg'),rb:q('.rg b'),ri:q('.rg i'),za:q('.za'),ak:q('.ak'),gw:q('.gw'),lb:q('.lb i'),wb:q('.wb i'),un:q('.un')};return UI}
+const HILFE='<u>Linke Maustaste</u> schlagen, halten für schweren Schlag &nbsp; <u>Rechte Maustaste</u> parieren, danach links für den Konter<br><u>Leertaste</u> ausweichen &nbsp; <u>F</u> Wut, wenn der Balken voll ist &nbsp; <u>E</u> aufhören';
+// ---------- Licht der Kampflampen auf den Figuren: eine von oben auf der Seite der Kamera, eine kühle Kante von hinten
+const LU={ke:{value:new THREE.Vector4},kr:{value:new THREE.Vector4}};
+NKF.licht=uf=>{const s=Math.sin(Z.yaw),c=Math.cos(Z.yaw),x=KA.x,y=Z.P.pos.y,z=KA.z;LU.ke.value.set(x+s*2.6-c*2.2,y+4.6,z+c*2.6+s*2.2,15);LU.kr.value.set(x-s*3.2+c*2.4,y+3.6,z-c*3.2-s*2.4,7);uf.uKe.value.copy(LU.ke.value);uf.uKr.value.copy(LU.kr.value)};
+// ---------- Zustand
+const Z={};const _a=new V3,_b=new V3,KA=new V3;
+function neu(){Object.assign(Z,{hp:100,zahl:0,zahlT:0,wut:0,wutT:0,zu:'frei',t:0,k:'',ziel:null,puf:null,pufT:0,getr:0,unv:0,lang:-1,fall:0,blitz:0,linse:0,zeit:1,zeitT:0,nah:0,kx:0,kr:0,ks:0,kt:9,welle:0,pause:1.4,naechst:1.2,gw:0,mw:0,sk:0})}
+const abst=e=>Math.hypot(e.x-Z.P.pos.x,e.z-Z.P.pos.z),lebt=e=>e.da&&e.zu!='tot'&&e.hp>0;
+const ton=(f,v=1,r=1,del=0)=>snd.auf1(f,v,r,0,20000,del,.3);
+/** Kampfklang (kl/kampf.mp3); fehlt er noch, kommt der Ersatz. e: Gegner, damit es aus seiner Richtung klingt */
+const kt=(f,v=1,r=1,e=null,del=0,sonst)=>{r*=rnd(.95,1.05);if(e?NKF.tonAn&&snd.ort1(f,[e.x,Z.P.pos.y+1.4,e.z],45,v,r,del,1e9,.28):snd.auf1(f,v,r,0,20000,del,.25))return;if(sonst)ton(sonst,v,r,del)};
+/** Treffer in Schichten: Aufprall, bei schweren Tiefe und Knochen, dann der Getroffene */
+function treffTon(g,e,hart){if(g){kt('n_schwer',1,rnd(.92,1),null,0,'x_koerf');kt('n_faust',.8,.86,null,0,'e_koerp');kt('n_knoch',hart?1:.7,rnd(.9,1.05),null,.025);snd.me('stampf',.8,.6)}else{kt('n_faust',1,rnd(.94,1.08),null,0,'e_koerp');snd.me('stampf',.28,1.2)}if(e&&(g||Math.random()<.7))kt('n_stoehn',g?1:.75,e.st||1,e,.05,'x_schmerz')}
+const schwungTon=(g,e)=>kt('n_schwung',g?1:.7,g?.82:rnd(.95,1.12),e,0);
+function aktion(t,gross){UI.ak.textContent=t;if(gross){UI.gw.textContent=gross;Z.gw=1.15}}
+// ---------- Aufbau
+export async function kampfStart(fig,P,cam){if(NKF.an||NKF.laedt)return;NKF.laedt=true;try{await ladeKampf();
+  if(!NKF.G.length)for(const[i,t]of TYPEN().entries()){const b=baueGegner({id:'scav'+i,x:0,y:0,z:0,by:0,sn:384,...t});for(const[m]of b.netze)for(const q of[].concat(m.material)){q.uniforms.uKe=LU.ke;q.uniforms.uKr=LU.kr;q.uniformsNeedUpdate=true}NKF.G.push({b,f:b.f,i,kf:new KFigur(b.f),geh:new KHaltung,da:false,hp:0,zu:'weg',x:0,z:0,gy:0,vx:0,vz:0,t:0,w:0,mw:0});await new Promise(r=>setTimeout(r,20))}
+  anzeige();snd.famil?.('kampf').then(()=>NKF.tonAn=1);Z.fig=fig;Z.P=P;Z.cam=cam;Z.kf=new KFigur(fig);Z.geh=new KHaltung;neu();Z.gy=PI;P.pos.set(MITTE.x,P.pos.y,MITTE.z);P.vel.set(0,0,0);KA.set(MITTE.x,1.2,MITTE.z);Z.fo=0;for(const e of NKF.G){e.da=false;e.f.m.visible=false}UI.d.style.display='';document.body.classList.add('nkan');UI.un.innerHTML=HILFE;UI.ak.textContent='';NKF.an=true}catch(e){NKF.fehler=String(e.stack||e);console.error('Nahkampf',e)}NKF.laedt=false}
+export function kampfEnde(){if(!NKF.an)return;NKF.an=false;UI.d.style.display='none';document.body.classList.remove('nkan');NKF.bz=NKF.wu=0;for(const e of NKF.G){e.da=false;e.f.m.visible=false}if(Z.fig.gang){Z.fig.gang.hf=null;Z.fig.gang.by=Z.gy}}
+function welle(){const n=WELLEN[Math.min(Z.welle,WELLEN.length-1)];Z.welle++;const a0=rnd(0,6.28);NKF.G.slice().sort(()=>Math.random()-.5).forEach((e,i)=>{e.da=i<n;e.f.m.visible=e.da;if(!e.da)return;const a=a0+i/n*6.28+rnd(-.2,.2);e.w=a;e.x=MITTE.x+Math.sin(a)*(MITTE.r-.4);e.z=MITTE.z+Math.cos(a)*(MITTE.r-.4);e.gy=a+PI;e.hp=40+Math.min(20,Z.welle*4);e.zu='frei';e.t=rnd(0,1);e.vx=e.vz=0;e.r=2.9;e.f.beinY=e.gy;e.par=0;e.st=[.94,1.06,.88,1,1.1][e.i];e.kf.lg=null;e.kf.og=e.kf.ox=e.kf.oz=0;e.kf.spiel(Math.random()<.5?'lauer1':'lauer2',{blende:.02,ab:rnd(0,1)})});UI.ak.textContent='';aktion('','Runde '+Z.welle);Z.naechst=1.6}
+// ---------- Eingabe
+NKF.maus=(b,an)=>{if(!NKF.an||Z.fall)return;if(b==0){if(an){if(Z.zu=='pariert')return konter();Z.lang=0;druck('schlag')}else Z.lang=-1}else if(b==2&&an){if(Z.zu=='pariert')return konter();druck('parade')}};
+NKF.taste=k=>{if(!NKF.an)return;if(k=='KeyE')return kampfEnde();if(Z.fall)return;if(k=='Space')druck('weichen');if(k=='KeyF'&&Z.wut>=1&&!Z.wutT){Z.wut=1;Z.wutT=9;Z.blitz=1.25;Z.linse=1;Z.ks=.6;aktion('','Wut');kt('n_wut',1,1);snd.me('stampf',1.3,.5)}if(k=='KeyR'&&!NKF.G.some(lebt))Z.pause=0};
+function druck(w){if(!darf(w)){Z.puf=w;Z.pufT=.42;return}los(w)}
+// Wann die nächste Handlung erlaubt ist: Schläge kurz nach dem Treffer, Parade und Ausweichen brechen alles außer dem Treffer selbst ab
+function darf(w){if(Z.zu=='frei')return true;if(Z.zu=='auf'||Z.zu=='tot')return false;if(Z.zu=='getroffen')return Z.t>.36;if(Z.zu=='anlauf')return w!='schlag';if(Z.zu=='rolle')return Z.t>NK.C[Z.k].T*.68;if(Z.zu=='fehl')return Z.t>.34;if(Z.zu=='pariert')return w=='weichen';if(Z.zu=='schlag'){const tr=NK.C[Z.k].tr/Z.kf.v;return w=='schlag'?Z.t>tr+(SL[Z.k].gross?.44:.25):w=='parade'?Z.t<tr*.6||Z.t>tr+.06:Z.t>tr+.05}return true}
+const richt=()=>{const K=Z.K||{},fz=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0),fx=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0);if(!fx&&!fz)return null;return Math.atan2(fx*Math.cos(Z.yaw)-fz*Math.sin(Z.yaw),-fx*Math.sin(Z.yaw)-fz*Math.cos(Z.yaw))};
+function waehle(){const r=richt(),a=r??(Z.ziel&&lebt(Z.ziel)?Math.atan2(Z.ziel.x-Z.P.pos.x,Z.ziel.z-Z.P.pos.z):Z.yaw+PI);let b=null,bs=1e9;for(const e of NKF.G){if(!lebt(e))continue;const d=abst(e);if(d>4.6)continue;const w=Math.abs(wrap(Math.atan2(e.x-Z.P.pos.x,e.z-Z.P.pos.z)-a)),s=d*.55+w*(r==null?1.1:2.1)+(e.zu=='gefallen'?1.5:0);if(s<bs){bs=s;b=e}}return b}
+function los(w){Z.puf=null;if(w=='schlag'){Z.ziel=waehle();schlag(FOLGE[Z.zahlT>0?Z.fo%5:0])}else if(w=='parade')parade();else weichen()}
+// Weiche Bahn zum Gegner: Anfangsschwung wird mitgenommen, angekommen wird beim Treffer
+function bahn(o,x,z,vx,vz,T){o.ba={t:0,T,x,z,vx,vz}}
+function bahnSchritt(o,dt,zx,zz){const b=o.ba,a=b.t/b.T;b.t=Math.min(b.T,b.t+dt);const u=b.t/b.T,h=u*u*(3-2*u),g=u*(1-u)*(1-u)*b.T;if(a>=1)return null;return[b.x+(zx-b.x)*h+b.vx*g,b.z+(zz-b.z)*h+b.vz*g]}
+function schlag(k){const e=Z.ziel,d=e?abst(e):0;Z.k=k;Z.t=0;Z.traf=0;if(e&&d>SL[k].d+1.15){Z.zu='anlauf';return}hieb(k)}
+function hieb(k,ab=0){const e=Z.ziel,p=Z.P.pos,v=Z.P.vel;Z.zu='schlag';Z.k=k;Z.t=ab;Z.traf=0;Z.sw=0;Z.kf.spiel(k,{blende:SL[k].gross?.28:.24,ab});const s=Math.hypot(v.x,v.z),m=s>4?4/s:1;bahn(Z,p.x,p.z,v.x*m,v.z*m,Math.max(.12,NK.C[k].tr-ab))}
+/** Parade: der Arm geht hoch, der Angriff läuft bis in die Deckung (höchstens 0,24 s), erst beim Aufprall greifen beide ineinander */
+function parade(){let b=null,bt=9;for(const e of NKF.G)if(lebt(e)&&e.zu=='angriff'&&!AN[e.k].rot){const r=NK.C[e.k].tr-e.kf.t;if(r>-.05&&r<.56&&r<bt&&abst(e)<3.2){bt=r;b=e}}
+  if(!b){Z.zu='fehl';Z.t=0;Z.k='p1';Z.kf.spiel('p1',{blende:.22});aktion('Parade zu früh');schwungTon(0);return}
+  const P_=AN[b.k].p,c=cl(bt,.10,.24);Z.pv=NKF.erzw||P_[Math.random()<.65?0:P_.length-1];Z.per=bt<.22;Z.zu='pariert';Z.t=-c;Z.k='p'+Z.pv;Z.ziel=b;Z.kon=0;Z.kw=0;Z.fest=0;Z.kf.spiel(Z.k,{blende:c*1.15,ab:-c});b.kf.v=cl(bt/c,.6,1.35);Z.gv=0;b.par=1;Z.gyz=Math.atan2(b.x-Z.P.pos.x,b.z-Z.P.pos.z);b.ba=null;schwungTon(0)}
+function aufprall(){const b=Z.ziel,k='g'+Z.pv;Z.fest=1;b.zu='gefasst';b.par=0;b.t=0;if(!Z.gv)b.kf.spiel(k,{blende:.13});const s=Z.pv.endsWith('s')?-1:1;Z.fig.ort(s>0?'hand_l':'hand_r',_a);wolke(_a.x,_a.y-.05,_a.z,Z.per?7:4,Z.per?.30:.18);kt('n_block',1,1,null,0,'x_weste');kt('n_faust',.45,1.15,null,0,'e_koerp');kt('n_stoehn',.5,b.st||1,b,.06);Z.kf.zaeh(.10,.6);b.kf.zaeh(.10,.6);ruck(Z.per?.30:.18,Z.gyz);
+  if(Z.per){aktion('Parade','Perfekte Parade');Z.zeitT=.36;Z.zeit=.34;Z.nah=1;Z.wut=Math.min(1,Z.wut+.16)}else aktion('Parade');if(Z.kw)konter()}
+function konter(){const e=Z.ziel;if(!e||!lebt(e))return;if(!Z.fest){Z.kw=1;return}const k=Z.per?'schwer':Math.random()<.5?'s2':'s4';Z.kon=Z.per?2:1;hieb(k,Z.per?.14:0);if(Z.per){Z.nah=1;Z.zeit=.6;Z.zeitT=.30}}
+function weichen(){const r=richt(),g=r??(Z.gy+PI),q=wrap(g-Z.gy);Z.zu='rolle';Z.t=0;Z.unv=.55;const weit=r!=null&&(Math.abs(q)<.9||Z.K.ShiftLeft);Z.k=weit?'rolle':Math.abs(q)>2.2?'aus_h':q>0?'aus_l':'aus_r';Z.rr=g;Z.rw=weit?3.4:2.0;if(weit)Z.gy=g;Z.kf.spiel(Z.k,{blende:.18,tempo:weit?.95:.88});aktion('Ausweichen');schwungTon(1)}
+// ---------- Wirkung
+function wolke(x,y,z,n,s,c=[.95,.88,.76]){for(let i=0;i<n;i++)puff({x:x+rnd(-.05,.05),y:y+rnd(-.05,.05),z:z+rnd(-.05,.05),vx:rnd(-.7,.7),vy:rnd(-.2,.7),vz:rnd(-.7,.7),s:s*rnd(.5,1),gs:s*2.2,l:rnd(.25,.5),a:.34,d:3,c})}
+function lichtpunkt(x,y,z,g){puff({x,y,z,k:3,s:g?.26:.13,gs:g?1.5:.7,l:g?.13:.09,a:1,fi:.01,c:g?[8,6.4,4.4]:[3.4,2.7,1.9]});const n=g?16:5;for(let i=0;i<n;i++)puff({x,y,z,vx:rnd(-3,3),vy:rnd(-.5,3),vz:rnd(-3,3),k:2,st:1,s:rnd(.005,.011),l:rnd(.16,.4),a:1,g:9,d:.6,fi:.01,c:[3,2.2,1.4]});for(let i=0;i<(g?9:3);i++)puff({x,y,z,vx:rnd(-1.6,1.6),vy:rnd(0,1.8),vz:rnd(-1.6,1.6),s:rnd(.012,.03),gs:.05,l:rnd(.3,.6),a:.75,g:7,d:.6,c:[.20,.015,.01]})}
+// Kamerastoß: ein gedämpfter Ausschlag in Schlagrichtung, kein Zittern
+function ruck(k,w){if(k<Z.ks*.8)return;Z.ks=k;Z.kt=0;Z.kwx=Math.sin(w);Z.kwz=Math.cos(w);Z.kd=Math.random()<.5?-1:1}
+function stoss(e,w,v){e.par=0;e.vx=Math.sin(w)*v;e.vz=Math.cos(w)*v}
+function triff(e){const s=SL[Z.k],kon=Z.kon||0,wu=Z.wutT>0,g=s.gross||kon==2||wu;let dmg=s.s*(wu?2:1)*(kon==2?2.6:kon?1.5:1);Z.kon=0;const w=Math.atan2(e.x-Z.P.pos.x,e.z-Z.P.pos.z),war=e.zu=='angriff'&&!AN[e.k].rot;if(war&&s.gross)dmg*=1.8;e.hp-=dmg;e.gy=w+PI;
+  const hy=Z.k=='s3'?1.05:s.gross&&Z.k!='s5'?1.3:1.48,px=e.x-Math.sin(w)*.16,pz=e.z-Math.cos(w)*.16,y=Z.P.pos.y+hy;lichtpunkt(px,y,pz,g);wolke(px,y,pz,g?6:2,g?.28:.14);treffTon(g,e,kon==2||e.hp<=0);
+  Z.zahl++;Z.zahlT=2.2;Z.fo++;if(Z.fo%5==0&&!kon)Z.fo=0;if(!wu)Z.wut=Math.min(1,Z.wut+(g?.10:.05));const tot=e.hp<=0,um=tot||s.gross||wu||kon==2;
+  aktion(kon==2?'Verheerender Konter':kon?'Konter':s.gross&&Z.k!='s5'?(war?'Kieferbrecher':'Schwerer Schlag'):Z.k=='s5'?'Abschluss der Folge':wu?'Wutschlag':Z.zahl>1?'Schlagfolge':'Schlag',kon==2?'Verheerend':tot&&s.gross?'Ausgeschaltet':Z.k=='s5'&&!tot?'Folge 5':'');
+  const halt=s.h*(kon==2?1.5:1),hg=g?.9:.55;Z.kf.zaeh(halt,hg);e.kf.zaeh(halt,hg);ruck(s.k*(g?1.2:1),w);Z.kx=g?-.34:-.05;if(g){Z.blitz=Math.max(Z.blitz,kon==2?.85:.42);Z.linse=1}
+  if(um){const k=Z.k=='s3'?'f_vorn':s.f;e.zu=tot?'tot':'gefallen';e.t=0;e.k=k;e.kf.spiel(k,{blende:.16});stoss(e,w,k=='f_flug'?4.6:k=='f_vorn'?.6:2.2)}else{e.zu='treffer';e.t=0;e.k=s.r;e.kf.spiel(s.r,{blende:.12});stoss(e,w,Z.k=='s4'?2.0:1.1)}
+  if(tot)kt('n_tod',1,e.st||1,e,.08,'x_todm');if(tot&&!NKF.G.some(lebt)){Z.zeit=.22;Z.zeitT=.75;Z.nah=1;Z.pause=3.2;aktion('Letzter Schlag',Z.zahl>4?Z.zahl+' Treffer am Stück':'Runde geschafft')}}
+function getroffen(e){const a=AN[e.k];Z.zahl=0;Z.zahlT=0;Z.fo=0;Z.hp-=a.s*Math.min(1.9,1+Z.welle*.07);Z.zu='getroffen';Z.t=0;Z.k=a.r;const w=Math.atan2(e.x-Z.P.pos.x,e.z-Z.P.pos.z);Z.gy=w;Z.kf.zaeh(.14,.8);e.kf.zaeh(.14,.8);ruck(.6,w+PI);Z.linse=.7;Z.rot=1;lichtpunkt(Z.P.pos.x+Math.sin(w)*.2,Z.P.pos.y+1.45,Z.P.pos.z+Math.cos(w)*.2,1);treffTon(1);snd.me('autsch',.7);Z.P.vel.set(-Math.sin(w)*2.4,0,-Math.cos(w)*2.4);UI.ak.textContent='';
+  if(Z.hp<=0){Z.hp=0;Z.fall=.01;Z.zu='tot';Z.k='f_hinten';Z.kf.spiel('f_hinten',{blende:.18});aktion('','Zu Boden gegangen');Z.zeit=.3;Z.zeitT=.6}else Z.kf.spiel(a.r,{blende:.13})}
+// ---------- Takt des Spielers
+function spielerTakt(dt){const P=Z.P,p=P.pos;Z.t+=dt;Z.pufT-=dt;Z.unv=Math.max(0,Z.unv-dt);if((Z.zahlT-=dt)<=0&&Z.zahl){Z.zahl=0;Z.fo=0}if(Z.lang>=0)Z.lang+=dt;
+  if(Z.fall){Z.fall+=dt;P.vel.multiplyScalar(Math.exp(-dt*3));if(Z.fall>2.6){Z.fall=0;Z.hp=100;Z.welle=0;Z.zu='auf';Z.t=0;Z.k='auf';Z.kf.spiel('auf',{blende:.3});Z.pause=2;for(const e of NKF.G)if(e.da){e.da=false;e.f.m.visible=false}}bewege(dt);return}
+  const C=NK.C[Z.k];
+  if(Z.zu=='anlauf'){const e=Z.ziel;if(!e||!lebt(e)||Z.t>1.1){Z.zu='frei'}else{const w=Math.atan2(e.x-p.x,e.z-p.z),d=abst(e),k=weich(dt,11);P.vel.x+=(Math.sin(w)*6-P.vel.x)*k;P.vel.z+=(Math.cos(w)*6-P.vel.z)*k;Z.gy+=wrap(w-Z.gy)*weich(dt,14);if(d<SL[Z.k].d+1.0)hieb(Z.lang>.16?(Z.lang=-1,Math.random()<.35?'schwerl':'schwer'):Z.k)}}
+  else if(Z.zu=='schlag'){const e=Z.ziel,tr=C.tr;/* gehalten: aus dem leichten wird ein schwerer Schlag */if(Z.lang>.16&&!Z.traf&&!SL[Z.k].gross&&!Z.kon&&Z.kf.t<tr*.96){Z.lang=-1;hieb(Math.random()<.35?'schwerl':'schwer');return}
+    if(!Z.sw&&Z.kf.t>tr-.13){Z.sw=1;schwungTon(SL[Z.k].gross)}
+    if(e&&!Z.traf){const w=Math.atan2(e.x-p.x,e.z-p.z);Z.gy+=wrap(w-Z.gy)*weich(dt,16);const z=SL[Z.k].d,q=bahnSchritt(Z,dt*(Z.kf.halt>0?.3:1),e.x-Math.sin(w)*z,e.z-Math.cos(w)*z);if(q&&dt>1e-5){const vx=(q[0]-p.x)/dt,vz=(q[1]-p.z)/dt,l=Math.hypot(vx,vz),m=l>11?11/l:1;P.vel.x=vx*m;P.vel.z=vz*m}else P.vel.multiplyScalar(Math.exp(-dt*14))}else P.vel.multiplyScalar(Math.exp(-dt*9));
+    if(!Z.traf&&Z.kf.t>=tr){Z.traf=1;if(e&&lebt(e)&&abst(e)<SL[Z.k].d+.5)triff(e);else Z.kon=0}
+    if(Z.kf.fertig)Z.zu='frei'}
+  else if(Z.zu=='pariert'){const e=Z.ziel,D=NK.C['g'+Z.pv].D;if(!Z.fest&&e&&e.zu!='angriff')Z.zu='frei';else{Z.gyz=Math.atan2(e.x-p.x,e.z-p.z);Z.gy+=wrap(Z.gyz-Z.gy)*weich(dt,16);P.vel.multiplyScalar(Math.exp(-dt*12));const d=abst(e),q=(D-d)*weich(dt,Z.fest?12:10);e.x+=Math.sin(Z.gyz)*q;e.z+=Math.cos(Z.gyz)*q;e.gy+=wrap(Z.gyz+PI-e.gy)*weich(dt,16);/* der Arm des Gegners läuft schon kurz vorher auf den Treffpunkt zu */if(!Z.fest&&!Z.gv&&Z.t>-.16){Z.gv=1;e.kf.spiel('g'+Z.pv,{blende:.20,ab:Z.t})}if(!Z.fest&&Z.t>=0)aufprall();
+    if(Z.zu=='pariert'&&Z.fest&&Z.t>.74){Z.zu='stoss';Z.t=0;Z.k='weg';Z.traf=0;Z.kf.spiel('weg',{blende:.16});schwungTon(0)}}}
+  else if(Z.zu=='stoss'){const e=Z.ziel;P.vel.multiplyScalar(Math.exp(-dt*12));if(!Z.traf&&Z.kf.t>=C.tr){Z.traf=1;if(e&&e.zu=='gefasst'){e.zu='treffer';e.t=0;e.k='t_kinn';e.kf.spiel('t_kinn',{blende:.16});stoss(e,Z.gyz,3.2);aktion('Weggestoßen');kt('n_block',.7,.85,null,0,'x_weste');ruck(.16,Z.gyz)}}if(Z.kf.fertig)Z.zu='frei'}
+  else if(Z.zu=='rolle'){const q=Z.t/C.T,v=Z.rw/C.T*1.5*ss(1,.45,q)*ss(0,.08,q+.02);P.vel.x=Math.sin(Z.rr)*v*1.25;P.vel.z=Math.cos(Z.rr)*v*1.25;if(Z.kf.fertig)Z.zu='frei'}
+  else if(Z.zu=='frei'){const r=richt(),K=Z.K,sp=r==null?0:K.ShiftLeft?5.4:3.0;const k=weich(dt,r==null?13:10);P.vel.x+=((r==null?0:Math.sin(r)*sp)-P.vel.x)*k;P.vel.z+=((r==null?0:Math.cos(r)*sp)-P.vel.z)*k;if(Z.kf.k!='kampf')Z.kf.spiel('kampf',{blende:.34});
+    if(r==null){/* bleibt dem nächsten Gegner zugewandt */let b=null,bd=5.5;for(const e of NKF.G)if(lebt(e)&&abst(e)<bd){bd=abst(e);b=e}if(b)Z.gy+=wrap(Math.atan2(b.x-p.x,b.z-p.z)-Z.gy)*weich(dt,7)}}
+  else{P.vel.multiplyScalar(Math.exp(-dt*6));if(Z.kf.fertig)Z.zu='frei'}
+  if(Z.puf&&Z.pufT>0&&darf(Z.puf))los(Z.puf);bewege(dt)}
+function bewege(dt){const P=Z.P,p=P.pos;p.x+=P.vel.x*dt;p.z+=P.vel.z*dt;if(Z.zu!='schlag')for(const e of NKF.G)if(lebt(e)&&e.zu!='gefallen'&&e.zu!='gefasst'&&!e.par){const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz);if(d<.74&&d>1e-4){p.x+=dx/d*(.74-d)*.5;p.z+=dz/d*(.74-d)*.5;e.x-=dx/d*(.74-d)*.5;e.z-=dz/d*(.74-d)*.5}}W.push(p,.34,1.75,.4);kreis(p);p.y=W.ground(p.x,p.z,p.y+.1,.5)}
+const kreis=p=>{const dx=p.x-MITTE.x,dz=p.z-MITTE.z,d=Math.hypot(dx,dz);if(d>MITTE.r){p.x=MITTE.x+dx/d*MITTE.r;p.z=MITTE.z+dz/d*MITTE.r}};
+// ---------- Takt der Scavenger
+function gegnerTakt(dt){const P=Z.P.pos,L=NKF.G.filter(lebt);
+  // Einer greift an, ab Runde 3 selten zwei kurz nacheinander. Wer schon lange wartet, kommt zuerst
+  const akt=L.filter(e=>e.zu=='angriff'||e.zu=='kommt'||e.zu=='gefasst').length;if((Z.naechst-=dt)<=0&&!Z.fall&&akt<(Z.welle>2?2:1)){const K=L.filter(e=>e.zu=='frei'&&abst(e)<4.3).sort((a,b)=>b.wart-a.wart),e=K[0];if(e){e.zu='kommt';e.t=0;e.wart=0;e.traf=0;e.par=0;const r=Math.random();e.k=Z.welle>1&&r<.16?'a4':r<.42?'a1':r<.62?'a2':r<.80?'a5':'a3';if(Math.random()<.5)kt('n_schrei',.7,e.st||1,e)}Z.naechst=rnd(1.1,1.9)*Math.max(.5,1-Z.welle*.06)}
+  // Plätze im Kreis: vorn höchstens drei, der Rest dahinter
+  const S=L.filter(e=>e.zu=='frei').sort((a,b)=>abst(a)-abst(b));S.forEach((e,i)=>e.soll=i<3?2.75+e.i*.16:4.9+e.i*.2);
+  for(const e of NKF.G){if(!e.da)continue;e.t+=dt;e.wart=(e.wart||0)+dt;const dx=P.x-e.x,dz=P.z-e.z,d=Math.hypot(dx,dz)||1,w=Math.atan2(dx,dz),c=NK.C[e.kf.k];
+    if(e.zu=='frei'){e.w+=dt*(e.i%2?.22:-.19)*(1+.5*Math.sin(e.t*.7+e.i));let tx=0,tz=0;/* Abstand halten, seitlich wandern, den anderen Platz lassen */const r=d-e.soll,ra=cl(r*1.3,-1.3,d>6?5.0:1.9);tx=dx/d*ra;tz=dz/d*ra;const se=Math.sin(e.t*.55+e.i*2.1)*(Math.abs(r)<1.2?.95:.2);tx+=dz/d*se;tz-=dx/d*se;for(const o of L)if(o!=e){const x=e.x-o.x,z=e.z-o.z,q=Math.hypot(x,z);if(q<2.1&&q>.01){const f=(2.1-q)*1.5/q;tx+=x*f;tz+=z*f}}/* hängt er an einem Hindernis: erst zur Mitte, dann seitlich vorbei */{const mx=MITTE.x-e.x,mz=MITTE.z-e.z,md=Math.hypot(mx,mz);if(md>7.6){tx+=mx/md*(md-7.6)*2.2;tz+=mz/md*(md-7.6)*2.2}if((e.pz=(e.pz||0)+dt)>.7){/* kommt er dem Spieler nicht näher, obwohl er weit weg ist? */e.fest=d>4.8&&(e.dl??99)-d<.45?(e.fest||0)+1:0;e.dl=d;e.pz=0;if(e.fest==1)e.sei=Math.random()<.5?1:-1;if(e.fest==3)e.sei*=-1}if(e.fest){tx=mx/md*2.6+dz/d*2.2*e.sei;tz=mz/md*2.6-dx/d*2.2*e.sei}if(e.fest>4){e.geist=2;e.fest=0}if(e.geist>0){/* läuft aus der Ecke heraus, Hindernisse zählen so lange nicht */e.geist-=dt;tx=mx/md*2.4;tz=mz/md*2.4}}const k=weich(dt,3.5);e.vx+=(tx-e.vx)*k;e.vz+=(tz-e.vz)*k;e.gy+=wrap(w-e.gy)*weich(dt,6);if(!/^lauer/.test(e.kf.k))e.kf.spiel(e.i%2?'lauer1':'lauer2',{blende:.38,ab:rnd(0,1)})}
+    else if(e.zu=='kommt'){/* geht erst heran, schlägt dann zu */const k=weich(dt,6),v=cl((d-1.5)*2.4,0,3.0);e.vx+=(dx/d*v-e.vx)*k;e.vz+=(dz/d*v-e.vz)*k;e.gy+=wrap(w-e.gy)*weich(dt,8);if(Z.fall||e.t>2.4)e.zu='frei';else if(d<2.15&&(e.t>.15)&&Z.zu!='pariert'&&!Z.kon){e.zu='angriff';e.t=0;e.kf.spiel(e.k,{blende:.28});e.ba=null;e.sw=0}}
+    else if(e.zu=='angriff'){const a=AN[e.k],tr=c.tr,re=tr-e.kf.t;if(re>0){if(!e.par){e.gy+=wrap(w-e.gy)*weich(dt,re>.18?8:2);/* Ausfallschritt als weiche Bahn, wer ausweicht, entkommt ihr */if(re<.42){if(!e.ba){bahn(e,e.x,e.z,e.vx,e.vz,re);e.bw=w}if(re>.16)e.bw=w;const m=Math.min(1.5,Math.hypot(P.x-e.ba.x,P.z-e.ba.z)-a.d),q=bahnSchritt(e,dt*e.kf.v,e.ba.x+Math.sin(e.bw)*m,e.ba.z+Math.cos(e.bw)*m);if(q&&dt>1e-5){e.vx=(q[0]-e.x)/dt;e.vz=(q[1]-e.z)/dt}}else{const f=Math.exp(-dt*5);e.vx*=f;e.vz*=f}}else e.vx=e.vz=0;if(!e.sw&&re<.15){e.sw=1;schwungTon(a.rot,e);kt('n_schrei',a.rot?1:.8,e.st||1,e)}}else{e.vx*=Math.exp(-dt*9);e.vz*=Math.exp(-dt*9);if(!e.traf&&!e.par){e.traf=1;if(d<a.d+.42&&Math.abs(wrap(w-e.gy))<.9&&Z.unv<=0&&!Z.fall&&Z.zu!='pariert'&&!(Z.zu=='schlag'&&(Z.kon||SL[Z.k].gross&&Z.kf.t>NK.C[Z.k].tr-.1)))getroffen(e);else if(d<2.4&&Z.unv>0)aktion('Ausgewichen')}}if(e.kf.fertig){e.zu='frei';e.par=0}}
+    else if(e.zu=='gefasst'){e.vx=e.vz=0;if(e.t>1.6)e.zu='frei'}
+    else{const k=Math.exp(-dt*(e.kf.k=='f_flug'&&e.t<.35?1.2:5.5));if(e.kf.halt<=e.kf.h0*.3){e.vx*=k;e.vz*=k}if(e.zu=='treffer'&&e.kf.fertig)e.zu='frei';if(e.zu=='gefallen'&&e.kf.k!='auf'&&e.t>c.T+.55+e.i*.12){if(e.kf.k=='f_vorn')e.gy+=PI;e.kf.spiel('auf',{blende:.35})}else if(e.zu=='gefallen'&&e.kf.k=='auf'&&e.kf.fertig)e.zu='frei';if(e.zu=='tot'&&!e.staub&&e.t>.55){e.staub=1;wolke(e.x,Z.P.pos.y+.1,e.z,5,.4,[.5,.45,.38]);kt('n_fall',1,1,e,0,'x_koerf')}if(e.zu=='gefallen'&&e.kf.k!='auf'&&!e.pl&&e.t>.5){e.pl=1;kt('n_fall',.8,1,e,0,'x_koerf');wolke(e.x,Z.P.pos.y+.1,e.z,3,.3,[.5,.45,.38])}if(e.zu!='gefallen')e.pl=0;if(e.zu!='tot')e.staub=0}
+    {const h=e.kf.halt>0?1-e.kf.hg*ss(0,.7,e.kf.halt/e.kf.h0):1;e.x+=e.vx*dt*h;e.z+=e.vz*dt*h}_a.set(e.x,P.y+.05,e.z);if(!(e.geist>0&&e.zu=='frei'))W.push(_a,.34,1.7,.4);if(e.zu!='frei'||d<8)kreis(_a);e.x=_a.x;e.z=_a.z}}
+// Gehen kommt aus der normalen Gangbewegung, darüber liegt die Kampfhaltung der Arme
+const ARM=/clav|arm|hand|thumb|index|middle|ring|pinky|neck|head|spine_03/;let MA=null;const maske=()=>MA||(MA=figInfo().namen.map(n=>ARM.test(n)?.28:1));
+function gang(kf,geh,f,gew){const n=f.L.length;geh.q.set(f.L);const J=f.Jf||(NK.J||(NK.J=new Float32Array(figInfo().J.flat())));geh.p[0]=f.P[0]-J[0];geh.p[1]=f.P[1]-J[1];geh.p[2]=f.P[2]-J[2];if(gew<=.001)return;const q=kf.zeig.q,r=geh.q,m=maske();for(let i=0;i<n;i+=4)nl(q,i,q,i,r,i,gew*m[i>>2]);for(let j=0;j<3;j++)kf.zeig.p[j]+=(geh.p[j]-kf.zeig.p[j])*gew}
+// Kampfschritte: immer dem Gegner zugewandt, vier Richtungen im gleichen Takt gemischt, Schrittfolge nach dem wirklichen Weg (Füße rutschen nicht)
+const SR=['geh_v','geh_r','seit_l','seit_r'];
+function schritte(e,vx,vz,gy,an,dt){const o=e.sc||(e.sc={w:[0,0,0,0],g:0,ph:Math.random(),h:new KHaltung,s:new KHaltung}),s=Math.sin(gy),c=Math.cos(gy),f=vx*s+vz*c,l=vx*c-vz*s,sp=Math.hypot(f,l),k=weich(dt,7),z=[Math.max(f,0),Math.max(-f,0),Math.max(l,0),Math.max(-l,0)],su=z[0]+z[1]+z[2]+z[3]||1;o.g+=((an?ss(.10,.55,sp):0)-o.g)*weich(dt,an?6:9);let W_=0,st=0;for(let i=0;i<4;i++){if(sp>.08)o.w[i]+=(z[i]/su-o.w[i])*k;W_+=o.w[i];const C=NK.C[SR[i]];st+=o.w[i]*C.vn*C.T}if(W_<.01||o.g<.003)return;o.ph+=dt*Math.max(sp,.25)/Math.max(.3,st/W_);let w=0;for(let i=0;i<4;i++){if(o.w[i]<.01)continue;o.s.nimm(SR[i],o.ph*NK.C[SR[i]].T);w+=o.w[i];if(w==o.w[i])o.h.wie(o.s);else o.h.misch(o.s,o.w[i]/w)}
+  const q=e.kf.zeig.q,r=o.h.q,m=maske();for(let i=0;i<q.length;i+=4)nl(q,i,q,i,r,i,o.g*(m[i>>2]<1?.18:1));for(let j=0;j<3;j++)e.kf.zeig.p[j]+=(o.h.p[j]-e.kf.zeig.p[j])*o.g}
+// ---------- Von game.js gerufen
+NKF.takt=(dt,yaw,pitch,K,an)=>{Z.yaw=yaw;Z.pitch=pitch;Z.K=an?K:{};if(!an)dt*=1;if(Z.zeitT>0){Z.zeitT-=dt;Z.ze=Z.zeit}else Z.ze=1;Z.zn=(Z.zn??1)+(Z.ze-(Z.zn??1))*weich(dt,Z.ze<1?40:9);const d=Math.min(dt,.04)*Z.zn;Z.dt=d;if(Z.wutT>0){Z.wutT-=d;Z.wut=Math.max(0,Z.wutT/9);if(Z.wutT<=0){Z.wutT=0;Z.wut=0}}
+  if(!NKF.G.some(lebt)&&!Z.fall&&(Z.pause-=dt)<=0){welle();Z.pause=3;Z.hp=Math.min(100,Z.hp+35)}spielerTakt(d);gegnerTakt(d);Z.P.spd=Math.hypot(Z.P.vel.x,Z.P.vel.z);
+  // Kamera zieht langsam zum Geschehen, wenn die Maus ruht
+  return yaw};
+NKF.spieler=(dt,z)=>{const d=Z.dt??dt,f=Z.fig,sp=Math.hypot(z.vx,z.vz),frei=Z.zu=='frei'||Z.zu=='anlauf',g=f.gang;z.waffe=0;z.ziel=0;z.frei=1;z.kopf=0;z.ny=-.05;z.hock=0;z.luft=0;if(!frei&&g)g.by=Z.gy;if(!frei)z.vx=z.vz=0;f.schritt(Math.max(d,.0005),z);const w=frei?ss(.5,1.7,sp):0;Z.mw+=(w-Z.mw)*weich(d,10);if(frei){if(sp>.5)Z.gy+=wrap((g?g.by:f.beinY)-Z.gy)*weich(d,14);else if(g)g.by=Z.gy}Z.kf.schritt(d);gang(Z.kf,Z.geh,f,Z.mw);const q=Z.kf.fang(z.x,z.z,Z.gy,d);Z.kf.male(q[0],z.y,q[1],q[2])};
+NKF.nach=(dt,cam)=>{const d=Z.dt??dt,S=LEUTE.S||(LEUTE.S=[]),y=Z.P.pos.y;
+  for(const e of NKF.G){if(!e.da)continue;const f=e.f,sp=Math.hypot(e.vx,e.vz),frei=e.zu=='frei'||e.zu=='kommt',k=Math.hypot(e.x-cam.position.x,e.z-cam.position.z);if(!frei)f.beinY=e.gy;f.schritt(Math.max(d,.0005),{x:e.x,y,z:e.z,gy:e.gy,ny:0,vx:frei?e.vx:0,vz:frei?e.vz:0,hock:0,ziel:0,waffe:0,lad:-1,luft:0,frei:0,kopf:0,wind:.1,muede:0,tot:0,boden:null});const w=frei?ss(2.5,3.6,sp):0;e.mw+=(w-e.mw)*weich(d,7);e.kf.schritt(d);schritte(e,e.vx,e.vz,e.gy,frei,d);gang(e.kf,e.geh,f,e.mw);{const q=e.kf.fang(e.x,e.z,e.gy,d);e.kf.male(q[0],y,q[1],q[2])}
+    const L=k<3.4?0:k<11?1:2;if(L!=e.lod){e.lod=L;for(const[m,G]of e.b.netze)m.geometry=G[L]}if((e.nl=(e.nl||0)-dt)<0){e.nl=.35;const so=sonnig(e.x,y+1.15,e.z);e.b.ld=so>.5?HA.un.uS.value:lichtrichtung(e.x,y+1.15,e.z,_b).clone();e.b.so=so>.5?1:0}S.push([k,e.b])}S.sort((a,b)=>a[0]-b[0]);zeige(dt,cam)};
+NKF.kamera=(dt,cam)=>{const P=Z.P.pos,e=Z.ziel&&Z.ziel.da&&Z.ziel.zu!='weg'&&(Z.zu=='schlag'||Z.zu=='pariert'||Z.nah>0)?Z.ziel:null;Z.nah=Math.max(0,Z.nah-dt*(Z.zeitT>0?.2:1.1));Z.kt=(Z.kt||0)+dt;Z.ks*=Math.exp(-dt*5.5);Z.kx*=Math.exp(-dt*6);const n=ss(0,.5,Z.nah);Z.kn=(Z.kn||0)+(n-(Z.kn||0))*weich(dt,n>(Z.kn||0)?11:3.5);
+  _a.set(P.x,P.y+lp(1.18,1.05,Z.kn),P.z);if(e){_a.x+=(e.x-P.x)*.36;_a.z+=(e.z-P.z)*.36}KA.lerp(_a,weich(dt,9));const pi=lp(Z.pitch-.26,Math.min(.02,Z.pitch-.02),Z.kn*.75),D=lp(4.1,2.55,Z.kn)+Z.kx,c=Math.cos(pi);_b.set(Math.sin(Z.yaw)*c,-Math.sin(pi),Math.cos(Z.yaw)*c);let l=D;const h=W.ray(KA,_b,D+.25);if(h)l=Math.max(.9,h.t-.25);cam.position.copy(KA).addScaledVector(_b,l);cam.position.y=Math.max(cam.position.y,P.y+.28);const k=Z.ks*Math.sin(Z.kt*34)*ss(0,.02,Z.kt);cam.position.x+=(Z.kwx||0)*k*.10;cam.position.z+=(Z.kwz||0)*k*.10;cam.position.y-=k*.045;cam.rotation.set(pi-k*.018,Z.yaw,(Z.kd||1)*k*.030,'YXZ');cam.updateMatrixWorld()};
+function zeige(dt,cam){const u=UI;Z.blitz*=Math.exp(-dt*(Z.blitz>.5?4.2:5.5));Z.linse=Math.max(0,Z.linse-dt*1.15);Z.rot=Math.max(0,(Z.rot||0)-dt*3);u.bl.style.opacity=(Z.rot*.24).toFixed(3);
+  // Grellblitz und Wut liegen auf dem Spielbild selbst: Helles reißt aus, die Figuren bleiben dunkel stehen
+  NKF.bz=Z.blitz<.01?0:Z.blitz;NKF.wu=Z.wutT>0?Math.min(1,Z.wutT*1.5):0;
+  u.li.style.opacity=(Z.linse*.75).toFixed(3);u.wu.style.opacity=Z.wutT>0?Math.min(1,Z.wutT*2).toFixed(2):0;
+  u.za.textContent=Z.zahl>1?'×'+Z.zahl:'';u.za.style.transform=`scale(${1+Math.max(0,Z.zahlT-1.95)*1.6})`;u.za.style.transformOrigin='100% 50%';Z.gw=Math.max(0,Z.gw-dt);u.gw.style.opacity=Math.min(1,Z.gw*3).toFixed(2);u.lb.style.width=Z.hp+'%';u.wb.style.width=(Z.wut*100).toFixed(0)+'%';u.wb.style.background=Z.wutT>0||Z.wut>=1?'#ff5a3a':'#f0b43c';
+  let b=null,bt=9;for(const e of NKF.G)if(lebt(e)&&e.zu=='angriff'&&!e.par){const r=NK.C[e.k].tr-e.kf.t;if(r>-.02&&r<.56&&r<bt){bt=r;b=e}}if(b){b.f.ort('head',_a);_a.y+=.42;_a.project(cam);if(_a.z<1){const rot=AN[b.k].rot;u.rg.style.display='block';u.rg.className=rot?'rg rot':'rg';u.ri.textContent=rot?'LEER':'RM';u.rg.style.transform=`translate(${(_a.x*.5+.5)*innerWidth}px,${cl((.5-_a.y*.5)*innerHeight,80,innerHeight-90)}px)`;u.rb.style.transform=`scale(${lp(.34,1,cl(bt/.56)).toFixed(3)})`}}else u.rg.style.display='none'}
+NKF.Z=Z;NKF.NK_=NK;
