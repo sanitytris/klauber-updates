@@ -50,7 +50,7 @@ export function ruine({K,S,o}){const R=()=>K.R(),rr=(a,b)=>K.rr(a,b),wa=(...a)=>
   // ---------- Gefallene, Schädel auf Spießen, Hülsen: nicht überall, in kleinen Gruppen
   for(const[t,q,n]of[[9,2.1,4],[27,2.3,6],[43,-1.8,5],[59,1.7,6],[76,2.0,4],[92,-2.1,3]])for(let i=0;i<n;i++)toter(auf(t+rr(-1.6,1.6),q+rr(-.9,.9),i*.05),rr(.34,.72),rr(0,.16),.35);for(const[t,q]of[[17,-.6],[52,.5]])toter(auf(t,q),.6,.17,.1);
   const schaedel=(x,y,z,a,s=rr(1.25,1.45))=>{const e=[rr(-.25,.3),a,rr(-.28,.28)];K.z('k1','bein',x,y,z,s,s,s,...e,rr(.55,.95));K.z('k2','dunkel',x,y,z,s,s,s,...e,.5)};
-  K.ohne(()=>{for(let i=0;i<34;i++){const t=i<24?[14,31,48,64,80,94][i%6]+rr(-2.4,2.4):rr(8,L-10),a=an(t),q=(R()<.5?-1:1)*(a[3]*rr(.62,1)+rr(0,.5)),p=auf(t,q),e=V(p.x+rr(-.25,.25),p.y+rr(.9,2.3),p.z+rr(-.25,.25));K.spitze(p.clone().setY(p.y-.4),e.clone().setY(e.y+.3),.03,'stahl');schaedel(e.x,e.y-.1,e.z,ry(t)+PI+rr(-.5,.5))}
+  K.ohne(()=>{for(let i=0;i<34;i++){const t=i<24?[14,31,48,64,80,94][i%6]+rr(-2.4,2.4):rr(8,L-10),a=an(t),q=(R()<.5?-1:1)*(a[3]*rr(.62,1)+rr(0,.5)),p=auf(t,q),e=V(p.x+rr(-.25,.25),p.y+rr(.9,2.3),p.z+rr(-.25,.25));K.spiess(p.clone().setY(p.y-.4),e.clone().setY(e.y+.42),.013);schaedel(e.x,e.y-.1,e.z,ry(t)+PI+rr(-.5,.5))}
     for(let i=0;i<26;i++){const p=auf(rr(8,L-6),rr(-2.2,2.2));schaedel(p.x,p.y+.06,p.z,R()*6)}
     for(let i=0;i<120;i++){const t=rr(4,L-3),p=auf(t,rr(-1,1)*an(t)[3]),a=R()*6.28,s=rr(.012,.03);K.ro('messing',V(p.x,p.y+s,p.z),V(p.x+Math.cos(a)*s*7,p.y+s,p.z+Math.sin(a)*s*7),s)}
 });

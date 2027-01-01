@@ -6,7 +6,7 @@ export function grauen({K,S,h,nd,frei,neig,dicht,P,halt,o,GALGEN,kette,helm}){
   // ---------- Schädel: etwas über Lebensgröße, damit man ihn aus der Entfernung erkennt
   const schaedel=(x,y,z,ry,{s=rr(1.25,1.5),rx=rr(-.25,.3),rz=rr(-.28,.28),c=rr(.62,1.1)}={})=>{K.z('k1','bein',x,y,z,s,s,s,rx,ry,rz,c);K.z('k2','dunkel',x,y,z,s,s,s,rx,ry,rz,.5)};
   // Spieß aus Metall: gerader Stab, oben lang und scharf ausgeschmiedet. Die Spitze ragt um sp über das Ende e hinaus
-  const EU=new THREE.Euler,UP=V(0,1,0),spitz=(a,e,r,sp=.5)=>{const d=e.clone().sub(a).normalize(),m=R()<.8?'stahl':'rost',c=rr(.55,1);K.ro(m,a,e,r,r,c);EU.setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP,d),'YXZ');K.z('k0',m,e.x,e.y,e.z,r*1.02,sp,r*1.02,EU.x,EU.y,EU.z,c*1.5);if(R()<.4)K.ro(m,e.clone().addScaledVector(d,-.05),e.clone().addScaledVector(d,.01),r*1.5,r*1.5,c)};
+  const EU=new THREE.Euler,UP=V(0,1,0),spitz=(a,e,r,sp=.5)=>{/* schmal, dunkel, geschmiedet statt rostiger Stange (Tristan, 1.1.2027, 23:41) */const d=e.clone().sub(a).normalize();K.spiess(a,e.clone().addScaledVector(d,sp),Math.min(r*.5,.022))};
   const fetzen=(p,g=1)=>K.z('t1',wa('tuch','tuch','tuchR'),p.x,p.y,p.z,g*rr(.5,1.2),g*rr(.35,.7),1,0,R()*6.28,rr(-1.5,-.9),.4);
   const schau=(x,z,a)=>a==null?R()*6.28:a+rr(-.5,.5);
   const schaedelpfahl=(x,z,a,l=rr(1.3,2.9))=>{const y=h(x,z),e=V(x+rr(-.3,.3),y+l,z+rr(-.3,.3)),r=rr(.022,.034);spitz(V(x,y-.5,z),e.clone().setY(e.y-.02),r,rr(.38,.6));const w=schau(x,z,a),k=R()<.3?2+(R()<.35):1;for(let i=0;i<k;i++)schaedel(e.x+(x-e.x)*i*.13,e.y-.10-i*.33,e.z+(z-e.z)*i*.13,w+(i?rr(-.9,.9):0));if(R()<.07)K.z('q0',wa('panz','stahl'),e.x,e.y+.16,e.z,.155,.13,.17,rr(-.3,.3),w,rr(-.3,.3),.6);if(R()<.28)fetzen(V(e.x,e.y-.35-k*.3,e.z),.8)};
