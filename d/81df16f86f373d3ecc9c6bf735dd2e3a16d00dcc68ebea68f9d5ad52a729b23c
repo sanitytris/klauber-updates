@@ -281,9 +281,9 @@ export function bodenMat(gel){
     s.fragmentShader=sunPatch(s.fragmentShader).replace('*=sunFar(vWP);','*=sunFar(vWP)*pomS*uBl;').replace('#include <common>','#include <common>\n'+SKY+TRI.replace('uniform float uFarOn,uStorm,uTime,uWs;','uniform float uFarOn,uWs;')+BODEN+'uniform float uRis,uEr,uBl;uniform vec2 uBs;'+RIS)
     .replace('#include <map_fragment>',`
  vec3 gN_=normalize(vTN),Vw=cameraPosition-vWP;float vd=length(Vw);Vw/=vd;vec2 P=vWP.xz;vec3 X3=dFdx(vWP),Y3=dFdy(vWP);DX=X3.xz;DY=Y3.xz;
- vec2 mu=P/1536.+.5,kN=vec2(0.);float kSt=0.,kSc=0.;vec3 mp=texture(tM1,mu).rgb,mq=vec3(0.,1.,0.);
+ vec2 mu=P/1536.+.5,kN=vec2(0.);float kSt=0.,kSc=0.;vec3 mp=texture(tM1,mu).rgb,mq=vec3(0.,1.,0.);float dry_=0.,hell_=0.;/* Grabenfront: zwei Kanäle zeigen in beide Richtungen, .5 ist neutral. m1.g: verbrannt oder heller Staub, m2.b: nass oder ausgetrocknet */if(uEr<-.5){float u=mp.g*2.-1.;hell_=max(-u,0.);mp.g=max(u-.02,0.);}
  #ifdef GEL
- mq=texture(tM2,mu).rgb;{vec2 ku=(P-uKr.xy)/uKr.z+.5,ka=min(ku,1.-ku);float kf=uKr.w*smoothstep(0.,.03,min(ka.x,ka.y));vec4 kr=texture(tKr,ku);float v=(kr.a-.5)*2.*kf;kN=(kr.xy-.50196)*1.24*kf;kSt=max(-v,0.);kSc=max(v,0.);mp.r=max(mp.r,v*1.05)*(1.-.8*kSt);mp.g=max(mp.g,kr.b*kf);}{vec2 e=texture(tNo,((P+768.)/.75+.5)/2049.).rg;gN_=normalize(vec3(e.x,sqrt(max(1.-dot(e,e),.01)),e.y));}
+ mq=texture(tM2,mu).rgb;if(uEr<-.5){float u=mq.z*2.-1.;dry_=max(-u,0.);mq.z=max(u-.02,0.);}{vec2 ku=(P-uKr.xy)/uKr.z+.5,ka=min(ku,1.-ku);float kf=uKr.w*smoothstep(0.,.03,min(ka.x,ka.y));vec4 kr=texture(tKr,ku);float v=(kr.a-.5)*2.*kf;kN=(kr.xy-.50196)*1.24*kf;kSt=max(-v,0.);kSc=max(v,0.);mp.r=max(mp.r,v*1.05)*(1.-.8*kSt);mp.g=max(mp.g,kr.b*kf);}{vec2 e=texture(tNo,((P+768.)/.75+.5)/2049.).rg;gN_=normalize(vec3(e.x,sqrt(max(1.-dot(e,e),.01)),e.y));}
  #endif
 vec3 nz=texture(tNoise,P*.0131).rgb,nf=texture(tNoise,P*.11).rgb;float slope=1.-gN_.y;lage(P);
  // Gewichte der Lagen
@@ -300,14 +300,14 @@ vec3 nz=texture(tNoise,P*.0131).rgb,nf=texture(tNoise,P*.11).rgb;float slope=1.-
  float wr=smoothstep(.27,.43,slope+(nf.b-.5)*.14);
  // Grabenfront (uEr -1): keine rissigen Platten. Krümelige Erde, Geröll, verbrannte Flächen, in den Gräben Beton unter Dreck (Masken: werkzeug/gebiet/boden_graben.py)
  float be_=0.;if(uEr<-.5){wr=smoothstep(.40,.62,slope+(nf.b-.5)*.16);be_=smoothstep(.34,.56,mp.b+(nf.r-.5)*.34)*(1.-.92*smoothstep(.46,.66,nz.b*.55+nf.g*.45));float sl=smoothstep(.36,.64,mp.r+(nf.g-.5)*.55+(nz.b-.5)*.45),br=smoothstep(.30,.62,mp.g+(nf.b-.5)*.5+(nz.r-.5)*.3),ki=smoothstep(.50,.66,nz.g*.65+nf.r*.35)*.8,q=1.-be_;
-  W7[8]=be_;W7[4]=sl*q;q*=1.-sl;W7[6]=br*q;q*=1.-br;W7[3]=ki*q;W7[0]=q*(1.-ki);W7[1]=0.;W7[2]=0.;W7[5]=0.;W7[7]=0.;rT=vec2(.9638,.2665);rO=vec2(0.);}
+  W7[8]=be_;W7[4]=sl*q;q*=1.-sl;W7[6]=br*q;q*=1.-br;W7[3]=ki*q;W7[0]=q*(1.-ki);/* ausgetrocknete Senken: meist feines Netz, in der Mitte größere Schollen, Sand füllt Stellen auf */float tr=smoothstep(.22,.62,dry_+(nf.r-.5)*.30+(nz.b-.5)*.25)*(1.-.85*smoothstep(.54,.70,nf.b*.6+nz.g*.4))*smoothstep(.30,.12,slope),gr_=smoothstep(.62,.88,dry_+(nz.r-.5)*.35);W7[1]=tr*gr_*q;W7[2]=tr*(1.-gr_)*q;W7[3]*=1.-tr;W7[0]*=1.-tr;dry_=tr*q;W7[5]=0.;W7[7]=0.;rT=vec2(.9638,.2665);rO=vec2(0.);}
  // Aufgerissener Boden: Platten in drei Lagen, der Sand füllt zuerst die Spalten. Nicht auf Straßen, Hängen und Schutt
  float rq=texture(tNoise,P*.0031+.17).r*.62+texture(tNoise,P*.0112+.4).g*.26+nf.b*.12,rGr=texture(tNoise,P*.0019+.63).g,rs_=clamp(smoothstep(.47,.61,rq)*1.12-.06+1.2*smoothstep(.030,.010,abs(rGr-.5))+smoothstep(.55,.95,mp.r)*.55+smoothstep(.2,.6,W7[7]+W7[8])*1.3+wb*.35,0.,1.1),rg_=uRis*(1.-smoothstep(.07,.20,slope));Riss rR;rR.m=0.;rR.sch=1.;/* Abwechslung: in manchen Gegenden liegen riesige Platten von 2 bis 4 m (Tristan, 1.1.2027, 17:12), dazwischen Sand */if(rGr>.5){rMas=22.2;rTie=.30;}
  if(rg_>.01&&rs_<1.){rR=riss(vWP,DX,DY,gN_,-Vw,uSun,mix(99.,vd,step(.5,uPom)),rs_);rR.m*=rg_;}
  // unter den Platten ist vom übrigen Boden nichts zu sehen: nur eine Lage rechnen
  if(rR.m>.96){for(int i=1;i<9;i++)W7[i]=0.;W7[0]=1.;}
  // Relief: Blickstrahl durch die Höhen verfolgen
- float vr=dot(Vw,gN_)/gN_.y,pf=uPom*(1.-smoothstep(.5,.9,rR.m))*smoothstep(30.,13.,vd)*(1.-wr)*smoothstep(.36,.22,slope);float D=.095*pf*(uEr<-.5?.62:1.);
+ float vr=dot(Vw,gN_)/gN_.y,pf=uPom*(1.-smoothstep(.5,.9,rR.m))*smoothstep(30.,13.,vd)*(1.-wr)*smoothstep(.36,.22,slope);float D=.095*pf*(uEr<-.5?.62-.50*dry_:1.);
  if(pf>.02){wahl2();vec2 st=-Vw.xz/max(vr,.20)*D;float n=floor(mix(22.,9.,clamp(vr*1.4,0.,1.))*mix(1.,.6,smoothstep(9.,24.,vd))),dl=1./n,lh=1.,ph=1.;vec2 q=P-st*.28,pq=q;float h=hh(q);for(int i=0;i<24;i++){if(lh<=h||lh<=0.)break;pq=q;ph=h;lh-=dl;q+=st*dl;h=hh(q);}/* zwischen dem letzten Punkt in der Luft und dem ersten im Boden halbieren: glatte Risskanten statt Zacken */float lp=lh+dl;if(vd<20.)for(int i=0;i<4;i++){vec2 qm=(q+pq)*.5;float lm=(lh+lp)*.5,hm=hh(qm);if(lm<=hm){q=qm;lh=lm;h=hm;}else{pq=qm;lp=lm;ph=hm;}}float a=h-lh,b=lp-ph;float t=clamp(a/max(a+b,1e-4),0.,1.);P=mix(q,pq,t);float h0=mix(h,ph,t);
   float ur=dot(uSun,gN_)/gN_.y;if(ur>.02){vec2 sl=uSun.xz/max(ur,.22)*D;float m=0.;for(int i=1;i<=9;i++){float t2=float(i)/9.;t2*=t2;float r=(1.-h0)*t2+.004;m=max(m,(hh(P+sl*r)-h0-r)/(.05+r*.35));if(m>1.)break;}pomS=mix(1.,1.-.92*smoothstep(.03,.80,m),min(1.,pf*1.4));}}
  // Mischung nach Höhe: Steine ragen aus dem Staub, Risse füllen sich
@@ -342,7 +342,7 @@ vec3 nz=texture(tNoise,P*.0131).rgb,nf=texture(tNoise,P*.11).rgb;float slope=1.-
  // Neigung der feinen Spuren, darüber angewehter Staub, der alles Kleine zudeckt
  {float ks=kSt*(.65+.6*nf.r);ks=clamp(ks*1.25-.10*hs,0.,.92);al=mix(al,vec3(.275,.222,.168)*(.82+.36*nf.g),ks);nO*=1.-.72*ks;rg=mix(rg,.97,ks);nO+=vec3(kN.x,0.,kN.y)*2.1;al*=1.+.40*kSc*(1.-kSt);}
  al*=(.68+.58*nz.r);al=mix(al,al*vec3(1.10,.95,.82),nz.g);
- if(uEr<-.5){vec3 e=mix(vec3(.78,.60,.45),vec3(.50,.43,.37),smoothstep(.36,.64,nz.b*.7+nf.g*.3));e=mix(e,vec3(.92,.62,.44),smoothstep(.60,.74,nz.r)*.5);al*=mix(e,vec3(.66,.70,.66),max(be_,wr*.4))*(.80+.40*nf.r);}
+ if(uEr<-.5){vec3 e=mix(vec3(.78,.60,.45),vec3(.50,.43,.37),smoothstep(.36,.64,nz.b*.7+nf.g*.3));e=mix(e,vec3(.92,.62,.44),smoothstep(.60,.74,nz.r)*.5);e=mix(e,vec3(1.02,.90,.74),smoothstep(.15,.85,hell_+(nf.g-.5)*.4));e=mix(e,mix(vec3(.72,.60,.50),vec3(.56,.47,.40),W7[1]/max(W7[1]+W7[2],.01)),dry_);e=mix(e,vec3(.62,.64,.65),smoothstep(.10,.55,mp.g)*.75);al*=mix(e,vec3(.66,.70,.66),max(be_,wr*.4))*(.80+.40*nf.r);}
  // Tagebau: Erdschichten nach Höhe wie im Umland (tagebau/karte.js), auf den Sohlen vermischt
  if(uEr>.5){float y=vWP.y-146.+(textureLod(tNoise,P*.0021,0.).r-.5)*26.+(textureLod(tNoise,P*.013,0.).g-.5)*6.+vWP.x*.006,s1=textureLod(tNoise,vec2(y*.0062,.21),0.).r,s2=textureLod(tNoise,vec2(y*.022,.73),0.).g,s3=textureLod(tNoise,vec2(y*.081,.41),0.).b;
   vec3 c=mix(vec3(1.62,.92,.42),vec3(1.50,1.16,.80),smoothstep(.38,.60,s1));c=mix(c,vec3(.84,.78,.74),smoothstep(.55,.70,s2)*.8);c=mix(c,vec3(.50,.45,.42),smoothstep(.68,.80,s3)*.75);c*=.78+.44*s3;
