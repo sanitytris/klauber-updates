@@ -177,7 +177,7 @@ export function startplatz({fels,beton,klein,stell,haufen,beute}){const g=new TH
    if(br.length){const im=new THREE.InstancedMesh(klein(7,4),fels,br.length),q=new THREE.Quaternion;br.forEach(([p,r],i)=>{q.setFromEuler(new THREE.Euler(zu(i,180)*6,zu(i,181)*6,zu(i,182)*6));im.setMatrixAt(i,new THREE.Matrix4().compose(new THREE.Vector3(p[0],p[1]-r*.4,p[2]),q,new THREE.Vector3(r,r*(.7+.6*zu(i,183)),r)))});im.computeBoundingSphere();dazu(im,'felsbrocken')}}
   // Seilstein links auf dem Dünenkamm, lange Seile hinunter zu den drei Masten davor
   {const s=(i,t=.95)=>SP[MA0+i](t);g.add(seilstein({ort,yaw:START.yaw,haufen,fern:[[...s(0),1,13,.17],[...s(1),3,10,.17],[...s(2),0,12,.15],[...s(0,.7),2,16,.12]]}))}
-  g.add(kloetze());W.group.add(g);return g}
+  /* Die Rohrbrücken am Himmel sind raus, niemand konnte sie deuten (Tristan, 1.1.2027, 18:16). kloetze() bleibt für spätere Klötze */if(KLOETZE.length)g.add(kloetze());W.group.add(g);return g}
 // ---------- Riesenklötze hinter dem Schlachtfeld: glatte, geborstene Steinplatten, höher als das Bild, im leuchtenden Staub. Sie stehen 1,5 bis 2,3 km weit weg
 // und liegen wie die Finsternis auf der Himmelsebene (kein Tiefenwert, kein Schatten auf der Karte); den Dunst rechnet ihr eigenes Programm. Fern zuerst
 // Richtung (Grad, 0 Norden, + Osten), Abstand, Breite, Tiefe, Höhe, Drehung, zusätzlicher Dunst 0..1, Saat

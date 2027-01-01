@@ -42,25 +42,24 @@ const nadel=(G,x,z,s,ry)=>{G.push(x,0,z,ry);let y=0,r=104*s;const T=[180,168,152
   for(let i=0;i<5;i++){const a=i*1.257,c=Math.cos(a)*r*.7,e=Math.sin(a)*r*.7;G.truss(K,[c,y-12*s,e],[c*1.5,y+(40+70*vn(i*3.3,1))*s,e*1.5],15*s,15*s,6,2.4*s,{end:.5})}G.truss(K,[0,y,0],[14*s,y+190*s,8*s],24*s,24*s,12,2.6*s,{end:.2});licht(G,14*s,y+194*s,8*s,9*s,[11,.5,.14],1);
   for(let k=0;k<6;k++){const a=k/6*6.2832+.3,c=Math.cos(a),e=Math.sin(a),h=k%2?y*.66:y*.47,q=k%2?640*s:470*s;for(const w of[-1,1])G.tube(K,[[c*60*s-e*w*9,h,e*60*s+c*w*9],[c*q*.5-e*w*9,h*.42,e*q*.5+c*w*9],[c*q-e*w*9,0,e*q+c*w*9]],2.3*s,5,9);G.box(K,c*q,16*s,e*q,44*s,40*s,44*s,{b:0,ry:-a})}
   for(let k=0;k<9;k++){const a=k*.698,q=(150+90*vn(k*2.1,5))*s,h=(30+70*vn(k*1.7,8))*s;G.box(K,Math.cos(a)*q,h/2,Math.sin(a)*q,(50+40*vn(k,2))*s,h,(44+36*vn(k,6))*s,{b:0,ry:a})}G.pop()};
-/* ruhig: Kalkgrund ohne Nadelturm, Sitze, Gluthalden und Blinklichter (Tristan, 1.1.2027, 16:35: „ein bisschen too much“) */
-function werke(G,ruhig){const at=(az,d)=>[Math.cos(az*Math.PI/180)*d,Math.sin(az*Math.PI/180)*d];
+function werke(G){const at=(az,d)=>[Math.cos(az*Math.PI/180)*d,Math.sin(az*Math.PI/180)*d];
   {const[x,z]=at(-20,2250);G.push(x,18,z);G.m.scale(new V3(1.3,1.3,1.3));reif(G,0,0,-.84);G.pop()}
-  if(!ruhig){const[x,z]=at(-128,2350);G.push(x,18,z);nadel(G,0,0,1,.2);G.pop()}
+  {const[x,z]=at(-128,2350);G.push(x,18,z);nadel(G,0,0,1,.2);G.pop()}
   // Hüttenwerk im Gegenlicht
   {const[x,z]=at(-84,1480);G.push(x,30,z,.25);hochofen(G,-230,0,1.35,.2);hochofen(G,-60,-60,1.55,-.1);hochofen(G,120,20,1.25,.4);for(let i=0;i<6;i++)schlot(G,230+i*44,(i%2)*50-20,210+((i*37)%5)*22,7,{f:i==1||i==4?22:0});G.truss(K,[-230,96,40],[330,74,30],16,12,40,2.6);G.box(K,-20,34,110,430,68,70,{b:0});for(let i=0;i<14;i++)licht(G,-220+i*32,40+(i%3)*12,146,4,[3,1.7,.6]);G.pop()}
-  if(!ruhig){const[x,z]=at(-52,1900);G.push(x,30,z);sitz(G,0,0,1.15,.5);G.pop()}
+  {const[x,z]=at(-52,1900);G.push(x,30,z);sitz(G,0,0,1.15,.5);G.pop()}
   {const[x,z]=at(-28,1350);G.push(x,30,z);foerder(G,0,0,1.25,2.4);foerder(G,190,-120,.95,2.0);schlot(G,-140,-40,230,6,{f:20});G.pop()}
   {const[x,z]=at(4,1500);G.push(x,30,z);kuehl(G,0,0,230,0);kuehl(G,-60,210,230,.55);kuehl(G,140,-190,230,0);schlot(G,-140,70,260,7,{});schlot(G,-130,-90,240,7,{f:18});G.pop()}
   {const[x,z]=at(34,1300);G.push(x,30,z);kran(G,0,0,1.35,.9);kran(G,-240,140,1.15,1.1);G.pop()}
-  if(!ruhig){const[x,z]=at(66,1450);G.push(x,20,z);halde(G,0,0,300,205,3);halde(G,-300,120,230,150,2);G.truss(K,[-60,196,0],[330,60,260],16,12,34,2.6);G.pop()}
-  {const[x,z]=at(98,1700);G.push(x,30,z);if(!ruhig)sitz(G,0,0,.8,-1.1);for(let i=0;i<5;i++)schlot(G,-260+i*50,(i%2)*60,190+(i%3)*36,6,{f:i==2?18:0});G.pop()}
+  {const[x,z]=at(66,1450);G.push(x,20,z);halde(G,0,0,300,205,3);halde(G,-300,120,230,150,2);G.truss(K,[-60,196,0],[330,60,260],16,12,34,2.6);G.pop()}
+  {const[x,z]=at(98,1700);G.push(x,30,z);sitz(G,0,0,.8,-1.1);for(let i=0;i<5;i++)schlot(G,-260+i*50,(i%2)*60,190+(i%3)*36,6,{f:i==2?18:0});G.pop()}
   {const[x,z]=at(128,1350);G.push(x,30,z);foerder(G,0,0,1.4,-.8);G.pop()}
   {const[x,z]=at(156,1500);G.push(x,30,z);hochofen(G,0,0,1.5,.8);hochofen(G,150,130,1.2,.3);for(let i=0;i<4;i++)schlot(G,-90-i*40,60-(i%2)*70,230-(i%3)*30,6.5,{f:i==3?20:0});G.pop()}
-  if(!ruhig){const[x,z]=at(-172,1420);G.push(x,20,z);halde(G,0,0,330,190,4);halde(G,120,330,260,170,2);kran(G,60,-330,1.25,2.2);G.pop()}
+  {const[x,z]=at(-172,1420);G.push(x,20,z);halde(G,0,0,330,190,4);halde(G,120,330,260,170,2);kran(G,60,-330,1.25,2.2);G.pop()}
   {const[x,z]=at(-142,1600);G.push(x,30,z);kuehl(G,0,0,250,0);kuehl(G,170,60,250,.4);kran(G,-240,60,1.4,.6);G.pop()}
   {const[x,z]=at(-112,1380);G.push(x,30,z);for(let i=0;i<9;i++){const a=(i*83)%240-120,b=(i*51)%200-100,h=130+(i*29)%60;G.truss(K,[a,0,b],[a,h,b],26,26,9,2.2,{end:.22});licht(G,a,h+3,b,5,[9,.5,.15],1);if(i%4==1)fackel(G,a+16,h*.7,b,17)}G.pop()}}
 let mL,mF,mS,uL,uF;
-export function horizont(world,K){R=rng(616);lampen.length=0;HO.fackeln.length=0;HO.strahler.length=0;const G=new Geo(1e6);if(!K?.ohneHorizont){const ru=!K?.bau;werke(G,ru);if(ru)for(let i=lampen.length;i--;)if(lampen[i][5])lampen.splice(i,1);for(const l of HO.mehr)lampen.push(l)}/* der Tagebau hat sein eigenes Umland */;const g=new THREE.Group();
+export function horizont(world,K){R=rng(616);lampen.length=0;HO.fackeln.length=0;HO.strahler.length=0;const G=new Geo(1e6);if(!K?.ohneHorizont){/* Kalkgrund hat gar keine Werke mehr am Horizont: Ring, Schornsteine, Kühltürme und Gerüste standen ohne Fuß im Dunst (Tristan, 1.1.2027, 18:16) */if(K?.bau)werke(G);for(const l of HO.mehr)lampen.push(l)}/* der Tagebau hat sein eigenes Umland */;const g=new THREE.Group();
   const mt=new THREE.MeshStandardMaterial({color:new THREE.Color(.045,.036,.031),roughness:1,metalness:0,envMapIntensity:.5,side:THREE.DoubleSide});for(const m of G.meshes({k:mt},{cast:false})){m.receiveShadow=false;m.frustumCulled=false;g.add(m)}
   // Leuchtpunkte: gleich groß auf dem Bildschirm mindestens 1,4 Punkte, damit nichts flimmert
   {const n=lampen.length,q=new THREE.InstancedBufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);const a=new Float32Array(n*4),c=new Float32Array(n*4);lampen.forEach((l,i)=>{a.set(l.slice(0,4),i*4);c.set([...l[4],l[5]?1+(i*.37)%1:0],i*4)});q.setAttribute('iA',new THREE.InstancedBufferAttribute(a,4));q.setAttribute('iC',new THREE.InstancedBufferAttribute(c,4));q.instanceCount=n;
