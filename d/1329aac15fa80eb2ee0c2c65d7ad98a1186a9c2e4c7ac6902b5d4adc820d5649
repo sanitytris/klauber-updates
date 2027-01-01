@@ -68,7 +68,7 @@ export function schwadenBau(){if(me||!SW.tex)return;const q=new THREE.InstancedB
     vec3 ab=mix(mix(vec3(.070,.053,.042),vec3(.125,.098,.078),er),mix(vec3(.034,.026,.021),vec3(.072,.055,.043),er),vD.y)*mix(.50,1.,smoothstep(.04,.55,er));
     vec3 c=ab*(uSunC*s*(1.9+3.4*pow(m,5.))*(1.-uStorm*.7)+(uZen*1.15+uHor*.50)*1.7*(P.g*.75+.25*Q.b)+uHor*.5*(Q.g*.6+Q.b*.4));
     c+=vec3(1.,.16,.018)*vB.w*(Q.g*Q.g*.95+.10*Q.b)*(1.+.20*sin(uTime*8.3+vB.y*50.)*sin(uTime*5.1));
-    float hd=step(.3,uHd),T=exp(-vS*mix(.62,.85,er))*(1.-mix(.24,.12,hd)*er*er);a*=weg(T);vec3 H=(skyAmb(vec3(V.x,.04,V.z))+skyGlow(V)*.6)*mix(vec3(1.),vec3(.95,.80,.75),step(.3,uHd));gl_FragColor=vec4(mix(H,c,T)*a,a);}`}));
+    float hd=step(.3,uHd),T=exp(-vS*mix(.74,.92,er))*(1.-mix(.24,.12,hd)*er*er);a*=weg(T);vec3 H=(skyAmb(vec3(V.x,.04,V.z))+skyGlow(V)*.6)*mix(vec3(1.),vec3(.95,.80,.75),step(.3,uHd));gl_FragColor=vec4(mix(H,c,T)*a,a);}`}));
   me.frustumCulled=false;me.renderOrder=-.45;fx.scene.add(me);SW.an=true}
 const P=[];let k=0;const setz=(x,y,z,g,b0,b1,b2,b3,d0,d1,d2,d3,c,vor=0)=>{if(k>=MB)return;const ta=staub(c,x,y,z);if(ta>(b2?8.5:6.5))return;/* steckt ganz im Staub: gar nicht erst zeichnen */const e=P[k]??=new Float32Array(14);k++;e[13]=ta;e[0]=x;e[1]=y;e[2]=z;e[3]=g;e[4]=b0;e[5]=b1;e[6]=b2;e[7]=b3;e[8]=d0;e[9]=d1;e[10]=d2;e[11]=d3;const l=Math.max(0,Math.sqrt((x-c.x)**2+(y-c.y)**2+(z-c.z)**2)-vor);e[12]=l*l};
 // ---------- Flammen. Jede Feuerstelle: eine große Flamme, dazu je nach Größe ein bis vier weitere mit Abstand zueinander (Tiefe)

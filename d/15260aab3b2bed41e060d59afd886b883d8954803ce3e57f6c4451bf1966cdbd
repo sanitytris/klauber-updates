@@ -3,7 +3,7 @@ import {exploSchritt} from './explo.js';
 import {schwadenBau,schwadenSchritt,SW,verdeckt,WU,WN} from './schwaden.js';
 import {staub} from './staub.js';
 import * as THREE from 'three';
-import {U,SKY,TRI,sunPatch,fx,puff,QVER} from './gfx.js';
+import {U,SKY,STAUB,TRI,sunPatch,fx,puff,QVER} from './gfx.js';
 import {QU,QN} from './qualm.js';
 import {W} from './world.js';import {atem} from './lad.js';
 import {C} from './ctx.js';
@@ -189,7 +189,7 @@ export function saeulenBau(a,b,m){const q=new THREE.InstancedBufferGeometry(),P=
    vertexShader:`attribute vec4 iA,iB,iC;uniform float uTime,uStorm;varying vec2 v;varying float vz,vq,vH;varying vec3 vR,vT,vV,vW;varying vec4 vB,vC;
    vec3 bahn(float t){float H=iA.w,L=iC.x*(1.+uStorm*1.3)*(1.+.24*sin(uTime*.21+iB.x*30.)+.11*sin(uTime*.57+iB.x*11.)),q=1./(1.+.55*L*t);return iA.xyz+vec3(0.,H*t*(1.-.24*L*t),0.)*mix(1.,q,.35)+vec3(.924,0.,.382)*(H*L*(.16*t+.70*t*t))+vec3(-.382,0.,.924)*(H*.055*t*sin(t*4.4-uTime*.20+iB.x*40.));}
    void main(){float t=position.y;vec3 p=bahn(t),T=normalize(bahn(t+.02)-bahn(t-.02)),V=p-cameraPosition;float l=length(V);V/=l;vec3 r=cross(V,T);vq=length(r);r/=max(vq,.02);p+=r*position.x*iA.w*.4516;v=vec2(position.x+.5,t);vR=r;vT=T;vV=V;vW=p;vB=iB;vC=iC;vH=iA.w;vec4 m=viewMatrix*vec4(p,1.);vz=-m.z;gl_Position=projectionMatrix*m;}`,
-   fragmentShader:SKY+QVER+`uniform sampler2D tD,tNoise,tSa,tSb,tSm;uniform float uHd;uniform vec2 uNa,uHs;uniform vec2 uNF;varying vec2 v;varying float vz,vq,vH;varying vec3 vR,vT,vV,vW;varying vec4 vB,vC;float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
+   fragmentShader:SKY+STAUB+QVER+`uniform sampler2D tD,tNoise,tSa,tSb,tSm;uniform float uHd;uniform vec2 uNa,uHs;uniform vec2 uNF;varying vec2 v;varying float vz,vq,vH;varying vec3 vR,vT,vV,vW;varying vec4 vB,vC;float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}
    vec2 ort(float f,vec2 u){f=mod(f,64.);u=clamp(u,vec2(.012,.003),vec2(.988,.997));return(vec2(mod(f,16.),floor(f/16.))+vec2(u.x,1.-u.y))/vec2(16.,4.);}
    void main(){if(uIn>.5)discard;float sd=lin(texture2D(tD,(gl_FragCoord.xy-.25)*uHs).r),so=clamp((sd-vz)/(1.2+.02*vz),0.,1.)*smoothstep(1.,7.,vz)*smoothstep(.16,.46,vq);
     // aus der Nähe trägt der eigene Rauch der Flammen den Fuß, die Säule beginnt erst darüber
@@ -208,7 +208,7 @@ export function saeulenBau(a,b,m){const q=new THREE.InstancedBufferGeometry(),P=
     float na=1.-smoothstep(18.,95.,vz);vec2 wm=vec2((v.x-.5)*vH*.4516,v.y*vH-uTime*vB.y*vH*.0052);float n3=texture2D(tNoise,wm*vec2(.034,.027)+vB.x*7.).r-.5,n4=texture2D(tNoise,wm*vec2(.105,.082)+vB.x*3.+n3*.05).g-.5,n5=texture2D(tNoise,wm*vec2(.33,.26)-uTime*.012).b-.5;float bl=n3*1.05+n4*.80+n5*.42;
     if(na>0.)al=mix(al,clamp((al-.30)*1.55+.34+bl*1.25*(1.-al*.55),0.,1.)*smoothstep(.0,.16,al),na*.85);if(al<.004)discard;float en=smoothstep(1.,.88,v.y);float q=clamp(al*(1.+(nz*.9+nw*.9)*(1.-al)*1.6),0.,1.);q=1.-pow(1.-min(q,.995),vB.z);float an=q*so*en;if(an<.004)discard;
     A.rgb*=1.+bl*1.5*na;B*=1.+bl*1.2*na;vec3 l=vec3(dot(uSun,vR)*mi.x,dot(uSun,vT),dot(uSun,vV));float s=max(l.x,0.)*A.r+max(-l.x,0.)*B.r+max(l.y,0.)*A.g+max(-l.y,0.)*B.g+max(l.z,0.)*A.b+max(-l.z,0.)*B.b;
-    float m=max(dot(vV,uSun),0.),T=max(exp(-vz*(uFog.x*.55+uFog.z)*mix(.72,.46,step(.3,uHd))),vC.w);float sw=clamp(-vC.z,0.,1.);T=mix(T,pow(T,.60),sw*step(vC.w,.001));vec3 al0=mix(mix(vec3(.052,.044,.040),vec3(.40,.35,.30),max(vC.z,0.)),vec3(.0235,.0222,.0215),sw);
+    float m=max(dot(vV,uSun),0.),T=exp(-staubTau(vW)*(vC.w>0.?.55:.75));/* die großen Brände am Horizont (vC.w) ragen oben als blasse Fahnen heraus, ihr Fuß steckt im Staub */an*=staubWeg(T);float sw=clamp(-vC.z,0.,1.);vec3 al0=mix(mix(vec3(.052,.044,.040),vec3(.40,.35,.30),max(vC.z,0.)),vec3(.0235,.0222,.0215),sw);
     vec3 c=al0*(uSunC*s*(2.1+4.2*pow(m,5.))*(1.-uStorm*.7)+(uZen*1.15+uHor*.30)*(A.g*1.25+B.b*.55)+uHor*(.60*B.g+.18*(A.r+B.r)));c+=uSunC*A.b*pow(m,6.)*.075*(1.-al*.55)*(1.-sw*.90);
     // Feuerschein von unten in den Qualm
     c+=vec3(1.,.32,.06)*(vB.w>0.?exp(-v.y*vH/(2.4+2.5*vB.w)*mix(1.,1.7,sw))*(1.25+.28*sin(uTime*3.1+vB.x*50.)*sin(uTime*1.9))*(B.g*.9+al*.10)*min(vB.w,1.6)*(1.-sw*.45):0.);

@@ -12,7 +12,7 @@ export const U={ // gemeinsame Uniforms
   uTime:{value:0},uStorm:{value:0},uSun:{value:new V3(.33,.24,-.9).normalize()},uSunC:{value:new V3(1,.68,.4)},
   uHor:{value:new V3(.66,.45,.26)},uZen:{value:new V3(.27,.285,.315)},uGlow:{value:new V3(1,.55,.24)},uIn:{value:0},
   uFog:{value:new THREE.Vector4(.0030,26,.00085,.010)},uHd:{value:0},uFar:{value:null},uFarM:{value:new THREE.Matrix4()},uFarOn:{value:0},uNearC:{value:new V3()},
-  tNoise:{value:null},uWet:{value:0},tHi:{value:null},uHi:{value:new THREE.Vector4(.34,.30,.35,0)},uBz:{value:new THREE.Vector4(0,1,0,0)},uWs:{value:0},tBo:{value:null},uBo:{value:0},tDe:{value:null},uDe:{value:0},uBoe:{value:new THREE.Vector2(1,1)},uRs:{value:new THREE.Vector4(.14,0,2.4,0)},uKg:{value:0},uBl:{value:1},tAs:{value:null},uAsP:{value:-1},tRs:{value:null},uPw:{value:.0006}}; // uRs: Riesensonne (Halbmesser im Bogenmaß, an, Helligkeit)
+  tNoise:{value:null},uWet:{value:0},tHi:{value:null},uHi:{value:new THREE.Vector4(.34,.30,.35,0)},uBz:{value:new THREE.Vector4(0,1,0,0)},uWs:{value:0},tBo:{value:null},uBo:{value:0},tDe:{value:null},uDe:{value:0},uBoe:{value:new THREE.Vector2(1,1)},uRs:{value:new THREE.Vector4(.14,0,2.4,0)},uKg:{value:0},uBl:{value:1},uKb:{value:0},tAs:{value:null},uAsP:{value:-1},tRs:{value:null},uPw:{value:.0006}}; // uRs: Riesensonne (Halbmesser im Bogenmaß, an, Helligkeit)
 {const t=new THREE.DataTexture(new Uint8Array(4),1,1);t.needsUpdate=true;U.tHi.value=t;const z=new THREE.DataTexture(new Uint8Array([0,0,255,255]),1,1);z.needsUpdate=true;U.tRs.value=z}
 // Unter Windows (Direct3D, RTX 50) steigt der Treiber beim Programm mit der Riesensonne aus, teils erst Sekunden später. Dort gilt der Himmel, der sicher läuft
 export const BEWAEHRT=(/Windows/i.test(navigator.userAgent)&&!/[?&]neuhimmel/.test(location.search))||/[?&]althimmel/.test(location.search);
@@ -225,6 +225,13 @@ let pGeo,lGeo,jGeo,iA,iB,iC,lA,lB,lC,jA,jB,jC;const JN=64,LN=1300;
 // Naher Rauchkörper (qualm.js): was dahinter liegt, wird von ihm verdeckt
 export const QVER=`uniform sampler2D tQa,tQb;uniform float uQn;float qver(vec2 s,float z){if(uQn<.5)return 1.;return 1.-textureLod(tQa,s,0.).a*smoothstep(-1.,2.5,z-textureLod(tQb,s,0.).r);}\n`;
 export const QK={tQa:{value:null},tQb:{value:null},uQn:{value:0}};{const t=new THREE.DataTexture(new Uint8Array(4),1,1);t.needsUpdate=true;QK.tQa.value=QK.tQb.value=t}
+// Staub zwischen Kamera und Punkt, im Mittel über den Strahl: dieselbe Dichte wie dichte() in aussen.js, als Formel für Rauch und Teilchen (staub.js rechnet es auf dem Prozessor genauer).
+// 0 klar, 1 noch 37 Prozent, 3 noch 5 Prozent. uKb: Boden unter der Kamera
+export const STAUB=`uniform float uKb;
+float stMit(float a,float b,float H){float d=b-a;return abs(d)<.5?exp(-.5*(a+b)/H):H*(exp(-a/H)-exp(-b/H))/d;}
+float staubTau(vec3 p){float a=max(cameraPosition.y-uKb,0.),b=max(p.y-uKb,0.),g=max(uKb*.4,-14.);return length(p-cameraPosition)*((uFog.x*.95*stMit(a+g,b+g,uFog.y)+uFog.z)*(1.+7.*uStorm)+uStorm*uStorm*.035+step(.5,uKg)*(1.-.5*uStorm)*.0150*stMit(a,b,4.8));}
+// ganz fern löst sich dunkler Rauch auf, statt als Fleck stehen zu bleiben
+float staubWeg(float T){return min(1.,T*2.8);}`;
 const DEPTHFN=`uniform sampler2D tD;uniform vec2 uNF;float lin(float z){return uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));}`;
 export function initFx(){
   const q=new THREE.PlaneGeometry(1,1);pGeo=new THREE.InstancedBufferGeometry();pGeo.index=q.index;pGeo.attributes.position=q.attributes.position;pGeo.attributes.uv=q.attributes.uv;
@@ -234,19 +241,19 @@ export function initFx(){
   const uH=fx.uH={value:new THREE.Vector2(1,1)};const pm=new THREE.ShaderMaterial({uniforms:un,transparent:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
    vertexShader:`attribute vec4 iA,iB,iC;uniform float uTeil;varying vec2 vu;varying vec4 vC;varying float vz,vk;varying vec3 vW;varying vec2 vS;varying vec4 vR;
    void main(){vR=vec4(cos(iB.x),sin(iB.x),iB.w,iB.z);vec4 mv=viewMatrix*vec4(iA.xyz,1.);float c=cos(iB.x),s=sin(iB.x);vec2 p=iB.y>.2&&iB.y<.3?position.xy*iA.w*vec2(2.6,.62):mat2(c,s,-s,c)*position.xy*iA.w;mv.xy+=p;vz=-mv.z;vC=iC;vk=iB.y;float f=floor(iB.z);vu=(uv+vec2(mod(f,2.),floor(f/2.)))*.5;vS=uv*2.-1.;vW=iA.xyz;gl_Position=projectionMatrix*mv;if(iC.a<=0.||(iB.y<.5)==(uTeil>.5))gl_Position=vec4(2.,2.,2.,1.);}`,
-   fragmentShader:SKY+DEPTHFN+QVER+`uniform sampler2D tS,tRa,tRb,tNoise;uniform vec2 uHs;uniform float uRk,uHd;uniform vec3 uSunV;varying vec2 vu;varying vec4 vC;varying float vz,vk;varying vec3 vW;varying vec2 vS;varying vec4 vR;
+   fragmentShader:SKY+STAUB+DEPTHFN+QVER+`uniform sampler2D tS,tRa,tRb,tNoise;uniform vec2 uHs;uniform float uRk,uHd;uniform vec3 uSunV;varying vec2 vu;varying vec4 vC;varying float vz,vk;varying vec3 vW;varying vec2 vS;varying vec4 vR;
    void rauch(vec2 q,float f,out vec4 a,out vec3 b){float i=min(floor(f),62.),t=f-i;vec2 u=clamp(vec2(q.x*.5+.5,.5-q.y*.5),.004,.996);vec2 z=vec2(mod(i,8.),floor(i/8.)),y=vec2(mod(i+1.,8.),floor((i+1.)/8.));a=mix(texture2D(tRa,(z+u)/8.),texture2D(tRa,(y+u)/8.),t);b=mix(texture2D(tRb,(z+u)/8.).rgb,texture2D(tRb,(y+u)/8.).rgb,t);}
    void main(){if(uRk>.5&&uIn<.5&&vk<.2){vec2 q=vS;float mi=mod(vR.w,2.)<.5?1.:-1.;q.x*=mi;vec4 A;vec3 B;rauch(q,clamp(vR.z,0.,1.)*46.+4.+vR.w*3.,A,B);vec2 sc=(gl_FragCoord.xy-.25)*uHs;float sd=lin(texture2D(tD,sc).r);float al=A.a*vC.a*qver(sc,vz)*clamp((sd-vz)/1.4,0.,1.)*smoothstep(.1,1.2,vz)*smoothstep(1.,.56,length(vS));if(al<.003)discard;
-    vec3 l=uSunV;l.xy=vec2(l.x*vR.x+l.y*vR.y,-l.x*vR.y+l.y*vR.x);l.x*=mi;float s=max(l.x,0.)*A.r+max(-l.x,0.)*B.r+max(l.y,0.)*A.g+max(-l.y,0.)*B.g+max(l.z,0.)*B.b+max(-l.z,0.)*A.b;vec3 d=normalize(vW-cameraPosition);float m=max(dot(d,uSun),0.);float T=exp(-vz*(uFog.x*.55+uFog.z)*.72);
+    vec3 l=uSunV;l.xy=vec2(l.x*vR.x+l.y*vR.y,-l.x*vR.y+l.y*vR.x);l.x*=mi;float s=max(l.x,0.)*A.r+max(-l.x,0.)*B.r+max(l.y,0.)*A.g+max(-l.y,0.)*B.g+max(l.z,0.)*B.b+max(-l.z,0.)*A.b;vec3 d=normalize(vW-cameraPosition);float m=max(dot(d,uSun),0.);float T=exp(-staubTau(vW)*.85);al*=staubWeg(T);
     vec3 c=vC.rgb*(1.-.45*uRs.y)*(uSunC*s*(1.7+3.2*pow(m,5.))*(1.-uStorm*.7)+(uZen*1.1+uHor*.25)*(A.g*1.3+B.b*.5)+uHor*.55*B.g);c+=uSunC*A.b*pow(m,7.)*.045*(1.-A.a*.6);vec3 H=(skyAmb(vec3(d.x,.04,d.z))+skyGlow(d)*.6)*mix(vec3(1.),vec3(.95,.80,.75),step(.3,uHd));c=mix(H,c,T);
     if(vk>.05){float qz=clamp(vR.z,0.,1.);vec2 nq=vS*.21+vR.w*.37+vR.xy*.013;float n1=texture2D(tNoise,nq-vec2(0.,qz*.13)).r,n2=texture2D(tNoise,nq*3.3-vec2(qz*.05,qz*.31)).g,h=clamp(A.a*1.05+(n1*.60+n2*.45-.52)*1.55-qz*1.75+.16,0.,1.)*smoothstep(1.,.38,length(vS));
-     c=c*(1.-h*.85)+mix(vec3(2.4,.15,.005),mix(vec3(8.6,1.75,.13),vec3(16.,7.4,1.9),smoothstep(.42,.95,h)),smoothstep(.04,.48,h))*h*mix(T,1.,.45);}
+     c=c*(1.-h*.85)+mix(vec3(2.4,.15,.005),mix(vec3(8.6,1.75,.13),vec3(16.,7.4,1.9),smoothstep(.42,.95,h)),smoothstep(.04,.48,h))*h*mix(T,1.,.12);}
     gl_FragColor=vec4(c*al,al);return;}vec4 t=texture2D(tS,vu);vec2 sc=(gl_FragCoord.xy-.25)*uHs;float sd=lin(texture2D(tD,sc).r);float soft=clamp((sd-vz)/(vk>1.5?.05:1.1),0.,1.)*smoothstep(.1,.7,vz)*qver(sc,vz);
    // Mündungsfeuer: unregelmäßiger Stern mit hellem Kern, je Schuss andere Zacken
    if(vk>2.5){float r=length(vS),a=atan(vS.y,vS.x)*.1591549+.5,sd=fract(vR.x*17.31+vR.y*9.17),n=5.+floor(sd*2.99),i=floor(a*n),f=fract(a*n)-.5,h=fract(sin((i+1.)*12.9+sd*78.2)*43758.5),L=mix(.34,1.,h*h),w=mix(.10,.21,fract(h*7.3))*max(1.-r/L*.8,.05),p=smoothstep(w,w*.12,abs(f)*r*6.2832/n*1.3)*smoothstep(L,L*.18,r),k=exp(-r*r*20.),z=texture2D(tNoise,vS*.33+sd).r;vec3 q=vC.rgb*(p*(.5+1.*z)+k*1.15)+vec3(4.6,3.9,2.8)*k*k;gl_FragColor=vec4(q*vC.a*soft,0.);return;}
    if(vk>1.5){float a=max(0.,1.-length(vS));a*=a;gl_FragColor=vec4(vC.rgb*a*vC.a*soft,0.);return;}
    float a=t.r*vC.a*soft;if(vk<.5)a*=smoothstep(1.,.42,length(vS));if(a<.003)discard;
-   vec3 d=normalize(vW-cameraPosition);float T=exp(-vz*(uFog.x+uFog.z)*.75);float m=max(dot(d,uSun),0.);
+   vec3 d=normalize(vW-cameraPosition);float T=exp(-staubTau(vW)*.85);if(uIn<.5)a*=staubWeg(T);float m=max(dot(d,uSun),0.);
    vec3 c=vC.rgb;if(vk<.5){c*=mix(uZen*.75+uHor*.35,uSunC*(1.5-.85*uRs.y),t.g*t.g)*(1.+1.8*pow(m,6.)*(1.-uIn));c=mix((skyAmb(vec3(d.x,.04,d.z))+skyGlow(d)*.6)*mix(vec3(1.),vec3(.95,.80,.75),step(.3,uHd)),c,uIn>.5?1.:T);gl_FragColor=vec4(c*a,a);}
    else gl_FragColor=vec4(c*a*(.4+t.g)*mix(T,1.,.5),a*.25);}`});
   const pm_=new THREE.Mesh(pGeo,pm);pm_.frustumCulled=false;fx.scene.add(pm_);

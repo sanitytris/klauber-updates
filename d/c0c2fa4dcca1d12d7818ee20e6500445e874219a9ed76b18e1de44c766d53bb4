@@ -1,0 +1,31 @@
+// Eintrag der Felsstadt für karten.js. Plan und Bauten aus der Ansicht werkzeug/aschestadt, umgesetzt mit werkzeug/gebiet/umbau.py
+import {W} from '../world.js';
+import {LACK} from '../hof.js';
+import {atem} from '../lad.js';
+import {ascheHimmel} from '../finsternis.js';
+const SCH=[470,285],KREUZ=[-644,214],PANZ=[-386,63],WRACK=[422,58],FELS=[31,-192],FEST=[107,168],BR=[523,-122],OST=[634,-181];
+const nah=(x,z,p,r)=>Math.hypot(x-p[0],z-p[1])<r,bahn=(x,z)=>{const q=(z+60-(390-.4745*(x-170+840)))*.903;return x<470?Math.min(Math.abs(q),Math.abs(q-40)):99};
+// weite Sicht: weniger Dunst als in der Aschestadt, von der Felskante sieht man bis zum Schmelzer
+const klar=t=>({abend:{...t.abend,fog:[.0021,34,.00055,0]},nacht:{...t.nacht,fog:[.0021,26,.0003,0]}});
+export const felsstadt=tage=>({n:'Felsstadt',tage:klar(tage),schacht:'Schacht am Bruch',gel:'felsstadt',fz:[],saat:3107,hoch:340,bild:'felsstadt',bilder:['felsstadt'],g:4,
+  u:'Häuser auf Stelzen am Fels, eine fahrende Festung, die nie wieder losfuhr.',
+  luft:[[-180,180,1.5708],[240,60,-1.5708],[-60,300,1.5708],[-520,-40,1.5708],[300,330,-1.5708]],
+  POI:[{n:'Schacht am Bruch',x:SCH[0],z:SCH[1],r:46},{n:'Felsstadt',x:FELS[0],z:FELS[1],r:120},{n:'Der Schmelzer',x:PANZ[0],z:PANZ[1],r:90},{n:'Der Aufgehängte',x:KREUZ[0],z:KREUZ[1],r:60},{n:'Bergfeste',x:FEST[0],z:FEST[1],r:85},{n:'Ausgebranntes Kettenschiff',x:WRACK[0],z:WRACK[1],r:80},{n:'Rippenbrücke',x:BR[0],z:BR[1],r:80},{n:'Tiefer Keller',x:OST[0],z:OST[1],r:50}],
+  ZIELE:{'Felsstadt':{t:'Buden bis unter die Felskante. Von oben siehst du die Mechs, bevor sie dich sehen.',b:'Munition, Verbandszeug',g:4,k:[['a_7',90],['besteck',2]]},'Der Schmelzer':{t:'Er kam aus dem Westen, hielt an und sackte ein. Innen soll der Kern noch warm sein.',b:'Glutkern, Platten',g:4,k:[['kern',1],['platte',2]]},'Der Aufgehängte':{t:'Ein Mech am Pfahl, mit rotem Tuch. Wer hier wohnte, wollte, dass man ihn sieht.',b:'Platinen',g:3,k:[['platine',3]]},'Bergfeste':{t:'Die Feste auf dem Berg hält die Straße. Die Rampe liegt im Westen.',b:'Sprengkapseln, Munition',g:4,k:[['spreng',3],['a_7',60]]},'Ausgebranntes Kettenschiff':{t:'Das Schwesterschiff. Es hat drei Tage gebrannt.',b:'Schrott, Kupferdraht',g:2,k:[['schrott',6],['draht',4]]},'Tiefer Keller':{t:'Vier Stockwerke unter der Asche, hinter der Brücke.',b:'Optik, Platinen',g:4,k:[['optik',1],['platine',3]]}},
+  ROADS:[[[470,262],[440,200],[400,150],[330,110]],[[400,150],[300,230],[210,190]]],RAIL:[[9e3,9e3],[9001,9e3]],
+  HOT:[[-150,90],[-240,-10],[10,20],[200,10],[280,120],[-110,210],[260,290],[-500,-20],[70,-60],[-300,200],[-560,110],[150,-20],[-40,110],[-200,260]],
+  EDGE:[[[-690,10],[-690,110],[-620,320]],[[0,420],[330,430],[-300,430]]],HUND:[[-500,300],[180,330],[-120,-20]],
+  riese:[[-600,330],[-300,300],[-60,330],[200,340],[420,380]],
+  zufall(R){for(let i=0;i<40;i++){const x=-690+R()*1060,z=-110+R()*540;if(!this.gesperrt(x,z,4))return[x,z]}return[250,330]},
+  gesperrt(x,z,r=0){return nah(x,z,SCH,24+r)||nah(x,z,KREUZ,26+r)||nah(x,z,PANZ,84+r)||nah(x,z,WRACK,84+r)||nah(x,z,FEST,84+r)||nah(x,z,FELS,122+r)||nah(x,z,BR,110)||bahn(x,z)<17+r||W.hAt(x,z)<8},
+  mauern:20,tonnenZahl:8,glut:8,klein:18,tonnen:[[SCH[0]-9,SCH[1]-12],[SCH[0]+10,SCH[1]-10]],
+  lager:[[SCH[0],SCH[1]-14,26,22,'LAG'],[-170,110,26,14,'KRIEG'],[300,270,22,14,'KRIEG'],[-480,130,22,12,'KRIEG'],[-620,240,24,12,'LAG'],[40,-90,30,16,'HAUS']],
+  async bau(B,prog){await prog(.26,'Schacht am Bruch');B.headframe(SCH[0],SCH[1]);W.exits[0].n='Schacht am Bruch';
+    for(const[x,z,r,h,n]of[[-19,6,.1,0,'cont'],[-19.4,5,.3,2.6,'cont'],[19,8,-.2,0,'cont'],[23,-3,1.45,0,'conto']])B.box20(SCH[0]+x,SCH[1]+z,r,{n,...(h?{h,k:0}:{}),c:LACK[(Math.abs(x*3)|0)%LACK.length]});B.bags(SCH[0]-9,SCH[1]-30,Math.PI,6,3);B.bags(SCH[0]+11,SCH[1]-28,Math.PI+.2,5,3);
+    const[{aufbau,beute,frei},M]=await Promise.all([import('../gebiet/karte.js'),import('./stadt.js')]);await atem();W.group.add(ascheHimmel());
+    const A=await aufbau({M,ort:new URL('./',import.meta.url),saat:1200,name:'Felsstadt',prog,nach:k=>frei(k,[[[-66,216],[32,178],[58,168]],[[88,116],[112,126],[117,140],[108,158]]],3.4),haut:m=>m.name=='schmelzer'?.663:null});this.sicht=A.schritt;
+    await prog(.76,'Beute');const N=(A.nester||[]).map(q=>Array.isArray(q)?q:[q.x,q.y,q.z]).filter(q=>q.length>=3);
+    beute(B,[['kiste',-630,224,.4],['tresor',-658,228,2],['koffer',-640,246,1],['kiste',-330,20,.6],['koffer',-440,140,1.4],['kiste',-350,150,2],['kiste',20,-120,.3],['spind',52,-110,1],['koffer',-20,-130,2],['kiste',90,-130,.2],['kiste',390,120,1],['koffer',470,10,.4],['kiste',340,40,2],['kiste',600,-120,.3],['tresor',618,-150,1],['koffer',650,-130,2],['kiste',60,100,.3],['kiste',170,110,.5]]);
+    for(const[i,q]of N.entries())if(i%3==0)beute(B,[[i%6?'kiste':'koffer',q[0]+A.o[0],q[2]+A.o[2],i,q[1]+A.o[1]]]);
+    for(let i=0;i<40;i++){const[x,z]=this.zufall(B.R),y=W.hAt(x,z);if(W.nAt(x,z).y<.93||W.push({x,y,z},1.2,2,.1))continue;beute(B,[[['kiste','kiste','koffer','spind'][B.R()*4|0],x,z,B.R()*6]])}},
+  schritt(p){this.sicht?.(p)}});

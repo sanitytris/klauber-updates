@@ -1,0 +1,66 @@
+// Baukasten der Gegenden: Fotooberflächen, die am Bauteil haften, Träger, Rohre, Fachwerk, Hütten; dazu die echten Teile aus dem Spiel (teile.bin)
+import * as THREE from 'three';
+import {fern} from '../asche/bau.js';
+import {atem} from '../lad.js';
+// Stoff im Licht des Spiels: ferner Schatten dazu, eigener Name für das Grafikprogramm
+export const spiel=(m,n)=>{fern(m);m.customProgramCacheKey=()=>'geb_'+n;return m};
+export const V=(x,y,z)=>new THREE.Vector3(x,y,z),PI=Math.PI,UP=V(0,1,0);
+export const zufall=s=>()=>{s=(s*16807)%2147483647;return s/2147483647};
+const TL=new THREE.TextureLoader,TC={};
+export const tex=(n,srgb)=>TC[n]||=TL.loadAsync(new URL(n+'.webp',import.meta.url).href).then(t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t});
+export const ENV={tex:null,mats:[]};// gemeinsame Spiegelung des Himmels
+const merk=m=>{ENV.mats.push(m);m.envMap=ENV.tex;return m};
+export const setzEnv=t=>{for(const m of ENV.mats){const neu=!m.envMap!=!t;m.envMap=t;if(neu)m.needsUpdate=true}ENV.tex=t};
+// Oberfläche: Foto von drei Seiten am Bauteil ausgerichtet, abgestoßene Kanten, Dreckläufer, Rost
+export async function foto(n,{sc=.35,f=0xffffff,r=.9,me=0,nk=1,rost=0,kante=0,dreck=.5,env=.5,side=THREE.FrontSide,heb=0}={}){const[a,b]=await Promise.all([tex('x_'+n+'_a',1),tex('x_'+n+'_n')]),m=merk(new THREE.MeshStandardMaterial({color:f,roughness:r,metalness:me,envMapIntensity:env,side}));
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tA:{value:a},tB:{value:b},uO:{value:new THREE.Vector4(sc,nk,rost,kante)},uD:{value:new THREE.Vector2(dreck,(1.6+heb)*.85)}});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vTp,vTn,vHa,vR0,vR1,vR2;').replace('#include <begin_vertex>',`#include <begin_vertex>
+{mat4 im=mat4(1.);
+#ifdef USE_INSTANCING
+im=instanceMatrix;
+#endif
+vec3 s=vec3(length(im[0].xyz),length(im[1].xyz),length(im[2].xyz));vHa=s*.5-abs(position*s);vTp=position*s+fract(im[3].xyz*vec3(.137,.071,.193))*29.;vTn=normal/max(s,vec3(1e-4));mat3 M=mat3(modelViewMatrix);vR0=M*(im[0].xyz/s.x);vR1=M*(im[1].xyz/s.y);vR2=M*(im[2].xyz/s.z);}`);
+   s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+{vec3 q=(viewMatrix*vec4(.55,.30,.78,0.)).xyz,u=(viewMatrix*vec4(-.5,-.75,.4,0.)).xyz;totalEmissiveRadiance+=diffuseColor.rgb*uD.y*(vec3(.62,.27,.17)*pow(max(0.,dot(normal,q)*.5+.5),2.)+vec3(.34,.12,.06)*max(0.,dot(normal,u)));}`);s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vTp,vTn,vHa,vR0,vR1,vR2;uniform sampler2D tA,tB;uniform vec4 uO;uniform vec2 uD;vec3 gW;').replace('#include <color_fragment>',`#include <color_fragment>
+{gW=pow(abs(normalize(vTn)),vec3(5.));gW/=gW.x+gW.y+gW.z;vec3 p=vTp*uO.x;vec3 a=texture2D(tA,p.zy).rgb*gW.x+texture2D(tA,p.xz).rgb*gW.y+texture2D(tA,p.xy).rgb*gW.z;vec3 g=p*.17;vec3 q=texture2D(tA,g.zy+.3).rgb*gW.x+texture2D(tA,g.xz+.3).rgb*gW.y+texture2D(tA,g.xy+.3).rgb*gW.z;float l=dot(q,vec3(.33));a*=.55+l*1.25;
+float la=texture2D(tA,vec2((vTp.x+vTp.z)*.11,vTp.y*.011)).g;a*=1.-uD.x*smoothstep(.30,.62,la)*(1.-gW.y);
+a=mix(a,vec3(.16,.062,.026)*(.6+1.6*l),smoothstep(.34,.60,l*.7+la*.5)*uO.z);
+{vec3 h=vHa+step(.6,abs(vTn))*9.;float e=min(h.x,min(h.y,h.z)),k=e<-.002?0.:1.-smoothstep(.0,.05+.16*l,e);a=mix(a,a*1.55+.03,k*uO.w);}
+diffuseColor.rgb*=a*1.8;}`).replace('#include <normal_fragment_maps>',`{vec3 p=vTp*uO.x;vec3 x=texture2D(tB,p.zy).xyz*2.-1.,y=texture2D(tB,p.xz).xyz*2.-1.,z=texture2D(tB,p.xy).xyz*2.-1.;vec3 n=normalize(vTn);vec3 o=vec3(0.,x.y,x.x)*gW.x+vec3(y.x,0.,y.y)*gW.y+vec3(z.x,z.y,0.)*gW.z;n=normalize(n+o*uO.y*float(${side==THREE.DoubleSide?'gl_FrontFacing?1:-1':'1'}));normal=normalize(vR0*n.x+vR1*n.y+vR2*n.z)${side==THREE.DoubleSide?'*(gl_FrontFacing?1.:-1.)':''};}`)};
+  return spiel(m,'foto'+side)}
+// ---------- Bauteile sammeln und je 200-m-Feld als Reihe ausgeben
+const q=new THREE.Quaternion,e=new THREE.Euler,m4=()=>new THREE.Matrix4;
+export const feldNach=n=>n<350?1600:n<1600?400:n<9000?200:n<20000?100:64;
+export class Bau{
+  constructor(M,sd=77){this.M=M;this.R=zufall(sd);this.rr=(a,b)=>a+this.R()*(b-a);this.X=m4();this.B={};this.C={};this.S={};this.n=0}
+  _(L,m,t,c){(L[m]||=[]).push([m4().multiplyMatrices(this.X,t),c*(this.ruhe?this.rr(.93,1.07):this.rr(.70,1.20))]);this.n++}
+  // im Raum einer Stelle bauen
+  bei(x,y,z,ry,f,rx=0,rz=0,s=1){const a=this.X;this.X=m4().multiplyMatrices(a,m4().compose(V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),V(s,s,s)));f();this.X=a}
+  box(m,x,y,z,w,h,d,rx=0,ry=0,rz=0,c=1){this._(this.B,m,m4().compose(V(x,y,z),q.setFromEuler(e.set(rx,ry,rz,'YXZ')),V(w,h,d)),c)}
+  basis(a,b){const d=b.clone().sub(a),l=d.length()||.01;d.divideScalar(l);const s=Math.abs(d.y)>.995?V(1,0,0):V(0,0,0).crossVectors(UP,d).normalize(),u=V(0,0,0).crossVectors(d,s);return[s,u,d,l]}
+  tr(m,a,b,w,h=w,c=1){const[s,u,d,l]=this.basis(a,b);this._(this.B,m,m4().makeBasis(s,u,d).scale(V(w,h,l)).setPosition(a.clone().add(b).multiplyScalar(.5)),c)}
+  // H-Profil
+  hp(m,a,b,w,h=w,c=1){const[s,u,d,l]=this.basis(a,b),p=a.clone().add(b).multiplyScalar(.5),k=(W,H,o)=>this._(this.B,m,m4().makeBasis(s,u,d).scale(V(W,H,l)).setPosition(p.clone().addScaledVector(u,o)),c);k(w,h*.16,h*.42);k(w,h*.16,-h*.42);k(w*.24,h*.84,0)}
+  ro(m,a,b,r,r2=r,c=1){const[s,u,d,l]=this.basis(a,b);this._(this.C,m,m4().makeBasis(u,d,s).scale(V(r,l,r2)).setPosition(a.clone().add(b).multiplyScalar(.5)),c)}
+  ku(m,x,y,z,r,ry=r,rz=r,c=1){this._(this.S,m,m4().compose(V(x,y,z),q.identity(),V(r,ry,rz)),c)}
+  seil(m,a,b,d,t=.05,n=9){let l=a;for(let i=1;i<=n;i++){const u=i/n,p=a.clone().lerp(b,u);p.y-=d*4*u*(1-u);this.ro(m,l,p,t);l=p}}
+  kette(m,a,b,d,g=1){const n=Math.max(3,Math.round(a.distanceTo(b)/(.62*g)));let l=a;for(let i=1;i<=n;i++){const u=i/n,p=a.clone().lerp(b,u);p.y-=d*4*u*(1-u);this.tr(m,l,p,(i%2?.34:.13)*g,(i%2?.13:.34)*g);l=p}}
+  fach(a,b,w0,h0,w1,h1,n,g,m){const P=[];for(let i=0;i<=n;i++){const t=i/n,c=a.clone().lerp(b,t),[s,u]=this.basis(a,b),w=(w0+(w1-w0)*t)/2,h=(h0+(h1-h0)*t)/2;P.push([[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,y])=>c.clone().addScaledVector(s,x*w).addScaledVector(u,y*h)))}for(let i=0;i<=n;i++){const p=P[i];for(const[x,y]of[[0,2],[1,3],[0,1],[2,3]])this.tr(m,p[x],p[y],g*.6);if(i==n)break;const r=P[i+1];for(let k=0;k<4;k++)this.hp(m,p[k],r[k],g,g*1.15);for(const[x,y]of[[0,2],[1,3],[0,1],[2,3]])i%2?this.tr(m,p[x],r[y],g*.5):this.tr(m,p[y],r[x],g*.5);for(let k=0;k<4;k++)this.box(m,p[k].x,p[k].y,p[k].z,g*1.5,g*1.5,g*1.5,0,0,0,.85)}return P}
+  // gepanzertes Glied einer Riesenmaschine: Kern, versetzte Schalen, Kolben, Schläuche, Spanten
+  glied(a,b,w,h,{n=4,m='panz',k='stahl',c=1}={}){const[s,u,d,l]=this.basis(a,b),R=this.rr.bind(this),at=(t,x,y)=>a.clone().addScaledVector(d,l*t).addScaledVector(s,x).addScaledVector(u,y),bx=(t,x,y,W,H,L,cc=1,kipp=0)=>{const e=d.clone().addScaledVector(u,kipp).normalize(),v=V(0,0,0).crossVectors(e,s);this._(this.B,m,m4().makeBasis(s,v,e).scale(V(W,H,L)).setPosition(at(t,x,y)),c*cc)};
+    this.hp(k,a,b,w*.62,h*.7,.7);for(let i=0;i<n;i++){const t=(i+.5)/n,g=1.08-.16*t+(i%2?-.05:.04);bx(t,0,h*.30,w*g,h*.34,l/n*1.12,R(.8,1.05),-.07);bx(t+.02,0,h*.52,w*g*.62,h*.16,l/n*.8,R(.7,1),-.07);bx(t,w*.47*g,-.02*h,w*.14,h*.62,l/n*.96,R(.75,1));bx(t,-w*.47*g,-.02*h,w*.14,h*.62,l/n*.96,R(.75,1));bx(t,0,-h*.44,w*.7*g,h*.13,l/n*.7,R(.6,.9),.06)}
+    for(const q of[-1,1]){this.ro(k,at(.04,q*w*.30,-h*.60),at(.55,q*w*.30,-h*.42),h*.10);this.ro('blankst',at(.5,q*w*.30,-h*.44),at(.97,q*w*.30,-h*.34),h*.062);for(let i=0;i<3;i++)this.seil('kabel',at(.02,q*(w*.56+i*.18),h*(.1-i*.16)),at(.98,q*(w*.54+i*.16),h*(.06-i*.12)),R(.1,.5)*h*.3,h*.032,8)}for(let i=1;i<n;i++){const p=at(i/n,0,0);bx(i/n,0,.02*h,w*1.16,h*.98,.16*h,.6)}}
+  gelenk(p,r,b,m='panz',x=V(1,0,0)){const q=(o,rr,mm,c)=>{const e=p.clone().addScaledVector(x,o[0]),f=p.clone().addScaledVector(x,o[1]);this.ro(mm,e,f,rr,rr,c)};q([-b,b],r*.80,m,.85);q([-b*1.12,-b*.55],r,m,1);q([b*.55,b*1.12],r,m,1);q([-b*1.30,b*1.30],r*.52,'stahl',.8);q([-b*1.38,b*1.38],r*.24,'blankst',1);for(let i=0;i<9;i++){const a=i/9*6.283,y=V(0,0,0).crossVectors(x,UP).normalize(),v=y.multiplyScalar(Math.cos(a)*r*.76).addScaledVector(UP,Math.sin(a)*r*.76);for(const s of[-1,1])this.ro('stahl',p.clone().add(v).addScaledVector(x,s*b*1.1),p.clone().add(v).addScaledVector(x,s*b*1.2),r*.085)}}
+  gel(m,P,h=1.1){for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],n=Math.max(1,Math.round(a.distanceTo(b)/2));for(const y of[h*.5,h])this.ro(m,a.clone().add(V(0,y,0)),b.clone().add(V(0,y,0)),.04);for(let j=0;j<=n;j++){const w=a.clone().lerp(b,j/n);this.ro(m,w,w.clone().add(V(0,h,0)),.04)}}}
+  async fuellen(G,{feld=200,schatten=['licht']}={}){const g1=new THREE.BoxGeometry(1,1,1),g2=new THREE.CylinderGeometry(1,1,1,10),g3=new THREE.IcosahedronGeometry(1,2),g3f=new THREE.IcosahedronGeometry(1,0),g2f=new THREE.CylinderGeometry(1,1,1,5,1,true),c=new THREE.Color;for(const[L,g]of[[this.B,g1],[this.C,g2],[this.S,g3]])for(const m in L){const F={},feld=feldNach(L[m].length);for(const t of L[m]){const k=Math.floor(t[0].elements[12]/feld)+','+Math.floor(t[0].elements[14]/feld);(F[k]||=[]).push(t)}for(const k in F){const a=F[k],o=new THREE.InstancedMesh(L===this.B&&this.G1?.[m]||g,this.M[m],a.length);if(/kabel|seilh/.test(m)&&L===this.C)o.geometry=g2f;else if(L===this.S||L===this.C||g!==o.geometry)o.userData.stufen=[o.geometry,L===this.S?g3f:L===this.C?g2f:g1,L===this.B?9:12];a.forEach(([t,f],i)=>{o.setMatrixAt(i,t);o.setColorAt(i,Array.isArray(f)?c.setRGB(...f):c.setScalar(f))});o.castShadow=!schatten.includes(m);o.receiveShadow=true;o.computeBoundingSphere();o.name='b_'+m;G.add(o)}await atem()}this.B={};this.C={};this.S={}}
+}
+// ---------- echte Teile aus dem Spiel
+export async function teile(ort){const[O,B]=await Promise.all([fetch(new URL('teile.json',ort)).then(r=>r.json()),fetch(new URL('teile.bin',ort)).then(r=>r.arrayBuffer())]),T={O,geo:{},mat:{}};
+  for(const k in O){const o=O[k],P=new Uint16Array(B,o.P,o.n*3),p=new Float32Array(o.n*3);for(let j=0;j<p.length;j++)p[j]=P[j]/65535*(o.hi[j%3]-o.lo[j%3])+o.lo[j%3];const g=T.geo[k]=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(B,o.N,o.n*4),4,true));g.setAttribute('uv',new THREE.BufferAttribute(new Uint16Array(B,o.Q,o.n*2),2,true));g.setIndex(new THREE.BufferAttribute(o.n>65535?new Uint32Array(B,o.I,o.z):new Uint16Array(B,o.I,o.z),1));g.computeBoundingSphere()}
+  await Promise.all([...new Set(Object.values(O).map(o=>o.t))].filter(t=>t!='stoff').map(async t=>{const[a,n]=await Promise.all([tex('t_'+t+'_a',1),tex('t_'+t+'_n')]);for(const x of[a,n])if(x.flipY){x.flipY=false;x.needsUpdate=true}const metall=/^(m_|t90|merk|strasse|hA|cA)/.test(t);T.mat[t]=spiel(new THREE.MeshStandardMaterial({map:a,normalMap:n,roughness:metall?.66:.88,metalness:metall?.35:.05,envMapIntensity:.7}),'teil')}));if(O.eu_tuch){const q=O.eu_tuch.uv,f=n=>tex(n,n.endsWith('_a')).then(t=>{t=t.clone();t.repeat.set(...q);t.needsUpdate=true;return t}),[a,n]=await Promise.all([f('x_cloth_a'),f('x_cloth_n')]);T.mat.stoff=spiel(new THREE.MeshStandardMaterial({map:a,normalMap:n,color:0x9c3423,roughness:.96,metalness:0,side:THREE.DoubleSide,envMapIntensity:.6}),'teil2')}return T}
+export class Satz{// sammelt Aufstellungen: Teil, Ort, Drehung, Größe
+  constructor(T){this.T=T;this.L={}}
+  set(k,x,y,z,ry=0,{rx=0,rz=0,s=1,c=1,sy=s}={}){(this.L[k]||=[]).push([m4().compose(V(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),V(s,sy,s)),c]);return this.L[k].at(-1)[0]}
+  // Drehung frei: q als Quaternion
+  frei(k,p,qu,s=1,c=1){(this.L[k]||=[]).push([m4().compose(p,qu,V(s,s,s)),c])}
+  fuellen(G,feld=200){const c=new THREE.Color;for(const k in this.L){const F={};for(const t of this.L[k]){const i=Math.floor(t[0].elements[12]/feld)+','+Math.floor(t[0].elements[14]/feld);(F[i]||=[]).push(t)}for(const i in F){const a=F[i],o=new THREE.InstancedMesh(this.T.geo[k],this.T.mat[this.T.O[k].t],a.length);a.forEach(([t,f],j)=>{o.setMatrixAt(j,t);o.setColorAt(j,Array.isArray(f)?c.setRGB(...f):c.setScalar(f))});o.castShadow=o.receiveShadow=true;o.computeBoundingSphere();o.name=k;G.add(o)}}this.L={}}
+}

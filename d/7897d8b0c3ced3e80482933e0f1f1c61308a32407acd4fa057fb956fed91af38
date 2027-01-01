@@ -1,0 +1,54 @@
+// Gemeinsamer Aufbau der großen Gebiete (Felsstadt, Grabenfront): Bausatz füllen, Kollision, Lichter, Feuer, Rauch, Sichtweiten
+import * as THREE from 'three';
+import {W} from '../world.js';
+import {atem} from '../lad.js';
+import {teile,Satz} from './bau.js';
+import {Werk,stoffe,wind} from './werk.js';
+import {kollision,netzKollision} from './kollision.js';
+const ST={};
+// Werk mit Trittflächen: Stege, Decks und Hängebrücken bekommen ein Kollisionsteil je Stück (Z 'nk|'), ihre Bretter zählen nicht einzeln
+class Platz extends Werk{
+  ohne(f){const L=[this.B,this.C,this.Z],v=L.map(l=>Object.fromEntries(Object.entries(l).map(([k,a])=>[k,a.length])));const r=f();L.forEach((l,i)=>{for(const k in l)for(let j=v[i][k]||0;j<l[k].length;j++)if(!/^nk/.test(k))l[k][j].nk=1});return r}
+  tritt(x,y,z,w,h,d,rx=0,ry=0){this.z('nk','x',x,y,z,w,h,d,rx,ry,0);this.n--}
+  deck(x,y,z,w,d,ry=0,o){this.ohne(()=>super.deck(x,y,z,w,d,ry,o));this.tritt(x,y-.08,z,w,.24,d,0,ry)}
+  steg(a,b,w=1.7,o){this.ohne(()=>super.steg(a,b,w,o));const d=b.clone().sub(a),l=Math.hypot(d.x,d.z);this.tritt((a.x+b.x)/2,(a.y+b.y)/2-.08,(a.z+b.z)/2,w,.24,d.length()+.3,-Math.atan2(d.y,l),Math.atan2(d.x,d.z))}
+  // Hütte: vier Wände mit Tür und Fensterband, Dach; die einzelnen Bleche zählen nicht
+  huette(x,y,z,w,d,H,ry=0,o={}){this.ohne(()=>super.huette(x,y,z,w,d,H,ry,o));const t=o.tuer??0;this.bei(x,y,z,ry,()=>{const k=(a,b,c,e,f,g)=>this.tritt(a,b,c,e,f,g);
+      for(const s of[1,-1]){const tu=s>0?t==0:t==1;if(tu){const l=w/2-.85;if(l>.2)for(const q of[-1,1])k(q*(.85+l/2),H/2,s*d/2,l,H,.2);k(0,2.1+(H-2.1)/2,s*d/2,1.7,Math.max(.2,H-2.1),.2)}else if(s>0){k(0,H*.19,d/2,w,H*.38,.2);k(0,H*.88,d/2,w,H*.24,.2)}else k(0,H/2,-d/2,w,H,.2)}
+      k(w/2,H*.19,0,.2,H*.38,d);k(w/2,H*.88,0,.2,H*.24,d);k(-w/2,H/2,0,.2,H,d);if(o.dach!==0)k(0,H+.34,0,w+.7,.3,d+.7)})}
+  bruecke(a,b,w=1.5,durch=1.4){this.ohne(()=>super.bruecke(a,b,w,durch));const n=5,P=u=>{const p=a.clone().lerp(b,u);p.y-=durch*4*u*(1-u);return p};for(let i=0;i<n;i++){const p=P(i/n),q=P((i+1)/n),d=q.clone().sub(p),l=Math.hypot(d.x,d.z);this.tritt((p.x+q.x)/2,(p.y+q.y)/2-.08,(p.z+q.z)/2,w,.24,d.length()+.2,-Math.atan2(d.y,l),Math.atan2(d.x,d.z))}}}
+// Weniger Sorten, gleiche Wirkung: Bleche auf drei Formen und zwei Stoffe (Farbe je Stück), Steine auf eine Form, Felsbänke auf zwei
+const TON={wRot:['wRost',[1.12,.86,.78]],wGelb:['wGrau',[1.02,.90,.66]]},FO={b1:'b0',b4:'b3',s8:'s7',l3:'l1',l4:'l2',m3:'m1',h1:'h0'};
+const sorten=K=>{for(const k of Object.keys(K.Z)){const[f,m]=k.split('|'),t=TON[m],z=(FO[f]||f)+'|'+(t?t[0]:m);if(z==k)continue;const L=K.Z[k];delete K.Z[k];if(t)for(const e of L)e[1]=t[1].map(v=>v*e[1]);const Q=K.Z[z]||=[];for(const e of L)Q.push(e)}for(const m in K.B){if(m=='asche'||m=='asph'){}}};
+// Maschinen, die es im Spiel nicht mehr gibt, werden durch das große Gerippe ersetzt oder fallen weg
+const ersatz=S=>{for(const k in S.L){if(/^kl_/.test(k))delete S.L[k];else if(/^mi_/.test(k)){const z='gr_'+k.slice(3);(S.L[z]||=[]).push(...S.L[k]);delete S.L[k]}}};
+export async function aufbau({M:mod,ort,saat,ton,nach,haut=()=>0,prog,name,ab=.3,bis=.72}){const o=[mod.OX,mod.OY,mod.OZ],b=mod.BASEN[0],Mt=ST[ton||'']||=await stoffe(ton),T=await teile(ort);await atem();
+  const G=new THREE.Group;G.name=name;G.position.set(...o);const K=new Platz(Mt,(x,z)=>b.h(x,z),saat),S=new Satz(T);
+  await prog(ab,name);await b.bau(K,S,G,T);ersatz(S);await prog(ab+(bis-ab)*.45,name);
+  // Panzerwracks stellt das Spiel selbst auf (Kollision, Brand, Fernstufen); Wanne und Turm aus dem Satz entfallen dafür
+  for(const[k,t]of[['wa_t90',0],['wa_merkava',1]])if(S.L[k])S.L[k]=S.L[k].filter(([m])=>{const e=m.elements,x=e[12]+o[0],z=e[14]+o[2];if(Math.abs(x)>735||Math.abs(z)>735||e[5]<.9||Math.abs(e[13]+o[1]-W.hAt(x,z))>1.2)return true;const w={x,y:W.hAt(x,z),z,ry:Math.atan2(e[8],e[10]),k:t,t:Math.asin(Math.max(-.2,Math.min(.2,-e[9])))};W.wrecks.push(w);const T_=S.L['tu_'+k.slice(3)];if(T_){const i=T_.findIndex(([q])=>Math.hypot(q.elements[12]-e[12],q.elements[14]-e[14])<9.5);if(i>=0)T_.splice(i,1)}return false});
+  nach?.({K,S,G,o});let n=await kollision(K,S,T,o);for(const m of G.children.slice())if(m.isMesh&&!m.isInstancedMesh){const r=haut(m);if(r!=null&&r!==false){m.updateMatrix();n+=await netzKollision(m,o,r||0,{z:1.6,h:.8})}}
+  await prog(ab+(bis-ab)*.7,name);
+  // Lichter: die hellsten, gut verteilt; Feuer und Rauch nur so viele, wie das Spiel gut zeichnet
+  const L=K.lam.filter(l=>Math.abs(l[0]+o[0])<750&&Math.abs(l[2]+o[2])<750).sort((p,q)=>Math.abs(q[3])-Math.abs(p[3])),LA=[];for(const l of L){if(LA.length>=110)break;if(LA.some(q=>Math.hypot(q[0]-l[0],q[1]-l[1],q[2]-l[2])<11))continue;LA.push(l)}
+  for(const l of LA)W.lamps.push({x:l[0]+o[0],y:l[1]+o[1],z:l[2]+o[2],c:l[3]<0?[1,.12,.05]:l[5]?[.8,.85,.8]:[1,.52,.20],s:Math.min(1.3,.35+Math.abs(l[3])*.4)});
+  W.group.add(schein(K.lam.filter(l=>Math.abs(l[0]+o[0])<760&&Math.abs(l[2]+o[2])<760),o));
+  const FE=[];for(const f of K.feu.slice().sort((p,q)=>q[3]-p[3])){if(FE.length>=34)break;const x=f[0]+o[0],z=f[2]+o[2];if(Math.abs(x)>745||Math.abs(z)>745||FE.some(q=>Math.hypot(q[0]-x,q[2]-z)<38))continue;FE.push([x,f[1]+o[1],z,f[3]])}
+  for(const[x,y,z,g]of FE)W.fires.push({x,y:y+.05,z,s:Math.min(3,.35+g*.42),...(g>3.4?{oel:1}:{})});
+  const RA=[];for(const r of K.rau.slice().sort((p,q)=>q[3]-p[3])){if(RA.length>=16)break;const x=r[0]+o[0],z=r[2]+o[2];if(Math.abs(x)>740||Math.abs(z)>740||RA.some(q=>Math.hypot(q[0]-x,q[2]-z)<80))continue;RA.push([x,r[1]+o[1],z,r[3]])}
+  for(const[x,y,z,r]of RA)W.schwel.push({x,y,z,H:Math.min(60,16+r*3.4),dn:.32,r:Math.min(16,8+r*.7)});
+  for(const k in K.Z)if(/^nk/.test(k))delete K.Z[k];sorten(K);W.group.add(G);await K.fuellen(G);await atem();S.fuellen(G,160);await prog(bis,name);
+  const si=sicht(G);self.__gebiet={G,K,S,T,n,};return{G,n,o,nester:self.__nester?.nester||[],schritt(p){si(p);wind.value=performance.now()/1000;b.regung?.(performance.now()/1000)}}}
+// Schein um alle Lampen: ein einziger Zeichenaufruf für Tausende Lichter
+function schein(L,[ox,oy,oz]){const n=L.length,P=new Float32Array(n*3),C=new Float32Array(n*4);L.forEach((l,i)=>{P.set([l[0]+ox,l[1]+oy,l[2]+oz],i*3);const a=Math.min(2.4,.55+Math.abs(l[3])*.7);C.set(l[3]<0?[1.6,.14,.05,a]:l[5]?[.85,.95,1.05,a]:[1.7,.72,.22,a],i*4)});const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('fa',new THREE.BufferAttribute(C,4));g.computeBoundingSphere();
+  const m=new THREE.ShaderMaterial({uniforms:{uH:{value:1}},transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,vertexShader:`attribute vec4 fa;varying vec3 vC;uniform float uH;void main(){vec4 p=viewMatrix*vec4(position,1.);float d=-p.z;p.z+=min(.5,d*.1);gl_Position=projectionMatrix*p;float s=projectionMatrix[1][1]*uH*.5*fa.w*1.5/max(d,.5);gl_PointSize=clamp(s,2.,160.);vC=fa.rgb*exp(-d*.0022)*smoothstep(1.2,4.,d)*min(1.,.25+s*.10);}`,fragmentShader:`varying vec3 vC;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;float a=1.-r;gl_FragColor=vec4(vC*(a*a*.16+pow(a,14.)*1.1),0.);}`});
+  const o=new THREE.Points(g,m);o.name='lampenschein';o.renderOrder=6;const v=new THREE.Vector4;o.onBeforeRender=r=>{r.getCurrentViewport(v);m.uniforms.uH.value=v.w};return o}
+// Kleinkram nur nah, Großes weit; grobe Fassung ab der Stufengrenze. Je Aufruf ein Viertel der Teile
+function sicht(G){const L=[];G.updateMatrixWorld(true);for(const o of G.children){if(!o.isInstancedMesh)continue;let g=0;const n=o.count,e=o.instanceMatrix.array;o.geometry.boundingSphere||o.geometry.computeBoundingSphere();for(let i=0;i<n;i++){const q=i*16;g+=Math.max(Math.hypot(e[q],e[q+1],e[q+2]),Math.hypot(e[q+4],e[q+5],e[q+6]),Math.hypot(e[q+8],e[q+9],e[q+10]))}g=g/n*o.geometry.boundingSphere.radius;const s=o.boundingSphere;if(g<.55)o.castShadow=false;
+    L.push([o,s.center.clone().applyMatrix4(G.matrixWorld),s.radius,/^(gr_|eu_)/.test(o.name)?(o.name[0]=='e'?4000:900):/^(mantel|kopf_)/.test(o.name)?160:/^b_(licht|rotl|kalt|fenster)/.test(o.name)?1400:Math.min(4000,Math.max(70,g*130)),o.userData.stufen])}
+  let n=0,erst=1;return p=>{for(let i=erst?0:n;i<L.length;i+=erst?1:4){const[o,c,r,m,q]=L[i],d=c.distanceTo(p)-r;o.visible=d<m;if(q&&o.visible){const g=d<q[2]?q[0]:q[1];if(o.geometry!==g)o.geometry=g}}erst=0;n=(n+1)%4}}
+// Wege freiräumen: Felsen und lose Brocken, die auf einer Linie (Spielkoordinaten) liegen, kommen weg
+export const frei=({K,o},L,r)=>{const nah=(x,z,g)=>L.some(P=>P.some((b,i)=>{if(!i)return false;const a=P[i-1],u=b[0]-a[0],v=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*u+(z-a[1])*v)/(u*u+v*v)));return Math.hypot(x-a[0]-u*t,z-a[1]-v*t)<r+g}));
+  const weg=(D,f,m)=>{for(const k in D)if(f(k))D[k]=D[k].filter(([t])=>{const e=t.elements,g=Math.max(Math.hypot(e[0],e[2]),Math.hypot(e[8],e[10]));return!nah(e[12]+o[0],e[14]+o[2],Math.min(g*m,6))})};weg(K.Z,k=>/^[lsm]\d/.test(k),.8)};
+// Beute an Orten; y nur angeben, wenn sie nicht auf dem Boden steht
+export const beute=(B,L)=>{for(const[n,x,z,r,y]of L){const h=y??W.hAt(x,z);if(y==null&&W.push({x,y:h,z},.8,2,.1)&&W.push({x,y:h,z},.8,2,.1))continue;B.G.push(x,h,z);B.loot(n,0,0,0,r||0);B.G.pop()}};
