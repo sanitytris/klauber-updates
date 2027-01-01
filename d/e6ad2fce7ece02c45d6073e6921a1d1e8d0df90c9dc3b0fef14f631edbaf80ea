@@ -39,10 +39,10 @@ export function ende(a,o){const E_=huelle(a,'ende'+o.k,s=>{
  // Staub: heller Schleier auf allem, was nach oben zeigt
  float du=smoothstep(.25,.95,wn.y+(n1-.5)*.6)*(1.-gr*.6)*${(o.staub??.34).toFixed(2)};d=mix(d,vec3(.235,.168,.104)*(.8+.4*n2),du);roughnessFactor=mix(roughnessFactor,.93,max(du,gr*.5));
  // Schlamm unten, angetrocknet und fleckig
- float mu=smoothstep(.42,.60,vAO.y*1.05+(n1-.5)*.55+(n2-.5)*.35);d=mix(d,vec3(.150,.098,.058)*(.65+.7*n2),mu*.88);roughnessFactor=mix(roughnessFactor,.97,mu);metalnessFactor*=1.-max(mu,max(du,gr*.4));
+ float mu=smoothstep(.42,.60,vAO.y*1.05+(n1-.5)*.55+(n2-.5)*.35);${o.blut?`/* statt Schlamm: Blut. Dünner, angetrockneter Film mit weichem Rand, in Laufrichtung gestreift; zur Spitze hin dick und nass */{float n4=texture(tNoise,vec2((vEP.x+vEP.z)*4.1,vEP.y*.16)).g,n5=texture(tNoise,vec2((vEP.x-vEP.z)*9.,vEP.y*.55+.3)).r;float q=vAO.y+(n4-.5)*.85*(1.-vAO.y*.55)+(n5-.5)*.30;mu=smoothstep(.22,.80,q)*step(.004,vAO.y);roughnessFactor=mix(roughnessFactor,mix(.58,.16,smoothstep(.45,.95,q)),mu);}`:`d=mix(d,vec3(.150,.098,.058)*(.65+.7*n2),mu*.88);roughnessFactor=mix(roughnessFactor,.97,mu);`}metalnessFactor*=1.-max(mu,max(du,gr*.4));
  // Ruß
  float ru=smoothstep(.12,.85,vAO.z+(n2-.5)*.3);d=mix(d,vec3(.012,.011,.010),ru*.85);roughnessFactor=mix(roughnessFactor,.90,ru);
- ${o.satt!=null?`float to_=dot(d,vec3(.33,.5,.17));d=mix(vec3(to_),d,${o.satt.toFixed(2)})*mix(${F(o.ton)},vec3(1.05),smoothstep(.55,.9,metalnessFactor)*smoothstep(.10,.25,to_));`:''}diffuseColor.rgb=d;}
+ ${o.satt!=null?`float to_=dot(d,vec3(.33,.5,.17));d=mix(vec3(to_),d,${o.satt.toFixed(2)})*mix(${F(o.ton)},vec3(1.05),smoothstep(.55,.9,metalnessFactor)*smoothstep(.10,.25,to_));`:''}${o.blut?'d=mix(d,mix(vec3(.034,.0075,.0050),mix(vec3(.046,.0030,.0026),vec3(.016,.0016,.0016),smoothstep(.45,.75,n2)),smoothstep(.35,.85,mu)),mu*.94);':''}diffuseColor.rgb=d;}
 #include <lights_physical_fragment>`).replace('#include <opaque_fragment>','#include <opaque_fragment>').replace('reflectedLight.indirectDiffuse*=pA.a;','reflectedLight.indirectDiffuse*=pA.a*(1.-.86*ri_);reflectedLight.indirectSpecular*=1.-.9*ri_;reflectedLight.directDiffuse*=1.-.42*ri_;reflectedLight.directSpecular*=1.-.6*ri_;')});return E_}
 // Große Dreiecke teilen, damit der Schatten in die Ecken läuft. Geteilt wird nur nach Kantenlänge, so passen Nachbarn zusammen
 function teilen(g,T){let P=g.attributes.position.array,N=g.attributes.normal.array,U=g.attributes.uv.array;const T2=T*T;for(let r=0;r<6;r++){const p=[],n=[],u=[];let neu=false;
