@@ -23,7 +23,7 @@ const KV={l_vorbei:1.7,t_erde:.62,t_lauf:.70,t_stein:.55,t_beton:.52,t_platte:.5
  x_pan:1.50,x_ein:1.62,x_gra:1.40,x_abs:1.0,x_vorb:.95,x_heul:1.0,
  // Walkerschuss und fallende große Hülsen (ElevenLabs, von Tristan ausgesucht; kl/waffen.mp3)
  // Nahkampf (kl/kampf.mp3)
- n_faust:1.35,n_koerper:1.15,n_schwer:1.6,n_knoch:.62,n_stoehn:.72,n_schrei:.66,n_schwung:.55,n_block:1.15,n_fall:1.15,n_wut:1.1,n_griff:.9,
+ n_faust:1.35,n_koerper:1.15,n_schwer:1.6,n_wucht:1.5,n_knoch:.62,n_stoehn:.72,n_schrei:.66,n_schwung:.55,n_block:1.15,n_fall:1.15,n_wut:1.1,n_griff:.9,
  x_schmerz:.62,x_todm:.66,x_koerf:.85,x_weste:.50,x_fleisch:.52,x_waff:.42,x_bstep:1.7,x_bfern:1.15,x_bak:1.95,x_bakf:1.35,x_bgel:.55,x_tstahl:1.8,x_tkugel:.62,x_tquer:.55,x_triss:1.1,x_tfall:1.25,x_elsch:1.85,x_brrl:1.35,x_kmg:.92,x_kmk:1.85,x_kschritt:1.15,x_krak:1.3,x_kturm:1.45,x_brre:1.05,x_elhue:1.15,
  // Panzer, Bomben, schweres Dach-MG
  x_bomb:1.60,x_bmit:1.0,x_tepp:.55,x_ptref:1.30,x_muni:1.25,x_gtritt:1.05,x_gservo:.30,x_pzn:3.0,x_pzf:2.2,x_pzm:1.05,x_pmw:1.0,x_pmo:1.15,x_pfw:.95,x_pfo:.58,x_gsand:1.0,x_glauf:.90,x_gschrei:2.8,x_glauer:2.4,x_ghieb:1.0,x_gbruch:1.0,x_gstoss:.95,x_gauf:.95,x_gtreff:.70,x_gland:1.5,x_sruf:1.9,x_sstep:1.7,x_smot:1.0,x_sfund:1.6,x_sfall:1.35,x_sscan:.62,fe_knack:.85,fe_stich:1.25,fe_metall:.42,fe_sturz:1.05,x_hmg:1.10,x_hmgm:.70,x_hmgf:.55};
@@ -69,6 +69,8 @@ export const snd={
  // ... an einem Ort: Richtung, Entfernung, Laufzeit
  // gibt es Aufnahmen dieser Familie?
  da(f){return !!wahl(f)},
+ // Wucht: wie die Schüsse am Kompressor vorbei, der drückt sonst genau den Bass weg
+ wucht1(f,v=1,r=1,del=0){return this.auf1(f,v,r,0,20000,del,.06,wb)},
  ort1(f,p,range=60,v=1,r=1,del=0,lp=1e9,wet){const c=C.cam;if(!A||!c||A.state!='running')return false;const x=p[0]-c.position.x,y=p[1]-c.position.y,z=p[2]-c.position.z,d=Math.hypot(x,y,z);if(d>range)return true;const q=d/range,e=c.matrixWorld.elements;return this.auf1(f,v*Math.pow(1-q,1.3),r,Math.max(-.85,Math.min(.85,(x*e[0]+y*e[1]+z*e[2])/(d+1.5))),Math.min(lp,Math.max(420,17000*Math.exp(-d/70))),del+Math.min(d/343,1.2),wet??(.15+q*.8))},
  // Schritte: eigene Aufnahmen je Untergrund (t_erde, t_lauf, t_stein, t_beton, t_platte, t_nass), Gitter und Holz wie bisher. Solange sie laden: Beton
  tritt(art,v=1,r=1,lauf){if(!A||A.state!='running')return;const F=k=>{const f='t_'+k;if(!FAM[f]){FAM[f]=[];for(const n in ORT)if(n.startsWith(f)&&/\d$/.test(n)&&n.length==f.length+1)hole(n).then(b=>{if(b)FAM[f].push(n)})}return FAM[f].length?f:null};
