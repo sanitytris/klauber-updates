@@ -1,16 +1,16 @@
 // Fliegende Raketen: sichtbarer Körper mit Leitwerk, Feuerstrahl, Glut und Rauchspur. Sie kommen langsam aus dem Rohr, der Motor schiebt sie an, und sie lenken sanft zum Ziel.
+// Im Flug lautlos (Tristan, 01.01.2027, 18:10), nur Abschuss und Einschlag sind zu hören.
 // Gebrauch: shell(…, {z,g}) in units.js. z: Ziel (Einheit oder C.p), g: Größe (1 = 1,4 m lang), fa: Farbe. Auf den Spieler lenkt keine: Sie fliegt dorthin, wo er beim Abschuss stand.
 //  flug(s,dt)     Tempo, Lenkung und Spur eines Geschosses
 //  zeichne(L)     stellt die Körper aller Raketen aus L auf
 //  vorlage()      das Netz, zum Vorwärmen
 import * as THREE from 'three';
 import {C} from './ctx.js';
-import {snd} from './snd.js';
 import {puff,strahl} from './gfx.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.random,rnd=(a,b)=>a+R()*(b-a),PI=Math.PI;
 export const RF={v:46,start:12,schub:44,lenk:.85,zeit:8,MAX:48}; // Endtempo, Anfangstempo, Beschleunigung (m/s), Lenkung (rad/s), längste Flugzeit
 const FARBE={0:[.52,.46,.36],1:[.16,.155,.16],3:[.20,.22,.14]};
-let N=null;const _m=new THREE.Matrix4,_q=new THREE.Quaternion,_r=new THREE.Quaternion,_s=V(),_z=V(0,0,1),_a=V(),_b=V(),_c=new THREE.Color,ton=[null,null,null];
+let N=null;const _m=new THREE.Matrix4,_q=new THREE.Quaternion,_r=new THREE.Quaternion,_s=V(),_z=V(0,0,1),_a=V(),_b=V(),_c=new THREE.Color;
 // Körper entlang +z, Spitze im Ursprung, Länge 1,4
 function form(){const p=[],n=[],c=[],ix=[],P=[[.0,0,[.05,.05,.05]],[.022,-.02,[.05,.05,.05]],[.055,-.10,[.07,.07,.07]],[.080,-.20,[.9,.9,.9]],[.084,-.30,[1,1,1]],[.084,-.44,[1,1,1]],[.086,-.441,[1.3,.22,.12]],[.086,-.49,[1.3,.22,.12]],[.084,-.491,[1,1,1]],[.084,-1.24,[1,1,1]],[.070,-1.30,[.3,.3,.3]],[.062,-1.38,[.10,.10,.10]],[.045,-1.38,[.02,.02,.02]],[.0,-1.30,[.02,.02,.02]]],S=14;
  P.forEach(([r,z,f],i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],dz=b[1]-a[1],dr=b[0]-a[0],l=Math.hypot(dz,dr)||1;for(let k=0;k<=S;k++){const w=k/S*2*PI;p.push(Math.cos(w)*r,Math.sin(w)*r,z);n.push(Math.cos(w)*-dz/l,Math.sin(w)*-dz/l,dr/l);c.push(...f)}});for(let i=0;i<P.length-1;i++)for(let k=0;k<S;k++){const a=i*(S+1)+k,b=a+S+1;ix.push(a,b,a+1,a+1,b,b+1)}
@@ -18,8 +18,7 @@ function form(){const p=[],n=[],c=[],ix=[],P=[[.0,0,[.05,.05,.05]],[.022,-.02,[.
  for(const[z0,z1,w]of[[-1.02,-1.34,.17],[-.56,-.68,.07]])for(let i=0;i<4;i++){const a=PI/4+i*PI/2,x=Math.cos(a),y=Math.sin(a),o=p.length/3,d=.006;for(const s of[1,-1]){const nx=-y*s,ny=x*s,e=p.length/3;for(const[r,z]of[[.07,z0],[.07+w,z0-(z0-z1)*.45],[.07+w,z1],[.07,z1]]){p.push(x*r+nx*d,y*r+ny*d,z);n.push(nx,ny,0);c.push(.55,.55,.55)}s>0?ix.push(e,e+2,e+1,e,e+3,e+2):ix.push(e,e+1,e+2,e,e+2,e+3)}}
  const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(ix);return g}
 export function vorlage(){if(N)return N;N=new THREE.InstancedMesh(form(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.35,side:THREE.DoubleSide}),RF.MAX);N.name='raketen';N.frustumCulled=false;N.castShadow=false;N.receiveShadow=true;N.instanceMatrix.setUsage(THREE.DynamicDrawUsage);N.setColorAt(0,_c.setRGB(1,1,1));N.setMatrixAt(0,_m.makeScale(0,0,0));N.count=1;return N}
-export function starte(s,o){const g=o.g||1,z=o.z;s.rak=1;s.g=g;s.vm=s.v;s.v=RF.start;s.weg=0;s.dreh=R()*6;s.fa=o.fa||FARBE[s.by?.f]||FARBE[3];s.st=o.st??(z==C.p?1.6:1.1);s.off=V(rnd(-1,1),rnd(-.5,.5),rnd(-1,1)).multiplyScalar(s.st);if(z){if(z==C.p)s.zp=C.p.eye.clone().setY(C.p.eye.y-.5);else s.z=z}
- const i=ton.findIndex(q=>!q||q.aus||!C.shells.includes(q));if(i>=0){ton[i]=s;s.ton=i}return s}
+export function starte(s,o){const g=o.g||1,z=o.z;s.rak=1;s.g=g;s.vm=s.v;s.v=RF.start;s.weg=0;s.dreh=R()*6;s.fa=o.fa||FARBE[s.by?.f]||FARBE[3];s.st=o.st??(z==C.p?1.6:1.1);s.off=V(rnd(-1,1),rnd(-.5,.5),rnd(-1,1)).multiplyScalar(s.st);if(z){if(z==C.p)s.zp=C.p.eye.clone().setY(C.p.eye.y-.5);else s.z=z}return s}
 export function flug(s,dt){const c=C.cam.position,D=s.p.distanceTo(c),g=s.g;s.v=Math.min(s.vm,RF.start+Math.max(0,s.t-.06)*RF.schub);
  // Ziel: bewegte Gegner werden verfolgt, sonst der Punkt vom Abschuss. Kurz vor dem Einschlag lenkt sie nicht mehr
  if(s.z&&!s.z.dead&&s.z.pos)(s.zp||(s.zp=V())).set(s.z.pos.x,s.z.pos.y+(s.z.t?.h||2)*.5,s.z.pos.z);
@@ -33,6 +32,5 @@ export function flug(s,dt){const c=C.cam.position,D=s.p.distanceTo(c),g=s.g;s.v=
  // Flamme: kurze Zungen nach hinten
  for(let i=0;i<2;i++){const q=rnd(.1,1.1)*g;puff({x:hx-s.d.x*q,y:hy-s.d.y*q,z:hz-s.d.z*q,vx:s.d.x*(s.v-9),vy:s.d.y*(s.v-9),vz:s.d.z*(s.v-9),k:3,s:rnd(.16,.28)*g*(1.25-q/g*.6),gs:.5,l:rnd(.05,.10),a:1,fi:.005,vr:4,d:0,c:[9,3.8,1.0]})}
  // Rauchspur: gleichmäßig nach zurückgelegtem Weg, in der Ferne gröber
- const ab=(D<70?.62:D<200?1.3:2.8)*Math.max(1,C.shells.length/7);s.weg+=s.v*dt;while(s.weg>ab){s.weg-=ab;const q=s.weg,x=hx-s.d.x*q,y=hy-s.d.y*q,z=hz-s.d.z*q;puff({x:x+rnd(-.05,.05),y:y+rnd(-.05,.05),z:z+rnd(-.05,.05),vx:-s.d.x*2.5+rnd(-.35,.35),vy:-s.d.y*2.5+rnd(.05,.5),vz:-s.d.z*2.5+rnd(-.35,.35),s:.30*g*(ab>1?1.45:1),gs:.75*g*(ab>1?1.4:1),l:rnd(2.2,3.6),a:.62,d:1.3,fi:.015,c:[.74,.71,.67]})}
- if(s.ton!=null)snd.dauer?.('rakete'+s.ton,'l_jetw',s.p,.75,1.25+.35*Math.min(1,s.t),16,260)}
+ const ab=(D<70?.62:D<200?1.3:2.8)*Math.max(1,C.shells.length/7);s.weg+=s.v*dt;while(s.weg>ab){s.weg-=ab;const q=s.weg,x=hx-s.d.x*q,y=hy-s.d.y*q,z=hz-s.d.z*q;puff({x:x+rnd(-.05,.05),y:y+rnd(-.05,.05),z:z+rnd(-.05,.05),vx:-s.d.x*2.5+rnd(-.35,.35),vy:-s.d.y*2.5+rnd(.05,.5),vz:-s.d.z*2.5+rnd(-.35,.35),s:.30*g*(ab>1?1.45:1),gs:.75*g*(ab>1?1.4:1),l:rnd(2.2,3.6),a:.62,d:1.3,fi:.015,c:[.74,.71,.67]})}}
 export function zeichne(L){let n=0;for(const s of L)if(s.rak)n++;if(!n&&!N)return;const m=vorlage();if(m.parent!==C.scene)C.scene.add(m);n=0;for(const s of L){if(!s.rak||n>=RF.MAX)continue;_q.setFromUnitVectors(_z,s.d).multiply(_r.setFromAxisAngle(_z,s.dreh+s.t*5));m.setMatrixAt(n,_m.compose(s.p,_q,_s.setScalar(s.g)));m.setColorAt(n,_c.setRGB(...s.fa));n++}m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
