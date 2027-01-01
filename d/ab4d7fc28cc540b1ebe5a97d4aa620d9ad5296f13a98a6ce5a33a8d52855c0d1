@@ -44,6 +44,7 @@ import {ruinenLaden,ruinenBau,ruinenFern,ruinenLeeren,RU} from './ruinen.js';
 import {horizont,horizontSchritt,HO} from './horizont.js';
 import {WA} from './wanderer.js';
 import {exBlendung} from './explo.js';
+import {feuerTon} from './feuerton.js';
 import {feuerSchritt,blendung,glutBereit,feuerGross,bettVor,FNAH} from './feuer.js';
 import {behZu,behAuf} from './hof.js';
 import {snd} from './snd.js';import {oedTakt} from './oedton.js';import {boeSchritt} from './boeen.js';import {HR} from './hoch.js';
@@ -457,7 +458,7 @@ function survive(dt){rausch(dt);if(AN.an)anfSchritt(dt);stim=Math.max(0,stim-dt)
   if(r.call){const c=r.call,d=Math.hypot(c.x.x-P.pos.x,c.x.z-P.pos.z);if(d>c.x.r+5){r.call=null;log('Der Korb ist ohne dich gefahren')}else{c.t-=dt;if(c.t<=0&&!dead){r.call=null;mode='fahrt';P.alive=false;fade(0,1.4,()=>AN.an?anfEnde(true):endRaid(true))}}}
   if(use){use.t+=dt*(1+F(S,'sani')*.25);if(use.t>=use.d){const u=use;use=null;u.fin()}}if(srch){const b=srch.b;srch.t+=dt*(1+F(S,'finger')*.3);if(Math.hypot(b.x-P.pos.x,b.z-P.pos.z)>3.4||P.run)srch=null;else if(srch.t>=srch.d){srch=null;if(!b.g)b.g=kistenInhalt(b);b.done=1;behAuf(b);xpGeb(b.k=='tresor'?25:8);const nG=b.g.items.length;flieg(nG?nG+(nG==1?' Fund':' Funde'):'Leer',[b.x,b.y+.5,b.z]);setTimeout(()=>{if(mode=='raid'&&!dead&&!panel)stash(b)},380)}}
   if(S.raids<=1&&!AN.an&&!AK.an&&!(r.lagS&&r.t<11)){if(r.t>7)hint('a','Halte dich von den Kämpfen fern. Mit C duckst du dich und wirst schlechter gesehen.');if(r.t>40&&KA=='kalk')hint('b','M zeigt die Karte. Kalkgrund liegt im Südwesten, dort stehen viele Kisten.');if(kg()>14)hint('c','Je schwerer du trägst, desto langsamer und lauter bist du.');if(C.seen>=1)hint('d','Entdeckt! Brich die Sichtlinie, dann verlieren sie dich nach einer Weile.')}}
-const PLP=new Plaetze(3,.5);let fTon=0,fT=0,lT=0;function ambience(dt){const c=cam.position;boeSchritt(dt,cam,KA=='kalk'&&!tit()?1:0);const FN=feuerSchritt(dt,cam);{let n=0;for(const f of FNAH){const g=(f.k??1)*Math.min(1.5,.35+f.s*.55);if(g<.12)continue;f.ton||=++fTon;snd.dauer('fe'+f.ton,'l_brand',f,.95*g,1.16-.13*Math.min(3,f.s),2.2+3.4*f.s,60+34*f.s);if(++n>3)break}}
+const PLP=new Plaetze(3,.5);let fTon=0,fT=0,lT=0;function ambience(dt){const c=cam.position;boeSchritt(dt,cam,KA=='kalk'&&!tit()?1:0);const FN=feuerSchritt(dt,cam);/* eigene Klänge je Feuer, bis das Paket da ist die alte Schleife */if(!feuerTon(dt,FN,cam)){let n=0;for(const f of FNAH){const g=(f.k??1)*Math.min(1.5,.35+f.s*.55);if(g<.12)continue;f.ton||=++fTon;snd.dauer('fe'+f.ton,'l_brand',f,.95*g,1.16-.13*Math.min(3,f.s),2.2+3.4*f.s,60+34*f.s);if(++n>3)break}}
   if((lT-=dt)<0){lT=.09;for(const l of W.lamps){const d=Math.hypot(l.x-c.x,l.z-c.z);if(d>520||l.blink&&(C.t*.7+l.x)%1.4>.22)continue;puff({x:l.x,y:l.y,z:l.z,k:2,s:.4*l.s*(1+d*.012),l:.13,a:1.5,fi:.01,c:l.c.map(v=>v*3)})}}
   // Lichter: Blitze zuerst, dann nahe Feuer
   for(const f of C.flashes)f.t+=dt;C.flashes=C.flashes.filter(f=>f.t<f.d);const L=(tit()?[]:C.flashes)/* im Titelbild keine Blitze: Sie nähmen dem Kantenlicht den Platz weg, es flackert dann */.map(f=>[f.i*(1-f.t/f.d)/(1+f.p.distanceToSquared(c)*.0004),f.p,f.c,f.i*(1-f.t/f.d)]).sort((a,b)=>b[0]-a[0]);

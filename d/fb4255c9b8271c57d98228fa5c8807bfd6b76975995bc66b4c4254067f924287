@@ -1,0 +1,26 @@
+// Klang der Feuer draußen (kl/feuer.mp3, Notizen in info/25). Nah: je Sorte eine eigene Schleife und zufällige Einzelklänge. Fern: alle großen Feuer zusammen als ein dumpfes Grollen aus ihrer Richtung
+import {snd} from './snd.js';import {ss} from './geo.js';
+const rnd=(a,b)=>a+Math.random()*(b-a);
+// je Sorte: Lautstärke, Bezugsweite und Reichweite (je fester Teil + Teil nach Größe)
+const ART={tonne:[2.0,2.4,1.5,30,18],wrack:[1.20,3.0,3.4,62,32],haus:[1.25,6,3,100,24],oel:[1.08,7,4.4,120,46]};
+export const art=f=>f.haus?'haus':f.oel&&f.s>.9||f.s>1.95?'oel':f.tonne||f.s<.62?'tonne':'wrack';
+let nr=0,ft=0,fv=0;const fp={x:0,y:0,z:0},pa={x:0,y:0,z:0};
+const um=(f,e,w)=>({x:f.x+e[0]*w,y:f.y+1.2*f.s,z:f.z+e[2]*w});
+// F: Feuer nach Entfernung sortiert (f.d), aus feuerSchritt(). Gibt falsch zurück, solange das Paket fehlt
+export function feuerTon(dt,F,cam){if(!snd.fed)return false;const c=cam.position,e=cam.matrixWorld.elements;let n=0;
+ for(const f of F){if(f.d>190||n>4)break;const k=f.k??1,s=f.s,a=f.ta||=art(f),[v,r0,r1,w0,w1]=ART[a],weit=w0+w1*s;if(k<.12||f.d>weit)continue;n++;f.ton||=++nr;
+  const i=f.ton%2+1,na=a=='haus'?'fe_haus':'fe_'+a+i,g=v*Math.min(1,k)*(a=='tonne'?.8+.5*Math.min(1,s):.62+.30*Math.min(1.9,s)),ra=a=='tonne'?1.06-.12*Math.min(1,s):1.10-.085*Math.min(3,s),ref=r0+r1*s;
+  /* Steht man nah vor einem großen Feuer, brennt es links und rechts verschieden: zwei Schleifen nebeneinander */
+  const br=n==1&&s>1.1&&a!='tonne'?1-ss(7+5*s,15+9*s,f.d):0,w=(2.2+1.9*s)*br;
+  snd.dauer('fe'+f.ton,na,w>.1?um(f,e,-w):f,g*(1-.24*br),ra,ref,weit);
+  if(br>.03)snd.dauer('fb'+f.ton,a=='oel'?'fe_oel'+(3-i):'fe_wrack'+(3-i),um(f,e,w),g*.76*br,ra*.965,ref,weit);
+  // Einzelklänge: Knacker ständig, Stichflammen bei großen, Metall und Balken selten
+  if(k<.35)continue;const u=f.uh||={k:rnd(0,1),z:rnd(2,8),m:rnd(6,20),b:rnd(8,30)},o=()=>{pa.x=f.x+rnd(-.8,.8)*s;pa.y=f.y+rnd(.2,1.6)*s;pa.z=f.z+rnd(-.8,.8)*s;return[pa.x,pa.y,pa.z]};
+  if(f.d<34&&(u.k-=dt)<0){u.k=Math.random()<.3?rnd(.06,.2):rnd(.35,2.1);snd.ort1('fe_knack',o(),36,rnd(.25,1)*(a=='oel'?.7:1),rnd(.72,1.3)-(a=='tonne'?0:.12),0,1e9,.22)}
+  if(s>.85&&f.d<60+36*s&&(u.z-=dt)<0){u.z=rnd(5,17)/Math.min(1.8,.5+.5*s);snd.ort1('fe_stich',o(),60+40*s,rnd(.55,1)*Math.min(1.25,.5+.36*s),1.22-.15*Math.min(3,s)+rnd(-.07,.07),0,1e9,.3)}
+  if(a!='tonne'&&f.d<55&&(u.m-=dt)<0){u.m=rnd(14,38);snd.ort1('fe_metall',o(),62,rnd(.4,.9),rnd(.68,1.06),0,1e9,.45)}
+  if((a=='haus'||s>1.6)&&f.d<85&&(u.b-=dt)<0){u.b=rnd(22,60);snd.ort1('fe_sturz',o(),95,rnd(.5,.95),rnd(.8,1.05),0,1e9,.4)}}
+ // Ferne: gewichtete Summe aller Feuer ab 60 m, Richtung und Stärke vier Mal je Sekunde
+ if((ft-=dt)<0){ft=.25;let m=0,x=0,z=0;for(const f of F){if(f.d<60||f.s<.7)continue;const q=f.s*f.s*(f.k??1)*ss(60,125,f.d)/(1+(f.d/190)**2);m+=q;x+=(f.x-c.x)/f.d*q;z+=(f.z-c.z)/f.d*q}fv=Math.min(.95,.25*Math.sqrt(m));const l=Math.hypot(x,z)||1,g=m?l/m:0;/* rundum Feuer: aus der Mitte, ein einzelnes: klar aus seiner Richtung */fp.x=x/l*g*9;fp.z=z/l*g*9}
+ if(fv>.02)snd.dauer('ffern','fe_fern',{x:c.x+fp.x,y:c.y,z:c.z+fp.z},fv,1,30,400,3200);
+ return true}
