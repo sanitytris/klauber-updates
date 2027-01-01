@@ -1,0 +1,16 @@
+// Aufgerissener Boden in drei Lagen (eigene Fläche aus boden/ris.py): der Sehstrahl läuft bis auf den Grund der Spalten, die Platten werfen Schatten.
+// w = Weltort, V = Richtung Auge zum Boden, S = Richtung zur Sonne, L = Abstand, sa = Sandhöhe 0 bis 1 (Sand füllt zuerst die Spalten)
+export const RIS=`
+uniform sampler2D tRh,tRn;float rMas=6.,rTie=.10;
+struct Riss{float m,ton,ao,sch,h,wa,wt;vec3 n;vec2 v,wn;};
+Riss riss(vec3 w,vec2 dX,vec2 dY,vec3 N,vec3 V,vec3 S,float L,float sa){Riss r;V.y=min(-.001,dot(V,N)/max(N.y,.3));S.y=dot(S,N)/max(N.y,.3);vec2 u=w.xz/rMas,dx=dX/rMas,dy=dY/rMas;float p=1.-smoothstep(18.,42.,L),h;r.sch=1.;r.v=vec2(0.);r.wa=0.;r.wt=0.;r.wn=vec2(0.);
+ if(p>.01&&V.y<-.01){float n=floor(mix(24.,9.,min(1.,-V.y*1.6))*mix(.55,1.,p)),z=1./n,k=1.;vec2 d=V.xz/max(-V.y,.13)*rTie/rMas*p*z,q=u;h=textureGrad(tRh,q,dx,dy).r;float ho=h;for(int i=0;i<25;i++){if(k<=max(h,sa))break;k-=z;q+=d;ho=h;h=textureGrad(tRh,q,dx,dy).r;}
+  // genau zwischen dem letzten Punkt in der Luft und dem ersten im Stein halbieren: glatte Kanten statt Rippen
+  {vec2 A=q-d,B=q;float ka=k+z,kb=k;for(int i=0;i<6;i++){vec2 M=(A+B)*.5;float km=(ka+kb)*.5;if(km<=max(textureGrad(tRh,M,dx,dy).r,sa)){B=M;kb=km;}else{A=M;ka=km;}}q=B;k=kb;}r.v=(q-u)*rMas;u=q;h=max(textureGrad(tRh,u,dx,dy).r,sa);
+  // steile Bruchkante: eigene Richtung und Lage entlang der Kante, dort wird Fels von der Seite aufgetragen
+  {float e=.0021+length(dx)*.6;vec2 g=vec2(textureGrad(tRh,u+vec2(e,0.),dx,dy).r-textureGrad(tRh,u-vec2(e,0.),dx,dy).r,textureGrad(tRh,u+vec2(0.,e),dx,dy).r-textureGrad(tRh,u-vec2(0.,e),dx,dy).r)*rTie/(2.*e*rMas);float gs=length(g);if(gs>.05){r.wn=-g/gs;r.wa=smoothstep(.8,2.4,gs)*p*step(sa+.01,h);r.wt=abs(r.wn.x)>abs(r.wn.y)?w.z+r.v.y:w.x+r.v.x;h=mix(h,max(k,sa),r.wa);}}
+  if(S.y>.02&&p>.25){vec2 e=S.xz/max(S.y,.10)*rTie/rMas*p;float g=0.;for(int i=1;i<=7;i++){float t=float(i)/7.;t*=t;t*=1.-h;g=max(g,(textureGrad(tRh,u+e*t,dx,dy).r-h-t)/(t*.35+.05));}r.sch=1.-clamp(g*1.5,0.,1.)*p*.82;}}
+ vec3 a=textureGrad(tRh,u,dx,dy).rgb;vec2 c=mat2(.8,.6,-.6,.8)*w.xz/(rMas*3.7);mat2 M=mat2(.8,.6,-.6,.8);/* zweite, größere Kopie nur als weiche Tönung gegen Wiederholung. Ihre Risse und Neigungen dürfen nie dazukommen: Sie haben keine Tiefe und lagen als aufgemalte Wülste quer über den Platten (Tristan, 1.1.2027, 17:05) */float f=smoothstep(14.,70.,L);vec3 b=textureLod(tRh,c,6.5).rgb,aw=textureLod(tRh,u,5.).rgb;
+ vec3 n=textureGrad(tRn,u,dx,dy).xyz*2.-1.;n.xy*=1.25;
+ r.ton=clamp(mix(a.b,aw.b,.38)+(b.b-.54)*(.7+.5*f),0.,1.);r.ao=a.g*a.g;h=a.r;r.h=h;r.m=smoothstep(-.05,.07,h-sa);r.n=normalize(vec3(n.x,1.,n.y));return r;}
+`;
