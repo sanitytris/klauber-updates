@@ -1,0 +1,48 @@
+// Premium-Umbau für M4, SCAR-H, AK, SWDS und PKP: wo welches Teil sitzt und welches Originalteil dafür abgenommen wird.
+// weg: Gruppen des Waffenmodells, die verschwinden. da: Teile aus w_teile als [Name, x, Höhe, nach vorn] in Maßen des Waffenmodells (m, x links positiv von der Mittelebene).
+// 'gy' und 'gz' stehen für Unterkante und Platz am Handschutz, 'kz' für das vordere Klappvisier; ein anderer Handschutz ändert sie über mass.
+// Der Block zwischen den Marken ist reines JSON: quellen_mechs/waffen/premium/zusammen.py liest ihn für die Vorschau.
+export const MONT=/*{{*/{
+"m4":{"mass":{"gy":0.0588,"gz":0.290,"kz":0.398,"hy":0.0868},"laufz":0.449,"laufy":0.0868,
+ "ohne":{"optik":{"da":[["kimme_auf",0,0.1146,-0.100],["korn_auf",0,0.1146,"kz"]]}},
+ "optik":{"*":{"da":[["kimme_zu",0,0.1146,-0.100],["korn_zu",0,0.1146,"kz"]]},"punkt":{"da":[["punkt",0,0.1146,-0.010]],"auge":[0.0338,0.175]},"holo":{"da":[["holo",0,0.1146,0.020]],"auge":[0.0272,0.175]},"hololupe":{"da":[["holo",0,0.1146,0.045],["lupe",0,0.1146,-0.027]],"auge":[0.0272,0.175]},"zf":{"da":[["zf",0,0.1146,0.000]],"auge":[0.036,0.135]}},
+ "muend":{"*":{"weg":["muend"]},"komp":{"da":[["komp",0,"ly","lz"]]},"bremse":{"da":[["bremse",0,"ly","lz"]]},"feuer":{"da":[["feuer",0,"ly","lz"]]}},
+ "hand":{"quad":{"weg":["hand"],"da":[["hand_m4",0,0.0868,0.0545]],"mass":{"gy":0.0575,"gz":0.262,"kz":0.288,"gs":0.0285}}},
+ "lauf":{"lang":{"da":[["lauf",0,"ly","l0"]],"mass":{"lz":0.092}}},
+ "griff":{"vgriff":{"da":[["vgriff",0,"gy","gz"]]},"winkel":{"da":[["winkel",0,"gy","gz"]]},"stopp":{"da":[["stopp",0,"gy","gz"]]},"lampe":{"da":[["lampe","-gs","hy","gz"]]},"laser":{"da":[["laser","gs","hy","gz"]]},"bein":{"da":[["bein",0,"gy","gz"]]}},
+ "hgriff":{"gummi":{"weg":["griff"],"da":[["griff_g",0,0.037,-0.108]]}},
+ "mag":{"lang":{"mag":"mag_lang"},"trommel":{"mag":"-","da":[["trommel",0,-0.018,0.018]]}},
+ "schaft":{"*":{"weg":["schaft"]},"tele":{"da":[["schaft_m4",0,0.0825,-0.168]]},"praez":{"da":[["praez",0,0.0825,-0.170]]}}},
+"scar":{"mass":{"gy":0.046,"gz":0.195,"gs":0.0265,"hy":0.0735},"laufz":0.4384,"laufy":0.0735,
+ "optik":{"*":{"weg":["visv","vish"]},"punkt":{"da":[["punkt",0,0.1209,-0.045]],"auge":[0.0338,0.175]},"holo":{"da":[["holo",0,0.1209,-0.035]],"auge":[0.0272,0.175]},"hololupe":{"da":[["holo",0,0.1209,0.020],["lupe",0,0.1209,-0.052]],"auge":[0.0272,0.175]},"zf":{"da":[["zf",0,0.1209,-0.050]],"auge":[0.036,0.135]}},
+ "muend":{"*":{"weg":["muend"]},"komp":{"da":[["komp",0,"ly","lz"]]},"bremse":{"da":[["bremse",0,"ly","lz"]]},"feuer":{"da":[["feuer",0,"ly","lz"]]}},
+ "lauf":{"lang":{"da":[["lauf",0,"ly","l0"]],"mass":{"lz":0.092}}},
+ "griff":{"vgriff":{"da":[["vgriff",0,"gy","gz"]]},"winkel":{"da":[["winkel",0,"gy","gz"]]},"stopp":{"da":[["stopp",0,"gy","gz"]]},"lampe":{"da":[["lampe","-gs","hy","gz"]]},"laser":{"da":[["laser","gs","hy","gz"]]},"bein":{"da":[["bein",0,"gy","gz"]]}},
+ "hgriff":{"gummi":{"weg":["griff"],"da":[["griff_g",0,0.013,-0.101]]}},
+ "mag":{"lang":{"mag":"mag_lang"}},
+ "schaft":{"*":{"weg":["schaft"]},"tele":{"da":[["tele",0,0.085,-0.196]]},"praez":{"da":[["praez",0,0.085,-0.194]]}}},
+"gk":{"mass":{"gy":0.048,"gz":0.190,"gs":0.021,"hy":0.078},"laufz":0.426,"laufy":0.0785,
+ "optik":{"*":{"da":[["montage",0,0.1170,-0.075]]},"punkt":{"da":[["punkt",0,0.1264,-0.065]],"auge":[0.0338,0.175]},"holo":{"da":[["holo",0,0.1264,-0.060]],"auge":[0.0272,0.175]},"hololupe":{"da":[["holo",0,0.1264,-0.032],["lupe",0,0.1264,-0.104]],"auge":[0.0272,0.175]},"zf":{"da":[["zf",0,0.1264,-0.072]],"auge":[0.036,0.135]}},
+ "muend":{"komp":{"da":[["komp",0,"ly","lz"]]},"bremse":{"da":[["bremse",0,"ly","lz"]]},"feuer":{"da":[["feuer",0,"ly","lz"]]}},
+ "hand":{"schiene":{"weg":["hand"],"da":[["hand_ak",0,0.0785,0.0625]]}},
+ "griff":{"*":{"mit":["hand","schiene"]},"vgriff":{"da":[["vgriff",0,"gy","gz"]]},"winkel":{"da":[["winkel",0,"gy",0.182]]},"stopp":{"da":[["stopp",0,"gy","gz"]]},"lampe":{"da":[["lampe","-gs","hy","gz"]]},"laser":{"da":[["laser","gs","hy",0.185]]},"bein":{"da":[["bein",0,"gy",0.200]]}},
+ "hgriff":{"gummi":{"weg":["griff"],"da":[["griff_g",0,0.040,-0.150]]}},
+ "mag":{"lang":{"mag":"mag_lang"},"trommel":{"mag":"-","da":[["trommel_ak",0,0.040,-0.026]]}},
+ "schaft":{"*":{"weg":["schaft"]},"tele":{"da":[["tele",0,0.072,-0.229]]},"praez":{"da":[["praez",0,0.069,-0.226]]}}},
+"svd":{"mass":{"gy":-0.016,"gz":0.165,"gs":0.017,"hy":0.010},"laufz":0.5367,"laufy":0.0096,
+ "muend":{"*":{"weg":["muend"]},"komp":{"da":[["komp",0,"ly","lz"]]},"bremse":{"da":[["bremse",0,"ly","lz"]]},"feuer":{"da":[["feuer",0,"ly","lz"]]}},
+ "griff":{"stopp":{"da":[["stopp",0,"gy","gz"]]},"lampe":{"da":[["lampe","-gs","hy","gz"]]},"laser":{"da":[["laser","gs","hy","gz"]]},"bein":{"da":[["bein",0,"gy",0.190]]}},
+ "mag":{"lang":{"mag":"mag_lang"}},
+ "schaft":{"praez":{"weg":["schaft"],"da":[["praez",0,0.002,-0.360],["griff_g",0,-0.030,-0.302]]}}},
+"pkm":{"mass":{"gy":0.0130,"gz":0.300,"gs":0.016,"hy":0.045},"laufz":0.5475,"laufy":0.0375,"deckel":1,
+ "optik":{"*":{"da":[["deckelschiene",0,0.1190,-0.066]]},"punkt":{"da":[["punkt",0,0.1275,-0.060]],"auge":[0.0338,0.175]},"holo":{"da":[["holo",0,0.1275,-0.058]],"auge":[0.0272,0.175]},"hololupe":{"da":[["holo",0,0.1275,-0.040],["lupe",0,0.1275,-0.112]],"auge":[0.0272,0.175]},"zf":{"da":[["zf",0,0.1275,-0.062]],"auge":[0.036,0.135]}},
+ "muend":{"*":{"weg":["muend"]},"komp":{"da":[["komp",0,"ly","lz"]]},"bremse":{"da":[["bremse",0,"ly","lz"]]},"feuer":{"da":[["feuer",0,"ly","lz"]]}},
+ "griff":{"lampe":{"da":[["lampe","-gs","hy","gz"]]},"laser":{"da":[["laser","gs","hy",0.230]]},"bein":{"da":[["bein",0,"gy","gz"]]}},
+ "hgriff":{"gummi":{"weg":["griff"],"da":[["griff_g",0,0.028,-0.222]]}},
+ "schaft":{"*":{"weg":["schaft"]},"tele":{"da":[["tele",0,0.080,-0.290]]},"praez":{"da":[["praez",0,0.078,-0.290]]}}}
+}/*}}*/;
+export const GLAS={punkt:'punkt_glas',zf:'zf_glas',lupe:'lupe_glas'};
+// Auswahl an -> {weg:Set, da:[[Name,x,y,z,Platz]], mag, auge:[y,z], ende}: y und z noch im Waffenmodell
+export function bau(id,an,sd=0){const M=MONT[id];if(!M)return null;an={...an};const g=an.griff&&M.griff?.[an.griff]&&M.griff['*']?.mit;if(g&&!an[g[0]])an[g[0]]=g[1];const m={...M.mass,gs:M.mass.gs??.017,ly:M.laufy,l0:M.laufz,lz:M.laufz+(M.lauf?.[an.lauf]?.mass.lz||0),...(M.hand?.[an.hand]?.mass||{})},R={weg:new Set,da:[],mag:null,auge:null,art:{},lz:m.lz},z=v=>typeof v=='string'?v[0]=='-'?-m[v.slice(1)]:m[v]:v,
+  nimm=(o,pl)=>{if(!o)return;for(const w of o.weg||[])R.weg.add(w);for(const[n,x,y,t]of o.da||[])R.da.push([n,z(x),z(y),z(t),pl]);if(o.mag)R.mag=o.mag;if(o.auge){const q=o.da[0];R.auge=[z(q[2])+o.auge[0],z(q[3]),o.auge[1]]}};
+ for(const pl of['optik','lauf','muend','hand','griff','hgriff','mag','schaft']){const k=an[pl],o=k&&k!='*'&&M[pl]?.[k];if(pl=='muend'&&sd){if(M.muend['*']?.weg)nimm(M.muend['*'],pl);continue}if(o){nimm(M[pl]['*'],pl);nimm(o,pl);R.art[pl]=k}else nimm(M.ohne?.[pl],pl)}return R}
