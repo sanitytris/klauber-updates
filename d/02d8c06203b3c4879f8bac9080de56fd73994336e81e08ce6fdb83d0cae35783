@@ -100,7 +100,7 @@ function premium(G,id,T,an,sd,key){const B=bau(id,an,sd),tl=G.nz?.userData.teile
   if(!TS&&B.da.length)PT.holen?.().then(()=>{G.anKey=null;rueste(G,id,T,sd);PT.fertig?.()}).catch(()=>{});
   if(G.anKey!==key||!G.anFertig&&TS){G.anKey=key;G.anFertig=!!TS;for(const o of G.anL||[])o.removeFromParent();G.anL=[];
     // ohne Teilesatz bleibt das Original dran, damit nie ein Loch in der Waffe ist
-    const w=TS?B.weg:new Set;for(const n of['muend','visv','vish','optik','hand','griff','schaft'])if(tl[n])tl[n].visible=!w.has(n);
+    const w=TS?B.weg:new Set;for(const n in tl)if(tl[n]?.isObject3D&&!/^(mag2?|gurt|boden|deckel|bolt)$/.test(n))tl[n].visible=!w.has(n.split('.')[0]);/* langer Lauf ohne neue Mündung: die alte wandert mit nach vorn */for(const k of['muend','muend.mutter'])if(tl[k]){tl[k].userData.p0=null;tl[k].position.set(0,0,TS?MONT[id].laufz-B.lz:0)}
     const g0=T.geo[st].teile.find(t=>t[0]=='mag')?.[1],lg=B.mag&&B.mag!='-'&&T.zus?.[st].teile.find(t=>t[0]==B.mag)?.[1];for(const q of[tl.mag,tl.mag2])if(q&&g0){q.geometry=lg||g0;stoffAn(q,T)}
     if(TS)for(const[n,x,y,z,pl]of B.da){const[yy,zz]=T.um(y,z).slice(1);if(pl=='mag'){const g=verschiebe(TS.t[st][n],-x,yy,zz);for(const q of[tl.mag,tl.mag2])if(q){q.geometry=g;stoffAn(q,TS)}continue}
       for(const t of[n,GLAS[n]]){/* durch das eigene Glas soll man in der Ich-Sicht hindurchsehen */if(!t||t!=n&&G.sight!=null)continue;const m=new THREE.Mesh(TS.t[st][t]);stoffAn(m,TS);m.userData.platz=pl;m.userData.teil=t;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.position.set(-x,yy,zz);(pl=='optik'&&MONT[id].deckel&&tl.deckel||G.nz).add(m);G.anL.push(m)}}}

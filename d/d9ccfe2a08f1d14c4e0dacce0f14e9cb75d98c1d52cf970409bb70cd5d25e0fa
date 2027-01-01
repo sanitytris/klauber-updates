@@ -1,4 +1,4 @@
-// Premium-Umbau für M4, SCAR-H, AK, SWDS und PKP: wo welches Teil sitzt und welches Originalteil dafür abgenommen wird.
+// Premium-Umbau für M4, SCAR-H, AK, MK14, SWDS und PKP: wo welches Teil sitzt und welches Originalteil dafür abgenommen wird.
 // weg: Gruppen des Waffenmodells, die verschwinden. da: Teile aus w_teile als [Name, x, Höhe, nach vorn] in Maßen des Waffenmodells (m, x links positiv von der Mittelebene).
 // 'gy' und 'gz' stehen für Unterkante und Platz am Handschutz, 'kz' für das vordere Klappvisier; ein anderer Handschutz ändert sie über mass.
 // Der Block zwischen den Marken ist reines JSON: quellen_mechs/waffen/premium/zusammen.py liest ihn für die Vorschau.
@@ -29,6 +29,14 @@ export const MONT=/*{{*/{
  "hgriff":{"gummi":{"weg":["griff"],"da":[["griff_g",0,0.040,-0.150]]}},
  "mag":{"lang":{"mag":"mag_lang"},"trommel":{"mag":"-","da":[["trommel_ak",0,0.040,-0.026]]}},
  "schaft":{"*":{"weg":["schaft"]},"tele":{"da":[["tele",0,0.072,-0.229]]},"praez":{"da":[["praez",0,0.069,-0.226]]}}},
+"mk14":{"mass":{"gy":0.0350,"gz":0.290,"gs":0.0330,"hy":0.0632},"laufz":0.541,"laufy":0.085,
+ "optik":{"*":{"weg":["vish"],"da":[["bruecke",0,0.1113,0.008]]},"punkt":{"da":[["punkt",0,0.1113,0.020]],"auge":[0.0338,0.175]},"holo":{"da":[["holo",0,0.1113,0.028]],"auge":[0.0272,0.175]},"hololupe":{"da":[["holo",0,0.1113,0.040],["lupe",0,0.1113,-0.032]],"auge":[0.0272,0.175]},"zf":{"da":[["zf",0,0.1113,0.012]],"auge":[0.036,0.135]}},
+ "muend":{"*":{"weg":["muend"]},"komp":{"da":[["komp",0,"ly","lz"]]},"bremse":{"da":[["bremse",0,"ly","lz"]]},"feuer":{"da":[["feuer",0,"ly","lz"]]}},
+ "lauf":{"lang":{"da":[["lauf",0,"ly","l0"]],"mass":{"lz":0.092}}},
+ "griff":{"vgriff":{"da":[["vgriff",0,"gy","gz"]]},"winkel":{"da":[["winkel",0,"gy",0.315]]},"stopp":{"da":[["stopp",0,"gy","gz"]]},"lampe":{"da":[["lampe","-gs","hy",0.330]]},"laser":{"da":[["laser","gs","hy",0.330]]},"bein":{"da":[["bein",0,"gy",0.345]]}},
+ "hgriff":{"gummi":{"weg":["griff"],"da":[["griff_g",0,0.0335,-0.140]]}},
+ "mag":{"lang":{"mag":"mag_lang"}},
+ "schaft":{"*":{"weg":["schaft"]},"tele":{"da":[["tele",0,0.0560,-0.146]]},"praez":{"da":[["praez",0,0.0560,-0.146]]}}},
 "svd":{"mass":{"gy":-0.016,"gz":0.165,"gs":0.017,"hy":0.010},"laufz":0.5367,"laufy":0.0096,
  "muend":{"*":{"weg":["muend"]},"komp":{"da":[["komp",0,"ly","lz"]]},"bremse":{"da":[["bremse",0,"ly","lz"]]},"feuer":{"da":[["feuer",0,"ly","lz"]]}},
  "griff":{"stopp":{"da":[["stopp",0,"gy","gz"]]},"lampe":{"da":[["lampe","-gs","hy","gz"]]},"laser":{"da":[["laser","gs","hy","gz"]]},"bein":{"da":[["bein",0,"gy",0.190]]}},
