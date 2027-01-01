@@ -1,0 +1,15 @@
+// Feste Lichtplätze für Feuer: Jedes Feuer behält seinen Platz, bis ein anderes deutlich wichtiger ist, und blendet weich ein und aus.
+// Vorher wurden die Plätze in jedem Bild neu vergeben, und jeder Schuss nahm dem Feuer sein Licht weg: Der Boden flackerte (Tristan, 1.1.2027, 16:48)
+export class Plaetze{
+  constructor(n,zeit=.7){this.p=Array.from({length:n},()=>({f:null,w:0}));this.zeit=zeit}
+  // L: Feuer mit Rang, das wichtigste zuerst: [[Rang,Feuer],...], kleiner Rang ist wichtiger. Danach stehen in this.p Feuer f und Anteil w (0 bis 1)
+  schritt(L,dt){const P=this.p,n=P.length,r=new Map();for(const q of L)r.set(q[1],q[0]);const cut=L.length>n?L[n-1][0]*1.25:1/0;
+    for(const p of P)p.an=!!p.f&&r.has(p.f)&&r.get(p.f)<=cut;
+    let i=0;const neu=[];for(const q of L){if(i++>=n)break;if(!P.some(p=>p.f===q[1]))neu.push(q[1])}
+    for(const f of neu){let p=P.find(p=>!p.f||p.w<=0&&!p.an);if(p){p.f=f;p.w=0;p.an=true;continue}
+      /* alle belegt: das unwichtigste macht Platz und blendet erst aus */if(P.filter(p=>p.an).length>=n){let b=null,br=-1;for(const p of P)if(p.an&&(r.get(p.f)??1/0)>br&&!L.slice(0,n).some(q=>q[1]===p.f)){br=r.get(p.f)??1/0;b=p}if(b&&br>cut)b.an=false}}
+    const k=dt/this.zeit;for(const p of P){p.w=Math.min(1,Math.max(0,p.w+(p.an?k:-k)));if(p.w<=0&&!p.an)p.f=null}}
+  leer(){for(const p of this.p){p.f=null;p.w=0}}
+}
+// Ruhiges Brennen: kleine, langsame Schwankung um 1, für jedes Feuer anders
+export const glimmen=(t,z,k=1)=>1+k*(.045*Math.sin(t*2.3+z)*Math.sin(t*1.1+z*2)+.030*Math.sin(t*5.3+z*3)+.012*Math.sin(t*11.7+z*5));

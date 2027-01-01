@@ -4,6 +4,7 @@ import {HR,HGL,versatz} from './hoch.js';
 import {packe,packeStapel,BC} from './pack.js';
 import * as THREE from 'three';
 import {hol,atem} from './lad.js';
+import {Plaetze,glimmen} from './lichtplatz.js';
 import {U,SKY,KLAR,BOE,TEX,TRI,sunPatch,fx,puff} from './gfx.js';
 import {W} from './world.js';
 import {C} from './ctx.js';
@@ -66,7 +67,7 @@ function passes(){
  void main(){float z=textureLod(tD,vu,0.).r;vec3 P=wp(vu),d=P-uCam;float L=length(d);d/=L;float ld=lin(z),ig=ign(gl_FragCoord.xy);bool hi=z>=1.;
   float ao=1.,fl=0.;if(!hi&&ld<170.){vec2 e=uPx;vec3 a=wp(vu+vec2(e.x,0.))-P,b=P-wp(vu-vec2(e.x,0.)),c=wp(vu+vec2(0.,e.y))-P,f=P-wp(vu-vec2(0.,e.y));vec3 n=normalize(cross(dot(a,a)<dot(b,b)?a:b,dot(c,c)<dot(f,f)?c:f));if(dot(n,d)>0.)n=-n;ao=ao1(P,n,ld,.65,ig*6.2832,9)*ao1(P,n,ld,3.4,ig*6.2832+1.7,9);ao=mix(ao,1.,smoothstep(110.,170.,ld));
    // Feuerlicht: Boden, Steine, Fahrzeuge und Leute rund um jedes Feuer werden rot angestrahlt (Verbund in PC)
-   for(int j=0;j<12;j++){float R=uFlR[j];if(R<=0.)break;vec3 e=uFl[j].xyz-P;float q=dot(e,e)/(R*R);if(q>20.)continue;float w=1.-q/20.;fl+=uFl[j].w*w*w/(.45+q)*max(dot(n,e)/(sqrt(q)*R+.01)*.78+.22,0.);}fl=min(fl,8.);}
+   for(int j=0;j<12;j++){float R=uFlR[j];if(R<=0.)break;vec3 e=uFl[j].xyz-P;float q=dot(e,e)/(R*R);if(q>20.)continue;float w=1.-q/20.;fl+=uFl[j].w*w*w/(.45+q)*max(dot(n,e)/(sqrt(q)*R+.01)*.78+.22,0.);}fl=min(fl,8.);/* am Rand der Rechnung auslaufen, statt hart zu enden */fl*=smoothstep(170.,145.,ld);}
   vec3 fd=normalize(vec3(d.x,max(d.y,0.)*.6+.015,d.z)),A=skyAmb(fd),An=skyAmb(normalize(vec3(d.x,max(d.y,0.)*.16+.02,d.z))),G=skyGlow(d);
   float mx=hi?520.:min(L,520.),T=1.,pt=0.,va=0.,vw=0.;vec3 S=vec3(0.),K=vec3(0.);
   vec3 f0=uFe[0].xyz-uCam,f1=uFe[1].xyz-uCam,f2=uFe[2].xyz-uCam,f3=uFe[3].xyz-uCam;vec4 fT_=vec4(dot(f0,d),dot(f1,d),dot(f2,d),dot(f3,d)),fH=sqrt(max(vec4(dot(f0,f0),dot(f1,f1),dot(f2,f2),dot(f3,f3))-fT_*fT_,0.)+5.),fW=max(vec4(uFe[0].w,uFe[1].w,uFe[2].w,uFe[3].w),0.)/fH,fA=atan(-fT_/fH);
@@ -160,9 +161,9 @@ export const himmelDa=n=>!!AU.hi[n],himmelDatei=n=>B0+`hi_${n}.webp`,ketteMats=(
 export const aussenDateien=gel=>[...(AU.an?[]:['bo_a.webp','bo_n.webp','st_a.webp','st_n.webp']),...['_h.png','_m1.webp','_m2.webp'].map(x=>gel+x)].map(f=>B0+f);
 export function setzeTag(gfx,world,k,d){const t=AU.hi[k];if(t){U.tHi.value=t;U.uHi.value.set(...(d.hi||[.34,.30,.35]),1)}else U.uHi.value.w=0;U.uKg.value=d.wand?1:0;/* tiefe Sonne: der flach angestrahlte Boden bekommt mehr davon, damit sich lange Schatten klar abzeichnen (bl je Karte) */U.uBl.value=d.bl||1;U.uAsP.value=d.fin?0:d.rosa?1:-1;if(d.fin||d.rosa)U.uHi.value.w=0;/* eigene Wolkenkuppel, siehe finsternis.js */U.uWs.value=d.ws??.7;U.uHd.value=d.hd||0;AU.neu();}
 // Die zwölf wichtigsten Feuer in der Nähe beleuchten ihre Umgebung (uFl Ort und Stärke, uFlR Reichweite). Große zählen mehr als kleine
-function feuerLicht(F){const L=[];for(const[d,f]of F){if(d>175)break;const k=f.k??1;if(k<.05||f.ruhig&&!f.tonne)continue;L.push([d/(.45+f.s),d,f,k])}L.sort((a,b)=>a[0]-b[0]);for(let i=0;i<12;i++){const q=L[i],v=AU.fl[i];if(!q){AU.flR[i]=0;continue}const[,d,f,k]=q,s=f.gross?Math.max(f.s,(f.len||0)*.55+f.s*.5):f.s,t=C.t,a=Math.min(1,(175-d)/45),z=(f.x*3.7+f.z*1.3)%6.283;
-  /* Flackern: langsames Atmen und schnelles Zittern, jedes Feuer für sich */const fk=1+.10*Math.sin(t*5.1+z)*Math.sin(t*3.3+z*2)+.07*Math.sin(t*13.7+z*3)+.05*Math.sin(t*23.3+z*5);v.set(f.x,f.y+(f.tonne?.9:.35+.75*s),f.z,(f.tonne?.75:1.15)*Math.min(1.5,.55+.5*s)*Math.min(1,k*1.3)*a*fk);AU.flR[i]=(f.tonne?1.5:(1.25*s+.45)*1.55)*(.5+.5*k)}}
-export function schritt(dt,cam,gfx){const c=cam.position;kachelWahl(cam);streuSchritt(cam);ruinenSchritt(cam);if(W.stuecke)stueckSicht(W.stuecke,c,2*Math.tan(cam.fov*Math.PI/360)/gfx.H);U.uKb.value=W.noTer?0:W.hAt(c.x,c.z);ku.uGr.value+=((W.noTer?0:W.hAt(c.x,c.z))*.6-ku.uGr.value)*Math.min(1,dt*.5);const F=W.fires.map(f=>[Math.hypot(f.x-c.x,f.z-c.z),f]).sort((a,b)=>a[0]-b[0]);AU.fe.forEach((v,i)=>{const f=F[i]?.[1];if(f&&F[i][0]<320)v.set(f.x,f.y+1.8*f.s,f.z,(5+1.2*Math.sin(C.t*2.9+i*2)*Math.sin(C.t*1.7+i))*Math.min(f.s,3.2)*(f.k??1)*(C.night?.85:.42));else v.w=0});feuerLicht(F)
+const FLP=new Plaetze(12),FEP=new Plaetze(4);function feuerLicht(F,dt){const L=[];for(const[d,f]of F){if(d>175)break;const k=f.k??1;if(k<.05||f.ruhig&&!f.tonne)continue;L.push([d/(.45+f.s),f])}L.sort((a,b)=>a[0]-b[0]);FLP.schritt(L,dt);const c=C.cam?.position;let i=0;for(const{f,w}of FLP.p){if(!f||w<=0)continue;const v=AU.fl[i],d=c?Math.hypot(f.x-c.x,f.z-c.z):0,k=f.k??1,s=f.gross?Math.max(f.s,(f.len||0)*.55+f.s*.5):f.s,a=Math.min(1,Math.max(0,(175-d)/45));
+  v.set(f.x,f.y+(f.tonne?.9:.35+.75*s),f.z,(f.tonne?.75:1.15)*Math.min(1.5,.55+.5*s)*Math.min(1,k*1.3)*a*w*w*(3-2*w)*glimmen(C.t,(f.x*3.7+f.z*1.3)%6.283));AU.flR[i++]=(f.tonne?1.5:(1.25*s+.45)*1.55)*(.5+.5*k)}for(;i<12;i++)AU.flR[i]=0}
+export function schritt(dt,cam,gfx){const c=cam.position;kachelWahl(cam);streuSchritt(cam);ruinenSchritt(cam);if(W.stuecke)stueckSicht(W.stuecke,c,2*Math.tan(cam.fov*Math.PI/360)/gfx.H);U.uKb.value=W.noTer?0:W.hAt(c.x,c.z);ku.uGr.value+=((W.noTer?0:W.hAt(c.x,c.z))*.6-ku.uGr.value)*Math.min(1,dt*.5);const F=W.fires.map(f=>[Math.hypot(f.x-c.x,f.z-c.z),f]).sort((a,b)=>a[0]-b[0]);FEP.schritt(F.filter(q=>q[0]<300).map(q=>[q[0]+12,q[1]]),dt);AU.fe.forEach((v,i)=>{const{f,w}=FEP.p[i];if(f&&w>0)v.set(f.x,f.y+1.8*f.s,f.z,5*glimmen(C.t,i*2,1.4)*w*w*(3-2*w)*Math.min(f.s,3.2)*(f.k??1)*(C.night?.85:.42));else v.w=0});feuerLicht(F,dt)
   // Rauchfelder am Boden: die nächsten Brand- und Schwelstellen, etwas mit dem Wind versetzt
   const Q=F.filter(q=>q[1].s>=.55&&!q[1].tonne).slice(0,6).map(([d,f])=>[d,f.x,f.z,13+15*Math.min(1.6,f.s),(.010+.011*Math.min(1.5,f.s))*(f.oel?.22:1)]);for(const q of W.schwel||[]){const d=Math.hypot(q.x-c.x,q.z-c.z);if(d<260)Q.push([d,q.x,q.z,q.r||12,.020])}Q.sort((a,b)=>a[0]-b[0]);AU.qu.forEach((v,i)=>{const q=Q[i];if(q&&q[0]<330)v.set(q[1]+q[3]*.50,q[2]+q[3]*.21,q[3],q[4]);else v.w=0})}
 // ---------- Boden: acht Foto-Lagen mit Höhen, Relief zum Hineinsehen, eigener Schattenwurf im Relief, Pfützen
@@ -235,7 +236,7 @@ function kachelWahl(cam){if(!kachel)return;cam.updateMatrixWorld();_fr.setFromPr
 AU.fein=1;
 const BODEN=`
 precision highp sampler2DArray;uniform sampler2DArray gA,gN;uniform sampler2D tM1,tM2,tNo,tKr;uniform vec4 uKr;uniform float uPom;
-const float SC[9]=float[9](.42,.21,.52,.40,.40,.15,.34,.27,.40);const float TI[9]=float[9](.80,.72,.22,.95,.80,.0,.55,.72,.92);
+const float SC[9]=float[9](.42,.36,.52,.40,.40,.15,.34,.27,.40);const float TI[9]=float[9](.80,1.,.52,1.05,.80,.0,.55,.72,.92);
 uniform vec4 uRo[NRO];vec2 rT=vec2(1.,0.),rO=vec2(0.);float rD=1e3,rS=0.;
 // nächste Straße: Richtung, Ursprung, Abstand mit Vorzeichen, Länge entlang
 uniform vec2 uOrt;uniform sampler2D tSn;/* tSn: Karte aus 6-m-Feldern, 1 = eine Straße liegt nah genug. Sonst wird gar nicht erst gesucht */void strasse(vec2 P){vec2 f=P/6.+128.;if(all(greaterThanEqual(f,vec2(0.)))&&all(lessThan(f,vec2(256.)))&&texelFetch(tSn,ivec2(f),0).r<.5)return;float m=1e9;for(int i=0;i<NRO;i++){vec2 a=uRo[i].xy,b=uRo[i].zw-a,q=P-a;float L=length(b);vec2 t=b/L;float u=clamp(dot(q,t),0.,L);vec2 r=q-t*u;float d=dot(r,r);if(d<m){m=d;rT=t;rO=a;rS=u;}}vec2 q=P-rO;rD=(rT.x*q.y-rT.y*q.x<0.?-1.:1.)*sqrt(m);}
@@ -287,7 +288,7 @@ export function bodenMat(gel){
 vec3 nz=texture(tNoise,P*.0131).rgb,nf=texture(tNoise,P*.11).rgb;float slope=1.-gN_.y;lage(P);
  // Gewichte der Lagen
  float wg=smoothstep(.40,.66,mp.r+(nf.g-.5)*.5+(nz.r-.5)*.4+smoothstep(.08,.2,slope)*.35),wc=smoothstep(.40,.60,mp.b+(nf.r-.5)*.45+(nz.b-.5)*.5)*(1.-wg);
- float wb=smoothstep(.25,.70,mp.g+(nf.b-.5)*.4)*.85;float wf=smoothstep(.60,.72,nz.g+(nf.g-.5)*.25)*(1.-wg)*(1.-wc);float ws=smoothstep(.62,.40,nz.b+(nf.r-.5)*.4);
+ float wb=smoothstep(.25,.70,mp.g+(nf.b-.5)*.4)*.85;float wf=smoothstep(.44,.60,nz.g+(nf.g-.5)*.25)*(1.-wg)*(1.-wc);float ws=smoothstep(.62,.40,nz.b+(nf.r-.5)*.4);
  W7[1]=wc*(1.-wb);W7[2]=wf*(1.-wb);W7[3]=wg*(1.-ws)*(1.-wb);W7[4]=wg*ws*(1.-wb);W7[5]=0.;W7[6]=wb;W7[0]=max(0.,1.-wc-wf-wg)*(1.-wb);
  // Straßen: in der Stadt Fahrbahn bis zum Bordstein und Gehweg, draußen Reste unter dem Sand
  W7[7]=0.;W7[8]=0.;strasse(P);float ad=abs(rD),mk=0.;if(ad<9.5){float city=smoothstep(200.,160.,distance(P,uOrt)),br=smoothstep(.34,.60,mp.r+(nf.g-.5)*.34),ka=(nf.r-.5)*1.1+(nz.g-.5)*1.4;
@@ -298,7 +299,7 @@ vec3 nz=texture(tNoise,P*.0131).rgb,nf=texture(tNoise,P*.11).rgb;float slope=1.-
  {vec2 q=vWP.xz-vec2(-429.,449.);float pl=max(abs(q.x)-24.,abs(q.y)-13.5)+(nf.r-.5)*2.6+(nz.g-.5)*5.;if(pl<0.&&ad>4.9){float br=smoothstep(.40,.66,mp.r+(nf.g-.5)*.4),sb=smoothstep(.40,.68,nz.b*.60+nf.g*.40),a8=smoothstep(0.,-.8,pl)*(1.-br)*(1.-.94*sb);rT=vec2(1.,0.);rO=vec2(-429.,449.);for(int i=0;i<8;i++)W7[i]*=1.-a8;W7[8]=max(W7[8],a8);}}
  float wr=smoothstep(.27,.43,slope+(nf.b-.5)*.14);
  // Aufgerissener Boden: Platten in drei Lagen, der Sand füllt zuerst die Spalten. Nicht auf Straßen, Hängen und Schutt
- float rq=texture(tNoise,P*.0031+.17).r*.62+texture(tNoise,P*.0112+.4).g*.26+nf.b*.12,rGr=texture(tNoise,P*.0019+.63).g,rs_=clamp(smoothstep(.47,.61,rq)*1.12-.06+1.2*smoothstep(.030,.010,abs(rGr-.5))+smoothstep(.55,.95,mp.r)*.55+smoothstep(.2,.6,W7[7]+W7[8])*1.3+wb*.35,0.,1.1),rg_=uRis*(1.-smoothstep(.07,.20,slope));Riss rR;rR.m=0.;rR.sch=1.;/* Abwechslung: in manchen Gegenden sind die Platten fast doppelt so groß, dazwischen liegt Sand */if(rGr>.5){rMas=10.5;rTie=.125;}
+ float rq=texture(tNoise,P*.0031+.17).r*.62+texture(tNoise,P*.0112+.4).g*.26+nf.b*.12,rs_=clamp(smoothstep(.50,.63,rq)*1.12-.10+smoothstep(.55,.95,mp.r)*.55+smoothstep(.2,.6,W7[7]+W7[8])*1.3+wb*.35,0.,1.1),rg_=uRis*(1.-smoothstep(.07,.20,slope));Riss rR;rR.m=0.;rR.sch=1.;
  if(rg_>.01&&rs_<1.){rR=riss(vWP,DX,DY,gN_,-Vw,uSun,mix(99.,vd,step(.5,uPom)),rs_);rR.m*=rg_;}
  // unter den Platten ist vom übrigen Boden nichts zu sehen: nur eine Lage rechnen
  if(rR.m>.96){for(int i=1;i<9;i++)W7[i]=0.;W7[0]=1.;}
