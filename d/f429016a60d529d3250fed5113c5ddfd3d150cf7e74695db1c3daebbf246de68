@@ -21,6 +21,7 @@ const FEIN=`
  float bl=ka*smoothstep(.45,.62,g3.r*.6+g2.r*.4);
  pA.rgb*=mix(1.,.62+.76*g1.b,lk*.8)*mix(1.,.80+.40*g2.r,.9);pA.rgb=mix(pA.rgb,pA.rgb*1.35+.012,kr*lk*nah*.7);
  pA.rgb=mix(pA.rgb,ro,ab*.92);pN.b=mix(pN.b,mix(.30+.24*g2.b+.10*g1.g,.90,ab),max(lk,ab)*.85);
+ /* dunkler Lack anheben, sonst ist der eigene Wagen ein schwarzer Klotz */pA.rgb=mix(pA.rgb,pA.rgb*1.35+vec3(.040,.036,.030),lk*(1.-ab)*(1.-eG)*smoothstep(.16,.03,dot(pA.rgb,vec3(.33))));
  // blanke Kanten
  pA.rgb=mix(pA.rgb,vec3(.40,.37,.33)*(.7+.5*g3.b),bl*.75);pN.a=mix(pN.a,.85,bl*.8);pN.b=mix(pN.b,.34,bl*.7);
  // nacktes Metall und Gummi: Korn und Flecken
@@ -38,7 +39,7 @@ const LAMPE=`{float ro=step(gA.g*2.5,gA.r);vec3 L_=normalize(vOn);float mi=pow(m
  vec3 we=vec3(1.,.80,.52)*(.10+1.05*mi*ri*qu)*(.35+1.1*bk)*.62;
  vec2 c=vOp.xy/vec2(.030,.026);c.x+=.5*step(1.,mod(c.y,2.));vec2 f=fract(c)-.5;float wa=smoothstep(.50,.10,length(f));vec2 b=vec2(fract(vOp.x*6.5)-.5,0.);float he=exp(-b.x*b.x*26.);
  vec3 rt=vec3(1.,.040,.012)*(.10+.95*wa*(.25+1.25*he))*(.45+.7*bk);
- vec3 Nw=inverseTransformDirection(normal,viewMatrix);float bo=clamp(.62-.55*Nw.y,0.,1.),ra=pow(1.-clamp(dot(Nw,V_),0.,1.),3.);/* kein Eigenleuchten mehr: nur Rückstrahlung vom Boden, und die kommt nicht in Ecken, unter den Wagen oder in den Innenraum (Tristan, 1.1.2027, 06:18) */totalEmissiveRadiance+=(1.-eG)*uFu*.62*aoW*(pA.rgb+.006)*bo*bo*(1.-.6*pN.a);
+ vec3 Nw=inverseTransformDirection(normal,viewMatrix);float bo=clamp(.88-.42*Nw.y,0.,1.),ra=pow(1.-clamp(dot(Nw,V_),0.,1.),3.);/* kein Eigenleuchten mehr: nur Rückstrahlung vom Boden, und die kommt nicht in Ecken, unter den Wagen oder in den Innenraum (Tristan, 1.1.2027, 06:18) */totalEmissiveRadiance+=(1.-eG)*uFu*1.75*mix(aoW,1.,.18)*(pA.rgb+.006)*bo*bo*(1.-.6*pN.a);
  totalEmissiveRadiance+=eG*mix(we*uLi.x*min(1.,dot(gA,vec3(.6))),rt*uLi.y,ro);}`;
 export function autoStoff(n,la){const T=FZ.typ[n],m=stoffF(T.ta,T.tn,T.H.fein,0,6,0,0,0,1,{...la,uHe:{value:HELL[n]||2}}),alt=m.onBeforeCompile,key=m.customProgramCacheKey();
  m.onBeforeCompile=(s,r)=>{alt(s,r);Object.assign(s.uniforms,{stA:{value:TEX.steel_a},stN:{value:TEX.steel_n},arA:{value:TEX.armor_a},arN:{value:TEX.armor_n},uFu:FUELL,uDu:WDUNST,uBH:WBODEN});
@@ -52,4 +53,4 @@ export function autoStoff(n,la){const T=FZ.typ[n],m=stoffF(T.ta,T.tn,T.H.fein,0,
   t('float n1_=uLi.z;','float n1_=uLi.z*.22;');
   t('normal=normalize(tbn*mapN);','normal=normalize(tbn*mapN+normalize(normalMatrix*nO+1e-6)*length(nO)*1.0);');
   s.fragmentShader='varying vec3 vOp,vOn;uniform mat3 normalMatrix;uniform vec3 uFu,uDu;uniform vec2 uBH;uniform sampler2D stA,stN,arA,arN;\n'+s.fragmentShader};
- m.envMapIntensity=1.25;m.customProgramCacheKey=()=>key+'fein5k'+F;return m}
+ /* heller, die Wagen soffen sonst ab (Tristan, 1.1.2027, 06:41) */m.envMapIntensity=3.4;m.customProgramCacheKey=()=>key+'fein5k'+F;return m}
