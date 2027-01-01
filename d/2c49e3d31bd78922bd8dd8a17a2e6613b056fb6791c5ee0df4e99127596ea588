@@ -1,6 +1,6 @@
 // Cyborgs, Panzer, Drohnen: Bewegung, Wahrnehmung, Kampf
 import * as THREE from 'three';
-import {gestell,buendel,GST} from './gestell.js';
+import {gestell,buendel,gestellTakt,GST} from './gestell.js';
 import {V,clamp,lerp,ss,rng,mat4} from './geo.js';
 import {GEO,BIP,DOG,LAU,mUnit,mStat} from './models.js';
 import {W,POI} from './world.js';
@@ -10,7 +10,7 @@ import {kanonenschuss,kanonenSchritt} from './kanone.js';
 import {fahrePanzer} from './panzerki.js';
 import {snd} from './snd.js';
 import {feuerstoss} from './panzermg.js';
-import {richtung as wegR,pruefe as wegP,schiebt as wegS} from './weg.js';
+import {richtung as wegR,pruefe as wegP,schiebt as wegS,listen} from './weg.js';
 import {explo,exNeu,exWeg} from './explo.js';
 import {MA,Maschine,leiche,senke,PLAD} from './masch.js';
 import {hofBau} from './hof.js';
@@ -98,7 +98,7 @@ export class Unit{
  // ---- Bewegung mit Ausweichen
  /* fest: Richtung ist schon gesucht (weg.js) oder wird selbst gelenkt */go(x,z,v,dt,fest){const dx=x-this.pos.x,dz=z-this.pos.z,d=Math.hypot(dx,dz);let a=Math.atan2(dx,dz);if(d<.5){v=0}if(this.wg?.raus&&v&&wegS(this,dt))return d;if(!fest&&!this.plan)a=wegR(this,a,v,dt,this.t.k=='lauf'?24:d);
   const tx=Math.sin(a)*v,tz=Math.cos(a)*v,k=1-Math.exp(-dt*5);this.vel.x+=(tx-this.vel.x)*k;this.vel.z+=(tz-this.vel.z)*k;const ox=this.pos.x,oz=this.pos.z;T1.set(ox+this.vel.x*dt,this.pos.y,oz+this.vel.z*dt);
-  for(const u of C.units)if(u!=this&&!u.dead&&!u.fallt&&!u.pkz&&u.t.k!='auge'){const ex=T1.x-u.pos.x,ez=T1.z-u.pos.z,r=this.t.r+u.t.r+.25,q=ex*ex+ez*ez;if(q<r*r&&q>1e-4){const l=Math.sqrt(q);const s=(r-l)*.5;T1.x+=ex/l*s;T1.z+=ez/l*s}}
+  for(const u of listen().leute){const ex=T1.x-u.pos.x;if(ex>16||ex<-16||u==this||u.dead||u.fallt||u.pkz)continue;const ez=T1.z-u.pos.z,r=this.t.r+u.t.r+.25,q=ex*ex+ez*ez;if(q<r*r&&q>1e-4){const l=Math.sqrt(q);const s=(r-l)*.5;T1.x+=ex/l*s;T1.z+=ez/l*s}}
   const st=this.t.k=='tank'||this.t.k=='lauf'?Math.max(1.3,this.t.mech?this.t.h*.14:0):.6;W.push(T1,this.t.r,this.t.h,st);T1.x=clamp(T1.x,-715,715);T1.z=clamp(T1.z,-715,715);if(W.nAt(T1.x,T1.z,T2).y<.62){T1.x+=T2.x*dt*3;T1.z+=T2.z*dt*3}
   this.pos.x=T1.x;this.pos.z=T1.z;const g=W.ground(T1.x,T1.z,this.pos.y,st);this.pos.y+=(g-this.pos.y)*(1-Math.exp(-dt*12));
   const mv=Math.hypot(this.pos.x-ox,this.pos.z-oz)/Math.max(dt,1e-3);this.sp+=(mv-this.sp)*Math.min(1,dt*8);this.dodge=0;if(this.t.k!='tank'&&!this.plan)wegP(this,a,v,mv,dt);return d}
@@ -452,7 +452,7 @@ export function stepWar(dt){kanonenSchritt();brandSchritt(dt);truppSchritt(dt);f
   // fernes Flächenbombardement: es wetterleuchtet am Horizont, das Grollen rollt hinterher
   if(C.t>(WAR.tp||0)){const a=R()*6.283,p=C.p.pos;if(WAR.tp){WAR.gl={t:0,a};snd.weit?.('tepp',{x:p.x+Math.cos(a)*620,y:p.y,z:p.z+Math.sin(a)*620},rnd(.86,1.05),1,2600)}WAR.tp=C.t+rnd(50,125)}
   if(WAR.gl){const g=WAR.gl,c=C.cam.position;g.t+=dt;if(R()<dt*8.5){const a=g.a+(g.t/3.4-.5)*.8+rnd(-.05,.05),x=c.x+Math.cos(a)*560,z=c.z+Math.sin(a)*560,q=rnd(.5,1.1);puff({x,y:W.hAt(clamp(x,-740,740),clamp(z,-740,740))+rnd(4,22),z,k:2,s:rnd(55,95),l:rnd(.12,.30),a:.30*q,fi:.03,c:[3.2,1.7,.75]})}if(g.t>3.4)WAR.gl=null}
-  aufraeumen();buendeln();
+  aufraeumen();buendeln();gestellTakt();
   if(C.units.some(u=>u.weg_))for(let i=C.units.length-1;i>=0;i--){const u=C.units[i];if(!u.weg_)continue;try{u.kill()}catch(e){try{u.g?.removeFromParent()}catch(_){}}u.dead=u.dead||999;C.units.splice(i,1)}
   C.seen=0;const ti=C.titel?C.cam.getWorldDirection(_blick):null;/* Titelbild: Was winzig oder neben dem Bild ist, rechnet nur jedes sechste Mal */for(const u of C.units){/* weit weg reicht jedes zweite, sehr weit jedes dritte Bild */const q=u.dead||u.fallt||u.lande>0?0:Math.hypot(u.pos.x-C.cam.position.x,u.pos.z-C.cam.position.z);u.tz=(u.tz||0)+dt;/* ab hier wird keine Haltung mehr gerechnet, deshalb die Stufe hier setzen */if(q>340){if(u.ma)u.ma.stufe(3);else if(q>600)(u.me||u.pz||u.lf)?.stufe?.(2)}if(q>170&&(u.tk=((u.tk??(R()*6|0))+1)%6)%(ti&&(q>450||(u.pos.x-C.cam.position.x)*ti.x+(u.pos.z-C.cam.position.z)*ti.z<q*.45)?6:q>330?3:2))continue;const du=Math.min(u.tz,.1);u.tz=0;/* ein Fehler in einer Einheit darf nie das ganze Bild anhalten: melden, nach drei Fehlern verschwindet sie */try{u.update(du)}catch(e){u.pan=(u.pan||0)+1;C.panne?.(e,u.type);if(u.pan>2){u.weg_=1}continue}if(!u.dead&&u.aware>C.seen&&u.f!=9){C.seen=u.aware;C.seenBy=u}}stepShells(dt)}
 // ---------- Der Schreitbagger

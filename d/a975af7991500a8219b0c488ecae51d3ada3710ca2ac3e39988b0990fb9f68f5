@@ -8,24 +8,32 @@ export const GST={an:true,EBENE:30,bau:0,ab:0};/* Einzelteile liegen so lange au
 const EINS=new THREE.Matrix4,NULL=new Float32Array(16),_i=new THREE.Matrix4,_m=new THREE.Matrix4,FORM=new Map;
 const KN=new THREE.Bone;
 // Netze zusammenlegen. L: [Netz, erster Knochen, Anzahl, gespiegelt]
-function lege(L){const A=Object.keys(L[0][0].attributes).filter(k=>L.every(q=>q[0].attributes[k]&&q[0].attributes[k].itemSize==L[0][0].attributes[k].itemSize&&!q[0].attributes[k].isInterleavedBufferAttribute));let nv=0,ni=0;for(const[g,,n]of L){const v=g.attributes.position.count;nv+=v*n;ni+=(g.index?g.index.count:v)*n}
-  const G=new THREE.BufferGeometry,I=nv>65535?new Uint32Array(ni):new Uint16Array(ni),K=new Uint16Array(nv*4),S=new Uint8Array(nv*4);
-  for(const k of A){const a=L[0][0].attributes[k],gl=L.every(q=>{const b=q[0].attributes[k];return b.array.constructor==a.array.constructor&&b.normalized==a.normalized}),T=gl?a.array.constructor:Float32Array,D=new T(nv*a.itemSize);let v=0;for(const[g,,n]of L){const b=g.attributes[k],c=b.count,s=b.itemSize;let E;if(gl)E=b.array.subarray(0,c*s);else{E=new Float32Array(c*s);for(let i=0;i<c;i++)for(let j=0;j<s;j++)E[i*s+j]=b.getComponent(i,j)}for(let i=0;i<n;i++){D.set(E,v*s);v+=c}}const B=new THREE.BufferAttribute(D,a.itemSize,gl&&a.normalized);if(gl&&a.gpuType)B.gpuType=a.gpuType;G.setAttribute(k,B)}
-  let v=0,q=0;for(const[g,b0,n,um]of L){const c=g.attributes.position.count,x=g.index;const q0=q;for(let i=0;i<n;i++){for(let j=0;j<c;j++){K[(v+j)*4]=b0+i;S[(v+j)*4]=255}if(x)for(let j=0;j<x.count;j++)I[q++]=x.getX(j)+v;else for(let j=0;j<c;j++)I[q++]=j+v;v+=c}if(um)for(let j=q0;j<q;j+=3){const t=I[j];I[j]=I[j+2];I[j+2]=t}}
+// Läuft in Häppchen (yield), denn ein großer Mech hat über 100.000 Eckpunkte: am Stück stand das Bild dafür bis zu 200 ms
+const teiler=b=>b.normalized?{Int8Array:127,Uint8Array:255,Uint8ClampedArray:255,Int16Array:32767,Uint16Array:65535}[b.array.constructor.name]||1:1;
+function*lege(L){const A=Object.keys(L[0][0].attributes).filter(k=>L.every(q=>q[0].attributes[k]&&q[0].attributes[k].itemSize==L[0][0].attributes[k].itemSize&&!q[0].attributes[k].isInterleavedBufferAttribute));let nv=0,ni=0;for(const[g,,n]of L){const v=g.attributes.position.count;nv+=v*n;ni+=(g.index?g.index.count:v)*n}
+  const G=new THREE.BufferGeometry,I=nv>65535?new Uint32Array(ni):new Uint16Array(ni);yield;const K=new Uint16Array(nv*4),S=new Uint8Array(nv*4);yield;
+  for(const k of A){const a=L[0][0].attributes[k],gl=L.every(q=>{const b=q[0].attributes[k];return b.array.constructor==a.array.constructor&&b.normalized==a.normalized&&b.gpuType==a.gpuType}),T=gl?a.array.constructor:Float32Array,D=new T(nv*a.itemSize);yield;let v=0;
+    for(const[g,,n]of L){const b=g.attributes[k],c=b.count,s=b.itemSize;let E;if(gl)E=b.array.subarray(0,c*s);else{E=new Float32Array(c*s);const R=b.array,halb=b.isFloat16BufferAttribute,d=1/teiler(b),m=c*s;for(let i=0;i<m;){const e=Math.min(m,i+24e3);if(halb)for(;i<e;i++)E[i]=THREE.DataUtils.fromHalfFloat(R[i]);else for(;i<e;i++){const w=R[i]*d;E[i]=w<-1&&d!==1?-1:w}yield}}
+      for(let i=0;i<n;i++){D.set(E,v*s);v+=c;yield}}const B=new THREE.BufferAttribute(D,a.itemSize,gl&&a.normalized);if(gl&&a.gpuType)B.gpuType=a.gpuType;G.setAttribute(k,B)}
+  let v=0,q=0;for(const[g,b0,n,um]of L){const c=g.attributes.position.count,x=g.index,X=x?.array;const q0=q;for(let i=0;i<n;i++){const w=b0+i;for(let j=0;j<c;){const e=Math.min(c,j+12e3);for(;j<e;j++){K[(v+j)*4]=w;S[(v+j)*4]=255}yield}
+      const z=x?x.count:c;for(let j=0;j<z;){const e=Math.min(z,j+24e3);if(X)for(;j<e;j++)I[q++]=X[j]+v;else for(;j<e;j++)I[q++]=j+v;yield}v+=c}if(um)for(let j=q0;j<q;j+=3){const t=I[j];I[j]=I[j+2];I[j+2]=t}}
   G.setAttribute('skinIndex',new THREE.BufferAttribute(K,4));G.setAttribute('skinWeight',new THREE.BufferAttribute(S,4,true));G.setIndex(new THREE.BufferAttribute(I,1));return G}
+// Aufträge nacheinander abarbeiten, höchstens ms Millisekunden je Bild
+const AUF=new Map,WART=new Map;function*form(X,b,N){const A=[];for(const[m,sch,L,v]of N.values()){const g=yield*lege(L);A.push([m,g,sch,v.receiveShadow,v.renderOrder])}FORM.set(X,{b,N:A,X,z:0});GST.bau++}
+export function gestellTakt(ms=1.2){if(!AUF.size)return;const z=performance.now()+ms;for(const[X,g]of AUF){try{while(!g.next().done)if(performance.now()>z)return;}catch(e){console.warn('Gestell',String(e));FORM.set(X,null)}AUF.delete(X);/* wer darauf gewartet hat, schaltet jetzt um */for(const[g,k]of[...WART])if(g.wa?.[1]===X)g.setz(true,k)}}
 // Formen, die niemand mehr benutzt, bleiben auf Vorrat (der nächste Panzer braucht sie wieder), ab sechzig fliegen die ältesten raus
 const frei=F=>{F.z--;if(FORM.size<=60)return;for(const[X,f]of FORM){if(f.z>0)continue;for(const[,g]of f.N)g.dispose();FORM.delete(X);if(FORM.size<=60)return}};
 export class Gestell{
   constructor(o,netz,r,y=0){this.o=o;this.netz=netz;this.r=r;this.y=y;this.an=false;this.tot=false;this.M=null;this.S={};o.m.gst_=this}
   // Gesamtnetz der Stufe k holen oder bauen. Neu gebaut wird nur, wenn sich Teile, Stoffe oder Schattenwurf geändert haben
-  bau(k){const a=this.S[k],alle=this.o.gteile||this.o.alle;if(a&&a.n==alle.length){let ok=true;for(let i=0;i<a.T.length&&ok;i++){const m=a.T[i];ok=m.material===a.W[i]&&m.castShadow===a.C[i]&&this.netz(m,k)===a.G[i]}if(ok){this.nimm(a);return}}
-    const netz=m=>this.netz(m,k);this.o.m.updateMatrixWorld(true);const T=alle.filter(m=>m.isMesh&&netz(m)&&(m.isInstancedMesh?m.count:1)),X=T.map(m=>m.k+(m.isInstancedMesh?m.count:'')+'/'+m.material.uuid+'/'+netz(m).id+(m.castShadow?'S':'')+(m.receiveShadow?'':'E')+(m.renderOrder||'')+(m.matrixWorld.determinant()<0?'-':'')).join();a?.sk.boneTexture?.dispose();
-    let F=FORM.get(X);if(!F){let b=0;const N=new Map;for(const m of T){const g=netz(m),n=m.isInstancedMesh?m.instanceMatrix.count:1;if((g.index||g.attributes.position).count){const k=m.material.uuid+m.castShadow+m.receiveShadow+m.renderOrder;let l=N.get(k);if(!l)N.set(k,l=[m.material,m.castShadow,[],m]);l[2].push([g,b,n,m.matrixWorld.determinant()<0])}b+=n}F={b,N:[...N.values()].map(([m,sch,L,v])=>{const g=lege(L);return[m,g,sch,v.receiveShadow,v.renderOrder]})};F.X=X;F.z=0;FORM.set(X,F);GST.bau++}
-    F.z++;if(a)frei(a.F);
+  bau(k){if(this.wa){const[q,X]=this.wa;if(q===k&&(AUF.has(X)||FORM.get(X)===null))return false;this.wa=null}const a=this.S[k],alle=this.o.gteile||this.o.alle;if(a&&a.n==alle.length){let ok=true;for(let i=0;i<a.T.length&&ok;i++){const m=a.T[i];ok=m.material===a.W[i]&&m.castShadow===a.C[i]&&this.netz(m,k)===a.G[i]}if(ok){this.nimm(a);return true}}
+    const netz=m=>this.netz(m,k);this.o.m.updateMatrixWorld(true);const T=alle.filter(m=>m.isMesh&&netz(m)&&(m.isInstancedMesh?m.count:1)),X=T.map(m=>m.k+(m.isInstancedMesh?m.count:'')+'/'+m.material.uuid+'/'+netz(m).id+(m.castShadow?'S':'')+(m.receiveShadow?'':'E')+(m.renderOrder||'')+(m.matrixWorld.determinant()<0?'-':'')).join();
+    let F=FORM.get(X);if(F===null)return false;if(!F){if(!AUF.has(X)){let b=0;const N=new Map;for(const m of T){const g=netz(m),n=m.isInstancedMesh?m.instanceMatrix.count:1;if((g.index||g.attributes.position).count){const k=m.material.uuid+m.castShadow+m.receiveShadow+m.renderOrder;let l=N.get(k);if(!l)N.set(k,l=[m.material,m.castShadow,[],m]);l[2].push([g,b,n,m.matrixWorld.determinant()<0])}b+=n}AUF.set(X,form(X,b,N))}if(GST.sofort)gestellTakt(1e9);F=FORM.get(X);if(!F){this.wa=[k,X];return false}}
+    a?.sk.boneTexture?.dispose();F.z++;if(a)frei(a.F);
     const s=new THREE.Skeleton(Array(F.b).fill(KN),Array(F.b).fill(EINS));s.update=()=>{};s.computeBoneTexture();let z=-1;const vor=r=>{const f=r.info.render.frame;if(f!==z){z=f;if(!this.ruhig||this.neu||f%12==this.ruhig)this.lage()}};
     const M=F.N.map(([mat,g,sch,emp,ord])=>{const m=new THREE.SkinnedMesh(g,mat);m.bindMode='detached';m.skeleton=s;m.boundingSphere=new THREE.Sphere(this.mitte?this.mitte.clone():new THREE.Vector3(0,this.y,0),this.r);m.castShadow=sch;m.receiveShadow=emp;m.renderOrder=ord;m.matrixAutoUpdate=false;m.name='gestell';m.raycast=()=>{};m.onBeforeRender=m.onBeforeShadow=vor;return m});
-    this.nimm(this.S[k]={k,X,F,T,M,sk:s,n:alle.length,W:T.map(m=>m.material),C:T.map(m=>m.castShadow),G:T.map(netz)})}
-  nimm(a){this.T=a.T;this.M=a.M;this.sk=a.sk;this.akt=a}
+    this.nimm(this.S[k]={k,X,F,T,M,sk:s,n:alle.length,W:T.map(m=>m.material),C:T.map(m=>m.castShadow),G:T.map(netz)});return true}
+  nimm(a){this.T=a.T;this.akt=a;this.M=a.M;this.sk=a.sk;this.akt=a}
   weg(){if(this.an)this.setz(false);if(this.taut){delete this.taut.updateMatrixWorld;this.taut=null}if(this.M)for(const m of this.M)m.removeFromParent();for(const k in this.S){const a=this.S[k];a.sk.boneTexture?.dispose();frei(a.F)}this.S={};this.sk=this.M=this.akt=null;this.o.m.__nur=undefined}
   // Lage aller Teile im Raum der Wurzel
   lage(){const w=this.o.m,B=this.sk.boneMatrices;_i.copy(w.matrixWorld).invert();let b=0,neu=this.neu;
@@ -36,8 +44,8 @@ export class Gestell{
     /* steht alles still, muss die Tabelle nicht noch einmal auf die Karte */this.neu=false;if(neu)this.sk.boneTexture.needsUpdate=true}
   // k: Stufe. Die Einzelteile bleiben im Baum (Lage, Treffer), gezeichnet wird das Gesamtnetz. Wird jedes Bild gerufen, prüft deshalb nur
   setz(an,k=0){if(an&&(this.tot||!GST.an||k<GST.ab))an=false;const w=this.o.m;
-    if(an){const alt=this.akt;let T=this.T;if(!this.an||alt.k!==k||(this.zn=(this.zn|0)+1)%8==0)this.bau(k);if(this.an&&this.akt===alt)return;if(this.an){for(const m of alt.M)m.removeFromParent();if(T!==this.T)for(const m of T)m.layers.mask=1}this.an=this.neu=true;for(const m of this.M)w.add(m);for(const m of this.T)m.layers.mask=1<<GST.EBENE;w.__gst=this.T;return}
-    if(!this.an)return;this.an=false;w.__gst=undefined;for(const m of this.M)m.removeFromParent();for(const m of this.T)m.layers.mask=1}
+    if(an){const alt=this.akt;let T=this.T;/* noch nicht fertig zusammengelegt: so lange bleibt, was gerade gezeichnet wird */if((!this.an||alt.k!==k||(this.zn=(this.zn|0)+1)%8==0)&&!this.bau(k)){WART.set(this,k);return}WART.delete(this);if(this.an&&this.akt===alt)return;if(this.an){for(const m of alt.M)m.removeFromParent();if(T!==this.T)for(const m of T)m.layers.mask=1}this.an=this.neu=true;for(const m of this.M)w.add(m);for(const m of this.T)m.layers.mask=1<<GST.EBENE;w.__gst=this.T;return}
+    WART.delete(this);if(!this.an)return;this.an=false;w.__gst=undefined;for(const m of this.M)m.removeFromParent();for(const m of this.T)m.layers.mask=1}
   // endgültig aus: zerstört, Turm ab, im Ringkampf
   ende(){this.setz(false);this.tot=true;this.weg()}
 }
@@ -46,7 +54,7 @@ export function gestell(o,netz,r,y,ab=0){const g=new Gestell(o,netz,r,y),alt=o.s
 // Für alles, was schon fertig dasteht (Drohnen, Luftschiff): alle festen Netze unter g. Stoffbahnen (aS) ändern ihre Form und bleiben für sich
 export const gestellVon=(g,r,y=0)=>{const alle=[];g.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&!m.isSkinnedMesh&&m.material?.isMeshStandardMaterial&&!m.material.transparent&&!m.geometry.attributes.aS&&!m.onBeforeRender_)alle.push(m)});return new Gestell({m:g,alle},m=>m.geometry,r,y)};
 // Zum Vorwärmen: Gesamtstücke aller drei Stufen unter L einmal zeigen, danach zurück. So ist auch das Zusammenlegen der nahen Stufen hinter dem Ladebild erledigt
-export function gestellVor(L){const A=[],Z=[];for(const o of L)o.traverse?.(q=>{const g=q.gst_;if(g&&!g.an&&!g.tot)A.push(g)});for(const g of A){try{if(g.stufen)for(const k of[0,1]){g.bau(k);for(const m of g.M){g.o.m.add(m);Z.push(m)}}}catch(e){console.warn('Gestell',String(e))}g.setz(true,2)}return()=>{for(const m of Z)m.removeFromParent();for(const g of A)g.setz(false)}}
+export function gestellVor(L){const A=[],Z=[];GST.sofort=true;for(const o of L)o.traverse?.(q=>{const g=q.gst_;if(g&&!g.an&&!g.tot)A.push(g)});try{for(const g of A){try{if(g.stufen)for(const k of[0,1]){g.bau(k);for(const m of g.M){g.o.m.add(m);Z.push(m)}}}catch(e){console.warn('Gestell',String(e))}g.setz(true,2)}}finally{GST.sofort=false}return()=>{for(const m of Z)m.removeFromParent();for(const g of A)g.setz(false)}}
 
 // Wracks und die großen Mechs mit Haut: Was hundert Einzelteile hat, wird ein Netz je Stoff. Im Kampf lagen nach ein paar Minuten ein Dutzend Wracks aus je 30 bis 90 Teilen herum
 // und machten das Spiel mit der Zeit immer langsamer. g: Gruppe, tot: liegt still, Lage nur noch jedes zwölfte Bild nachsehen

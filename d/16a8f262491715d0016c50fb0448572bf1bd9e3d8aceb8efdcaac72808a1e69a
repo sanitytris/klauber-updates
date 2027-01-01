@@ -1,0 +1,39 @@
+// Gleiche Soldaten in einem Zeichenaufruf. Früher war jeder Soldat ein eigener Aufruf mit eigener Knochentabelle, im Kampf rund 80 je Bild (samt Schatten über 100).
+// Alle mit demselben Körpernetz und demselben Stoff bekommen hier eine gemeinsame Knochentabelle, die Grafikkarte zeichnet das Netz so oft, wie Soldaten im Bild sind.
+// Haltung, Größe und Farbe bleiben genau gleich: Die Knochen stehen schon fertig in Weltlage in der Tabelle. Kein neuer Texturzugriff im Vertex-Shader, nur die Zeile in derselben Tabelle verschiebt sich.
+// Nah (Stufe 0 und 1) und bei weniger als drei Gleichen zeichnet jeder wie früher sich selbst. TP.an=false: alles wie früher
+import * as THREE from 'three';
+import {C} from './ctx.js';
+import {bekannt} from './fluss.js';
+import {GST} from './gestell.js';
+export const TP={an:true,ab:2,min:3,zahl:0,aufrufe:0};
+const SCH=130,BR=256;/* so nah stehen Soldaten auch außerhalb des Bildes, deren Schatten hineinreichen kann; Breite der Tabelle */
+{const k=THREE.ShaderChunk.skinning_pars_vertex,n=k.replace('int j = int( i ) * 4;','#ifdef TRUPP\n\t\tint j = ( int( i ) + gl_InstanceID * TRUPP ) * 4;\n\t\t#else\n\t\tint j = int( i ) * 4;\n\t\t#endif');if(n==k){TP.an=false;console.warn('Trupp: Shader passt nicht')}else THREE.ShaderChunk.skinning_pars_vertex=n}
+const G=new Map,STO=new Map,TIE=new Map,KN=new THREE.Bone,EIN=new THREE.Matrix4,fr=new THREE.Frustum,pm=new THREE.Matrix4,sp=new THREE.Sphere;
+const stoff=(m,nB)=>{const k=m.uuid+nB;let q=STO.get(k);if(!q){q=m.clone();q.onBeforeCompile=m.onBeforeCompile;q.customProgramCacheKey=m.customProgramCacheKey;q.uGt=m.uGt;q.defines={...m.defines,TRUPP:nB};STO.set(k,q)}return q};
+const tief=nB=>{let q=TIE.get(nB);if(!q){q=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});q.name='tiefeTrupp';q.defines={TRUPP:nB};TIE.set(nB,q)}return q};
+class Trupp{
+  constructor(geo,mat,ma){this.nB=ma.T.nB;this.geo=geo;this.L=[];this.da=[];this.cap=0;this.fertig=false;
+    const g=this.g=new THREE.InstancedBufferGeometry;for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);g.setIndex(geo.index);g.instanceCount=0;g.boundingSphere=new THREE.Sphere(new THREE.Vector3,1e5);
+    const m=this.m=new THREE.SkinnedMesh(g,stoff(mat,this.nB));m.bindMode='detached';m.name='Trupp';m.frustumCulled=false;m.boundingSphere=g.boundingSphere;m.matrixAutoUpdate=false;m.castShadow=ma.m.castShadow;m.receiveShadow=ma.m.receiveShadow;m.renderOrder=ma.m.renderOrder;m.customDepthMaterial=tief(this.nB);m.raycast=()=>{};this.platz(8)}
+  platz(n){if(n<=this.cap)return;let c=Math.max(8,this.cap);while(c<n)c*=2;this.cap=c;const h=Math.ceil(c*this.nB*4/BR),d=new Float32Array(BR*h*4);this.M=d;this.tx?.dispose();this.tx=new THREE.DataTexture(d,BR,h,THREE.RGBAFormat,THREE.FloatType);this.tx.needsUpdate=true;this.da.length=0;
+    if(!this.sk){const s=this.sk=new THREE.Skeleton([KN],[EIN]);s.update=()=>{};this.m.skeleton=s}this.sk.boneMatrices=d;this.sk.boneTexture=this.tx}
+  // Knochen aller Soldaten in Weltlage eintragen. Wer sich seit dem letzten Bild nicht gerührt hat, bleibt stehen
+  fuell(){const L=this.L,n=L.length,nB=this.nB,D=this.M;let neu=false;for(let s=0;s<n;s++){const a=L[s],e=a.m.matrixWorld.elements,B=a.sk.boneMatrices,v=a.sk.boneTexture.version,q=this.da[s]||(this.da[s]={a:null,v:0,e:new Float64Array(12)}),f=q.e;
+      let gl=q.a===a&&q.v===v;if(gl)for(let c=0,i=0;c<4;c++)for(let r=0;r<3;r++,i++)if(f[i]!==e[c*4+r]){gl=false;c=4;break}if(gl)continue;
+      neu=true;q.a=a;q.v=v;for(let c=0,i=0;c<4;c++)for(let r=0;r<3;r++)f[i++]=e[c*4+r];
+      const a0=e[0],a1=e[1],a2=e[2],b0=e[4],b1=e[5],b2=e[6],c0=e[8],c1=e[9],c2=e[10],d0=e[12],d1=e[13],d2=e[14];
+      for(let k=0,o=s*nB*16,p=0;k<nB;k++)for(let c=0;c<4;c++,o+=4,p+=4){const x=B[p],y=B[p+1],z=B[p+2],w=B[p+3];D[o]=a0*x+b0*y+c0*z+d0*w;D[o+1]=a1*x+b1*y+c1*z+d1*w;D[o+2]=a2*x+b2*y+c2*z+d2*w;D[o+3]=w}}
+    if(neu)this.tx.needsUpdate=true}
+  weg(){this.m.removeFromParent();this.tx.dispose()}
+}
+const zeig=(ma,an)=>{const w=an?1:1<<GST.EBENE;if(ma.m.layers.mask!==w)ma.m.layers.mask=w};
+// vor jedem Bild draußen, wenn alle Haltungen feststehen
+export function truppen(sz,cam){TP.zahl=TP.aufrufe=0;for(const t of G.values())t.L.length=0;const an=TP.an;cam.updateMatrixWorld();
+  if(an){fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const c=cam.position;
+    for(const u of C.units){const a=u.ma;if(!a)continue;const m=a.m,g=u.g;if(!(a.st>=TP.ab)||!m.visible||!g.visible||g.parent!==sz||m.parent!==g||Array.isArray(m.material)){zeig(a,1);continue}
+      /* weder im Bild noch nah genug für einen Schatten: gar nicht erst eintragen */const p=g.position,x=p.x-c.x,z=p.z-c.z;sp.center.set(p.x,p.y+1,p.z);sp.radius=4.5*(u.t.sc||1);if(x*x+z*z>SCH*SCH&&!fr.intersectsSphere(sp)){zeig(a,0);a.fern_=1;continue}a.fern_=0;
+      const k=m.geometry.id*65536+m.material.id;let t=G.get(k);if(!t)G.set(k,t={L:[],geo:m.geometry,mat:m.material,T:null,leer:0});t.L.push(a);g.updateMatrixWorld()}}
+  else for(const u of C.units)if(u.ma)zeig(u.ma,1);
+  for(const[k,q]of G){const n=q.L.length;let t=q.T;if(n<TP.min){for(const a of q.L)zeig(a,1);if(t?.m.parent)t.m.removeFromParent();if(n)q.leer=0;else if(++q.leer>1800){/* Art gibt es seit einer halben Minute nicht mehr */t?.weg();G.delete(k)}continue}
+    q.leer=0;if(!t)t=q.T=new Trupp(q.geo,q.mat,q.L[0]);t.L=q.L;t.platz(n);t.fuell();if(t.m.parent!==sz)sz.add(t.m);t.g.instanceCount=n;/* erst wenn das Grafikprogramm fertig ist, treten die einzelnen ab */if(!t.fertig)t.fertig=bekannt(t.m);for(const a of q.L)zeig(a,!t.fertig);TP.zahl+=n;TP.aufrufe++}}
