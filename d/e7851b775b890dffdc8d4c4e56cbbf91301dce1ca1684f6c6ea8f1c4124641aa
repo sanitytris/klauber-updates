@@ -10,7 +10,7 @@ export function truemmer({K,S,o},{M,gesperrt,wege=[],halt=[]}){
   const neig=(x,z,d=1.2)=>V(h(x-d,z)-h(x+d,z),2*d,h(x,z-d)-h(x,z+d)).normalize();
   const weg=(x,z)=>wege.reduce((m,L)=>{for(let i=1;i<L.length;i++){const[a,b]=L[i-1],[c,d]=L[i],u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));m=Math.min(m,Math.hypot(x-a-u*t,z-b-v*t))}return m},99);
   const unter=(x,z)=>{const u=Math.sin(GALGEN.ry),v=Math.cos(GALGEN.ry),a=x-GALGEN.x,b=z-GALGEN.z,t=Math.max(0,Math.min(36,a*u+b*v));return Math.hypot(a-u*t,b-v*t)};
-  const frei=(x,z,a)=>nd(x,z)>a&&!gesperrt(x+o[0],z+o[2],a)&&weg(x+o[0],z+o[2])>a+2.5&&Math.hypot(x-GALGEN.x,z-GALGEN.z)>GALGEN.r+a&&!(a>1.9&&unter(x,z)<5+a);
+  const frei=(x,z,a)=>nd(x,z)>a&&!gesperrt(x+o[0],z+o[2],a)&&weg(x+o[0],z+o[2])>a+2.5&&Math.hypot(x-GALGEN.x,z-GALGEN.z)>GALGEN.r+a&&!(a>1.9&&unter(x,z)<5+a)&&!(a>4&&(K.ruinen||[]).some(p=>Math.hypot(p[0]-x,p[1]-z)<a+8.5));
   // ---------- Gefallene: liegen am Hang an, manche halb im Dreck
   const leiche=(x,z,{y,tief=0,c}={})=>{const n=neig(x,z,.9);q.setFromUnitVectors(UP,n).multiply(q2.setFromAxisAngle(UP,rr(0,6.283)));if(R()<.28)q.multiply(q2.setFromAxisAngle(V(0,0,1),rr(-.5,.5)));S.frei(wa('hA_tot','hA_tot2'),V(x,(y??h(x,z))+.03-tief,z),q,rr(.94,1.06),c??rr(.38,.8))};
   const helm=(x,z,y=h(x,z))=>K.z('q0',wa('panz','stahl','rost'),x,y+rr(-.02,.05),z,.17,.15,.19,rr(-.9,.9),R()*6,rr(-.9,.9),rr(.5,.9));
@@ -39,6 +39,35 @@ export function truemmer({K,S,o},{M,gesperrt,wege=[],halt=[]}){
       if(r>2.6)for(let i=0;i<r*.5;i++){const a=R()*6.28,d=r*rr(1.15,1.5);kette(x+Math.sin(a)*d,z+Math.cos(a)*d,null,6+R()*12|0)}
       if(r>3.6){const a=R()*6.28,l=rr(3.5,6.5),p=V(x+Math.sin(a)*r*.3,ho(x,z)-rr(.4,1),z+Math.cos(a)*r*.3),d=V(Math.sin(a),rr(.25,1.1),Math.cos(a)).normalize();K.ro('stahl',p,p.clone().addScaledVector(d,l),.11,.11,.6);K.ro('panz',p.clone().addScaledVector(d,l*.45),p.clone().addScaledVector(d,l*.62),.17,.17,.7);K.ro('stahl',p.clone().addScaledVector(d,l*.95),p.clone().addScaledVector(d,l*1.02),.17,.17,.6)}
       for(let i=0;i<tote;i++){const a=R()*6.28,d=r*rr(.55,1.25),X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;leiche(X,Z,{y:ho(X,Z)+.05});if(R()<.5)helm(X+rr(-1,1),Z+rr(-1,1))}})};
+  // ---------- Berge: gemeinsame Form, oben spitz zulaufend, mit Beulen und Rinnen. fl(X,Z) Höhe der Oberfläche, no(X,Z) ihre Richtung
+  const berg=(x,z,r,H_)=>{const p1=R()*9,p2=R()*9,ab=[rr(-.12,.12)*r,rr(-.12,.12)*r],fl=(X,Z)=>{const a=X-x-ab[0],b=Z-z-ab[1],w=Math.atan2(a,b),d=Math.hypot(a,b)/r*(1+.16*Math.sin(w*3+p1)+.09*Math.sin(w*7+p2)),t=Math.max(0,1-d);return h(X,Z)+H_*(.42*t+.58*t*t*(3-2*t))*(1+.10*Math.sin(X*1.7+p2)*Math.sin(Z*1.9+p1))};return{fl,no:(X,Z)=>{const e=.45;return V(fl(X-e,Z)-fl(X+e,Z),2*e,fl(X,Z-e)-fl(X,Z+e)).normalize()}}};
+  const kernBerg=(x,z,r,H_,fl,st,m='fels')=>{for(let i=0;i<st;i++){const t=i/st,g=r*(.74-.66*t),y=h(x,z)+H_*t*.80;K.z('s7',m,x+rr(-.06,.06)*r,y,z+rr(-.06,.06)*r,g,H_/st*.85,g*rr(.88,1.05),rr(-.08,.08),R()*6,rr(-.08,.08),.26)}};
+  // Leichenberg: dicht an dicht geschichtet, Köpfe und Arme nach außen, darunter dunkler Schlamm
+  const leichenberg=(x,z,r,H_)=>{const{fl,no}=berg(x,z,r,H_);kerne.push(()=>{kernBerg(x,z,r,H_,fl,Math.max(2,Math.round(H_/1.1)));K.z('s7','fels',x,h(x,z)-.05,z,r*1.22,.16,r*1.15,0,R()*6,0,.16)});
+    spaet.push(()=>{const leg=(X,Z,y,wild=.3)=>{const n=no(X,Z);q.setFromUnitVectors(UP,n).multiply(q2.setFromAxisAngle(UP,R()*6.283)).multiply(q2.setFromEuler(new THREE.Euler(rr(-wild,wild),0,rr(-wild,wild))));if(R()<.35)q.multiply(q2.setFromAxisAngle(V(0,0,1),PI*rr(.8,1.2)));S.frei(wa('hA_tot','hA_tot2'),V(X,y,Z),q,rr(.95,1.08),rr(.26,.62))};
+      const A=PI*r*Math.hypot(r,H_),n=Math.round(A*1.55);for(let i=0;i<n;i++){const a=R()*6.283,d=r*Math.sqrt(R())*1.02,X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;leg(X,Z,fl(X,Z)+(i%3?rr(-.02,.16):rr(-.34,-.12)),i%6?.28:.95)}
+      // oben drauf ein paar aufrecht steckengeblieben, am Rand einzelne heruntergerutscht
+      for(let i=0;i<2+H_;i++){const a=R()*6.28,d=r*rr(0,.35),X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;q.setFromEuler(new THREE.Euler(-PI/2+(R()<.5?-1:1)*rr(.45,1),R()*6.283,rr(-.6,.6),'YXZ'));S.frei(wa('hA_tot','hA_tot2'),V(X,fl(X,Z)+rr(.1,.4),Z),q,1,rr(.3,.55))}
+      for(let i=0;i<r*3.5;i++){const a=R()*6.28,d=r*rr(1.02,1.5),X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;leiche(X,Z,{c:rr(.28,.6)});if(R()<.5)helm(X+rr(-.8,.8),Z+rr(-.8,.8))}
+      for(let i=0;i<r*6;i++){const a=R()*6.28,d=r*Math.sqrt(R())*1.1,X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;R()<.6?helm(X,Z,fl(X,Z)+rr(.18,.34)):gewehr(X,Z,fl(X,Z)+rr(.16,.3))}
+      // Pfähle mit Helm und Stofffetzen, Stacheldraht darüber gezogen
+      for(let i=0;i<2+r*.7;i++){const a=R()*6.28,d=r*rr(.15,.95),X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d,y=fl(X,Z),l=rr(1.6,3.4),e=V(X+rr(-.5,.5),y+l,Z+rr(-.5,.5));K.pfahl(wa('holz','rost'),V(X,y-.5,Z),e,rr(.045,.08));if(R()<.55)K.z('q0',wa('panz','stahl'),e.x,e.y-.05,e.z,.18,.16,.2,rr(-.3,.3),R()*6,rr(-.3,.3),.6);else if(R()<.7)K.z('t1',wa('tuch','tuchR'),e.x,e.y-.45,e.z,rr(.9,1.7),rr(.6,.9),1,0,R()*6,rr(-.15,.15),.35)}
+      for(let k=0;k<(r>4?3:1);k++){const w0=R()*6.28,d0=r*rr(.45,.9);for(let i=0;i<26;i++){const a=w0+i*.34/Math.max(1.6,d0),X=x+Math.sin(a)*d0,Z=z+Math.cos(a)*d0;K.z('r2','stahl',X,fl(X,Z)+.5,Z,rr(.34,.46),rr(.34,.46),1,0,a+PI/2+rr(-.3,.3),0,.6)}}
+      if(r>4)K.rau.push([x,fl(x,z)+.4,z,rr(2.6,4)])})};
+  // Schrottberg: Wannen, Türme und Platten übereinander, oben ragen Träger, Rohre und Gitter heraus
+  const schrottberg=(x,z,r,H_)=>{const{fl,no}=berg(x,z,r,H_),an=(d0,d1)=>{const a=R()*6.283,d=r*rr(d0,d1),X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;return[X,fl(X,Z),Z,a]};
+    kerne.push(()=>{kernBerg(x,z,r,H_,fl,Math.round(H_/1.5)+1,'stein');
+      for(let i=0;i<3+r*.35;i++){const[X,y,Z]=an(.15,.72),ty=wa('t90','t90','merkava');q.setFromUnitVectors(UP,no(X,Z)).multiply(q2.setFromEuler(new THREE.Euler(rr(-.5,.5),R()*6.28,rr(-.6,.6),'YXZ')));if(R()<.4)q.multiply(q2.setFromAxisAngle(V(0,0,1),PI));S.frei('wa_'+ty,V(X,y+.1,Z),q.clone(),rr(.9,1.1),rr(.30,.55))}
+      for(let i=0;i<2+r*.3;i++){const[X,y,Z]=an(.1,.8);q.setFromEuler(new THREE.Euler(rr(-1.3,.5),R()*6.28,rr(-.6,.6),'YXZ'));S.frei('tu_'+wa('t90','merkava'),V(X,y+.5,Z),q.clone(),rr(.9,1.15),rr(.30,.55))}});
+    spaet.push(()=>{const n=Math.round(r*r*6.5);for(let i=0;i<n;i++){const a=R()*6.283,d=r*Math.pow(R(),.58)*1.14,X=x+Math.sin(a)*d,Z=z+Math.cos(a)*d;teil(X,fl(X,Z)+rr(-.1,.35),Z,rr(.8,1.9))}
+      // große gebogene Platten und Wannenböden an der Flanke
+      for(let i=0;i<r*2.2;i++){const[X,y,Z]=an(.25,1),no_=no(X,Z);q.setFromUnitVectors(UP,no_).multiply(q2.setFromEuler(new THREE.Euler(rr(-.35,.35),R()*6.28,rr(-.35,.35),'YXZ')));const e=new THREE.Euler().setFromQuaternion(q,'YXZ');K.box(wa('panz','panz','rost','riffel','lack'),X,y+.2,Z,rr(1.6,3.8),rr(.07,.16),rr(1.2,2.8),e.x,e.y,e.z,rr(.35,.8))}
+      // was oben herausragt
+      for(let i=0;i<7+r;i++){const[X,y,Z,a]=an(0,.62),l=rr(2.4,6.2)*(H_/8),d=V(Math.sin(a)*rr(.05,.75),1,Math.cos(a)*rr(.05,.75)).normalize(),p=V(X,y-1,Z),e=p.clone().addScaledVector(d,l+1);R()<.6?K.hp(wa('rost','stahl'),p,e,rr(.18,.34),rr(.2,.36),rr(.4,.8)):K.ro(wa('rost','stahl'),p,e,rr(.07,.2),undefined,rr(.4,.8));if(R()<.4)K.seil('kabel',e,V(X+Math.sin(a)*rr(2,5),fl(X+Math.sin(a)*3,Z+Math.cos(a)*3)+.2,Z+Math.cos(a)*rr(2,5)),rr(.3,1.2),.035,8);if(R()<.3)K.z('t0','tuch',e.x,e.y-.7,e.z,rr(1,2),rr(1.2,2.2),.5,0,R()*6,rr(-.2,.2),.4)}
+      for(let k=0;k<1+(r>8);k++){const[X,y,Z,a]=an(.05,.4),d=V(Math.sin(a)*.8,rr(.7,1.3),Math.cos(a)*.8).normalize();K.fach(V(X,y-1,Z),V(X,y-1,Z).addScaledVector(d,rr(6,10)*(H_/9)),1.3,1.3,.8,.8,6,.09,wa('rost','stahl'))}
+      for(let i=0;i<r*1.6;i++){const[X,y,Z]=an(.3,1);rolle(X,y+.25,Z,rr(1,1.5))}
+      for(let i=0;i<5+r*1.2;i++){const[X,y,Z]=an(.35,1.25);leiche(X,Z,{y:y+.12,c:rr(.28,.6)})}
+      for(let i=0;i<4;i++){const a=R()*6.28;kette(x+Math.sin(a)*r*1.2,z+Math.cos(a)*r*1.2,null,14+R()*16|0)}})};
   // ---------- Galgengeschütz: ebene, freie Stelle im Mittelfeld suchen
   {let best=1e9;for(let x=-70;x<=130;x+=6)for(let z=20;z<=190;z+=6){if(nd(x,z)<24||gesperrt(x+o[0],z+o[2],20)||weg(x+o[0],z+o[2])<20)continue;let a=1e9,b=-1e9;for(let i=0;i<12;i++)for(const d of[6,13]){const y=h(x+Math.sin(i*.5236)*d,z+Math.cos(i*.5236)*d);a=Math.min(a,y);b=Math.max(b,y)}const w=(b-a)*6+Math.hypot(x-10,z-110)*.05-h(x,z)*.25;if(w<best){best=w;GALGEN.x=x;GALGEN.z=z}}}
   galgen(GALGEN.x,GALGEN.z);
@@ -68,6 +97,11 @@ export function truemmer({K,S,o},{M,gesperrt,wege=[],halt=[]}){
     for(let t=2;t<L;t+=2.6){const p=at(t);W.addCol({x:p.x+o[0],z:p.z+o[2],c:1,s:0,hx:1.5,hz:1.5,y0:p.y+o[1]-1.9,y1:p.y+o[1]+1.9,rd:1,sl:0})}}
   // ---------- Verteilen: dicht, wo gekämpft wurde (Rauschen), sonst dünner
   const P=[],dicht=(x,z)=>vn(x*.021+4,z*.021+9),setz=(n,r,ab,f)=>{for(let i=0,k=0;i<n*40&&k<n;i++){const x=rr(-335,335),z=rr(-270,295);if(R()>.25+1.5*Math.max(0,dicht(x,z)-.3)||!frei(x,z,r)||neig(x,z,r*.7).y<.90||halt.some(p=>Math.hypot(p[0]-x-o[0],p[1]-z-o[2])<r+6)||P.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+r+ab))continue;P.push([x,z,r]);f(x,z,r);k++}};
+  // die Berge zuerst: zwei in Sicht vom Schacht, drei um das Galgengeschütz, der Rest übers Feld
+  const bei=(X,Z,a,b,r,f)=>{for(let i=0;i<900;i++){const w=R()*6.283,d=rr(a,b),x=X+Math.sin(w)*d,z=Z+Math.cos(w)*d;if(!frei(x,z,r)||neig(x,z,r*.7).y<.90||halt.some(p=>Math.hypot(p[0]-x-o[0],p[1]-z-o[2])<r+5)||P.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]+r+5))continue;P.push([x,z,r]);f(x,z,r);return 1}return 0};
+  const LB=r=>(x,z)=>leichenberg(x,z,r,r*rr(.80,.98)),SB=r=>(x,z)=>schrottberg(x,z,r,r*rr(.95,1.2));
+  bei(-120,262,34,62,5.2,LB(5.2));bei(-120,262,40,80,8,SB(8));bei(GALGEN.x+22,GALGEN.z+30,8,30,5.8,LB(5.8));bei(GALGEN.x,GALGEN.z,26,50,4.8,LB(4.8));bei(GALGEN.x,GALGEN.z,30,62,8.8,SB(8.8));
+  setz(8,9,26,(x,z)=>SB(rr(7,9.6))(x,z));setz(9,6,22,(x,z)=>LB(rr(4.4,6))(x,z));setz(24,3.2,9,(x,z)=>LB(rr(2.2,3.2))(x,z));
   setz(26,6.2,20,(x,z)=>haufen(x,z,rr(5.2,7.2),rr(2.4,3.9),5+R()*7|0));
   setz(70,3.8,7,(x,z)=>haufen(x,z,rr(3,4.5),rr(1.3,2.3),2+R()*4|0));
   setz(290,2,2,(x,z)=>haufen(x,z,rr(1.4,2.4),rr(.5,1.1),R()*2.4|0));
