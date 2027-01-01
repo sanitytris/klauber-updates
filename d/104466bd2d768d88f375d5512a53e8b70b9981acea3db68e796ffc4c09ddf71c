@@ -1,0 +1,77 @@
+// Nahe Oberfläche der kleinen Mechs: gleichmäßiger, abgenutzter Militärlack statt stark vergrößerter Bildstücke, Schatten in Ritzen, Schlamm unten, Ruß an Mündungen, Beschriftung.
+// Braucht keine eigenen Bilder im Shader (Grenze 16 am Mac): benutzt nur, was der Stahl ohnehin lädt (tNoise, Haut).
+//  lack(m,o)     Stahl m mit Lack; danach wie gewohnt durch fein() schicken
+//  ende(m,o)     letzte Stufe nach fein(): Tönung, Ritzen, Schlamm, Ruß
+//  ritzen(g,o)   Attribut aO je Eckpunkt: x Verschattung, y Schlamm, z Ruß (0 = nichts)
+//  schrift(L)    Netz aus kleinen Schablonen-Aufdrucken
+import * as THREE from 'three';
+const PI=Math.PI,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),cl=(v,a=0,b=1)=>v<a?a:v>b?b:v;
+// Kleinteile für den Baukasten (Object.assign auf die Bau-Klasse), nur in der nächsten Stufe
+export const KLEIN={
+  // Schweißnaht: unregelmäßige Raupe von a nach b
+  naht(a,c,w=.026){if(this.det)return this;const A=V(...a),D=V(...c).sub(A),l=D.length(),n=Math.max(2,Math.round(l/.11)),P=[[0,0]];for(let i=0;i<=n;i++)P.push([w*(i%2?.72:1.05)*(1+.18*Math.sin(i*2.7)),i/n,'stahl']);P.push([0,1]);this.dreh(a,c,P,6,{wi:9});return this}
+  // Griff im gerade gesetzten Rahmen: Mitte x,y, Breite w, Abstand o; hoch: senkrecht
+  ,griff(x,y,w,o=.11,hoch=0,r_=.022){if(this.det>1)return this;const p=(q,z)=>hoch?[x,y+q,z]:[x+q,y,z];this.rohr(p(-w/2,-.02),p(-w/2+.03,o),r_,'stahl',7).rohr(p(-w/2+.03,o),p(w/2-.03,o),r_,'stahl',7).rohr(p(w/2-.03,o),p(w/2,-.02),r_,'stahl',7);return this}
+  // Schrauben auf einer Linie im Rahmen, mit Scheibe und Sechskant
+  ,reihe(a,c,n,r_=.034){if(this.det)return this;for(let i=0;i<n;i++){const t=n<2?.5:i/(n-1),x=a[0]+(c[0]-a[0])*t,y=a[1]+(c[1]-a[1])*t,z=(a[2]||0)+((c[2]||0)-(a[2]||0))*t;this.dreh([x,y,z],[x,y,z+r_*.9],[[0,0],[r_*1.35,0,'stahl'],[r_*1.35,.25,'kante'],[r_,.28,'stahl'],[r_,.95,'kante'],[0,1,'kante']],6,{wi:9})}return this}
+  // Öse zum Anheben oder Abschleppen im Rahmen: flacher Bügel auf einer Platte
+  ,oese(x,y,w=.2){if(this.det>1)return this;this.q(x,y,.02,w*1.3,w*.9,.05,{b:.012,f:'stahl'});let v=null;for(let i=0;i<=7;i++){const a=i/7*PI,p=[x+Math.cos(a)*w*.42,y,.04+Math.sin(a)*w*.62];if(v)this.rohr(v,p,w*.13,'stahl',7);v=p}return this}
+  ,scharnier(x,y,w=.16){if(this.det)return this;this.dreh([x-w/2,y,.03],[x+w/2,y,.03],[[0,0],[.035,0,'kante'],[.035,.3,'stahl'],[.028,.32,'schwarz'],[.035,.35,'stahl'],[.035,.65,'stahl'],[.028,.68,'schwarz'],[.035,.7,'stahl'],[.035,1,'kante'],[0,1]],8,{wi:9});return this}
+};
+const huelle=(a,k,f)=>{const q=a.clone();q.uGt=a.uGt;q.fein_=a.fein_;q.von=a.von||a;q.onBeforeCompile=(s,r)=>{a.onBeforeCompile.call(a,s,r);f(s)};q.customProgramCacheKey=()=>a.customProgramCacheKey.call(a)+k;return q};
+const F=v=>'vec3('+v.map(x=>x.toFixed(4)).join()+')';
+const ATLAS={gross:{pl:'545.',oliv:[476,539],rost:[275,301],stahl:[420,474],kante:[192,211]},ost:{pl:'486.',oliv:[206,231],rost:[231.1,254],stahl:[254.1,286],kante:[146,165]}},band=([a,b])=>`step(${a.toFixed(1)},y_)*step(y_,${b.toFixed(1)})`;
+export function lack(a,o){const B_=ATLAS[o.atlas||'gross'];const q=huelle(a,'lack'+o.k,s=>{const Z='float roughnessFactor=clamp(pN.b';if(!s.fragmentShader.includes(Z))return console.error('Lack greift nicht');
+ s.vertexShader='varying vec3 vLP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vLP=position;');s.fragmentShader='varying vec3 vLP;\n'+s.fragmentShader.replace(Z,`{float y_=vMapUv.y*1932.,pl=max(step(${B_.pl},y_),${band(B_.oliv)}),ro=${band(B_.rost)};
+ // Lack: eine Farbe, leicht wolkig, ausgeblichen; vom Bild bleibt nur die Zeichnung der Deckel und Fugen
+ float l_=dot(pA.rgb,vec3(.33,.5,.17)),w1=texture(tNoise,vWP.xy*0.+vMapUv*1.7+.13).r;vec3 lk=${F(o.farbe)}*(.80+.34*w1)*mix(1.,clamp(.55+l_*9.,.45,1.25),.45);${o.tarn?`{/* Tarnflecken: große weiche Formen mit klarem Rand, leicht übergesprüht */vec2 q=vec2(vLP.x*.8+vLP.z*.62+${(o.ver||0).toFixed(2)},vLP.y*.92-vLP.z*.38)*.030;float a=texture(tNoise,q).r+(texture(tNoise,q*3.1+.4).g-.5)*.05,b=texture(tNoise,q*.83+.47).g+(texture(tNoise,q*3.7).r-.5)*.05;lk=mix(lk,${F(o.tarn[0])}*(.8+.4*w1),smoothstep(.560,.572,a));lk=mix(lk,${F(o.tarn[1])}*(.8+.4*w1),smoothstep(.610,.622,b));}`:''}lk=mix(lk,vec3(dot(lk,vec3(.33,.5,.17)))*1.12,.25*w1);
+ diffuseColor.rgb=mix(diffuseColor.rgb,lk,max(pl*.92,ro*.55));pN.a=mix(pN.a,.02,max(pl,ro*.8));pN.b=mix(pN.b,.56+.16*w1,max(pl,ro*.6));pN.xy=mix(pN.xy,vec2(.5),pl*.45);
+ // blanker Stahl: brünierte, ruhige Fläche statt heller Sprenkel; Kanten: abgegriffener Lack
+ float sa=${band(B_.stahl)},ka=${band(B_.kante)};diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.029,.028)*(.65+.7*w1),sa*.88);pN.a=mix(pN.a,.70,sa*.9);pN.b=mix(pN.b,.36+.22*w1,sa*.9);
+ // Kanten: bis aufs Metall abgewetzt, mit Resten von Lack
+ float ab=smoothstep(.40,.56,texture(tNoise,vMapUv*vec2(9.,2.)+.31).r);diffuseColor.rgb=mix(diffuseColor.rgb,mix(lk*1.1,vec3(.40,.37,.33),ab),ka*.92);pN.a=mix(pN.a,ab*.95,ka);pN.b=mix(pN.b,mix(.6,.34,ab),ka);}
+ `+Z)});q.lack_=1;return q}
+export function ende(a,o){const E_=huelle(a,'ende'+o.k,s=>{
+ s.vertexShader='attribute vec3 aO;varying vec3 vAO;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vAO=aO;');
+ s.fragmentShader='varying vec3 vAO;\n'+s.fragmentShader.replace('#include <lights_physical_fragment>',`float ri_=clamp(vAO.x,0.,1.);{vec3 d=diffuseColor.rgb,vEP=vLP*${(o.s||.75).toFixed(3)};float n1=texture(tNoise,vEP.xy*.21+vEP.z*.17).r,n2=texture(tNoise,vEP.zy*.93+vEP.x*.71).g,n3=texture(tNoise,vec2(vEP.x+vEP.z,vEP.y*.16)*1.9).b;vec3 wn=inverseTransformDirection(normal,viewMatrix);
+ // Schmutz setzt sich in Ritzen, darunter laufen an senkrechten Flächen Streifen herab
+ float gr=smoothstep(.18,.75,ri_+(n2-.5)*.35),st=smoothstep(.56,.80,n3)*(1.-abs(wn.y))*(.35+.65*ri_);d=mix(d,d*${F(o.ritze||[.42,.34,.27])},gr*.75);d*=1.-.38*st;
+ // Staub: heller Schleier auf allem, was nach oben zeigt
+ float du=smoothstep(.25,.95,wn.y+(n1-.5)*.6)*(1.-gr*.6)*${(o.staub??.34).toFixed(2)};d=mix(d,vec3(.235,.168,.104)*(.8+.4*n2),du);roughnessFactor=mix(roughnessFactor,.93,max(du,gr*.5));
+ // Schlamm unten, angetrocknet und fleckig
+ float mu=smoothstep(.42,.60,vAO.y*1.05+(n1-.5)*.55+(n2-.5)*.35);d=mix(d,vec3(.150,.098,.058)*(.65+.7*n2),mu*.88);roughnessFactor=mix(roughnessFactor,.97,mu);metalnessFactor*=1.-max(mu,max(du,gr*.4));
+ // Ruß
+ float ru=smoothstep(.12,.85,vAO.z+(n2-.5)*.3);d=mix(d,vec3(.012,.011,.010),ru*.85);roughnessFactor=mix(roughnessFactor,.90,ru);
+ ${o.satt!=null?`float to_=dot(d,vec3(.33,.5,.17));d=mix(vec3(to_),d,${o.satt.toFixed(2)})*mix(${F(o.ton)},vec3(1.05),smoothstep(.55,.9,metalnessFactor)*smoothstep(.10,.25,to_));`:''}diffuseColor.rgb=d;}
+#include <lights_physical_fragment>`).replace('#include <opaque_fragment>','#include <opaque_fragment>').replace('reflectedLight.indirectDiffuse*=pA.a;','reflectedLight.indirectDiffuse*=pA.a*(1.-.86*ri_);reflectedLight.indirectSpecular*=1.-.9*ri_;reflectedLight.directDiffuse*=1.-.42*ri_;reflectedLight.directSpecular*=1.-.6*ri_;')});return E_}
+// Große Dreiecke teilen, damit der Schatten in die Ecken läuft. Geteilt wird nur nach Kantenlänge, so passen Nachbarn zusammen
+function teilen(g,T){let P=g.attributes.position.array,N=g.attributes.normal.array,U=g.attributes.uv.array;const T2=T*T;for(let r=0;r<6;r++){const p=[],n=[],u=[];let neu=false;
+  const ecke=(A,w)=>{const a=A[0],b=A[1];if(b<0){p.push(P[a*3],P[a*3+1],P[a*3+2]);n.push(N[a*3],N[a*3+1],N[a*3+2]);u.push(U[a*2],U[a*2+1]);return}for(let k=0;k<3;k++)p.push((P[a*3+k]+P[b*3+k])/2);let x=N[a*3]+N[b*3],y=N[a*3+1]+N[b*3+1],z=N[a*3+2]+N[b*3+2];const l=Math.hypot(x,y,z)||1;n.push(x/l,y/l,z/l);u.push((U[a*2]+U[b*2])/2,(U[a*2+1]+U[b*2+1])/2)},d=(a,b)=>{const x=P[a*3]-P[b*3],y=P[a*3+1]-P[b*3+1],z=P[a*3+2]-P[b*3+2];return x*x+y*y+z*z};
+  for(let i=0;i<P.length/3;i+=3){const e=[d(i,i+1)>T2,d(i+1,i+2)>T2,d(i+2,i)>T2],k=e[0]+e[1]+e[2],E=[[i,-1],[i+1,-1],[i+2,-1]],M=[[i,i+1],[i+1,i+2],[i+2,i]],D=(...L)=>{for(const q of L)ecke(q)};if(!k){D(...E);continue}neu=true;
+   if(k==3)D(E[0],M[0],M[2], M[0],E[1],M[1], M[2],M[1],E[2], M[0],M[1],M[2]);else if(k==1){const q=e.indexOf(true),A=E[q],B=E[(q+1)%3],C=E[(q+2)%3],m=M[q];D(A,m,C,m,B,C)}else{const q=e.indexOf(false),A=E[q],B=E[(q+1)%3],C=E[(q+2)%3],m1=M[(q+1)%3],m2=M[(q+2)%3];D(C,m2,m1,m2,A,B,m2,B,m1)}}
+  P=new Float32Array(p);N=new Float32Array(n);U=new Float32Array(u);if(!neu)break}
+ const o=new THREE.BufferGeometry;o.setAttribute('position',new THREE.BufferAttribute(P,3));o.setAttribute('normal',new THREE.BufferAttribute(N,3));o.setAttribute('uv',new THREE.BufferAttribute(U,2));return o}
+// vor: [Mitte nach, Richtung] 20 feste Strahlen auf der Kugel
+const RI=[];for(let i=0;i<26;i++){const y=1-2*(i+.5)/26,r=Math.sqrt(1-y*y),a=i*2.39996;RI.push([Math.cos(a)*r,y,Math.sin(a)*r])}
+const WE=[.13,.22,.34,.50,.72,1.0];
+// o: teil Kantenlänge (0: nicht teilen), schlamm(x,y,z), russ(x,y,z) je 0..1
+export function ritzen(g,o={}){if(!g.attributes.position.count){g.setAttribute('aO',new THREE.BufferAttribute(new Uint8Array(0),3,true));return g}if(o.teil)g=teilen(g,o.teil);const P=g.attributes.position.array,N=g.attributes.normal.array,n=P.length/3,H=.085;g.computeBoundingBox();const b=g.boundingBox,X0=b.min.x-.2,Y0=b.min.y-.2,Z0=b.min.z-.2,nx=Math.ceil((b.max.x-X0+.2)/H),ny=Math.ceil((b.max.y-Y0+.2)/H),nz=Math.ceil((b.max.z-Z0+.2)/H),G=new Uint8Array(nx*ny*nz);
+ const A=V(),B=V(),C_=V();for(let i=0;i<n;i+=3){A.fromArray(P,i*3);B.fromArray(P,i*3+3).sub(A);C_.fromArray(P,i*3+6).sub(A);const k=Math.max(1,Math.ceil(Math.max(B.length(),C_.length(),B.distanceTo(C_))/(H*.8)));for(let u=0;u<=k;u++)for(let v=0;v<=k-u;v++){const x=A.x+B.x*u/k+C_.x*v/k,y=A.y+B.y*u/k+C_.y*v/k,z=A.z+B.z*u/k+C_.z*v/k;G[((z-Z0)/H|0)*nx*ny+((y-Y0)/H|0)*nx+((x-X0)/H|0)]=1}}
+ const W=new Uint8Array(n*3),M=new Map;for(let i=0;i<n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2],a=N[i*3],c=N[i*3+1],e=N[i*3+2],key=Math.round(x*200)+'_'+Math.round(y*200)+'_'+Math.round(z*200)+'_'+Math.round(a*6)+Math.round(c*6)+Math.round(e*6);let t=M.get(key);if(t===undefined){let s=0,w=0;const ox=x+a*.10,oy=y+c*.10,oz=z+e*.10;for(const[p,q,r]of RI){const d=p*a+q*c+r*e;if(d<.18)continue;w+=d;for(let k=0;k<6;k++){const f=WE[k],X=(ox+p*f-X0)/H|0,Y=(oy+q*f-Y0)/H|0,Z=(oz+r*f-Z0)/H|0;if(X<0||Y<0||Z<0||X>=nx||Y>=ny||Z>=nz)break;if(G[Z*nx*ny+Y*nx+X]){s+=d*(1-k*.13);break}}}t=cl(Math.pow(s/w,1.15)*1.25);M.set(key,t)}
+  W[i*3]=t*255;W[i*3+1]=cl(o.schlamm?.(x,y,z)||0)*255;W[i*3+2]=cl(o.russ?.(x,y,z)||0)*255}
+ g.setAttribute('aO',new THREE.BufferAttribute(W,3,true));g.computeBoundingSphere();return g}
+// ---------- Beschriftung: Schablonen auf einem Blatt, abgenutzt. Keine echten Zeichen oder Marken
+let BL=null;const FE={nr:[0,0,256,160],nr2:[256,0,256,160],warn:[0,160,512,64],hyd:[0,224,256,48],heb:[256,224,256,48],kein:[0,272,300,80],oel:[300,272,212,80],pfeil:[0,352,128,96],druck:[128,352,256,96],code:[384,352,128,96],strich:[0,448,512,64]};
+function blatt(){if(BL)return BL;const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),t=(s,x,y,f,w)=>{g.font=f;g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y,w)};g.fillStyle='#d9d2bf';
+ t('07',128,84,'900 150px "Arial Narrow",Impact,sans-serif',230);t('K-31',384,84,'900 110px "Arial Narrow",Impact,sans-serif',236);
+ for(let i=-1;i<18;i++){g.fillStyle=i%2?'#c9982c':'#15120e';g.beginPath();g.moveTo(i*32,224);g.lineTo(i*32+32,224);g.lineTo(i*32+64,160);g.lineTo(i*32+32,160);g.fill()}g.clearRect(0,224,512,288);
+ g.fillStyle='#d9d2bf';t('HYDRAULIK 210 BAR',128,248,'700 26px Arial,sans-serif',240);t('HEBEPUNKT',384,248,'700 30px Arial,sans-serif',230);t('NICHT BETRETEN',150,298,'700 32px Arial,sans-serif',280);t('SCHWENKBEREICH',150,332,'700 24px Arial,sans-serif',280);t('ÖL 12 L',406,312,'700 40px Arial,sans-serif',190);
+ g.beginPath();g.moveTo(64,360);g.lineTo(112,404);g.lineTo(80,404);g.lineTo(80,440);g.lineTo(48,440);g.lineTo(48,404);g.lineTo(16,404);g.fill();
+ g.strokeStyle='#b8452c';g.lineWidth=7;g.strokeRect(138,362,236,76);g.fillStyle='#b8452c';t('ACHTUNG',256,386,'800 36px Arial,sans-serif',210);t('HEISSE TEILE',256,418,'700 24px Arial,sans-serif',210);
+ g.fillStyle='#d9d2bf';for(let i=0,x=392;x<500;i++){const w=2+((i*7919)%5);g.fillRect(x,362,w,54);x+=w+2+((i*104729)%4)}t('7K 3110 84',446,430,'600 17px Arial,sans-serif',110);/* Strichliste: Fünferbündel, von Hand gemalt */g.strokeStyle='#d9d2bf';g.lineCap='round';{let s_=17;const z_=()=>(s_=(s_*16807)%2147483647)/2147483647-.5;for(let i=0;i<7;i++){for(let k=0;k<4;k++){g.lineWidth=5+z_()*2;const x=16+i*71+k*13;g.beginPath();g.moveTo(x+z_()*5,455+z_()*6);g.lineTo(x+z_()*6,505+z_()*6);g.stroke()}if(i<6){g.beginPath();g.moveTo(6+i*71,497+z_()*8);g.lineTo(66+i*71,462+z_()*8);g.stroke()}}}
+ // abgerieben: Löcher, Kratzer, ausgefranste Ränder
+ g.globalCompositeOperation='destination-out';let s=91;const z=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<5200;i++){g.globalAlpha=.25+.75*z();g.beginPath();g.arc(z()*512,z()*512,.4+z()*z()*3.2,0,7);g.fill()}for(let i=0;i<240;i++){g.globalAlpha=.3+.6*z();g.lineWidth=.5+z()*1.4;const x=z()*512,y=z()*512,a=z()*6.3,l=10+z()*50;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+ const T=new THREE.CanvasTexture(c);T.colorSpace=THREE.SRGBColorSpace;T.anisotropy=8;BL=new THREE.MeshStandardMaterial({map:T,color:0x9a958a,transparent:true,depthWrite:false,roughness:.85,metalness:0,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});return BL}
+// L: [Feld, Ort, Drehung (YXZ), Breite, Deckkraft-Neigung]
+export function schrift(L){const p=[],n=[],u=[],q=new THREE.Quaternion,e=new THREE.Euler,v=V();for(const[k,o,r,w]of L){const[x,y,b,h]=FE[k],H=w*h/b;q.setFromEuler(e.set(...r,'YXZ'));const N=V(0,0,1).applyQuaternion(q);for(const[i,j]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){v.set((i-.5)*w,(j-.5)*H,.012).applyQuaternion(q);p.push(v.x+o[0],v.y+o[1],v.z+o[2]);n.push(N.x,N.y,N.z);u.push((x+i*b)/512,1-(y+(1-j)*h)/512)}}
+ const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));const m=new THREE.Mesh(g,blatt());m.receiveShadow=true;m.name='schrift';return m}

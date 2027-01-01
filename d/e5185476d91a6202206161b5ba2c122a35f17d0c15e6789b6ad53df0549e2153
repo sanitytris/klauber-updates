@@ -95,6 +95,6 @@ export const E={
 export const QS=[1,1,1];
 // was sich gegenüber dem EU-Mech unterscheidet
 export const ART={E,schultern:['schulter','schulter'],rauch:[1.30,.30,-.55],
- /* Farbe: dunkles, verrußtes Oliv */ton:{satt:.50,f:[.43,.455,.40],k:'knecht'},tuch:[.075,.072,.055],tuchOrt:0,
+ /* Farbe: dunkles, verrußtes Oliv */lack:{k:'ru',farbe:[.070,.074,.050],ritze:[.38,.32,.26],staub:.20,satt:.82,ton:[.50,.52,.48]},tuch:[.075,.072,.055],tuchOrt:0,
  auge:[-.20,.447,1.50],rohre:[-.19,.19],hoehe:.78/* Tonhöhe der Kanone: tiefer und schwerer */,mg:{zwei:.17,ost:true}};
 export const TYP={f:3,n:'Mech RU, klein'};
