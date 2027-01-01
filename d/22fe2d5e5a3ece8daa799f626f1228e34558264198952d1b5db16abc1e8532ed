@@ -12,8 +12,8 @@ import {gestell} from './gestell.js';
 import {richtung as wegR} from './weg.js';
 import {FZ} from './fahrzeug.js';
 import {Unit,TY,WAR,flash} from './units.js';
-const PI=Math.PI,S=Math.sin,K=Math.cos,M=.40,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.random,rnd=(a,b)=>a+R()*(b-a),cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,wrap=a=>Math.atan2(S(a),K(a)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)};
-export const MTYP={f:1,hp:1900,v:3.4,run:11.5,rng:3,sicht:230,cd:[.35,.9],dmg:46,h:5.4,r:.95,k:'lauf',mech:'richter',pz:.30,tr_:3,w:{},gg:[.5,.4,1],n:'Nachtmahr'};
+const PI=Math.PI,S=Math.sin,K=Math.cos,M=.345,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.random,rnd=(a,b)=>a+R()*(b-a),cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,wrap=a=>Math.atan2(S(a),K(a)),ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*(3-2*t)};
+export const MTYP={f:1,hp:1900,v:5.4,run:17,rng:3,sicht:230,cd:[.35,.9],dmg:46,h:4.7,r:.78,flink:.62,k:'lauf',mech:'richter',pz:.30,tr_:4.6,w:{},gg:[.5,.4,1],n:'Nachtmahr'};
 export const MA_={fertig:0,fehler:null,naechst:0,tot:0,an:true};
 const A1=3.5,A2=3.9,SCH=[1.95,1.55,.05],NW=17,LW=.60; // Armlängen, Schulter, Zahl und Abstand der Wirbel
 let G_=null,Kn=null,baut=null,GEO=null,MAT=null,TM=null,AUG=null,BM=null,BK=null;const VOR=[];
@@ -56,10 +56,10 @@ const TEILE={
   // Rachen: dunkler Schlund mit Ringen
   b.auf().dreh([0,-.10,.40],[0,-.35,-.42],[[.40,0,'schwarz'],[.34,.25,'kante'],[.33,.3,'schwarz'],[.27,.5,'kante'],[.26,.55,'schwarz'],[.20,.8,'kante'],[.18,1,'schwarz'],[0,1,'schwarz']],18);for(let i=0;i<4;i++)b.auf().schlauch([[(i-1.5)*.17,-.15,-.15],[(i-1.5)*.22,-.60,-.10],[(i-1.5)*.15,-1.05,-.35]],.055,i%2?'rot':'schwarz',10)},
  // Riesenkiefer: in Ruhelage waagrecht nach vorn (+z), Drehpunkt am Kiefergelenk
- kiefer(b){for(const s of[-1,1]){b.auf().dreh([s*.48,0,0],[s*.68,0,0],[[0,0],[.19,0,'kante'],[.19,1,'kante'],[0,1]],16);b.auf(0,0,0).seite([[-.16,.10],[.30,.12],[.86,-.02],[1.34,.02],[1.44,-.16],[1.20,-.34],[.62,-.36],[.10,-.30],[-.18,-.12]].map(([z,y])=>[z,y]),s>0?.44:-.56,s>0?.56:-.44,{b:.035,f:'stahl'});b.auf(s*.57,-.12,.52,0,s*PI/2,.04).q(0,0,0,.72,.20,.05,{b:.018,f:'oliv'});
-   b.auf().dreh([s*.50,-.14,1.20],[s*.14,-.16,1.66],[[0,0],[.15,0,'stahl'],[.17,.3,'stahl'],[.15,1,'kante'],[0,1]],12);
-   for(let i=0;i<7;i++){const t=i/6,x=s*(t<.45?.06+.36*t/.45:.50),z=t<.45?1.62-.42*t/.45:1.20-.86*(t-.45)/.55,l=[.50,.34,.64,.38,.46,.30,.24][i];b.auf().dreh([x,.0,z],[x*1.03,l*.55,z-.02],[[0,0],[.052,0,'kante'],[.046,.4,'kante'],[.036,1,'kante']],8,{wi:4});b.auf().dreh([x*1.03,l*.55,z-.02],[x*.97,l,z-.08],[[0,0],[.036,0,'kante'],[.018,.55,'kante'],[.003,1,'kante'],[0,1]],8,{wi:4})}}
-  b.auf(0,-.20,1.60,.2).q(0,0,0,.34,.26,.20,{b:.05,f:'stahl'});b.auf(0,-.30,.95).q(0,0,0,.72,.07,.80,{b:.03,f:'schwarz'});for(let i=0;i<4;i++)b.auf(0,-.35,.55+i*.25).q(0,0,0,.80,.06,.07,{b:.015,f:'kante'})},
+ // Unterkiefer: schmale, feine Spange, vorn spitz zulaufend, mit langen dünnen Zähnen
+ kiefer(b){for(const s of[-1,1]){b.auf().dreh([s*.48,0,0],[s*.64,0,0],[[0,0],[.13,0,'kante'],[.13,1,'kante'],[0,1]],16);const P=[[.52,-.02,0],[.53,-.06,.45],[.47,-.10,.90],[.34,-.11,1.30],[.14,-.10,1.58]];for(let i=0;i<4;i++){const A=P[i],B=P[i+1],d=[.095,.088,.078,.066,.060];b.auf().dreh([s*A[0],A[1],A[2]],[s*B[0],B[1],B[2]],[[0,0],[d[i]*1.12,0,'kante'],[d[i],.10,'stahl'],[d[i+1],.92,'stahl'],[d[i+1]*1.12,1,'kante'],[0,1]],10)}b.auf().schlauch([[s*.46,-.12,.15],[s*.40,-.20,.70],[s*.24,-.19,1.25]],.026,'schwarz',10);
+   for(let i=0;i<7;i++){const t=i/6,x=s*(t<.45?.06+.34*t/.45:.45+.05*(t-.45)/.55),z=t<.45?1.57-.45*t/.45:1.12-.80*(t-.45)/.55,l=[.50,.34,.62,.36,.44,.28,.22][i];b.auf().dreh([x,-.06,z],[x*1.03,l*.50,z-.02],[[0,0],[.040,0,'kante'],[.034,.4,'kante'],[.026,1,'kante']],8,{wi:4});b.auf().dreh([x*1.03,l*.50,z-.02],[x*.97,l*.94,z-.08],[[0,0],[.026,0,'kante'],[.013,.55,'kante'],[.002,1,'kante'],[0,1]],8,{wi:4})}}
+  b.auf(0,-.11,1.60,.2).q(0,0,0,.26,.13,.11,{b:.03,f:'stahl'});for(let i=0;i<3;i++)b.auf(0,-.17,.55+i*.30).q(0,0,0,.84-.18*i,.035,.045,{b:.01,f:'kante'})},
  // Arme: schlanke Kästen aus Platten, innen Kolben und Kabel
  oberarm(b){b.auf().bolzen(0,0,0,.34,.56);b.auf().dreh([0,-.1,0],[0,-A1+.1,0],[[.17,0,'schwarz'],[.17,1,'schwarz']],12);ka(b,0,-1.25,.02,[.62,.70],[.46,.52],.95,'stahl',.04);ka(b,0,-2.55,.02,[.44,.50],[.64,.72],1.28,'oliv',.05);b.auf(0,-1.27,.02,-PI/2).loft(fl(.70,.78),0,fl(.70,.78),.07,{b:.015,f:'kante'});ka(b,0,-3.15,.0,[.36,.40],[.42,.46],.58,'stahl',.04);b.auf(0,-1.75,.40,-.05);blatt(b,.42,.55,1.10,.07,'stahl');b.auf().kolben([0,-.3,-.40],[0,-A1+.3,-.30],.10);for(const q of[-1,1])b.auf().schlauch([[q*.2,-.1,.25],[q*.42,-1.5,.20],[q*.2,-A1+.15,.16]],.045,q>0?'schwarz':'rot',12)},
  unterarm(b){b.auf().bolzen(0,0,0,.36,.62);b.auf().dreh([0,-.1,0],[0,-A2,0],[[.15,0,'schwarz'],[.15,1,'schwarz']],12);ka(b,0,-1.05,.02,[.66,.76],[.44,.50],.80,'stahl',.05);ka(b,0,-2.75,.02,[.40,.46],[.68,.78],1.68,'oliv',.05);b.auf(0,-1.07,.02,-PI/2).loft(fl(.75,.85),0,fl(.75,.85),.08,{b:.015,f:'kante'});ka(b,0,-3.55,.0,[.36,.44],[.40,.46],.78,'stahl',.04);b.auf(0,-1.75,.44,-.05);blatt(b,.50,.80,1.55,.08,'oliv');
@@ -115,18 +115,18 @@ class Modell{
 // ---------- Bewegung
 const _a=V(),_b=V(),_c=V(),_d=V(),_x=V(),_y=V(),_z=V(),_m=new THREE.Matrix4,_i=new THREE.Matrix4,_q=new THREE.Quaternion,_e=new THREE.Euler(0,0,0,'YXZ');
 function an(u){const o=u.mh=VOR.pop()||new Modell;u.me.m.removeFromParent();u.g.add(o.m);for(const q of o.um){q.neu=true;q.m.material=TM;q.m.visible=true;u.g.add(q.m)}for(const g of o.glut)g.visible=true;o.stufe(0);o.gst?.setz(false);Object.assign(o,{P:null,h:3.55,nei:.35,rol:0,kw:0,ph:R()*9,sl:null,cd:1,wut:0,vx:0,vz:0,tw:0,ruf:rnd(3,9),sa:R()<.5?1:-1});return o}
-const H0=3.55; // Höhe des Brustkorbs über dem Boden in Metern
+const H0=3.10; // Höhe des Brustkorbs über dem Boden in Metern
 // Hieb: Weg der Hand im Raum des Körpers [außen, hoch, vorn] in Einheiten, dazu Spreizung und Krümmung der Finger
 // dazu F: wohin die Finger zeigen, B: wohin der Handrücken zeigt (x = außen)
 const HIEB=[[0,[1.7,-3.4,3.2],.20,.35,[-.05,-.62,.80],[.30,.80,.55]],[.34,[3.6,3.9,-.4],.60,.0,[.30,.90,.15],[.25,.15,-1]],[.46,[3.0,3.3,2.8],.55,.0,[.10,.55,.85],[.2,.85,-.5]],[.60,[.2,-1.0,6.0],.34,.20,[-.30,-.45,.90],[.25,.90,.40]],[.72,[-1.8,-3.2,3.6],.15,.50,[-.75,-.60,.25],[.50,.45,.75]],[1,[1.7,-3.4,3.2],.20,.35,[-.05,-.62,.80],[.30,.80,.55]]];
 const mi=(a,b,q)=>a.map((v,j)=>lerp(v,b[j],q));
 function takt(t){let i=1;while(i<HIEB.length-1&&t>HIEB[i][0])i++;const a=HIEB[i-1],b=HIEB[i],q=cl((t-a[0])/(b[0]-a[0])),w=i==3||i==4?q:q*q*(3-2*q);return[mi(a[1],b[1],w),lerp(a[2],b[2],w),lerp(a[3],b[3],w),mi(a[4],b[4],w),mi(a[5],b[5],w)]}
 const RUHE=[[1.7,-3.5,3.1],[-.05,-.66,.76],[.30,.80,.60]],FAHRT=[[1.45,-.55,5.3],[-.10,-.16,1],[.20,1,.12]]/* schneller Flug: Klingen nach vorn gestreckt (Tristan, 01.01.2027, 18:20) */,GREIF=[[1.55,-.35,5.0],[-.10,-.12,1],[.25,1,.10]],_f=V(),_g=V(),_qh=new THREE.Quaternion;
-function haltung(u,o,dt,z={}){const e=q=>1-Math.exp(-dt*q),t=C.t+o.ph,ca=K(u.yaw),sa=S(u.yaw),vx=u.vel.x*ca-u.vel.z*sa,vz=u.vel.x*sa+u.vel.z*ca,tot=z.tot||0;o.vz+=(vz-o.vz)*e(3.5);o.vx+=(vx-o.vx)*e(3.5);const ge=cl(o.vz/11);
- o.nei+=((z.nei??(.38+.55*ge))-o.nei)*e(4);o.rol+=(cl(-o.vx*.05,-.35,.35)-o.rol)*e(3);const h=(z.h??H0-.55*ge)+(1-tot)*(.13*S(t*1.25)+.05*S(t*2.9));o.h+=(h-o.h)*e(z.h!=null?30:5);
+function haltung(u,o,dt,z={}){const e=q=>1-Math.exp(-dt*q),t=C.t+o.ph,ca=K(u.yaw),sa=S(u.yaw),vx=u.vel.x*ca-u.vel.z*sa,vz=u.vel.x*sa+u.vel.z*ca,tot=z.tot||0;o.vz+=(vz-o.vz)*e(3.5);o.vx+=(vx-o.vx)*e(3.5);const ge=cl(o.vz/14);
+ o.nei+=((z.nei??(.38+.55*ge))-o.nei)*e(4);o.rol+=(cl(-o.vx*.06,-.75,.75)-o.rol)*e(7);const h=(z.h??H0-.55*ge)+(1-tot)*(.13*S(t*1.25)+.05*S(t*2.9));o.h+=(h-o.h)*e(z.h!=null?30:5);
  const Ru=o.R;Ru.position.set((1-tot)*.35*S(t*.8),o.h/M,z.vor||0);Ru.rotation.set(o.nei,o.tw*.5,o.rol+.05*S(t*.9)*(1-tot));o.kw+=(cl(wrap(z.kopf||0),-1.1,1.1)-o.kw)*e(6);o.K.rotation.set(-o.nei*.78+.10*S(t*.7)*(1-tot)+(z.nick||0)-(o.ma||0)*.10,o.kw-o.tw*.5,.10*S(t*.53)*(1-tot));
  // Kiefer: hängt immer weit offen, beim Jagen und Zuschlagen reißt er ihn noch weiter auf und zittert dabei
- const mz=tot?.35:z.maul??(o.sl||o.wut>0?1:o.stu?.75:.30+.18*S(t*.55));o.ma=(o.ma||0)+(mz-(o.ma||0))*e(mz>(o.ma||0)?11:3);o.KF.rotation.x=.80+.58*o.ma+(o.ma>.6?.025*S(t*43):0);
+ const mz=tot?.35:z.maul??(o.sl||o.wut>0?1:o.stu?.90:.66+.14*S(t*.55));o.ma=(o.ma||0)+(mz-(o.ma||0))*e(mz>(o.ma||0)?11:3);o.KF.rotation.x=.80+.58*o.ma+(o.ma>.6?.025*S(t*43):0);
  o.gr=(o.gr||0)+((o.stu&&!tot?1:0)-(o.gr||0))*e(4);const fa=ge*(1-o.gr);
  // Arme
  o.m.updateMatrix();Ru.updateMatrix();const sl=o.sl;for(const a of o.arm){const s=a.s;let Z,F,B,sp=.16+.05*S(t*1.3+s),kr=.30+.12*S(t*1.1+s*2);if(z.arm){Z=z.arm(s);F=[-.05,-.35,.95];B=[.3,1,.2]}else if(sl&&(sl.s==s||sl.b)){const[q,x,y,f,b]=takt(cl(sl.t/sl.d-(sl.b&&s<0?.07:0)));Z=q;sp=x;kr=y;F=f;B=b}else{const w=k=>mi(mi(RUHE[k],FAHRT[k],fa),GREIF[k],o.gr);Z=w(0);F=w(1);B=w(2);Z[0]+=.18*S(t*.9+s);Z[1]+=.24*S(t*1.25+s*1.4)+s*.25;Z[2]+=.2*S(t*.7+s*2);sp+=.22*o.gr;kr*=1-.5*o.gr}
@@ -168,9 +168,12 @@ function lauf(u,dt){const o=u.mh||an(u),t=u.t,d=u.lodd();o.stufe(d<26?0:d<75?1:2
  const z=o.op&&(o.op==C.p?C.p.alive:!o.op.dead)?o.op:u.tgt&&u.tgt!=C.p&&!u.tgt.dead?u.tgt:null,s=u.sq;let v=0,b=u.yaw,bl=null,D=99,ko=.5*S(C.t*.45+u.id);if(z){const p=z==C.p?C.p.pos:z.pos,r=z==C.p?.3:z.t.r,dx=p.x-u.pos.x,dz=p.z-u.pos.z;D=Math.hypot(dx,dz);b=Math.atan2(dx,dz);bl=b;ko=wrap(b-u.yaw);const nah=D-r;
    // erst lauernd heran, auf den letzten 40 Metern stürzt er sich drauf
    if(nah>42)v=t.v*1.7;else{if(!o.stu){o.stu=1;if(C.t>(MA_.schrei||0)){MA_.schrei=C.t+6;o.wut=1.2;snd.ort1?.('x_gschrei',[u.pos.x,u.pos.y+4,u.pos.z],190,1.7,rnd(.58,.66))}}v=nah>7?t.run:nah>2.0?t.run*.55:nah<1.1?-1.5:0}if(nah>60)o.stu=0;
-   if(nah<3.1&&o.cd<0&&!o.sl&&Math.abs(wrap(b-u.yaw))<.6){hieb(u,R()<.34?1:0);o.cd=o.sl.d+rnd(...t.cd)}}
+   if(nah<2.9&&o.cd<0&&!o.sl&&Math.abs(wrap(b-u.yaw))<.6){hieb(u,R()<.34?1:0);o.cd=o.sl.d+rnd(...t.cd)}}
  else{o.stu=0;if(s){const dx=s.x+(u.ox||0)-u.pos.x,dz=s.z+(u.oz||0)-u.pos.z,q=Math.hypot(dx,dz);if(q>7){v=q>60?t.v*1.8:t.v;b=Math.atan2(dx,dz);D=q}}if(o.ruf<0){o.ruf=rnd(10,22);if(d<120)snd.ort1?.('x_glauer',[u.pos.x,u.pos.y+4,u.pos.z],110,1.1,rnd(.55,.65))}}
- if(v>0){const w=D>6?wegR(u,b,v,dt,D):b;u.turn(D>6?w:b,t.tr_*(v>6?1.1:.8),dt);u.dodge=0;u.go(u.pos.x+S(w)*20,u.pos.z+K(w)*20,v,dt,1)}else if(v<0){u.turn(bl,3,dt);u.go(u.pos.x-S(bl)*20,u.pos.z-K(bl)*20,-v,dt,1)}else{if(bl!=null)u.turn(bl,t.tr_,dt);u.go(u.pos.x,u.pos.z,0,dt)}u.place();u.g.rotation.x=u.g.rotation.z=0;
+ // Haken schlagen: schräg versetzt heran, Richtung wechselt unregelmäßig. Wird er getroffen oder ist es Zeit, huscht er kurz und sehr schnell zur Seite
+ o.hkT=(o.hkT||0)-dt;if(o.hkT<0){o.hkT=rnd(.28,.75);o.hkS=-(o.hkS||1);o.hkW=R()<.18?.1:rnd(.45,.95)}const jagt=z&&D>8&&v>4,zk=jagt?o.hkS*o.hkW*ss(8,18,D):0;o.hk=(o.hk||0)+(zk-(o.hk||0))*(1-Math.exp(-dt*9));o.huT=(o.huT??1)-dt;const wund=u.hp<(o.hpA??u.hp);o.hpA=u.hp;if(!o.hu&&jagt&&D<120&&(o.huT<0||wund&&o.huT<1.1)){const sei=R()<.5?-1:1;o.hu={t:0,w:b+sei*rnd(1.1,1.5)};o.huT=rnd(1.5,2.9);if(d<90)snd.ort1?.('n_schwung',[u.pos.x,u.pos.y+2,u.pos.z],80,1.1,rnd(.55,.68))}
+ if(o.hu){o.hu.t+=dt;const q=o.hu.w,t_=o.hu.t;if(d<140)for(let i=0;i<2;i++){const p=o.P[2+(R()*8|0)];puff({x:p.x+rnd(-.4,.4),y:p.y+rnd(-.5,.6),z:p.z+rnd(-.4,.4),vx:-S(q)*2,vz:-K(q)*2,s:.30,gs:.6,l:.55,a:.34,d:2,c:[.035,.022,.022]})}u.turn(b,t.tr_,dt);u.dodge=0;u.go(u.pos.x+S(q)*20,u.pos.z+K(q)*20,30,dt,1);if(t_>.26)o.hu=null;u.place();u.g.rotation.x=u.g.rotation.z=0}
+ else if(v>0){const w=D>6?wegR(u,b+o.hk,v,dt,D):b;u.turn(D>6?w-o.hk*.7:b,t.tr_*(v>6?1.1:.8),dt);u.dodge=0;u.go(u.pos.x+S(w)*20,u.pos.z+K(w)*20,v,dt,1)}else if(v<0){u.turn(bl,3,dt);u.go(u.pos.x-S(bl)*20,u.pos.z-K(bl)*20,-v,dt,1)}else{if(bl!=null)u.turn(bl,t.tr_,dt);u.go(u.pos.x,u.pos.z,0,dt)}u.place();u.g.rotation.x=u.g.rotation.z=0;
  const sl=o.sl;if(sl){sl.t+=dt;if(!sl.tr&&sl.t>sl.d*.56){sl.tr=1;if(!trifft(u,o)&&d<40)snd.ort1?.('n_schwung',[u.pos.x,u.pos.y+2,u.pos.z],50,1,.8)}if(sl.t>=sl.d)o.sl=null}
  const tw=sl?sl.s*.75*(ss(0,.34,sl.t/sl.d)-1.7*ss(.40,.66,sl.t/sl.d)+.7*ss(.72,1,sl.t/sl.d)):0;o.tw+=(tw-o.tw)*(1-Math.exp(-dt*16));
  if(d>420&&(u.zae=(u.zae|0)+1)%3)return;haltung(u,o,Math.min(dt,.1),{kopf:ko,nei:sl?.55+.35*ss(.35,.6,sl.t/sl.d)*(1-ss(.7,1,sl.t/sl.d)):undefined});tuch(u,o,dt);glut(u,o,dt,d);blutfaeden(u,o,dt);
