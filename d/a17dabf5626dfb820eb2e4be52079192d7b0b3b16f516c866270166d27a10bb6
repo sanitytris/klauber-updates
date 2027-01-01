@@ -1,0 +1,22 @@
+// Zuschauer der Kampfgrube: stehen am Geländer und hinter dem Wettstand, gehen beim Kampf mit und boxen bei Treffern in die Luft
+import * as THREE from 'three';
+import {KG,pol} from './grubendat.js';
+import {baueGegner,LEUTE} from './leute.js';
+import {NKF,NK,KFigur,KHaltung,ladeKampf,TYPEN,gang} from '../nahkampf.js';
+import {snd} from '../snd.js';
+const PI=Math.PI,Q=[],V3=THREE.Vector3,rnd=(a,b)=>a+Math.random()*(b-a);export const ZU={L:Q,laedt:0,fehler:null};
+// t, r, y, Blick zur Mitte verdreht um w, Art der Kleidung
+const PLATZ=[[-37.5,13.38,0,0,1],[-86,11.72,0,.25,0],[-92.5,11.75,0,-.2,3],[172,11.74,0,.15,2],[111.5,11.72,0,-.3,4],[117,11.78,0,.25,1],[-126,11.74,0,0,0]];
+const TON=[[.62,.55,.42],[.36,.40,.34],[.52,.30,.22],[.30,.32,.38],[.60,.44,.26],[.42,.40,.38],[.25,.24,.23]],JUBEL=['s7','s4','s6','s2','s1','s8','schwer'];
+async function lade(){await ladeKampf();const T=TYPEN();for(const[i,[t,r,y,w,a]]of PLATZ.entries()){const q=T[a%T.length],c=TON[i],teile=q.teile.map(([n,f],j)=>j==0?[n,[...c,.84]]:j==1?[n,[c[2]*.9+.08,c[1]*.8+.06,c[0]*.6+.08,.85]]:[n,f]),p=pol(t,r,y),b=baueGegner({id:'zu'+i,x:0,y:0,z:0,by:0,sn:256,...q,teile});b.f.m.visible=false;const gy=Math.atan2(KG.x-p[0],KG.z-p[2])+w;
+  b.ld=new V3(KG.x-p[0],9,KG.z-p[2]).normalize();b.so=0;Q.push({b,f:b.f,kf:new KFigur(b.f),geh:new KHaltung,x:p[0],y:p[1],z:p[2],gy,an:0,lod:-1,dt:0,i,ju:0,st:[.9,1.08,.86,1,1.12,.95,1.03][i],neu:1});await new Promise(r=>setTimeout(r,60))}}
+let n=0,lz=0,tot=0,lhp=100;
+export function zuschauer(dt,cam,drin){if(!drin){if(Q.length&&Q[0].f.m.visible)for(const o of Q)o.f.m.visible=false;return}if(!ZU.laedt){ZU.laedt=1;lade().catch(e=>{ZU.fehler=String(e?.stack||e);console.warn('Zuschauer',ZU.fehler)})}if(!Q.length)return;n++;const Z=NKF.Z,k=NKF.an?1:0,c=cam.position;
+ // Worauf sie anspringen: Trefferfolge, besiegte Gegner, Treffer am Spieler
+ let ju=0;if(k){const z=Z.zahl||0,g=NKF.G.reduce((s,e)=>s+(e.da&&e.zu=='tot'?1:0),0);if(z>lz)ju=Math.min(.7,.16+z*.05);if(g>tot)ju=1;if(Z.hp<lhp-5)ju=Math.max(ju,.5);lz=z;tot=g;lhp=Z.hp}if(ju>.3&&Math.random()<ju){const o=Q[1+Math.random()*(Q.length-1)|0];if(o)snd.ort1(Math.random()<.6?'n_schrei':'x_ruf',[o.x,1.5,o.z],40,ju>.9?.75:.45,o.st*rnd(.94,1.06),rnd(.05,.3))}
+ const S=LEUTE.S||(LEUTE.S=[]);for(const o of Q){const d=Math.hypot(o.x-c.x,o.z-c.z);o.f.m.visible=true;S.push([d,o.b]);if(ju&&o.i&&Math.random()<ju&&o.ju<=0)o.ju=rnd(.06,.4);o.dt+=dt;const takt=d<7?1:d<16?2:3;if(!o.neu&&(n+o.i)%takt)continue;const h=Math.min(.1,Math.max(.0005,o.dt));o.dt=0;o.neu=0;
+  // dem Kampf mit dem Blick folgen
+  const P=LEUTE.spieler,zi=k?Math.atan2(P.x-o.x,P.z-o.z):o.gy;let w=zi-o.gy;w-=Math.round(w/(2*PI))*2*PI;o.w=(o.w||0)+(Math.max(-.6,Math.min(.6,w))-(o.w||0))*(1-Math.exp(-h*2.5));const gy=o.gy+(o.i?o.w:o.w*.5);
+  const an=k&&o.i?1:0;o.an+=(an-o.an)*(1-Math.exp(-h*(an?2.2:1.4)));if(o.ju>0&&(o.ju-=h)<=0&&an){o.kf.spiel(JUBEL[Math.random()*JUBEL.length|0],{blende:.18,tempo:rnd(.8,1.05)});o.ju=0}if(o.kf.fertig||!/^(lauer|s|schwer)/.test(o.kf.k))o.kf.spiel(o.i%2?'lauer1':'lauer2',{blende:.35,ab:rnd(0,1),tempo:rnd(.8,1.1)});
+  o.f.beinY=gy;o.f.schritt(h,{x:o.x,y:o.y,z:o.z,gy,ny:0,vx:0,vz:0,hock:0,ziel:0,waffe:0,lad:-1,luft:0,frei:0,kopf:0,wind:.1,muede:0,tot:0,boden:null});o.kf.schritt(h);if(o.an>.01){gang(o.kf,o.geh,o.f,1-o.an);o.kf.male(o.x,o.y,o.z,gy,h,0)}
+  const L=d<3.6?0:d<11?1:2;if(L!=o.lod){o.lod=L;for(const[m,G]of o.b.netze)m.geometry=G[L]}}}

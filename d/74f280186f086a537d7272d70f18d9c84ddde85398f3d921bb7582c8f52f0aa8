@@ -1,0 +1,12 @@
+// Kampfgrube: Maße, die mehrere Dateien brauchen (kampfgrube.js baut, nahkampf.js kämpft dort, barschnitt.js öffnet die Hallenwand)
+// t = Winkel vom Eingang aus gemessen, nach rechts positiv; r = Abstand von der Mitte
+const PI=Math.PI;
+export const KG={x:-56,z:34,u:-3.6,r:11,r2:14.6,h:8.4,tx:-50.4,tb:1.1,th:2.72,wand:14.7};
+KG.e=Math.atan2(KG.tx-KG.x,-Math.sqrt(KG.r2**2-(KG.tx-KG.x)**2));
+export const pol=(t,r,y=0)=>{const a=KG.e+t*PI/180;return[KG.x+Math.sin(a)*r,y,KG.z+Math.cos(a)*r]};
+// Fallgitter der Gegner und das Tor des Spielers (Ende der Treppe)
+export const TORE=[150,-150,-60],HEIM=60;
+// Loch in der Südwand der Halle und freier Platz davor
+export const KG_TOR=[[KG.tx-KG.tb-.06,.03,14.2],[KG.tx+KG.tb+.06,KG.th+.06,18]],KG_VOR=[[-51.9,.014,9.2],[-48.0,3.2,14.3]];
+// Der ganze Raum: hier darf von der alten Hülle der Halle nichts mehr stehen
+export const KG_RAUM=[[KG.x-KG.r2-.4,KG.u-.9,16.75],[KG.x+KG.r2+.3,19.3,KG.z+KG.r2+.4]];

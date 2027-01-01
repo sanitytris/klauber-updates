@@ -1,6 +1,7 @@
 // Ort der Bar und feste Plaetze darin (eigene Masse: x am Fels entlang, z zum Schacht hin, 0/0 = Ecke hinten an der Bruecke).
 // Zum Versetzen nur ORT aendern: Weltort dieser Ecke, Drehung (nur in Vierteln) und sp=-1, wenn die Bar zur anderen Seite laeuft
 import {RO_} from './roehrendat.js';
+import {KG} from './grubendat.js';
 export const ORT={p:[-14,0,16.9],ry:0,sp:-1};
 export const welt=(x,y,z)=>{const c=Math.cos(ORT.ry),s=Math.sin(ORT.ry);x*=ORT.sp;return[ORT.p[0]+x*c+z*s,ORT.p[1]+y,ORT.p[2]-x*s+z*c]};
 export const lokal=(X,Z)=>{const c=Math.cos(ORT.ry),s=Math.sin(ORT.ry),a=X-ORT.p[0],b=Z-ORT.p[2];return[(a*c-b*s)*ORT.sp,a*s+b*c]};
@@ -47,4 +48,4 @@ export const STRAHL=[[41.5,-9.5,30.6, 65,22,109, 20500],[48,-5,27.6, 75,40,115, 
 export const VORBAU={x0:21.75,x1:37.05,z:30.2};
 export const KAMMER_B=[[22.3,-.75,16.75],[36.5,5.0,31.4]];
 // dazu alles, was im Rohr der Rüstkammer läge (roehre.js)
-export const BARLOCH=`{vec2 q=vP.xz-vec2(${RO_.x.toFixed(3)},${RO_.z.toFixed(3)});if(dot(q,q)<${((RO_.r+.45)**2).toFixed(3)}&&vP.y>${(RO_.u-2).toFixed(1)}&&vP.y<${(RO_.o+1).toFixed(1)})discard;}if(all(greaterThan(vP,vec3(${KAMMER_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${KAMMER_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;if(all(greaterThan(vP,vec3(${LOCH_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${LOCH_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;`;
+export const BARLOCH=`{vec2 q=vP.xz-vec2(${KG.x.toFixed(1)},${KG.z.toFixed(1)});if(vP.y>${(KG.u-.9).toFixed(2)}&&vP.y<19.3&&(dot(q,q)<${((KG.r2+.45)**2).toFixed(2)}||abs(vP.x-(${KG.tx.toFixed(2)}))<${(KG.tb+.3).toFixed(2)}&&vP.y>-.4&&vP.y<3.9&&vP.z>14.9&&vP.z<${KG.z.toFixed(1)}))discard;}{vec2 q=vP.xz-vec2(${RO_.x.toFixed(3)},${RO_.z.toFixed(3)});if(dot(q,q)<${((RO_.r+.45)**2).toFixed(3)}&&vP.y>${(RO_.u-2).toFixed(1)}&&vP.y<${(RO_.o+1).toFixed(1)})discard;}if(all(greaterThan(vP,vec3(${KAMMER_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${KAMMER_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;if(all(greaterThan(vP,vec3(${LOCH_B[0].map(v=>v.toFixed(3)).join(',')})))&&all(lessThan(vP,vec3(${LOCH_B[1].map(v=>v.toFixed(3)).join(',')}))))discard;`;
