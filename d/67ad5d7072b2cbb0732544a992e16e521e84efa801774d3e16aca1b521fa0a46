@@ -1,0 +1,15 @@
+// Wie viel Staub liegt zwischen Kamera und einem Punkt? Dieselbe Dichte wie in dichte() (aussen.js), hier im Mittel und auf dem Prozessor,
+// damit Feuer, Rauch und Funken in der Ferne genauso im Staub verschwinden wie die Landschaft daneben (Wunsch vom 1.1.2027, Vorlage Scorched Enclave)
+import {U} from './gfx.js';
+import {W} from './world.js';
+const N=7,HO=[1.2,12,36],M=new Map();let ma=-1;
+// optische Dicke zu einem Punkt: 0 klar, 1 noch 37 Prozent, 3 noch 5 Prozent
+function rechne(e,c,x,z){const f=U.uFog.value,st=U.uStorm.value,kg=U.uKg.value>.5?1-.5*st:0,h0=W.noTer?0:W.hAt(x,z),gr=(W.noTer?0:W.hAt(c.x,c.z))*.6,s=1+7*st,s2=st*st*.035;e.b=h0;
+  for(let j=0;j<3;j++)e[j]=0;
+  for(let i=0;i<N;i++){const t=(i+.5)/N,px=c.x+(x-c.x)*t,pz=c.z+(z-c.z)*t,g=W.noTer?0:W.hAt(px,pz);for(let j=0;j<3;j++){const y=c.y+(h0+HO[j]-c.y)*t,hh=Math.max(0,y-g);e[j]+=(f.x*.95*Math.exp(-Math.max(y-gr,-14)/f.y)+f.z)*s+s2+(hh<30?kg*.0150*Math.exp(-hh/4.8):0)}}
+  const d=Math.hypot(x-c.x,z-c.z);for(let j=0;j<3;j++)e[j]*=Math.hypot(d,h0+HO[j]-c.y)/N}
+export function staub(c,x,y,z){const t=U.uTime.value;if(t<ma){M.clear()}ma=t;const a=Math.floor(x/8),b=Math.floor(z/8),k=(a+2048)*4096+b+2048;let e=M.get(k);
+  if(!e){if(M.size>2500)M.clear();e=[0,0,0];e.t=-9;M.set(k,e)}
+  // die Felder laufen versetzt ab, damit nie alle im selben Bild neu gerechnet werden
+  if(t-e.t>.3){rechne(e,c,a*8+4,b*8+4);e.t=e.t<0?t-.3*((a*7+b*13&15)/16):t}
+  const h=y-e.b;if(h<=HO[0])return e[0];if(h<HO[1])return e[0]+(e[1]-e[0])*(h-HO[0])/(HO[1]-HO[0]);return e[1]+(e[2]-e[1])*Math.min(1,(h-HO[1])/(HO[2]-HO[1]))}
