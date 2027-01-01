@@ -109,7 +109,7 @@ class Modell{
   const an=(o,L)=>{const q=new G_.Umhang(o),n=o.tn;q.m.material=TM;{const a=q.g.attributes.aS.array;for(let i=0;i<a.length;i++)a[i]*=.50}q.an=[];for(let i=0;i<=n;i++){const t=i/n*(L.length-1),k=Math.min(L.length-2,t|0),f=t-k;q.an.push(V(...L[k].map((c,j)=>lerp(c,L[k+1][j],f))).add(V(0,.03*S(i*2.4),i%2?.05:-.05)))}q.d0=[];for(let i=0;i<n;i++)q.d0.push(q.an[i].distanceTo(q.an[i+1])*M*1.12);q.wk=1.25;return q};
   this.um=[an({a0:-1,a1:1,tn:20,tm:20,len:4.9,br:.9,u:0,uw:1.6},[[1.70,1.50,-.70],[1.05,1.90,-1.30],[0,2.05,-1.72],[-1.05,1.90,-1.30],[-1.70,1.50,-.70]]),an({a0:-1,a1:1,tn:7,tm:16,len:3.7,br:.5,u:1,uw:.9},[[2.25,1.25,.35],[2.25,1.35,-.20],[1.75,1.55,-.70]]),an({a0:-1,a1:1,tn:7,tm:16,len:4.3,br:.5,u:6,uw:.9},[[-1.75,1.55,-.70],[-2.25,1.35,-.20],[-2.25,1.25,.35]])];
   /* Der Umhang liegt immer über Rückgrat und Schweif, nie darunter */for(const q of this.um){q.vorn=1;q.hinten=()=>ueber(this,q)}
-  gestell(this,q=>GEO[q.k]?.[2],12,6)}
+  gestell(this,(q,k)=>GEO[q.k]?.[k],12,6)}
  stufe(k){if(k==this.st)return;this.st=k;for(const q of this.alle)q.geometry=GEO[q.k][k]}
 }
 // ---------- Bewegung

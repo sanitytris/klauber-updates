@@ -15,20 +15,22 @@ const stellt=(e,b)=>{e.b.copy(b);e.b.getCenter(v);const s=t3.min.subVectors(b.ma
 const taugt=o=>{const g=o.geometry,m=Array.isArray(o.material)?o.material[0]:o.material;return o.isMesh&&!o.isSkinnedMesh&&!g.isInstancedBufferGeometry&&!g.stk&&g.attributes.position&&m&&m.depthTest!==false&&m.colorWrite!==false};
 const G=new Map;
 const kasten=(M,b)=>{b.makeEmpty();let d=0;for(const o of M){const g=o.geometry;o.updateWorldMatrix(true,false);if(o.isInstancedMesh){if(!o.boundingBox)o.computeBoundingBox();t3.copy(o.boundingBox)}else{if(!g.boundingBox)g.computeBoundingBox();t3.copy(g.boundingBox)}if(t3.isEmpty()||!isFinite(t3.min.x+t3.max.x+t3.min.y+t3.max.y+t3.min.z+t3.max.z))continue;b.union(t3.applyMatrix4(o.matrixWorld));d+=((g.index||g.attributes.position).count/3)*(o.isInstancedMesh?o.count:1)}return d};
-function sammeln(){// Bereiche entstehen nach und nach, deshalb alle paar Sekunden nachsehen
- const T=new Map,nimm=(k,o)=>{let q=T.get(k);if(!q)T.set(k,q=[]);q.push(o)},tabu=new Set([HA.kessel?.gruppe,HA.schein,...LEUTE.alle.map(b=>b.f?.m)]),zone=new Map;for(const id in HA.mod||{})for(const l of HA.mod[id]||[])for(const m of l||[])zone.set(m,'m:'+id);
+// Bereiche entstehen nach und nach, deshalb alle paar Sekunden nachsehen. Ein Durchgang dauert am Stück 20 bis 40 ms (ein Ruckler alle 2,5 s),
+// deshalb in Häppchen von .3 ms je Bild. G gilt erst am Ende als neu
+let bis=0,lauf=null;const satt=()=>performance.now()>bis;
+function*sammeln(){ const T=new Map,nimm=(k,o)=>{let q=T.get(k);if(!q)T.set(k,q=[]);q.push(o)},tabu=new Set([HA.kessel?.gruppe,HA.schein,...LEUTE.alle.map(b=>b.f?.m)]),zone=new Map;for(const id in HA.mod||{})for(const l of HA.mod[id]||[])for(const m of l||[])zone.set(m,'m:'+id);
  // eine Gruppe als Ganzes; ist sie zu groß, ihre Teile einzeln (Fels und Hülle der Rüstkammer reichen weit in den Schacht, ihr Inneres nicht)
- const gruppe=(o,t)=>{const M=[];let haut=false;o.traverse(q=>{if(q.isSkinnedMesh)haut=true;if(q.geometry&&taugt(q))M.push(q)});if(!M.length||haut&&!t)return;if(t<3&&!haut){kasten(M,b3);b3.getSize(v);if(Math.max(v.x,v.y,v.z)>18&&o.children.length>1){for(const q of o.children){if(q.children.length)gruppe(q,t+1);else if(q.geometry&&taugt(q))nimm(q,q)}return}}for(const q of M)nimm(o,q)};
- for(const o of HA.scene.children){if(tabu.has(o)||o.isLight||o.isCamera)continue;if(zone.has(o)){if(taugt(o))nimm(zone.get(o),o);continue}if(o.isGroup)gruppe(o,0);else if(o.geometry&&taugt(o)&&!o.children.length)nimm(o,o)}
- for(const e of G.values())e.neu=0;
- for(const[k,M]of T){let e=G.get(k);const N=M.length;if(e)e.neu=1;if(e&&e.N==N&&e.fest>2)continue;const d=kasten(M,b3);b3.getSize(v);if(d<2500&&N<5||b3.isEmpty()||Math.max(v.x,v.y,v.z)>46){if(e)e.neu=0;continue}
-  if(!e){e=kiste();G.set(k,e);DK.L.push(e);e.neu=1}const R=e.roh,gleich=e.N==N&&R&&R.min.distanceTo(b3.min)+R.max.distanceTo(b3.max)<.4;e.fest=gleich?(e.fest||0)+1:0;e.N=N;e.M=M;(e.roh||=new THREE.Box3).copy(b3);let w=k;while(w&&typeof w!='string'&&!w.name)w=w.parent;e.name=typeof w=='string'?w:w?.name||'?';if(!gleich)e.z=0;stellt(e,b3.expandByScalar(RAND))}
- for(const e of G.values())e.tot=!e.neu}
+ const gruppe=function*(o,t){if(satt())yield;const M=[];let haut=false;o.traverse(q=>{if(q.isSkinnedMesh)haut=true;if(q.geometry&&taugt(q))M.push(q)});if(!M.length||haut&&!t)return;if(t<3&&!haut){kasten(M,b3);b3.getSize(v);if(Math.max(v.x,v.y,v.z)>18&&o.children.length>1){for(const q of o.children){if(q.children.length)yield*gruppe(q,t+1);else if(q.geometry&&taugt(q))nimm(q,q)}return}}for(const q of M)nimm(o,q)};
+ for(const o of[...HA.scene.children]){if(satt())yield;if(!o.parent)continue;if(tabu.has(o)||o.isLight||o.isCamera)continue;if(zone.has(o)){if(taugt(o))nimm(zone.get(o),o);continue}if(o.isGroup)yield*gruppe(o,0);else if(o.geometry&&taugt(o)&&!o.children.length)nimm(o,o)}
+ const da=new Set;
+ for(const[k,M]of T){if(satt())yield;let e=G.get(k);const N=M.length;if(e&&e.N==N&&e.fest>2){da.add(e);continue}const d=kasten(M,b3);b3.getSize(v);if(d<2500&&N<5||b3.isEmpty()||Math.max(v.x,v.y,v.z)>46)continue;
+  if(!e){e=kiste();G.set(k,e);DK.L.push(e)}da.add(e);const R=e.roh,gleich=e.N==N&&R&&R.min.distanceTo(b3.min)+R.max.distanceTo(b3.max)<.4;e.fest=gleich?(e.fest||0)+1:0;e.N=N;e.M=M;(e.roh||=new THREE.Box3).copy(b3);let w=k;while(w&&typeof w!='string'&&!w.name)w=w.parent;e.name=typeof w=='string'?w:w?.name||'?';if(!gleich)e.z=0;stellt(e,b3.expandByScalar(RAND))}
+ for(const e of G.values())e.tot=!da.has(e)}
 const zurueck=e=>{frei.push(e.q);e.q=null;e.o=0};
 // vor dem Zeichnen: Antworten einsammeln, Verdecktes für dieses Bild ausblenden, Kisten fürs Nachfragen bereitstellen
 export function vor(g,cam){verst.length=0;DK.weg=DK.netze=0;if(!DK.an||!HA.scene||self.__ohneDeckung)return;n++;gl=g.r.getContext();cam.getWorldPosition(c);cam.getWorldDirection(dir);
  if(!sz){sz=new THREE.Scene;sz.matrixWorldAutoUpdate=true;geo=new THREE.BoxGeometry(1,1,1);mat=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide})}
- const t=performance.now();if(t>neuT){neuT=t+2500;try{sammeln()}catch(e){console.warn('Deckung',String(e));DK.an=false;return}}
+ const t=performance.now();if(t>neuT&&!lauf)lauf=sammeln();if(lauf){bis=t+.3;try{if(lauf.next().done){lauf=null;neuT=performance.now()+2500}}catch(e){console.warn('Deckung',String(e));DK.an=false;return}}
  for(let i=off.length;i--;){const e=off[i];if(!gl.getQueryParameter(e.q,gl.QUERY_RESULT_AVAILABLE)){if(n-e.ab>30){off.splice(i,1);zurueck(e)}continue}const da=gl.getQueryParameter(e.q,gl.QUERY_RESULT);off.splice(i,1);zurueck(e);if(da)e.z=0;else{e.z++;e.p.copy(e.von);e.l=n;/* ragt die Kiste aus dem Bild, gilt die Antwort nur für diese Blickrichtung */if(e.ganz)e.d=null;else e.d=(e.dv||=new V3).copy(e.wohin)}}
  for(const b of LEUTE.alle){const m=b.f?.m;if(!m||b.f.stumm)continue;let e=DK.F.get(b);if(!e){e=kiste();e.M=[m];e.name='Leute';DK.F.set(b,e);DK.L.push(e)}e.tot=!m.visible;if(e.tot)continue;const x=m.position,y=m.position.y;b3.min.set(x.x-.9,y-.2,x.z-.9);b3.max.set(x.x+.9,y+2.3,x.z+.9);if(e.fx!==x.x||e.fz!==x.z||e.fy!==y){if(e.fx!==undefined&&Math.hypot(e.fx-x.x,e.fz-x.z)>.5)e.z=0;e.fx=x.x;e.fz=x.z;e.fy=y;stellt(e,b3)}}
  fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
