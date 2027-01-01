@@ -85,13 +85,21 @@ const E={
    // Wangenplatten, Schrauben, Kabel zum Rumpf
    b.seite([[-.86,.26],[-.94,.56],[.66,.56],[.84,.28]],s*.56-.05,s*.56+.05,{b:.025,f:'stahl'});b.seite([[-.95,.92],[-.86,1.14],[.30,1.12],[.62,.92]],s*.56-.045,s*.56+.045,{b:.025});b.niete([[s*.61,.41,-.70],[s*.61,.41,.50],[s*.605,1.03,-.72],[s*.605,1.03,.18]],.04,[s,0,0]);b.auf().schlauch([[s*.34,.34,-1.20],[s*.44,.22,-1.50],[s*.40,-.05,-1.45]],.05)}
   // Dach: Luke, Beobachtungsgerät vorn rechts, Kühlrippen, Gegengewicht hinten
-  b.auf().dreh([-.10,1.30,-.25],[-.10,1.41,-.25],[[.30,0,'kante'],[.30,.5,'stahl'],[.25,.8,'kante'],[0,1,'stahl']],20);b.auf(-.10,1.43,-.25).q(0,0,0,.26,.04,.06,{b:.01,f:'stahl'});/* Entfernungsmesser: Querrohr auf einem Drehfuß, an beiden Enden ein Fenster, in der Mitte das Gehäuse */b.auf().dreh([0,1.28,.38],[0,1.52,.38],[[.24,0,'kante'],[.24,.25,'stahl'],[.14,.35,'schwarz'],[.14,1,'schwarz']],18);b.auf(0,1.66,.38).q(0,0,0,.40,.30,.44,{b:.035,f:'oliv'});b.auf().dreh([-.74,1.66,.38],[.74,1.66,.38],[[0,0],[.115,0,'kante'],[.115,.06,'stahl'],[.10,.08,'stahl'],[.10,.92,'stahl'],[.115,.94,'kante'],[.115,1,'kante'],[0,1]],16);for(const q of[-1,1]){b.auf(q*.63,1.66,.42).q(0,0,0,.25,.26,.34,{b:.03,f:'stahl'});b.auf(q*.63,1.66,.595).q(0,0,0,.15,.15,.03,{b:.01,f:'schwarz'});b.auf(q*.63,1.80,.55).q(0,0,0,.27,.03,.24,{b:.008,f:'kante'})}b.auf(0,1.68,.605).q(0,0,0,.13,.10,.03,{b:.01,f:'schwarz'});
+  b.auf().dreh([-.10,1.30,-.25],[-.10,1.41,-.25],[[.30,0,'kante'],[.30,.5,'stahl'],[.25,.8,'kante'],[0,1,'stahl']],20);b.auf(-.10,1.43,-.25).q(0,0,0,.26,.04,.06,{b:.01,f:'stahl'});
   // zwei Antennen mit Federfuß
   for(const[x,z,h,n]of[[.40,-.98,2.75,-.16],[-.40,-.62,2.05,-.10]]){b.auf().dreh([x,1.14,z],[x,1.40,z-.02],[[.085,0,'kante'],[.085,.3,'stahl'],[.05,.4,'schwarz'],[.062,.5,'schwarz'],[.05,.6,'schwarz'],[.062,.7,'schwarz'],[.05,.8,'schwarz'],[.055,.95,'kante'],[0,1]],10,{wi:5});b.auf().rohr([x,1.38,z-.02],[x*1.08,1.38+h*.55,z+n*.45],.022,'schwarz',6).rohr([x*1.08,1.38+h*.55,z+n*.45],[x*1.20,1.38+h,z+n*1.5],.014,'schwarz',5)}
 for(let k=0;k<4;k++)b.auf(0,1.31+k*-.005,-.66-k*.13,-.25).q(0,0,0,.62,.07,.06,{b:.012,f:'schwarz'});
   b.auf(0,.66,-1.38).q(0,0,0,.72,.52,.20,{b:.04,f:'stahl'});b.auf().rohr([-.38,1.15,-1.05],[-.44,2.25,-1.25],.022,'schwarz',6);b.niete([[-.36,.40,1.36],[.36,.40,1.36]],.045,[0,.1,1])},
  // Rauchwerfer: drei Rohre an jeder Turmwange
  rauch(b,s){b.auf(0,0,0,-.55,s*.62).q(0,0,-.15,.92,.28,.18,{b:.04,f:'stahl'});for(let i=0;i<3;i++){const x=(i-1)*.29;b.auf(0,0,0,-.55,s*.62).dreh([x,0,-.12],[x,0,.52],[[0,0],[.10,0,'kante'],[.125,.2,'kante'],[.125,.34,'stahl'],[.112,.38,'oliv'],[.112,.80,'stahl'],[.13,.84,'kante'],[.13,.9,'rot'],[.11,1,'rot'],[0,1,'rot']],14,{wi:3})}},
+ // Entfernungsmesser auf der rechten Schulter: Querrohr mit zwei Fenstern, Gehäuse in der Mitte; Ursprung im Drehpunkt, der Fuß (t=1) steht fest
+ messer(b,t){if(t==1){b.auf().dreh([0,-.66,0],[0,-.22,0],[[.34,0,'kante'],[.34,.35,'stahl'],[.20,.5,'schwarz'],[.20,1,'schwarz']],18);b.auf(0,-.50,0).q(0,0,0,.70,.14,.62,{b:.03,f:'stahl'});return}
+  b.auf().dreh([0,-.24,0],[0,-.10,0],[[.27,0,'kante'],[.27,1,'stahl'],[0,1]],18);b.auf(0,.10,-.04).q(0,0,0,.52,.42,.78,{b:.045,f:'oliv'});b.auf(0,.33,-.10).q(0,0,0,.36,.06,.50,{b:.015,f:'stahl'});for(let i=0;i<3;i++)b.auf(0,.12,-.46-i*.05).q(0,0,0,.38-i*.04,.28,.03,{b:.008,f:'schwarz'});
+  b.auf().dreh([-.86,.10,.04],[.86,.10,.04],[[0,0],[.15,0,'kante'],[.15,.06,'stahl'],[.125,.08,'stahl'],[.125,.92,'stahl'],[.15,.94,'kante'],[.15,1,'kante'],[0,1]],18);for(const q of[-1,1]){b.auf(q*.74,.10,.10).q(0,0,0,.32,.34,.46,{b:.035,f:'stahl'});b.auf(q*.74,.10,.335).q(0,0,0,.20,.20,.03,{b:.01,f:'schwarz'});b.auf(q*.74,.28,.28).q(0,0,0,.35,.03,.30,{b:.008,f:'kante'});b.niete([[q*.905,.20,0],[q*.905,0,0]],.03,[q,0,0])}
+  b.auf().dreh([-.10,.12,.34],[-.10,.12,.44],[[0,0],[.10,0,'kante'],[.10,.8,'stahl'],[.075,1,'kante'],[0,.8,'schwarz']],14);b.auf(.13,.12,.355).q(0,0,0,.12,.12,.03,{b:.01,f:'schwarz'});b.auf().schlauch([[.2,-.05,-.40],[.34,-.30,-.48],[.22,-.52,-.25]],.04,'rot')},
+ // Flachradar auf einem Mast hinter der rechten Schulter; t=1 Mast, sonst die drehende Platte (Ursprung im Drehpunkt)
+ radar(b,t){if(t==1){b.auf().dreh([0,-3.37,0],[0,-.16,0],[[.15,0,'kante'],[.15,.05,'stahl'],[.085,.07,'stahl'],[.085,.55,'stahl'],[.11,.56,'kante'],[.11,.60,'kante'],[.065,.61,'stahl'],[.065,.93,'stahl'],[.13,.94,'kante'],[.13,1,'schwarz']],14);b.auf(0,-3.34,0).q(0,0,0,.46,.12,.46,{b:.03,f:'stahl'});b.auf().rohr([.0,-2.15,.04],[-.25,-1.95,.66],.045,'stahl',7);b.auf().schlauch([[.08,-3.25,.06],[.15,-1.7,.03],[.07,-.9,.07],[.10,-.25,.04]],.032,'schwarz');return}
+  b.auf().dreh([0,-.17,0],[0,-.02,0],[[.15,0,'kante'],[.15,.8,'stahl'],[0,1]],16);b.auf(0,.30,.02,-.14).q(0,0,0,1.20,.70,.13,{b:.03,f:'oliv'});b.auf(0,.30,.095,-.14).q(0,0,0,1.08,.58,.03,{b:.01,f:'schwarz'});for(let i=0;i<7;i++)b.auf(-.45+i*.15,.30,.112,-.14).q(0,0,0,.018,.56,.02,{b:.004,f:'stahl'});for(let i=0;i<3;i++)b.auf(0,.30,-.07-i*.0,-.14).q(0,(i-1)*.2,0,1.0,.05,.06,{b:.01,f:'kante'});b.auf(0,.14,-.17).q(0,0,0,.44,.28,.26,{b:.03,f:'stahl'})},
  // Halter dazu: Grundplatte auf dem Blech, zwei Streben, Kabel
  rauchH(b,s){b.auf(s*.02,0,-.10,0,0,s*.10).q(0,0,0,.12,.62,.80,{b:.03,f:'stahl'});for(const z of[-.36,.16])b.auf(s*.24,-.05,z-.05).q(0,0,0,.50,.13,.13,{b:.02,f:'kante'});b.niete([[s*.09,.22,-.38],[s*.09,.22,.18],[s*.09,-.22,-.38],[s*.09,-.22,.18]],.045,[s,0,0]);b.auf().schlauch([[s*.48,-.05,-.20],[s*.30,-.35,-.45],[s*.0,-.25,-.55]],.04,'rot')},
  // Minigun auf dem Turmdach: Gabel, Gehäuse, sechs Läufe; Ursprung im Schwenkpunkt
@@ -149,6 +157,7 @@ const QS=[1.08,1.12,1.12],teile=(E,a)=>({becken:d=>netz(d,E.becken),oL:d=>netz(d
  kopf:d=>a.E?zus([[netz(d,E.turm)],[netz(d,E.rauch,1),a.rauch],[netz(d,E.rauch,-1),[-a.rauch[0],a.rauch[1],a.rauch[2]]]]):netz(d,E.turm),
  mgG:d=>netz(d,E.dach),mgK:d=>netz(d,E.kanonchen,1),mgL:d=>netz(d,E.kanonchen,2),aL:d=>streck(netz(d,E.oberarm,1)),aR:d=>streck(netz(d,E.oberarm,-1)),vL:d=>netz(d,E.unterarm,1),vR:d=>netz(d,E.unterarm,-1),
  hL:d=>netz(d,E.hand,1,[.16,.50,.55]),hR:d=>netz(d,E.hand,-1,[.45,.85,.80]),kan:d=>netz(d,E.mk,1),rohr:d=>netz(d,E.mk,2),halter:d=>netz(d,E.raketen,1),rak:d=>netz(d,E.rakete),
+ ...(a.E?{}:{emF:d=>netz(d,E.messer,1),em:d=>netz(d,E.messer),raF:d=>netz(d,E.radar,1),ra:d=>netz(d,E.radar)}),
  gurt:d=>netz(d,GURT,{pfad:[[-1.5,.25,-2.0],[-2.2,-1.2,-2.8],[-3.2,-2.5,-3.1],[-4.2,-3.2,-2.5],[-4.85,-3.15,-1.0],[-4.62,-2.75,.30]]})});
 // fertigen Stahl umfärben: entsättigt und getönt, ganz am Ende der Rechnung
 const toene=(a,t)=>{const q=a.clone();q.uGt=a.uGt;q.fein_=a.fein_;q.von=a.von||a;q.onBeforeCompile=(s,r)=>{a.onBeforeCompile.call(a,s,r);s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>',`{float to_=dot(diffuseColor.rgb,vec3(.33,.5,.17));diffuseColor.rgb=mix(vec3(to_),diffuseColor.rgb,${t.satt.toFixed(2)})*vec3(${t.f.map(v=>v.toFixed(3)).join()});}\n#include <lights_physical_fragment>`)};q.customProgramCacheKey=()=>a.customProgramCacheKey.call(a)+t.k;return q};
@@ -172,6 +181,7 @@ class Modell{
   this.bein=[1,-1].map(s=>{const q=s>0?'L':'R',o=O(H,s*1.95),u=O(o,0,-L1),f=O(u,0,-L2);N('o'+q,o);N('u'+q,u);N('f'+q,f);return{s,o,u,f,h:V(s*1.95,0,0)}});
   const Ru=this.R=O(H,0,1.60);N('rumpf',Ru);/* beim EU-Mech sitzen Rumpf und Kopf tief zwischen den hohen Schultern */this.K=O(Ru,0,A.E?1.96:1.92-TIEF,A.E?-.42:-.10);N('kopf',this.K);if(!A.E)this.K.scale.setScalar(.82);
   this.mg=O(Ru,1.72,3.22,-.30);N('mgG',this.mg);this.mk=O(this.mg,0,.05,0);this.mk.scale.setScalar(1.05);N('mgK',this.mk);this.ml=O(this.mk);N('mgL',this.ml);
+  if(!A.E){const e=O(Ru,-1.74,3.30,-.28),q=O(Ru,-1.36,3.92,-1.58);N('emF',e);N('raF',q);this.em=O(e);N('em',this.em);this.ra=O(q);N('ra',this.ra)}
   // fest stehende Teile an den Armen stehen im Entwurf waagrecht: Gegendrehung zur Haltung dort
   const fest=(o,n,x=0,y=0)=>{QE(n,0,0,_qa).invert();o.quaternion.copy(_qa).multiply(QE(x,y,0,_qb))};
   this.arm=[1,-1].map(s=>{const q=s>0?'L':'R',a=O(Ru,s*SX,SY,SZ,.35,0,s*.19),v=O(a,0,-A1,0),h=O(v,0,-A2,0);N('a'+q,a);N('v'+q,v);N('h'+q,h,1.3);return{s,a,v,h,S:V(s*SX,SY,SZ),pi:-.2,wa:0,vor:.35}});
@@ -214,7 +224,7 @@ function haltung(u,k,dt,o={}){const F=k.F,ca=Math.cos(u.yaw),sa=Math.sin(u.yaw),
  const H=k.H,Ru=k.R,gang=cl((Z[0].z-Z[1].z)*.045,-.22,.22);H.position.set(-k.sw*-.30*(1-lf*.4)*1+(o.sx||0),k.y0,cl(mz*.35,-1.2,1.2)*(o.fest?0:1)+(o.vor||0)-k.rs*.10);H.rotation.set(cl(k.bz*.020,-.10,.12)+lf*.10+(o.hx||0),-gang,-k.sw*.045-cl(k.ne*.012,-.06,.06));
  const lehn=.05+lf*.10+cl(k.bz*.012,-.06,.08)-k.rs*.05+k.hu*.10*Math.sin(C.t*31)+(o.lehn||0)+k.hk*.12;Ru.rotation.set(lehn,k.tw+gang*1.6,k.sw*.035);const ne=H.rotation.x+lehn;
  // Kopf: schaut voraus, tastet ab, wenn nichts zu tun ist
- k.kw+=(cl(wrap((o.kopf??0)-k.tw),k.a.E?-1.2:-.8,k.a.E?1.2:.8)-k.kw)*e(4);k.K.rotation.set(-ne*.6,k.kw,0);
+ k.kw+=(cl(wrap((o.kopf??0)-k.tw),k.a.E?-1.2:-.8,k.a.E?1.2:.8)-k.kw)*e(4);k.K.rotation.set(-ne*.6,k.kw,0);if(k.em){/* Entfernungsmesser schaut dem Kopf etwas träger nach, das Radar dreht sich */k.ey=(k.ey||0)+(k.kw*1.1-(k.ey||0))*e(2.2);k.em.rotation.set(-ne*.8,k.ey,0);if(!u.dead)k.ra.rotation.y=(C.t*1.5+u.id)%(2*PI)}
  // Beine
  H.updateMatrix();_qc.copy(H.quaternion).invert();k.bein.forEach((b,i)=>{const f=F[i],n=f.n||0,yw=wrap(f.yaw-u.yaw),t=_a.copy(Z[i]);t.y+=KNO+Math.max(0,Math.sin(n))*1.35+Math.max(0,-Math.sin(n))*1.0;t.sub(H.position).applyQuaternion(_x_.copy(H.quaternion).invert());knick(b.o,b.u,b.h,t,L1,L2,_b.set(b.s*.16+Math.sin(yw)*.5,0,1));b.f.quaternion.copy(_x_.copy(H.quaternion).multiply(b.o.quaternion).multiply(b.u.quaternion).invert()).multiply(QE(n+(f.hang||0),yw+b.s*.07,0,_qb))});
  // rechter Arm trägt die Kanone, linker schwingt mit oder hebt die Raketen
@@ -300,7 +310,7 @@ function lauf(u,dt){const k=u.kn||an(u),t=u.t,d=u.lodd();k.stufe(d<24?0:d<70?1:2
  if(!far)haltung(u,k,Math.min(dt*(d>420?3:1),.1),{phi,quer,phiL,kopf:k.kopf});minigun(u,k,dt,d)}
 // ---------- Einhängen: läuft einmal, sobald richter.js seine eigenen Mechs angemeldet hat
 export function einhaengen(werk){if(G_)return;G_=werk;TY.knappe=KTYP;TY.knecht=KTYP2;const P=Unit.prototype,um=P.uMech,st=P.sturz,wr=P.wreck,ki=P.kill,th=P.think;
- P.uMech=function(dt,n){return klein(this)?lauf(this,dt):um.call(this,dt,n)};
+ P.uMech=function(dt,n){const v=klein(this);/* Modell noch nicht fertig geladen: steht so lange still */if(v&&!v.GEO)return;return v?lauf(this,dt):um.call(this,dt,n)};
  // Tod: sackt in die Knie, dann kippt er um
  P.sturz=function(dt){if(!klein(this)||!this.kn)return st.call(this,dt);const k=this.kn,d=this.dead;if(this.pk)loslassen(this);if(d<.95){k.hk=ss(0,.95,d)*2.1;this.vel.set(0,0,0);for(const f of k.F)if(f.t<1)f.t=1,f.p.copy(f.b);k.mgN=0;haltung(this,k,dt,{phi:-.6,lehn:.25*ss(.1,.9,d)})}else{this.dead=d-.9;st.call(this,dt);this.dead=d;this.g.position.y-=.75*(1-Math.min(1,(d-.95)/1.6))*0}};
  P.wreck=function(){const v=klein(this),k=v&&(this.kn||an(this));wr.call(this);if(k){for(const q of k.tuch)q.n.visible=false;if(k.auge)k.auge.visible=false;if(k.leu)k.leu.h=0;v.tot=1;this.fr=(R()<.5?1:-1)*.92}};
