@@ -1,0 +1,73 @@
+// Eigene Autos, zweite Fassung (2.1.2027): Karosserie, Innenraum, Motor, Räder und alle Umbauten in Einzelteilen. Gebaut mit quellen_mechs/autos/
+// Gleiche Bedienung wie die Klasse Wagen in auto.js: umbau, stufe, rollen, aufsetzen, licht, richten, muendung, frei
+import * as THREE from 'three';
+import {FZ,ladeFz,fuegen,stoffF} from './fahrzeug.js';
+import {LACKE,TURMP,Wagen} from './auto.js';
+const V3=THREE.Vector3,M4=THREE.Matrix4,PI=Math.PI;
+export const NEU=['keiler','schakal','natter','brecher2','kardinal','dornhai2'];  // fertige Karosserien der neuen Bauart
+export const LEER2={k:'keiler',motor:'r4',luft:0,ausp:0,front:0,pz:0,st:0,rad:1,kl:0,fw:0,ni:0,hp:0,fl:0,fi:0,he:0,dach:0,heck:0,turm:0,hturm:0,sp:0,haube:1,fe:0,la:1,tue:1,si:1,le:1,ka:1,an:0,li:0,hu:0,ku:0,tr:0,lack:0,mu:0,mf:0};
+// für die Lackmuster: Türmitte z, Türmitte y, Haubenmitte z, Nase z (Meter)
+const MITTE={keiler:[.05,.60,1.45,2.32],schakal:[-.03,.60,1.48,2.37],natter:[0,.53,1.40,2.38],brecher2:[.04,.60,1.52,2.40],kardinal:[.28,.66,1.45,2.34],dornhai2:[.04,.72,1.30,2.10]};
+// Aufladung je Motor: Gruppenendung im Paket au2_motor
+export const LUFT2={r4:['s','t','f'],r6:['s','t','tt'],v6:['s','t','k','f'],v8:['s','t','k','f'],bb:['s','t','k','f'],v10:['s','t'],v12:['s','t','k'],stern:[''],turb:[''],zwei:['k']};
+// ragt durch die Haube (1: Ausschnitt reicht, 2: passt unter keine Haube)
+export const HOCH2={r4:[0,0,0],r6:[0,0,0],v6:[0,0,1,0],v8:[0,0,1,1],bb:[1,0,1,1],v10:[0,0],v12:[1,0,1],stern:[2],turb:[1],zwei:[2]};
+const KUEHLER={stern:0,turb:0},GEM=['au2_motor','au2_rad','au2_innen','au2_kram'];
+export const PAKETE2=k=>['au2_'+k,'an2_'+k,...GEM];
+export const ladeWagen2=(r,k,prog,half=1,an=null)=>ladeFz(r,[...PAKETE2(k),...(an?.turm||an?.hturm?[TURMP]:[])],prog,half);
+export const daK2=k=>PAKETE2(k).every(n=>FZ.typ[n]);
+export const radR2=n=>FZ.typ.au2_rad.H.rr['rad'+n];
+// Höhe des Fahrwerks: Serie, Federn, Langhub, Stelzen, Ungetüm, tiefer gelegt
+export const FWH=[0,.05,.11,.17,.24,-.05];
+export const hub2=(c,H)=>{const R=radR2(c.rad),f=FWH[c.fw]??0;return Math.max(f,R+.035-H.rbogen[0])};
+export const HELL2=1.45;const _m=new M4,_e=new THREE.Euler,_q=new THREE.Quaternion,_s=new V3(1,1,1),_p=new V3;
+const mat=(p,rx=0,ry=0,rz=0,s=1,sx=1)=>new M4().compose(_p.set(...p),_q.setFromEuler(_e.set(rx,ry,rz,'YXZ')),_s.set(s*sx,s,s));
+// Feste Teile dieses Aufbaus: [Paket, Gruppe, Lage]
+export function gruppen2(c){const K='au2_'+c.k,Z='an2_'+c.k,TK=FZ.typ[K],H=TK.H,A=H.anker,L=[],add=(p,g,m=null)=>FZ.typ[p].geo[g]&&L.push([p,g,m||new M4]),b=g=>add(K,g),z=g=>add(Z,g),q=(g,m)=>add('au2_kram',g,m),inn=(g,m)=>add('au2_innen',g,m);
+  const hl=LUFT2[c.motor][Math.min(c.luft,LUFT2[c.motor].length-1)],ho=HOCH2[c.motor]?.[Math.min(c.luft,LUFT2[c.motor].length-1)]||0;
+  b('rumpf');b('dach');if(!c.front)b('front0');b('heck0');if(c.tue){b('tuer_l');b('tuer_r')}if(c.haube&&ho<2)b(ho&&TK.geo.haube2?'haube2':'haube');if(c.la&&!c.heck&&!c.hturm)b('lamellen');if(c.ka)b('kaefig');
+  if(c.fe==2)z('git');if(c.fe==3)z('lad');if(c.front)z('front'+c.front);z('ausp'+c.ausp);if(c.pz)z('pz'+c.pz);for(let i=1;i<=c.st;i++)z('st'+i);if(c.dach)z('dach1');if(c.heck)z('heck1');if(c.sp)z('sp'+c.sp);if(c.rad>1)z('kotf');
+  const mo=mat(H.mot);add('au2_motor',c.motor,mo);if(hl)add('au2_motor',c.motor+hl,mo);if(KUEHLER[c.motor]!==0){const ks=A.kuehl[3]||1,km=()=>mat(A.kuehl.slice(0,3),0,0,0,ks);add('au2_motor','kuehler',km());add('au2_motor','schlauch',km())}
+  const I=H.innen,B=H.brett;for(const s of[1,-1])inn('sitz'+c.si,mat([s*H.sitz[0],I[1],I[2]]));inn('pult',mat(B));inn('saeule',mat(B));inn('hebel',mat([0,I[1],I[2]]));if(c.an)inn('anh'+c.an,mat(A.anh));
+  for(let i=0;i<[0,2,3,4][c.ni||0];i++)q('flasche',mat(A.ni[i]));if(c.hp)q('hp'+c.hp+'f',mat(A.hp));if(c.fl)for(const s of[1,-1])q('fl'+c.fl,mat([s*A.fl[0],A.fl[1],A.fl[2]],0,s>0?0:PI));
+  if(c.fi)q('fi'+c.fi,mat(A.fi));if(c.he)q('he'+c.he,mat(A.he));if(c.li==1||c.li==3)if(!c.turm&&!c.dach)q('li1',mat(A.li1));if(c.li>=2){q('li2',mat(A.li2))}if(c.hu)q('hu'+c.hu,mat(A.hu));if(c.ku&&c.haube)q('ku'+c.ku,mat(A.ku));if(c.tr)q('tr1',mat(A.tr));return L}
+// Scheiben: dunkles, staubiges Glas, das spiegelt
+const GV=`#include <common>
+#include <logdepthbuf_pars_vertex>
+varying vec3 vP,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;
+#include <logdepthbuf_vertex>
+}`,GF=`#include <logdepthbuf_pars_fragment>
+uniform sampler2D tNoise;uniform vec3 uG;uniform float uS;varying vec3 vP,vN;void main(){
+#include <logdepthbuf_fragment>
+vec3 N=normalize(vN),V=normalize(cameraPosition-vP);float f=pow(1.-abs(dot(N,V)),3.),n=texture2D(tNoise,vP.xy*.9+vP.z*.7).r,m=texture2D(tNoise,vP.zy*2.3+vP.x).g,d=smoothstep(.35,.95,n*.6+m*.5)*.5+.12;gl_FragColor=vec4(uG*(vec3(.30,.34,.36)*(.10+1.6*f)+vec3(.42,.32,.22)*d*.55)*uS,clamp(.10+.5*f+d*.55,0.,.86));}`;
+export const glasStoff=(N,g=[1,1,1],s=1)=>new THREE.ShaderMaterial({vertexShader:GV,fragmentShader:GF,uniforms:{tNoise:{value:N},uG:{value:new V3(...g)},uS:{value:s}},transparent:true,depthWrite:false});
+export class Wagen2{
+  constructor(c,stoff=null,glas=null){this.neu=1;this.m=new THREE.Group;this.leib=new THREE.Group;this.m.add(this.leib);this.la={uLa:{value:new THREE.Vector4(1,1,1,1)},uLi:{value:new V3(0,.12,.6)}};this.mu={uMu:{value:new THREE.Vector4},uMz:{value:new THREE.Vector4}};this.mat={};this.eig=stoff;this.glasM=glas;this.weg=[];this.st=0;this.lenk=0;this.umbau(c)}
+  stoff(n){const la=/^a[un]2_(?!motor|rad|innen|kram)/.test(n)?{...this.la,...this.mu}:this.la;/* Muster nur auf Karosserie und Anbauteile */return this.mat[n]||(this.mat[n]=this.eig?this.eig(n,la):(()=>{const T=FZ.typ[n];return stoffF(T.ta,T.tn,T.H.fein,0,6,0,0,0,1,{...la,uHe:{value:n==TURMP?2.1:HELL2}})})())}
+  netz(geos,n,wo){const m=new THREE.Mesh(geos[0],this.stoff(n));m.lod=geos;m.castShadow=m.receiveShadow=true;wo.add(m);this.alle.push(m);return m}
+  farbe(i){const[,h,g]=LACKE[i]||LACKE[0],k=new THREE.Color(h);this.la.uLa.value.set(k.r,k.g,k.b,g)}
+  muster(i,f){const k=new THREE.Color((LACKE[f]||LACKE[0])[1]);this.mu.uMu.value.set(i|0,k.r,k.g,k.b);this.mu.uMz.value.set(...(MITTE[this.c.k]||MITTE.keiler))}
+  umbau(c){this.c={...LEER2,...c};c=this.c;const K='au2_'+c.k,Z='an2_'+c.k,H=this.H=FZ.typ[K].H,TM=FZ.typ.au2_motor,TR=FZ.typ.au2_rad,TI=FZ.typ.au2_innen,TS=FZ.typ.au2_kram,A=H.anker;for(const g of this.weg)g.dispose();this.weg=[];this.leib.clear();for(const o of[...this.m.children])if(o!=this.leib)this.m.remove(o);this.alle=[];
+    const D={};for(const[p,g,m]of gruppen2(c))(D[p]??=[]).push([p,g,m]);for(const p in D){const g=[0,1,2].map(s=>fuegen(D[p].map(([,k,m])=>[FZ.typ[p].geo[k][s],m])));this.netz(g,p,this.leib);this.weg.push(...g)}
+    // Scheiben
+    this.glas=null;if(!c.fe&&this.glasM){const g=fuegen(['glas_v','glas'].filter(k=>FZ.typ[K].geo[k]).map(k=>[FZ.typ[K].geo[k][0],new M4]));this.weg.push(g);const m=this.glas=new THREE.Mesh(g,this.glasM);m.renderOrder=5;m.lod=[g,g,g];this.leib.add(m)}
+    // was sich dreht: Lüfter, Lenkrad, Walze, Harpune
+    this.luefter=null;if(KUEHLER[c.motor]!==0){const o=this.luefter=this.netz(TM.geo.luefter,'au2_motor',this.leib);const ks=A.kuehl[3]||1;o.scale.setScalar(ks);o.position.set(A.kuehl[0],A.kuehl[1]+.16*ks,A.kuehl[2]-.15*ks)}
+    {const o=new THREE.Group,C=TI.H.lenk,B=H.brett;o.position.set(C[0]+B[0],C[1]+B[1],C[2]+B[2]);this.leib.add(o);this.rad=this.netz(TI.geo['lenk'+c.le],'au2_innen',o);this.radA=new V3(...TI.H.achse)}
+    this.walze=null;if(c.front==3){const u=FZ.typ[Z].H.ur.walze;this.walze=this.netz(FZ.typ[Z].geo.walze,Z,this.leib);this.walze.position.set(...u)}
+    this.harpune=null;if(c.hp){const o=this.harpune=this.netz(TS.geo['hp'+c.hp],'au2_kram',this.leib);o.position.set(...A.hp)}
+    // Geschütze wie bisher
+    this.turm={};const TU=FZ.typ[TURMP];if(TU)for(const[k,rueck]of[['turm',0],['hturm',1]]){const a=c[k]|0,T=TU.H;if(!a||!TU.geo['t'+a])continue;const u=A[k],sk=rueck?'bock':'kranz',f=this.netz(TU.geo[sk],TURMP,this.leib),t=new THREE.Group,r=new THREE.Group,o={a,rueck,dreh:t,heb:r,lauf:null,mz:T.mz[a],y:0,x:0};f.position.set(...u);t.position.set(u[0],u[1]+T.dreh[sk],u[2]);if(rueck)f.rotation.y=PI;this.leib.add(t);t.add(r);r.position.set(...T.achse[a]);this.netz(TU.geo['t'+a],TURMP,t);this.netz(TU.geo['r'+a],TURMP,r);if(a==3)o.lauf=this.netz(TU.geo.l3,TURMP,r);this.turm[k]=o;this.richten(k,0,.04)}
+    // Achsen und Räder, je Rad ein Felgenaufsatz
+    this.R=radR2(c.rad);this.hub=hub2(c,H);const bb=TR.H.rb['rad'+c.rad];this.achse=['achsV','achsH'].map((n,i)=>{const o=new THREE.Group,u=H.rad[i];o.position.set(0,this.R,u[2]);o.u=u;this.m.add(o);if(FZ.typ[K].geo[n])this.netz(FZ.typ[K].geo[n],K,o);
+      o.rad=[1,-1].map(s=>{const l=new THREE.Group,r=new THREE.Group;l.position.set(s*(u[0]+Math.max(0,bb-.107)*.45),0,0);o.add(l);l.add(r);const w=this.netz(TR.geo['rad'+c.rad],'au2_rad',r);if(s<0)w.rotation.y=PI;if(c.kl){const k=this.netz(TR.geo['kl'+c.kl],'au2_rad',r);k.position.x=s*bb*.86;if(s<0)k.rotation.y=PI}l.roll=r;return l});return o});
+    this.ruhe=this.R-H.rad[0][1]+this.hub;this.leib.position.set(0,this.ruhe,0);this.farbe(c.lack);this.muster(c.mu,c.mf);this.stufe(this.st,true);return this}
+  // Lenkrad drehen (Bogenmaß)
+  lenken(a){this.lenk=a;this.rad?.quaternion.setFromAxisAngle(this.radA,-a)}
+  rollen(s,l=0){for(const[i,a]of this.achse.entries())for(const r of a.rad){r.roll.rotation.x+=s/this.R;if(!i)r.rotation.y=l}this.lenken(l*3.2)}
+  zielen(seit,hoch){const o=this.harpune;if(o)o.rotation.set(-hoch,seit,0,'YXZ')}
+  frei(){for(const g of this.weg)g.dispose();for(const k in this.mat)this.mat[k].dispose();this.m.removeFromParent()}
+}
+for(const k of['stufe','aufsetzen','richten','muendung','licht'])Wagen2.prototype[k]=Wagen.prototype[k];
+// passende Klasse nach Karosserie
+export const istNeu=k=>NEU.includes(k);
