@@ -1,0 +1,15 @@
+// Waffe am Umbautisch zerlegen: bewegt jedes Teil auf seinem Weg (zerleg.js) und zeigt die Innenteile (w_innen), solange die Waffe offen ist
+import {ZERL} from './zerleg.js';
+import {WAF,ladeInnen} from './waffen.js';
+const V=(m,w,e)=>{const p=m.userData.p0||=m.position.clone();m.position.set(p.x+w[0]*e,p.y+w[1]*e,p.z+w[2]*e)};
+export const plan=id=>self.__browser&&/^(fn|scar|mk14)$/.test(id)?null:ZERL[id]||null;
+let I=null,lauf=null;
+export const innenHolen=r=>self.__browser?Promise.resolve(null):lauf||=ladeInnen(r,1).then(t=>I=t).catch(e=>{lauf=null;console.warn('Innenteile',String(e))});
+// e 0 = zusammengebaut, 1 = ganz offen
+export function zerlegt(G,id,e){const Z=plan(id),t=G?.nz.userData.teile,T=WAF[id];if(!Z||!t||!T)return false;const W=Z.w,weg=(m,w)=>V(m,w,e);
+ for(const n in t){const m=t[n];if(!m?.isObject3D||n=='mag2')continue;const w=W[n]||W[n.split('.')[0]];if(w&&n!='mag_lang')weg(m,w);else if(n=='mag_lang'&&W.mag)weg(m,[0,W.mag[1]-.02,W.mag[2]])}
+ const tr=n=>{for(const k in t)if(t[k]==n)return W[k]||[0,0,0];return[0,0,0]};
+ for(const m of G.anL||[]){const pl=m.userData.platz,w=W['+'+pl]||[0,0,0],o=m.parent==G.nz?[0,0,0]:tr(m.parent);weg(m,[w[0]-o[0],w[1]-o[1],w[2]-o[2]])}
+ if(G.sd&&W['+muend'])weg(G.sd,W['+muend']);
+ if(I&&!G.innen&&Z.i.length){G.innen=Z.i.map(([n,x,y,z,s,w])=>{const m=I.bau(n);m.position.set(...T.um(y,z,-x));m.scale.set(s[0],s[1],s[2]);m.userData.weg=w;G.nz.add(m);return m});G.innenNeu=1}
+ for(const m of G.innen||[]){m.visible=e>.03;weg(m,m.userData.weg)}return true}
