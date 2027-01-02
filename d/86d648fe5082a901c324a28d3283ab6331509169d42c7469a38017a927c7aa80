@@ -3,7 +3,7 @@ const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,PI=Math.PI,N=8,SW=PI*2/N,F_='"Saira Conde
 export const RAD={an:false,w:0,seg:[],s:0,x:0,y:0,klick:null};
 let cv=null,cx=null,gr=0,dp=1,alt=null;const HE=new Array(N).fill(0);
 // Weiße Umrisse der Waffen (aus den Modellen gerechnet), je Feld 640 x 224
-export const SIL=['gk','m4','groza','hammer','schlot','niet','pist','adler','mg','pkm','svd','lang','aa','vektor','p90','val','saiga','barrett','rpg','m32','fn','scar','mk14','rsass','ntw'];const bogen=new Image;bogen.decoding='async';bogen.src=new URL('ic/sil.webp',import.meta.url).href;
+export const SIL=['gk','m4','groza','hammer','schlot','niet','pist','adler','mg','pkm','svd','lang','aa','vektor','p90','val','saiga','barrett','rpg','m32','fn','scar','mk14','rsass','ntw','r500'];const bogen=new Image;bogen.decoding='async';bogen.src=new URL('ic/sil.webp',import.meta.url).href;
 const REIHE=16;/* Bogen mit 32 Plätzen */export const silStil=id=>{const i=SIL.indexOf(id);return`background:url(${bogen.src}) ${i%2*100}% ${(i>>1)/(REIHE-1)*100}%/200% ${REIHE*100}% no-repeat`};
 // Umriss der Waffe in der Hand für die Munitionsanzeige, rechtsbündig (leerer Rand rechts im Feld wird abgezogen)
 const RA={};export function silHud(id,b=176){const i=SIL.indexOf(id);if(i<0||!bogen.complete||!bogen.naturalWidth)return'';if(RA[id]===undefined){const k=document.createElement('canvas');k.width=80;k.height=28;const c=k.getContext('2d',{willReadFrequently:true});c.drawImage(bogen,i%2*640,(i>>1)*224,640,224,0,0,80,28);const d=c.getImageData(0,0,80,28).data;let m=0;for(let q=0;q<2240;q++)if(d[q*4+3]>60)m=Math.max(m,q%80);RA[id]=(79-m)/80}return`<i style="width:${b}px;height:${Math.round(b*.35)}px;margin-right:${-Math.round(RA[id]*b)}px;${silStil(id)}"></i>`}
@@ -37,7 +37,7 @@ export function radBild(dt){if(!cv||!RAD.an&&RAD.w<=0)return;RAD.w=clamp(RAD.w+(
     {const w=c.createRadialGradient(0,0,r0,0,0,r1);w.addColorStop(0,`rgba(10,9,8,${.20+.05*h})`);w.addColorStop(1,`rgba(10,9,8,${.36-.06*h})`);c.fillStyle=w;c.fill()}
     if(h>.01){const w=c.createRadialGradient(0,0,r0,0,0,r1);w.addColorStop(0,`rgba(255,255,255,${.02*h})`);w.addColorStop(1,`rgba(255,255,255,${.24*h})`);c.fillStyle=w;c.fill();c.beginPath();c.arc(0,0,r1+7*Z,a-SW/2+g*2-PI/2+(1-h)*.3,a+SW/2-g*2-PI/2-(1-h)*.3);c.lineWidth=3.2*Z;c.strokeStyle=`rgba(255,255,255,${.95*h})`;c.stroke()}
     const m=(r0+r1)/2+2*Z,x=Math.sin(a)*m,y=-Math.cos(a)*m,si=it?SIL.indexOf(it.id):-1,al=leer?.20:.80+.20*h,gr_=1+.07*h;c.save();c.globalAlpha=al;c.shadowColor=h>.5?'rgba(255,255,255,.40)':'rgba(0,0,0,.75)';c.shadowBlur=(h>.5?15:6)*Z*dp;
-    if(si>=0){if(bogen.complete&&bogen.naturalWidth){const b=(si>=5&&si<=7||si==20?186:168)*Z*gr_,hh=b*.35;c.drawImage(bogen,si%2*640,(si>>1)*224,640,224,x-b/2,y-hh/2-9*Z,b,hh)}}else if(it){const b=58*Z*gr_;c.drawImage(zeichen(it.id),x-b/2,y-b/2-9*Z,b,b)}c.restore();
+    if(si>=0){if(bogen.complete&&bogen.naturalWidth){const b=(si>=5&&si<=7||si==20||si==25?186:168)*Z*gr_,hh=b*.35;c.drawImage(bogen,si%2*640,(si>>1)*224,640,224,x-b/2,y-hh/2-9*Z,b,hh)}}else if(it){const b=58*Z*gr_;c.drawImage(zeichen(it.id),x-b/2,y-b/2-9*Z,b,b)}c.restore();
     if(it?.a!=null&&it.a!==''&&!leer)text(it.a,x,y+36*Z,17,600,.78+.22*h);
     if(q.L.length>1){const n=q.L.length,b=9*Z;for(let k=0;k<n;k++){c.globalAlpha=k==q.i?.95:.32;c.fillStyle='#fff';c.fillRect(x+(k-(n-1)/2)*(b+3.5*Z)-b/2,y+51*Z,b,2.2*Z)}c.globalAlpha=1}}
   // Mitte: nur Schrift und ein kleiner Zeiger

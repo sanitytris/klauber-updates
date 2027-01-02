@@ -14,10 +14,11 @@ const V3=THREE.Vector3,R=Math.random,rnd=(a,b)=>a+R()*(b-a),clamp=(x,a=0,b=1)=>x
 // b/bm: Aufweitung je Schuss und höchstens (rad); z/n/w: Stoß der Waffe nach hinten (m/s), Nicken und Drehen (rad/s); k Kamerastoß
 // f: Feuer [Größe in m, Stärke]; l Licht; h Hülse [Länge, Halbmesser, Art 0 Messing 1 Stahl 2 Schrot]; o Auswurf [seitlich, vor dem Griff]; t jede wievielte Patrone leuchtet
 // Form des Mündungsfeuers je Waffe (mfeuer.js)
-const FART={mg:'mg',pkm:'mg',niet:'pistole',adler:'pistole',fn:'pistole',pist:'pistole',hammer:'pistole',vektor:'pistole',p90:'pistole',schlot:'schrot',aa:'schrot',saiga:'schrot',lang:'bremse',barrett:'bremse',ntw:'bremse',rsass:'bremse',svd:'gewehr',rpg:'schrot',m32:'schrot'};
+const FART={mg:'mg',pkm:'mg',niet:'pistole',adler:'pistole',r500:'bremse',fn:'pistole',pist:'pistole',hammer:'pistole',vektor:'pistole',p90:'pistole',schlot:'schrot',aa:'schrot',saiga:'schrot',lang:'bremse',barrett:'bremse',ntw:'bremse',rsass:'bremse',svd:'gewehr',rpg:'schrot',m32:'schrot'};
 export const GEF={
  niet:{r:[1.45,1.35,9,.17,7],e:8.5,b:.0024,bm:.014,z:1.15,n:3.3,w:1.0,k:.46,f:[.20,.95],l:15,h:[.023,.0062,0],o:[.020,.01],t:0},
  adler:{r:[3.4,3.2,9,.38,5],e:6,b:.0045,bm:.022,z:2.1,n:5.4,w:1.7,k:.92,f:[.38,1.2],l:30,h:[.033,.0070,0],o:[.022,.01],t:0},
+ r500:{r:[6.2,5.9,9,.62,4],e:4.6,b:.006,bm:.022,z:3.2,n:8.6,w:2.2,k:1.35,f:[.52,1.35],l:44,h:[.0405,.0065,0],o:[-.045,.02],t:0},
  fn:{r:[.92,.80,10,.13,8],e:10,b:.0017,bm:.012,z:.86,n:2.3,w:.75,k:.36,f:[.21,.95],l:15,h:[.0288,.0039,0],o:[.020,.01],t:0},
  pist:{r:[1.12,1.05,9,.16,7],e:9,b:.0022,bm:.014,z:.95,n:2.9,w:.9,k:.38,f:[.17,.8],l:13,h:[.019,.0050,0],o:[.020,.01],t:0},
  hammer:{r:[.34,.085,7,.15,11],e:8,b:.0011,bm:.014,z:.62,n:.95,w:.55,k:.20,f:[.15,.65],l:9,h:[.019,.0050,0],o:[.022,.10],t:0},

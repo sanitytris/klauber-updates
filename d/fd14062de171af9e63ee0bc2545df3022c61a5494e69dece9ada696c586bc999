@@ -73,7 +73,7 @@ export const ZEICHEN=[
  {id:'tank',p:[29.7,-4.56,-45.2],a:0,auf:1,i:'tropfen',n:'Wassertank',u:'Trinkwasser für die Bewohner',v:0,h:-.20},
  {id:'schirm',p:[6.95,0,41.72],a:PI,i:'schirm',n:'Schlachtfeld-Wand',u:'Bilder von draußen',v:.3,h:.22}];
 export const SW={an:false,m:null,mods:{},fehler:null,L:[]};
-const SIL=['gk','m4','groza','hammer','schlot','niet','pist','adler','mg','pkm','svd','lang','aa','vektor','p90','val','saiga','barrett','rpg','m32','fn','scar','mk14','rsass','ntw'];
+const SIL=['gk','m4','groza','hammer','schlot','niet','pist','adler','mg','pkm','svd','lang','aa','vektor','p90','val','saiga','barrett','rpg','m32','fn','scar','mk14','rsass','ntw','r500'];
 // ---------- Blatt mit allen Symbolen und Schriften
 function blatt(bogen){const B=2048,cv=document.createElement('canvas'),c=cv.getContext('2d'),mi=f=>{c.font='600 60px '+f;return c.measureText('Werkbank mit Ersatzteilen').width};// ohne Saira Condensed sind die Ersatzschriften breiter und brauchen mehr Platz
   const BH=mi('"Saira Condensed",monospace')==mi('monospace')?8192:4096;cv.width=B;cv.height=BH;let x=0,y=0,hz=0;const F={};
