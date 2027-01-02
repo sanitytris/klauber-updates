@@ -8,11 +8,12 @@ const PI=Math.PI,RX={rx:PI/2},cl=(x,a,b)=>x<a?a:x>b?b:x;
 export const UM={S:null,probe:null};let GEF=null,GR=null;const gef=()=>GEF?Promise.resolve():import('./schuss.js').then(m=>{GEF=m.GEF;GR={};for(const k in GEF)GR[k]={r:[...GEF[k].r],z:GEF[k].z,n:GEF[k].n,f:[...GEF[k].f],g:{h:GEF[k].h,t:GEF[k].t,k:GEF[k].k,bm:GEF[k].bm,b:GEF[k].b}}}).catch(()=>{});
 // Lackierungen sind fertig, auf Wunsch von Tristan aber vorerst abgeschaltet: LACK_AN auf true bringt sie zurück
 export const LACK_AN=false;
-export const PLAETZE=[['umbau','Umbausatz'],['optik','Visier'],['muend','Mündung'],['lauf','Lauf'],['hand','Handschutz'],['griff','Vorderschaft'],['hgriff','Griff'],['mag','Magazin'],['schaft','Schaft'],['stuetze','Stütze'],['abzug','Abzug'],['mun','Munition'],['lack','Lackierung']];
+export const PLAETZE=[['umbau','Umbausatz'],['optik','Visier'],['muend','Mündung'],['lauf','Lauf'],['hand','Handschutz'],['griff','Vorderschaft'],['hgriff','Griff'],['mag','Magazin'],['schaft','Schaft'],['stuetze','Stütze'],['abzug','Abzug'],['motor','Motor'],['mun','Munition'],['lack','Lackierung']];
 // r Rückstoß, sp Streuung, hip Streuung aus der Hüfte (rad weniger), zoom Bildwinkel, mag Schuss, laut Hörweite, f Mündungsfeuer
 export const TEILE={
  // Umbausätze: dmg Schaden, rof Zeit je Schuss, rel Nachladezeit, am andere Munition, kl anderer Klang, g Werte für schuss.js (Hülse, Leuchtspur, Wucht)
- umbau:{n20:{n:'20 Millimeter',d:'Dickerer Lauf, eigener Verschluss und eigenes Magazin. Verschießt Sprenggranaten, jeder Treffer knallt.',w:{r:1.12,sp:1.5,dmg:.62,rof:1.06,rel:1.1,laut:1.1,f:1.2,am:'a_40',kl:'n20',extra:{je:1,spr:[4.2,260,.8]},g:{h:[.082,.0127,0],t:1}},p:{mark:3800,rohr:16,platte:18,schrott:30}},
+ umbau:{drei:{n:'Drei dicke Läufe',d:'Kaliber .50 aus drei Rohren. Langsamer, aber jeder Treffer reißt ein Loch.',w:{r:2.6,sp:.80,dmg:3.5,rof:2.6,mag:.5,rel:1.1,laut:1.35,f:1.35,am:'a_20',kl:'u50',g:{h:[.099,.0102,0],t:2,k:.62}},p:{mark:3600,rohr:18,platte:14,schrott:30}},
+  n20:{n:'20 Millimeter',d:'Dickerer Lauf, eigener Verschluss und eigenes Magazin. Verschießt Sprenggranaten, jeder Treffer knallt.',w:{r:1.12,sp:1.5,dmg:.62,rof:1.06,rel:1.1,laut:1.1,f:1.2,am:'a_40',kl:'n20',extra:{je:1,spr:[4.2,260,.8]},g:{h:[.082,.0127,0],t:1}},p:{mark:3800,rohr:16,platte:18,schrott:30}},
   u50:{n:'.50 BMG Vollautomat',d:'Dicker Lauf, riesiges Magazin. Reißt Mechs auf und tritt wie ein Pferd.',w:{r:2.5,sp:1.15,hip:-.016,dmg:4.3,rof:1.68,rel:1.45,laut:1.7,f:1.5,am:'a_20',kl:'u50',g:{h:[.099,.0102,0],t:2,k:1.5,bm:.030,b:.0034}},p:{mark:3200,rohr:14,platte:16,schrott:30}},
   mg:{n:'Sturm-MG',d:'Schwerer Rippenlauf, Trommel, Zweibein. Aus der AK wird ein leichtes MG.',w:{r:.72,sp:.80,hip:-.006,dmg:1.12,rof:.94,mag:2.5,rel:1.35,laut:1.1,g:{t:3}},p:{mark:1400,rohr:9,platte:8,schrott:18}},
   r54:{n:'7,62 × 54R',d:'Die Patrone aus Mosin-Nagant und russischem MG. Schlägt viel härter ein.',w:{r:1.75,sp:.78,hip:-.008,dmg:1.95,rof:1.32,mag:.8334,rel:1.12,laut:1.3,f:1.25,am:'a_54',kl:'r54',g:{h:[.0537,.0062,1],t:4,k:.95}},p:{mark:1900,rohr:9,platte:10,schrott:16}},
@@ -26,7 +27,8 @@ export const TEILE={
   gross:{n:'Großes Zielfernrohr',d:'Langes Rohr mit Verstelltürmen. Für Ziele weit draußen.',w:{sp:.70,zoom:.42,hip:-.004,scope:true},p:{mark:780,optik:5,platine:1}},
   mini:{n:'Mini-Reflexvisier',d:'Sitzt auf dem Verschluss und läuft beim Schießen mit.',w:{sp:.84,zoom:.94},p:{mark:140,optik:1}},
   lupe:{n:'Vergrößerer',d:'Sitzt hinter dem Leuchtpunktvisier, das schon auf der Waffe ist.',w:{sp:.88,zoom:.58},p:{mark:320,optik:2}}},
- muend:{komp:{n:'Kompensator',d:'Drückt den Lauf nach unten.',w:{r:.80,laut:1.08},p:{mark:120,rohr:1,schrott:3}},
+ muend:{haecks:{n:'Häckslerkranz',d:'Acht Klingen, die mitdrehen. Wer zu nah kommt, bereut es.',w:{r:1.05,sp:1.08,extra:{haecks:95}},p:{mark:760,platte:8,schrott:14}},blitz:{n:'Flammtrichter',d:'Geschlitzter Trichter um alle Läufe. Du siehst beim Feuern wieder, wohin du schießt.',w:{r:.92,laut:.92,f:.38},p:{mark:380,platte:4,rohr:1}},
+  komp:{n:'Kompensator',d:'Drückt den Lauf nach unten.',w:{r:.80,laut:1.08},p:{mark:120,rohr:1,schrott:3}},
   bremse:{n:'Mündungsbremse',d:'Nimmt am meisten Rückstoß, dafür hört dich jeder.',w:{r:.67,laut:1.28,f:1.25},p:{mark:240,rohr:2,platte:1}},
   feuer:{n:'Mündungsfeuerdämpfer',d:'Kaum noch Blitz, etwas leiser.',w:{r:.95,laut:.86,f:.32},p:{mark:140,rohr:1,draht:2}},
   choke:{n:'Würgebohrung',d:'Hält die Schrotgarbe länger zusammen.',w:{sp:.70},p:{mark:160,rohr:1,platte:1}},
@@ -40,7 +42,7 @@ export const TEILE={
   stopp:{n:'Handstopp',d:'Klein und leicht, die Hand sitzt immer gleich.',w:{r:.93,sp:.93},p:{mark:70,schrott:3}},
   laser:{n:'Laser',d:'Trifft besser, wenn du aus der Hüfte schießt.',w:{hip:.0068},p:{mark:200,platine:1,optik:1}},
   bein:{n:'Zweibein',d:'Schwer, aber die Waffe liegt wie auf Schienen.',w:{r:.72,sp:.90,hip:-.004},p:{mark:220,rohr:3,schrott:5}}},
- mag:{lang:{n:'Verlängertes Magazin',d:'Halb so viel Patronen noch einmal dazu.',w:{mag:1.5},p:{mark:200,platte:1,draht:2}},
+ mag:{kasten:{n:'Großer Kasten',d:'Doppelt so viel Gurt. Zieht dir die Arme lang.',w:{mag:2,hip:-.003,rel:1.15},p:{mark:640,platte:6,draht:4}},lang:{n:'Verlängertes Magazin',d:'Halb so viel Patronen noch einmal dazu.',w:{mag:1.5},p:{mark:200,platte:1,draht:2}},
   trommel:{n:'Trommelmagazin',d:'Doppelt so viele Schuss. Schwer, aus der Hüfte ungenauer.',w:{mag:2,hip:-.003,sp:1.03},p:{mark:420,platte:3,draht:4}}},
  lauf:{stummel:{n:'Kurzer Lauf',d:'Zehn Zentimeter weniger. Schnell gezogen, tritt noch härter.',w:{r:1.22,sp:1.45,hip:.008,dmg:.92,laut:1.12,f:1.4},p:{mark:380,rohr:2,platte:1}},jagd:{n:'Jagdlauf',d:'Ein Lauf wie ein halbes Gewehr. Trifft weit und hart.',w:{r:.84,sp:.58,hip:-.006,dmg:1.14},p:{mark:620,rohr:5,platte:3}},
   gewinde:{n:'Gewindelauf',d:'Der Lauf schaut vorn heraus, mit Gewinde für den Schalldämpfer.',w:{sp:.90},p:{mark:130,rohr:1}},lang:{n:'Langer Lauf',d:'Neun Zentimeter mehr Lauf. Genauer, aber sperriger.',w:{sp:.82,r:.95,hip:-.002},p:{mark:280,rohr:4,platte:1}}},
@@ -57,6 +59,7 @@ export const TEILE={
   polster:{n:'Schulterpolster',d:'Dickes Gummi, das den Stoß schluckt.',w:{r:.88},p:{mark:90,stoff:3}},
   backe:{n:'Wangenauflage',d:'Das Auge liegt immer an derselben Stelle.',w:{sp:.80,r:.96},p:{mark:110,stoff:2,platte:1}}},
  abzug:{leicht:{n:'Leichter Abzug',d:'Kurzer Weg, kaum Widerstand. Du schießt schneller, aber unruhiger.',w:{rof:.70,sp:1.15},p:{mark:260,servo:1,schrott:3}},schwer:{n:'Matchabzug',d:'Trockener Druckpunkt. Jeder Schuss sitzt.',w:{sp:.72,rof:1.12},p:{mark:280,servo:1,platte:1}}},
+ motor:{stark:{n:'Starker Motor',d:'Mehr Kupfer, mehr Strom. Die Läufe sind sofort da und drehen viel schneller.',w:{rof:.60,r:1.12,sp:1.12,laut:1.06,extra:{dreh:.32}},p:{mark:980,servo:3,draht:8,platine:1}}},
  stuetze:{sporn:{n:'Erdsporn',d:'Drittes Bein mit Kugelfuß unter dem Schaft. Ruhig wie auf einem Tisch.',w:{r:.88,sp:.72},p:{mark:260,rohr:2,platte:2}}},
  // Munition: nur andere Patronen, kein sichtbares Teil. extra landet direkt in den Werten der Waffe (spr: Umkreis, Schaden, Größe der Explosion)
  mun:{schrot:{n:'Schrotpatronen',d:'Neun Kugeln statt einer. Aus der Nähe verheerend, auf Entfernung wertlos.',w:{dmg:.155,sp:6.5,extra:{pel:9}},p:{mark:320,pulver:4,schrott:8}},voll:{n:'Volle Ladung',d:'So viel Pulver, wie die Trommel gerade noch aushält.',w:{dmg:1.25,r:1.3,laut:1.15,f:1.3},p:{mark:420,pulver:8}},
@@ -85,7 +88,7 @@ export const moeglich=(id,pl,c)=>pl=='lack'?LACK_AN?Object.keys(LACK):[]:pl=='um
 export const cfg=id=>UM.probe?.id==id?UM.probe.c:UM.S?.()?.umbau?.[id]||{};
 export const cfgNeu=id=>{const S=UM.S();S.umbau||={};return S.umbau[id]||={an:{},hat:[],lack:'ohne'}};
 // Alle Wirkungen zusammen
-export function wirkung(id,c=cfg(id)){const w={r:1,sp:1,hip:0,zoom:1,mag:1,laut:1,f:1,dmg:1,rof:1,rel:1},K=satz(id,c);for(const[pl]of PLAETZE){const t=TEILE[pl]?.[c.an?.[pl]];if(!t||!moeglich(id,pl,c).includes(c.an[pl]))continue;for(const k in t.w)k=='hip'?w.hip+=t.w.hip:typeof t.w[k]!='number'?w[k]=t.w[k]:k=='zoom'&&K&&w.zoom<.6?0:k=='mag'&&w.mag>2?0:w[k]*=t.w[k]}if(K?.ohne?.optik&&!K.ohne.optik.eisen&&c.an.optik&&TEILE.optik[c.an.optik]){const q=TEILE.optik[c.an.optik].w;w.zoom=q.zoom||1;w.scope=q.scope}return w}
+export function wirkung(id,c=cfg(id)){const w={r:1,sp:1,hip:0,zoom:1,mag:1,laut:1,f:1,dmg:1,rof:1,rel:1},K=satz(id,c);for(const[pl]of PLAETZE){const t=TEILE[pl]?.[c.an?.[pl]];if(!t||!moeglich(id,pl,c).includes(c.an[pl]))continue;for(const k in t.w)k=='hip'?w.hip+=t.w.hip:k=='extra'?w.extra={...w.extra,...t.w.extra}:typeof t.w[k]!='number'?w[k]=t.w[k]:k=='zoom'&&K&&w.zoom<.6?0:k=='mag'&&w.mag>2?0:w[k]*=t.w[k]}if(K?.ohne?.optik&&!K.ohne.optik.eisen&&c.an.optik&&TEILE.optik[c.an.optik]){const q=TEILE.optik[c.an.optik].w;w.zoom=q.zoom||1;w.scope=q.scope}return w}
 // ---------- Maße aus dem Modell
 const MS={};function mass(id,T){if(MS[id])return MS[id];const P0=T.geo[0].attributes.position.array,J=[...new Set(T.geo[0].index.array)],P=new Float32Array(J.length*3);/* nur Ecken, die auch gezeichnet werden */J.forEach((j,i)=>{for(let k=0;k<3;k++)P[i*3+k]=P0[j*3+k]});const Q=PASST[id]||{},m=MS[id]={},H=(z,r,b=.013)=>{let o=-9,u=9,s=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+2]-z)<r){if(Math.abs(P[i])<b){o=Math.max(o,P[i+1]);u=Math.min(u,P[i+1])}s=Math.max(s,-P[i])}return o<-8&&b<.09?H(z,r*1.6,b*2):{o,u,s}};
   // nur feste Teile zählen für die Unterkante des Vorderschafts
