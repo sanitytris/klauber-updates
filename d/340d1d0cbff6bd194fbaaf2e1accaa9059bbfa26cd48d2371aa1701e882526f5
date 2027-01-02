@@ -170,8 +170,8 @@ export function schritt(dt,cam,gfx){const c=cam.position;kachelWahl(cam);streuSc
 export async function stapel(r,url,[S0,C,n],half,srgb,zu){const S=S0/half,bh=async(u,C,n)=>createImageBitmap(await(await hol(B0+u)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none',...(half>1?{resizeWidth:C*S,resizeHeight:Math.ceil(n/C)*S,resizeQuality:'medium'}:{})}),[b,b2]=await Promise.all([bh(url,C,n),zu?bh(...zu):0]);
   const gl=r.getContext(),t=gl.createTexture(),lv=Math.floor(Math.log2(S))+1;r.state.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,t);gl.texStorage3D(gl.TEXTURE_2D_ARRAY,lv,srgb?gl.SRGB8_ALPHA8:gl.RGBA8,S,S,n+(zu?zu[2]:0));for(const[k,v]of[[gl.UNPACK_FLIP_Y_WEBGL,false],[gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false],[gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE],[gl.UNPACK_ALIGNMENT,4],[gl.UNPACK_ROW_LENGTH,0]])gl.pixelStorei(k,v);
   const auf=(b,C,n,o)=>{for(let k=0;k<n;k++){gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,k%C*S);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,(k/C|0)*S);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,k+o,S,S,1,gl.RGBA,gl.UNSIGNED_BYTE,b)}b.close()};auf(b,C,n,0);if(zu)auf(b2,zu[1],zu[2],n);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0);
-  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);for(const[a,c]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,a,c);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D_ARRAY,e.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-  const x=new THREE.DataArrayTexture(null,1,1,1);x.version=0;const p=r.properties.get(x);p.__webglTexture=t;p.__webglInit=true;p.__version=0;r.resetState();packeStapel(r,x,S,n+(zu?zu[2]:0),lv,srgb,8);await BC.platz();return x}
+  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);for(const[a,c]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,a,c);const e=gl.getExtension('EXT_texture_filter_anisotropic');if(e)gl.texParameterf(gl.TEXTURE_2D_ARRAY,e.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(srgb?8:4,gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  const x=new THREE.DataArrayTexture(null,1,1,1);x.version=0;const p=r.properties.get(x);p.__webglTexture=t;p.__webglInit=true;p.__version=0;r.resetState();packeStapel(r,x,S,n+(zu?zu[2]:0),lv,srgb,srgb?8:4);await BC.platz();return x}
 AU.gA={value:null};AU.gN={value:null};AU.pom={value:1};AU.er={value:0};AU.bs={value:new THREE.Vector2(.95,.42)};
 // ---------- Gelände: 2049 x 2049 Höhen im Abstand von 75 cm, dazu Normalen und Masken
 export async function roh(u){const b=await bmp(u),c=new OffscreenCanvas(b.width,b.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0);b.close();const d=x.getImageData(0,0,c.width,c.height).data,n=d[0]|d[1]<<8|d[2]<<16|d[4]<<24>>>0,o=new Uint8Array(n);for(let i=0,p=5;i<n;p++){if((p&3)==3)p++;o[i++]=d[p]}return o}
@@ -250,26 +250,35 @@ void lage(vec2 P){float l=(texture(tNoise,P*.0047+.31).r*.7+texture(tNoise,P*.01
 vec4 ga(int i,vec2 P){float l=LI(i);vec2 u=uvL(i,P),x=drL(i,DX),y=drL(i,DY);if(i==8)return textureGrad(gA,vec3(u,l),x,y);vec4 c=vec4(0.);if(of_<.99)c+=textureGrad(gA,vec3(u+oa,l),x,y)*(1.-of_);if(of_>.01)c+=textureGrad(gA,vec3(u+ob,l),x,y)*of_;return c;}
 vec4 gn(int i,vec2 P){float l=LI(i);vec2 u=uvL(i,P),x=drL(i,DX),y=drL(i,DY);vec4 c=vec4(0.);if(i==8)c=textureGrad(gN,vec3(u,l),x,y);else{if(of_<.99)c+=textureGrad(gN,vec3(u+oa,l),x,y)*(1.-of_);if(of_>.01)c+=textureGrad(gN,vec3(u+ob,l),x,y)*of_;}if(i>6){vec2 n=c.xy*2.-1.;c.xy=(rT*n.x+vec2(-rT.y,rT.x)*n.y)*.5+.5;}return c;}
 float W7[9];
-int I0=0,I1=1;float V0=1.,V1=0.,T0=1.,T1=1.;vec2 F0x,F0y,F1x,F1y;
-float h1_(int i,vec2 u,vec2 x,vec2 y){float l=LI(i);if(i==8)return textureGrad(gA,vec3(u,l),x,y).a;float a=textureGrad(gA,vec3(u+oa,l),x,y).a,b=textureGrad(gA,vec3(u+ob,l),x,y).a;return mix(a,b,of_);}
+int I0=0,I1=1;float L0_=0.,L1_=0.,V0=1.,V1=0.,T0=1.,T1=1.;vec2 F0x,F0y,F1x,F1y;
+// Schärfestufe aus der Fläche, die ein Bildpunkt auf der Textur bedeckt, höchstens dreimal feiner als die lange Seite (wie achtfach richtungsabhängig)
+float stufe_(vec2 x,vec2 y,float s){float f=abs(x.x*y.y-x.y*y.x)*s*s,m=max(dot(x,x),dot(y,y))*s*s;return max(max(.5*log2(max(f,1e-8)),.5*log2(max(m,1e-8))-3.),0.);}
+float h1_(int i,vec2 u,vec2 x,vec2 y){float l=LI(i);
+#ifdef RALT
+if(i==8)return textureGrad(gA,vec3(u,l),x,y).a;float a=textureGrad(gA,vec3(u+oa,l),x,y).a,b=textureGrad(gA,vec3(u+ob,l),x,y).a;return mix(a,b,of_);
+#else
+float q=i==I0?L0_:L1_;if(i==8)return textureLod(gA,vec3(u,l),q).a;if(of_<=0.)return textureLod(gA,vec3(u+oa,l),q).a;if(of_>=1.)return textureLod(gA,vec3(u+ob,l),q).a;return mix(textureLod(gA,vec3(u+oa,l),q).a,textureLod(gA,vec3(u+ob,l),q).a,of_);
+#endif
+}
 float hh(vec2 P){float a=1.-(1.-h1_(I0,uvL(I0,P),F0x,F0y))*T0,b=1.-(1.-h1_(I1,uvL(I1,P),F1x,F1y))*T1;return a*V0+b*V1;}
 // die zwei stärksten Lagen formen das Relief
-void wahl2(){float a=-1.,b=-1.;for(int i=0;i<9;i++){float w=W7[i];if(w>a){b=a;I1=I0;a=w;I0=i;}else if(w>b){b=w;I1=i;}}b=max(b,0.);V1=b/(a+b);V1*=smoothstep(.16,.42,V1);V0=1.-V1;T0=TI[I0];T1=TI[I1];F0x=drL(I0,DX);F0y=drL(I0,DY);F1x=drL(I1,DX);F1y=drL(I1,DY);}
+void wahl2(){float a=-1.,b=-1.;for(int i=0;i<9;i++){float w=W7[i];if(w>a){b=a;I1=I0;a=w;I0=i;}else if(w>b){b=w;I1=i;}}b=max(b,0.);V1=b/(a+b);V1*=smoothstep(.16,.42,V1);V0=1.-V1;T0=TI[I0];T1=TI[I1];F0x=drL(I0,DX);F0y=drL(I0,DY);F1x=drL(I1,DX);F1y=drL(I1,DY);float ts=float(textureSize(gA,0).x);L0_=stufe_(F0x,F0y,ts);L1_=stufe_(F1x,F1y,ts);}
 `;
 // Aufgerissene Platten (ris.js) nur auf der ersten Karte: AU.ris 0 oder 1, Bilder lädt kolosse.js
 {const l=()=>{const t=new THREE.DataTexture(new Uint8Array(4),1,1);t.needsUpdate=true;return t};AU.ris={value:0};AU.tRh={value:l()};AU.tRn={value:l()}}
 // Boden für Apple-Chips: dasselbe Bild mit weniger Arbeit. 1. Schleifen über die neun Lagen ausschreiben und die Felder W7, A7 durch einzelne Werte ersetzen (Felder in Schleifen
 // landen dort im langsamen Speicher, gemessen 2,5 ms). 2. Höhen nicht doppelt lesen, wenn eine der beiden genau das Gewicht 0 hat. 3. Ab 42 bis 58 m statt der Steinchen die mittlere
 // Farbe jeder Lage, dort ist ein Steinchen kleiner als ein Bildpunkt (35 m war im Vergleich zu sehen). Passt eine Stelle nicht mehr, gilt der normale Boden
-function bodenSchnell(v0){let v=v0;try{const er=(x,y)=>{if(!v.includes(x))throw Error('fehlt: '+x.slice(0,60));v=v.replace(x,()=>y)},M=i=>`textureLod(gA,vec3(.5,.5,LI(${i})),10.)`;
-  er('float a=textureGrad(gA,vec3(u+oa,l),x,y).a,b=','if(of_<=0.)return textureGrad(gA,vec3(u+oa,l),x,y).a;if(of_>=1.)return textureGrad(gA,vec3(u+ob,l),x,y).a;float a=textureGrad(gA,vec3(u+oa,l),x,y).a,b=');
+// rollen: Schleifen ausschreiben (nur Apple, auf Direct3D verlängert das nur das Übersetzen). a, b: Entfernung, ab der die Steinchen zur mittleren Farbe verlaufen
+function bodenSchnell(v0,rollen=true,fa=42,fb=58){let v=v0;try{const er=(x,y)=>{if(!v.includes(x))throw Error('fehlt: '+x.slice(0,60));v=v.replace(x,()=>y)},M=i=>`textureLod(gA,vec3(.5,.5,LI(${i})),10.)`;
+  /* Höhen nicht doppelt lesen: steht jetzt in h1_ */
   er('float hh(vec2 P){float a=1.-(1.-h1_(I0,uvL(I0,P),F0x,F0y))*T0,b=','float hh(vec2 P){float a=1.-(1.-h1_(I0,uvL(I0,P),F0x,F0y))*T0;if(V1<=0.)return a*V0;float b=');
-  er('vd=length(Vw);Vw/=vd;','vd=length(Vw);Vw/=vd;float fn_=1.-smoothstep(42.,58.,vd);');
+  er('vd=length(Vw);Vw/=vd;','vd=length(Vw);Vw/=vd;float fn_=1.-smoothstep('+fa.toFixed(1)+','+fb.toFixed(1)+',vd);');
   er('A7[i]=ga(i,P);',`A7[i]=fn_>=1.?ga(i,P):fn_<=0.?${M('i')}:mix(${M('i')},ga(i,P),fn_);`);
   er('nn+=gn(i,P)*b;','{vec4 q_=vec4(0.);if(fn_<1.){q_=textureLod(gN,vec3(.5,.5,LI(i)),10.);q_.xy=vec2(.5);}if(fn_>0.)q_=mix(q_,gn(i,P),fn_);nn+=q_*b;}');
   er('if(sd_>.04&&wr<.99){','if(sd_>.04&&wr<.99&&fn_>0.){');er('sd_*1.15+(ca.a-hs)*.28);','sd_*1.15+(ca.a-hs)*.28)*fn_;');
   er('vec3 go=vec3(0.);','vec3 go=vec3(0.);if(fn_<=0.){ga_=textureLod(gA,vec3(.5,.5,3.),10.);gq=textureLod(gN,vec3(.5,.5,3.),10.);}else{');er('float gm=smoothstep(','}float gm=smoothstep(');
-  const re=/for\(int i=(\d);i<([789]);i\+\+\)/g;let r='',p=0,k;for(;;){re.lastIndex=p;k=re.exec(v);if(!k){r+=v.slice(p);break}let e=re.lastIndex;const st=e;if(v[e]=='{'){let t=0;do{if(v[e]=='{')t++;if(v[e]=='}')t--;e++}while(t)}else e=v.indexOf(';',e)+1;const b=v.slice(st,e);if(!/[WA]7\[i\]/.test(b)){r+=v.slice(p,st);p=st;continue}r+=v.slice(p,k.index);for(let i=+k[1];i<+k[2];i++)r+=(/continue;/.test(b)?'for(int z_=0;z_<1;z_++)':'')+b.replace(/\bi\b/g,i)+'\n';p=e}v=r;
+  if(!rollen)return v;const re=/for\(int i=(\d);i<([789]);i\+\+\)/g;let r='',p=0,k;for(;;){re.lastIndex=p;k=re.exec(v);if(!k){r+=v.slice(p);break}let e=re.lastIndex;const st=e;if(v[e]=='{'){let t=0;do{if(v[e]=='{')t++;if(v[e]=='}')t--;e++}while(t)}else e=v.indexOf(';',e)+1;const b=v.slice(st,e);if(!/[WA]7\[i\]/.test(b)){r+=v.slice(p,st);p=st;continue}r+=v.slice(p,k.index);for(let i=+k[1];i<+k[2];i++)r+=(/continue;/.test(b)?'for(int z_=0;z_<1;z_++)':'')+b.replace(/\bi\b/g,i)+'\n';p=e}v=r;
   const n=[...Array(9).keys()];er('float W7[9];','float '+n.map(i=>'W7_'+i).join()+';');er('vec4 A7[9];','vec4 '+n.map(i=>'A7_'+i+'=vec4(0.)').join()+';');v=v.replace(/([WA]7)\[(\d)\]/g,'$1_$2');if(/[WA]7\[/.test(v))throw Error('Feld übrig');return v}catch(e){console.warn('Boden bleibt normal,',e.message);return v0}}
 export function bodenMat(gel){
   const m=new THREE.MeshStandardMaterial({roughness:1,metalness:0}),RO=[];for(const S of GEL.ro)for(let k=0;k<S.length-1;k++)RO.push(new THREE.Vector4(S[k][0],S[k][1],S[k+1][0],S[k+1][1]));m.defines={NRO:RO.length};if(gel)m.defines.GEL='';
@@ -368,5 +377,6 @@ vec3 nz=texture(tNoise,P*.0131).rgb,nf=texture(tNoise,P*.11).rgb;float slope=1.-
     .replace('#include <normal_fragment_maps>','vec3 bN=normalize(gN_+nO);normal=normalize((viewMatrix*vec4(bN,0.)).xyz);')
     .replace('#include <aomap_fragment>',`/* Schatten im Relief auch im Himmelslicht: Das meiste davon kommt aus der Richtung der Sonne. Abgewandte Flanken und Stellen hinter einem Stein oder in einer Spalte liegen dunkel, zugewandte Kanten hell. Ohne zusätzliche Bildzugriffe (Tristan, 31.12.2026, 02:23) */{float li_=clamp(1.+uBs.x*dot(bN.xz-gN_.xz,normalize(uSun.xz+1e-4)),mix(.38,.64,smoothstep(12.,45.,length(vWP-cameraPosition))),1.38);reflectedLight.indirectDiffuse*=li_*mix(uBs.y,1.,pomS);}reflectedLight.indirectDiffuse*=ao_;reflectedLight.indirectSpecular*=.30*ao_;reflectedLight.directDiffuse*=mix(1.,mq.y,.35);reflectedLight.directSpecular*=mix(.22,1.,max(naK,smoothstep(.75,.45,rg)));{vec3 sp_=reflectedLight.directSpecular;reflectedLight.directSpecular/=1.+max(sp_.r,max(sp_.g,sp_.b))*.30;}if(naK>.01){vec3 rr=reflect(-Vw,bN);rr.y=abs(rr.y)+.01;float fr=.03+.97*pow(1.-max(dot(bN,Vw),0.),5.);reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,himmel(normalize(rr))*fr*mix(1.,.10,smoothstep(14.,55.,length(vWP-cameraPosition)))*mix(.35,1.,smoothstep(.02,.25,rr.y)),naK);}`).replace('#include <dithering_fragment>','#include <dithering_fragment>\n gl_FragColor.a=1.-.5*naK;');
     if(HA.ohneVorlauf||self.__bodenSchnell)s.fragmentShader=bodenSchnell(s.fragmentShader);
+    /* Alle anderen Karten: dieselben Abkürzungen ohne ausgeschriebene Schleifen. Bei 5120x2160 ist ein Steinchen länger zu sehen als am Mac, deshalb erst ab 80 bis 110 m */else if(!self.__bodenAlt)s.fragmentShader=bodenSchnell(s.fragmentShader,false,80,110);else s.fragmentShader='#define RALT\n'+s.fragmentShader;
   };
-  m.customProgramCacheKey=()=>'boden'+(gel?1:0);return m}
+  m.customProgramCacheKey=()=>'boden'+(gel?1:0)+(self.__bodenAlt?'alt':'');return m}

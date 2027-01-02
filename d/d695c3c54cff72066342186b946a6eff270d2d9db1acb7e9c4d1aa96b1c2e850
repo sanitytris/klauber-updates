@@ -1,11 +1,18 @@
 // Aufgerissener Boden in drei Lagen (eigene Fläche aus boden/ris.py): der Sehstrahl läuft bis auf den Grund der Spalten, die Platten werfen Schatten.
 // w = Weltort, V = Richtung Auge zum Boden, S = Richtung zur Sonne, L = Abstand, sa = Sandhöhe 0 bis 1 (Sand füllt zuerst die Spalten)
 export const RIS=`
-uniform sampler2D tRh,tRn;float rMas=6.,rTie=.24;
+uniform sampler2D tRh,tRn;
+float rMas=6.,rTie=.24;
 // Höhe der Platten. Riesige Platten liegen auf einer Ebene, nur die Spalten gehen hinunter: dafür dient die Schattigkeit (g), die überall außer in den Spalten hell ist
-float rH(vec2 u,vec2 x,vec2 y){vec3 q=textureGrad(tRh,u,x,y).rgb;return rMas>12.?q.g*q.g*.80+q.r*.14:q.r;}
+float rLo=0.;
+#ifdef RALT
+float rH(vec2 u,vec2 x,vec2 y){vec3 q=textureGrad(tRh,u,x,y).rgb;
+#else
+float rH(vec2 u,vec2 x,vec2 y){vec3 q=textureLod(tRh,u,rLo).rgb;
+#endif
+return rMas>12.?q.g*q.g*.80+q.r*.14:q.r;}
 struct Riss{float m,ton,ao,sch,h,wa,wt;vec3 n;vec2 v,wn;};
-Riss riss(vec3 w,vec2 dX,vec2 dY,vec3 N,vec3 V,vec3 S,float L,float sa){Riss r;V.y=min(-.001,dot(V,N)/max(N.y,.3));S.y=dot(S,N)/max(N.y,.3);vec2 u=w.xz/rMas,dx=dX/rMas,dy=dY/rMas;float p=1.-smoothstep(18.,42.,L),h;r.sch=1.;r.v=vec2(0.);r.wa=0.;r.wt=0.;r.wn=vec2(0.);
+Riss riss(vec3 w,vec2 dX,vec2 dY,vec3 N,vec3 V,vec3 S,float L,float sa){Riss r;V.y=min(-.001,dot(V,N)/max(N.y,.3));S.y=dot(S,N)/max(N.y,.3);vec2 u=w.xz/rMas,dx=dX/rMas,dy=dY/rMas;/* Die Höhensuche liest bis zu 45-mal. Dafür genügt einfaches Filtern in der mittleren Schärfe, die Farbe am Ende wird weiter richtungsabhängig gefiltert */rLo=stufe_(dx,dy,float(textureSize(tRh,0).x));float p=1.-smoothstep(18.,42.,L),h;r.sch=1.;r.v=vec2(0.);r.wa=0.;r.wt=0.;r.wn=vec2(0.);
  if(p>.01&&V.y<-.01){float n=floor(mix(24.,9.,min(1.,-V.y*1.6))*mix(.55,1.,p)),z=1./n,k=1.;vec2 d=V.xz/max(-V.y,.13)*rTie/rMas*p*z,q=u;h=rH(q,dx,dy);float ho=h;for(int i=0;i<25;i++){if(k<=max(h,sa))break;k-=z;q+=d;ho=h;h=rH(q,dx,dy);}
   // genau zwischen dem letzten Punkt in der Luft und dem ersten im Stein halbieren: glatte Kanten statt Rippen
   {vec2 A=q-d,B=q;float ka=k+z,kb=k;for(int i=0;i<6;i++){vec2 M=(A+B)*.5;float km=(ka+kb)*.5;if(km<=max(rH(M,dx,dy),sa)){B=M;kb=km;}else{A=M;ka=km;}}q=B;k=kb;}r.v=(q-u)*rMas;u=q;h=max(rH(u,dx,dy),sa);

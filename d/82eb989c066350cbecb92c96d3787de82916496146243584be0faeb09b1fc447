@@ -41,7 +41,7 @@ const TS={1:['armor_a','armor_n','armor_r','cloth_a','cloth_n','cloth_r','sand_a
 const texUrl=k=>new URL('tex/'+k+(k=='noise'?'.png':'.jpg'),import.meta.url).href;
 export const texDateien=()=>TS[2].filter(k=>!TEX[k]).map(texUrl);
 export async function loadTex(prog,st=1,r=null){const L=TS[st].filter(k=>!TEX[k]);let done=0;
-  await Promise.all(L.map(async k=>{const f=await hol(texUrl(k));if(!f.ok)throw Error(k+' '+f.status);const b=await createImageBitmap(await f.blob(),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=new THREE.Texture(b);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(k.endsWith('_a'))t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;t.onUpdate=()=>{t.onUpdate=null;setTimeout(()=>b.close(),50)};TEX[k]=t;prog(++done/L.length)}));
+  await Promise.all(L.map(async k=>{const f=await hol(texUrl(k));if(!f.ok)throw Error(k+' '+f.status);const b=await createImageBitmap(await f.blob(),{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=new THREE.Texture(b);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;/* in der Schräge: Farbe fein, Relief halb, Rauheit grob. Das Rauschbild ist weich und wird je Bildpunkt über zwanzigmal gelesen: einfach */t.anisotropy=k.endsWith('_a')?8:k.endsWith('_n')?4:k=='noise'?1:k=='smoke'?8:2;if(k.endsWith('_a'))t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;t.onUpdate=()=>{t.onUpdate=null;setTimeout(()=>b.close(),50)};TEX[k]=t;prog(++done/L.length)}));
   if(TEX.noise)U.tNoise.value=TEX.noise;if(r)for(const k of L){r.initTexture(TEX[k]);await atem()}
 }
 export const TRI=`
