@@ -20,6 +20,7 @@ import * as PKM from './panzerkampf.js';
 import {lack,ende,ritzen,KLEIN} from './lackstahl.js'; // scharfe Oberfläche, Schatten in Ritzen, Kleinteile
 import {besatz,bogen,strang} from './kleinteile.js';
 import * as RS from './reissen.js';
+import {SpurNetz} from './spurnetz.js';
 import {beschriften} from './aufdruck.js'; // russische Schriften auf dem Mech RU
 import {MA as MA_} from './masch.js';
 import {einhaengen,vorrat as knappeVorrat,_knappe} from './knappe.js';import {einhaengen as mahrEin,vorrat as mahrVorrat} from './mahr.js';import * as HM from './heimchen.js'; /* Jagddrohne der KI */ /* schwebender Nachtmahr der KI */ // kleiner Mech EU
@@ -565,11 +566,16 @@ function spur(u,T,r,gr){const m=T.m;if(!m)return;const mat=spurMat();if(!SPUR.da
   let V_=[];for(let e=0;e<3;e++){const a=p[e*3]-c.x,b=p[e*3+1]-c.y,d=p[e*3+2]-c.z;V_.push([(a*U_.x+b*U_.y+d*U_.z)/q,(a*W_.x+b*W_.y+d*W_.z)/q,(a*N.x+b*N.y+d*N.z)/tief])}
   for(let e=0;e<3&&V_.length;e++)for(const S of[1,-1]){const O=[];for(let i=0;i<V_.length;i++){const a=V_[i],b=V_[(i+1)%V_.length],da=1-S*a[e],db=1-S*b[e];if(da>=0)O.push(a);if(da>=0!=db>=0){const h=da/(da-db);O.push([a[0]+(b[0]-a[0])*h,a[1]+(b[1]-a[1])*h,a[2]+(b[2]-a[2])*h])}}V_=O;if(!V_.length)break}
   for(let i=1;i+1<V_.length;i++)for(const a of[V_[0],V_[i],V_[i+1]]){const h=a[2]*tief;pos.push((U_.x*a[0]+W_.x*a[1])*q+N.x*h+nx*ab,(U_.y*a[0]+W_.y*a[1])*q+N.y*h+ny*ab,(U_.z*a[0]+W_.z*a[1])*q+N.z*h+nz*ab);nor.push(nx,ny,nz);uv.push(k+(a[0]*.5+.5)*.5,z+(a[1]*.5+.5)*.5)}}
- if(!pos.length)return;const G=new THREE.BufferGeometry;G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));const o=new THREE.Mesh(G,mat);o.position.copy(c);o.receiveShadow=true;o.renderOrder=2;o.userData.spur=1;m.add(o);const S={o,p:m,u,c,q,gr,t:0,h:null};if(gr){S.h=new THREE.Mesh(G,SPUR.g.clone());S.h.material.onBeforeCompile=SPUR.g.onBeforeCompile;S.h.renderOrder=3;S.h.userData.spur=1;o.add(S.h)}SPUR.L.push(S);
+ if(!pos.length)return;const B=SPUR.B||spurNetz();if(B.m.parent!==C.scene)C.scene.add(B.m);/* voll: erst Platz machen */if(!B.frei.length)spurWeg(0);const S={n:B.dazu(m,c,pos,nor,uv),o:null,p:m,u,c,q,gr,t:0,h:null};
+ // schwerer Einschlag glüht ein paar Sekunden nach, nur so lange ein eigenes Netz
+ if(gr){const G=new THREE.BufferGeometry;G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));S.h=new THREE.Mesh(G,SPUR.g.clone());S.h.material.onBeforeCompile=SPUR.g.onBeforeCompile;S.h.position.copy(c);S.h.renderOrder=3;S.h.userData.spur=1;m.add(S.h)}SPUR.L.push(S);
  // zu viele: erst alte Kugeltreffer entfernen, schwere Einschläge bleiben am längsten
  if(SPUR.L.length>SPUR.max)spurWeg(Math.max(0,SPUR.L.findIndex(e=>!e.gr)));return S}
-function spurWeg(i){const s=SPUR.L[i];s.o.removeFromParent();s.o.geometry.dispose();s.h?.material.dispose();SPUR.L.splice(i,1)}
-function spurSchritt(dt){const L=SPUR.L;if(!L.length)return;const alt=(SPUR.uhr-=dt)<0;if(alt)SPUR.uhr=.4;const E=alt?new Set(C.units):null;for(let i=L.length;i--;){const s=L[i];s.t+=dt;if(alt&&s.u?.isUnit_!==0&&s.u?.f!==undefined&&s.u.g&&!E.has(s.u)){spurWeg(i);continue}if(s.o.material!=SPUR.m)s.o.material=SPUR.m;if(s.h){if(s.t>5.5){s.h.visible=false;continue}s.h.visible=true;const q=s.t/5.5,h=Math.pow(1-q,3);s.h.material.color.setRGB(4.2*h,1.15*h*h,.16*h*h*h)}}}
+function spurWeg(i){const s=SPUR.L[i];SPUR.B.weg(s.n);glutWeg(s);SPUR.L.splice(i,1)}
+function glutWeg(s){if(!s.h)return;s.h.removeFromParent();s.h.geometry.dispose();s.h.material.dispose();s.h=null}
+// ein Netz für alle Löcher, auch zum Vorwärmen
+function spurNetz(){return SPUR.B||(SPUR.B=new SpurNetz(spurMat(),SPUR.max+6))}
+function spurSchritt(dt){const L=SPUR.L;if(!L.length)return;const alt=(SPUR.uhr-=dt)<0;if(alt)SPUR.uhr=.4;const E=alt?new Set(C.units):null;for(let i=L.length;i--;){const s=L[i];s.t+=dt;if(alt&&s.u?.isUnit_!==0&&s.u?.f!==undefined&&s.u.g&&!E.has(s.u)){spurWeg(i);continue}if(s.h){if(s.t>5.5){glutWeg(s);continue}const q=s.t/5.5,h=Math.pow(1-q,3);s.h.material.color.setRGB(4.2*h,1.15*h*h,.16*h*h*h)}}}
 // Stelle, an der ein Blech herausbricht: Spuren darauf verschwinden mit
 function spurBruch(m,k){for(let i=SPUR.L.length;i--;){const s=SPUR.L[i];if(s.p==m&&s.c.distanceTo(k.c)<k.r+s.q*.2)spurWeg(i)}}
 // Einschlag auf Stahl zeigen. Der Schuss des Spielers folgt dem Blick, alle anderen kommen aus Richtung from
@@ -778,4 +784,4 @@ function schale_(b,M,r,a0,a1,e0,e1,d=.12,n=8,m=5,bild=0){const R=PLT_[bild%PLT_.
  // Nieten am unteren Rand
  for(let i=0;i<n;i++){const u=(i+.5)/n,p=pt(u,.09,d),q=nr(u,.09,1).multiplyScalar(d*.55).add(p);b.dreh(p.toArray(),q.toArray(),[[0,0],[d*.5,0,'kante'],[d*.42,.7,'kante'],[0,1,'kante']],7)}return b}
 const tm=()=>{const g=FZ.typ.m_gross.mat,m=g.clone();m.onBeforeCompile=g.onBeforeCompile;m.customProgramCacheKey=g.customProgramCacheKey;m.uGt=g.uGt;m.color.multiply(new THREE.Color(.36,.44,.54));return m};
-export const _pruef={ostFein,OF,glutT90,panzerFein,wucht,wuchtZeit,wuchtStoss,kann,darf,schlagAn,aufprall,anschlag,klinch,klinchSchritt,KLI,trefferKlang,flamme,flammenSchritt,FLA,spur,SPUR,spurMat,metallFunken,funkenSchritt,trefferPunkt,blechTreffer,FUN,Schaden,schadenVon,TRUEM,truemmer,stuecke,kritZeichen,fein,feinAn,haut,HAUT,greiferBau,greiferEinsatz,GR,augenT90,glutT90,stoff,Umhang,schwerTritt,beben,bebenSchritt,stoss,heck,baerBau,baerLauf,baerEinsatz,duell,BR,panzerzug,huelse,huelsen,HU,schlagen,Bau,LISTE,lauf,ausbau,pose};
+export const _pruef={ostFein,OF,glutT90,panzerFein,wucht,wuchtZeit,wuchtStoss,kann,darf,schlagAn,aufprall,anschlag,klinch,klinchSchritt,KLI,trefferKlang,flamme,flammenSchritt,FLA,spur,SPUR,spurMat,spurNetz,metallFunken,funkenSchritt,trefferPunkt,blechTreffer,FUN,Schaden,schadenVon,TRUEM,truemmer,stuecke,kritZeichen,fein,feinAn,haut,HAUT,greiferBau,greiferEinsatz,GR,augenT90,glutT90,stoff,Umhang,schwerTritt,beben,bebenSchritt,stoss,heck,baerBau,baerLauf,baerEinsatz,duell,BR,panzerzug,huelse,huelsen,HU,schlagen,Bau,LISTE,lauf,ausbau,pose};

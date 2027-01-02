@@ -1,0 +1,20 @@
+// Einschusslöcher an Mechs und Panzern in einem einzigen Zeichenaufruf. Vorher war jedes Loch ein eigenes Netz am Bauteil: An einem großen Mech hingen nach ein paar Minuten über 70 Stück,
+// jedes mit eigenem Aufruf. Hier liegen alle in einem Netz, jedes Loch folgt seinem Bauteil über eine kleine Tabelle (wie in gestell.js). Form, Stoff und Lage sind dieselben wie vorher.
+import * as THREE from 'three';
+const EINS=new THREE.Matrix4,KN=new THREE.Bone,_m=new THREE.Matrix4;
+export class SpurNetz{
+  constructor(mat,n){this.n=n;this.frei=Array.from({length:n},(_,i)=>n-1-i);this.cap=0;this.v=0;this.L=new Set;
+    const s=this.sk=new THREE.Skeleton(Array(n).fill(KN),Array(n).fill(EINS));s.update=()=>{};s.boneMatrices.fill(0);s.computeBoneTexture();
+    const m=this.m=new THREE.SkinnedMesh(new THREE.BufferGeometry,mat);m.bindMode='detached';m.skeleton=s;m.frustumCulled=false;m.matrixAutoUpdate=false;m.receiveShadow=true;m.renderOrder=2;m.name='spuren';m.userData.spur=1;m.raycast=()=>{};m.boundingSphere=new THREE.Sphere(new THREE.Vector3,1e5);let z=-1;m.onBeforeRender=r=>{const f=r.info.render.frame;if(f!==z){z=f;this.lage()}};this.gross(12288)}
+  // Platz schaffen: lebende Löcher zusammenrücken, bei Bedarf doppelt so groß
+  gross(need){let sum=0;for(const s of this.L)sum+=s.n;let c=this.cap||12288;while(c<(sum+need)*1.25)c*=2;const G=new THREE.BufferGeometry,A={position:[new Float32Array(c*3),3],normal:[new Float32Array(c*3),3],uv:[new Float32Array(c*2),2],skinIndex:[new Uint16Array(c*4),4],skinWeight:[new Uint8Array(c*4),4,true]},alt=this.m.geometry;let v=0;
+    for(const s of this.L){for(const k in A){const[a,i]=A[k];a.set(alt.attributes[k].array.subarray(s.v*i,(s.v+s.n)*i),v*i)}s.v=v;v+=s.n}
+    for(const k in A){const[a,i,nn]=A[k];G.setAttribute(k,new THREE.BufferAttribute(a,i,nn))}G.setDrawRange(0,v);alt.dispose();this.m.geometry=G;this.cap=c;this.v=v}
+  // p Bauteil, c Mitte im Raum des Bauteils
+  dazu(p,c,pos,nor,uv){const n=pos.length/3,nr=this.frei.pop();if(nr===undefined)return null;if(this.v+n>this.cap)this.gross(n);const s={p,c,nr,n,v:this.v},G=this.m.geometry,A=G.attributes,P=A.position.array,N=A.normal.array,T=A.uv.array,I=A.skinIndex.array,W=A.skinWeight.array;
+    /* gespiegelte Bauteile: Umlaufsinn drehen, sonst zeigt das Loch nach innen */const um=p.matrixWorld.determinant()<0;for(let i=0;i<n;i++){const q=um?i-i%3+2-i%3:i,v=s.v+i;for(let e=0;e<3;e++){P[v*3+e]=pos[q*3+e];N[v*3+e]=nor[q*3+e]}T[v*2]=uv[q*2];T[v*2+1]=uv[q*2+1];I[v*4]=nr;W[v*4]=255}
+    for(const k in A){const a=A[k];a.addUpdateRange(s.v*a.itemSize,n*a.itemSize);a.needsUpdate=true}this.v+=n;G.setDrawRange(0,this.v);this.L.add(s);this.m.visible=true;return s}
+  weg(s){if(!this.L.delete(s))return;this.frei.push(s.nr);const B=this.sk.boneMatrices,k=s.nr*16;B.fill(0,k,k+16);/* Ecken sofort still legen, die Nummer bekommt gleich ein anderes Loch */const W=this.m.geometry.attributes.skinWeight;W.array.fill(0,s.v*4,(s.v+s.n)*4);W.addUpdateRange(s.v*4,s.n*4);W.needsUpdate=true;this.sk.boneTexture.needsUpdate=true;if(!this.L.size){this.v=0;this.m.geometry.setDrawRange(0,0);this.m.visible=false}}
+  lage(){const B=this.sk.boneMatrices,oben=this.m.parent;let neu=false;for(const s of this.L){let q=s.p,da=true;for(;q&&q!==oben;q=q.parent)if(!q.visible){da=false;break}if(!q)da=false;const k=s.nr*16;if(!da){if(B[k+15]!==0){B.fill(0,k,k+16);neu=true}continue}
+      const E=_m.makeTranslation(s.c.x,s.c.y,s.c.z).premultiply(s.p.matrixWorld).elements;for(let i=0;i<16;i++)if(Math.abs(B[k+i]-E[i])>1e-5){B.set(E,k);neu=true;break}}if(neu)this.sk.boneTexture.needsUpdate=true}
+}
