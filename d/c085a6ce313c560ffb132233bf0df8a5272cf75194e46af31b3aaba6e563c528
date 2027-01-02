@@ -10,7 +10,7 @@ export function ruheAn(riese){L.length=0;const t=RUHE.t0=C.t,p=C.p.pos,H=front()
   P.sort((a,b)=>b.d-a.d);P.forEach((q,i)=>L.push({...q,t:t+RUHE.erster+(RUHE.letzter-RUHE.erster)*(i/Math.max(1,P.length-1))**.85+rnd(-1.5,1.5)}));
   // zuerst nur Drohnen: ein Paar der KI zieht weit vorn quer durch den Staub, später kommt von der anderen Seite ein russisches dazu
   L.push({t:t+7,dr:['greifer',p.x+250,p.z-250,p.x-70,p.z-215]},{t:t+19,dr:['greifer',p.x-90,p.z-400,p.x+60,p.z-230]},{t:t+34,dr:['falke',p.x-300,p.z-240,p.x+10,p.z-225]});
-  WAR.next=t+100;WAR.ps=t+rnd(76,95);WAR.tp=t+rnd(38,60);WAR.gl=null;LUFT.ab=t+rnd(58,75);LUFT.bo=t+rnd(100,130);RI.naechst=t+rnd(75,95);_pruef.BR.naechst=t+rnd(95,120);_pruef.GR.naechst.greifer=t+rnd(60,68);_pruef.GR.naechst.falke=t+rnd(66,76);sammlerAb(t+rnd(95,125));if(riese)riese.cd=rnd(40,50)}
+  WAR.next=t+100;WAR.ps=t+rnd(76,95);WAR.tp=t+rnd(38,60);WAR.gl=null;LUFT.ab=t+rnd(58,75);LUFT.bo=t+rnd(100,130);RI.naechst=t+rnd(75,95);_pruef.BR.naechst=t+rnd(95,120);_pruef.GR.naechst.greifer=t+rnd(60,68);_pruef.GR.naechst.falke=t+rnd(66,76);_pruef.GR.naechst.heimchen=t+rnd(44,58);sammlerAb(t+rnd(95,125));if(riese)riese.cd=rnd(40,50)}
 const sicht=(x,z)=>{const p=C.p.pos,c=C.cam.matrixWorld.elements,dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz)||1;return d<340&&(dx*-c[8]+dz*-c[10])/d>.30&&W.los(C.p.eye,T.set(x,W.hAt(x,z)+1.8,z))},
   gut=(x,z)=>Math.max(Math.abs(x),Math.abs(z))<680&&Math.hypot(x-C.p.pos.x,z-C.p.pos.z)>120&&W.nAt(x,z,T).y>.90&&!W.push(T.set(x,W.hAt(x,z)+.4,z),2.4,2.4,.6);
 export function ruheSchritt(){for(let i=0;i<L.length;i++){const q=L[i];if(C.t<q.t)continue;
