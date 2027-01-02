@@ -1,5 +1,5 @@
 // „Boje“: neue Drohne der europäischen Seite, eigener Entwurf. Oben ein kreisrunder Lüfterkorb, an der Seite abwechselnd Gitter und offen, darin zwei gegenläufige Rotoren.
-// Unter und über dem Korb dreht sich je ein flacher Teller aus zwei Scheibenstücken mit Luftschlitzen. Dann ein runder Körper, unten wieder dicker, ganz unten ein abstehender Gitterkranz und zwei Antennen nach unten.
+// Unter und über dem Korb drehen sich je zwei aufrechte, dünne, viereckige Tafeln mit Luftschlitzen um den Mast. Dann ein runder Körper, unten wieder dicker, ganz unten ein Reifen an vier Streben und zwei verschieden lange Antennen nach unten.
 // Keine sichtbare Waffe, kein Scheinwerfer: geschossen wird aus einer flachen Klappe vorn am Unterteil. Farbe: Sandtarn wie die anderen Europa-Modelle.
 // Maße: 1 Einheit = .45 m, vorn ist +z, s = +1 ist links. Ursprung: Mitte des Körpers. Flug und Zielen von Sch (richter.js), Formwerkzeug aus heimchen.js.
 import * as THREE from 'three';
@@ -9,29 +9,50 @@ import {WERK} from './heimchen.js';
 const {fla,ast,horn,mulde,schein}=WERK,PI=Math.PI,S=Math.sin,K=Math.cos,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 export const BO={fertig:0,fehler:null,M:.45};
 let G_=null,Kn=null,baut=null,GEO=null,MAT=null;
-const R0=.78,RO=1.86,YO=3.76,HH=.74; // Halbmesser des Körpers, Halbmesser, Mitte und halbe Höhe des Lüfterkorbs
+const R0=.78,RO=1.86,YO=4.14,HH=.74; // Halbmesser des Körpers, Halbmesser, Mitte und halbe Höhe des Lüfterkorbs
 // Rahmen auf dem Mantel: Winkel a (0 = vorn, + = links), Höhe y, Abstand d; +z nach außen, +y nach oben
 const am=(b,a,y,d=0,r=R0)=>b.auf(S(a)*(r+d),y,K(a)*(r+d),0,a);
 // gebogenes Blech: Winkel a0..a1, Höhe y0..y1, außen bei r, Dicke D, mit weich gebrochenen Rändern
 const blech=(b,a0,a1,y0,y1,r,D,f,o={})=>{const F=q=>(u,v)=>{const a=lerp(a0,a1,u),e=Math.pow(Math.abs(u*2-1),10)+Math.pow(Math.abs(v*2-1),10),x=r-q-.05*cl(e);return V(S(a)*x,lerp(y0,y1,v)+(o.y?.(u)||0)*(v>.5?1:0),K(a)*x)};return mulde(b,F(0),F(D),o.nu||Math.max(6,Math.round((a1-a0)*14)),o.nv||4,{um:0,f})};
+// Antenne nach unten: Fuß mit Keramikringen, Spule, Kästchen, Querstäbe, Scheibenstapel, Spitze. x,z = Ort, l = Länge, g = 1: die lange mit mehr Anbauten
+function sonde(b,x,z,l,g){const Y=-3.66,y=t=>Y-.30-t*(l-.30),D=(y0,y1,P,n=14)=>b.auf().dreh([x,y0,z],[x,y1,z],P,n),ring=(h,r,d,f)=>D(h-d/2,h+d/2,[[.03,0,f],[r,.15,f],[r,.85,f],[.03,1,f]],16);
+ D(Y-.34,Y+.10,[[0,0],[.10,0,'stahl'],[.13,.15,'kante'],[.13,.45,'stahl'],[.20,.5,'kante'],[.20,1,'stahl']],18);for(let i=0;i<4;i++)ring(Y-.40-i*.075,i%2?.10:.145,.05,i%2?'schwarz':'hell');
+ // Stab in drei Stufen mit Muffen
+ D(y(.45),Y-.2,[[.052,0,'stahl'],[.052,1,'stahl']],10);D(y(.78),y(.45),[[.036,0,'stahl'],[.036,1,'stahl']],10);D(y(1),y(.78),[[0,0],[.012,0,'stahl'],[.022,1,'stahl']],8);for(const t of[.45,.78])D(y(t)-.07,y(t)+.07,[[.03,0,'kante'],[.075,.15,'stahl'],[.075,.85,'stahl'],[.05,1,'kante']],12);
+ // Spule
+ {const a=y(g?.20:.30),n=g?11:7,h=g?.040:.036;D(a-n*h-.03,a+.03,[[.05,0,'kante'],[.085,.03,'schwarz'],[.085,.97,'schwarz'],[.05,1,'kante']],12);b.auf();ast(b,Array.from({length:n*8+1},(_,i)=>[x+S(i*PI/4)*.100,a-i/8*h,z+K(i*PI/4)*.100]),()=>.014,{s:5,n:b.det?n*5:n*9,f:'messing',gr:3})}
+ // Kästchen mit Kabel zum Fuß
+ {const a=y(g?.40:.62);b.auf(x+.10,a,z,0,.3).q(0,0,0,.17,.27,.15,{b:.02,f:g?'oliv':'rost'}).q(.0,.0,.078,.10,.16,.012,{b:0,f:'schwarz'}).reihe([-.06,-.11,.075],[.06,-.11,.075],2,.018).reihe([-.06,.11,.075],[.06,.11,.075],2,.018);b.auf().schlauch([[x+.12,a+.12,z],[x+.21,lerp(a,Y,.35),z+.05],[x+.17,lerp(a,Y,.72),z+.02],[x+.10,Y-.16,z]],.018,'rot')}
+ // Querstäbe wie bei einer Richtantenne, mit Kugeln an den Enden
+ for(const[t,w,k]of g?[[.53,.40,0],[.59,.34,0],[.65,.28,0],[.71,.22,0],[.56,.30,1]]:[[.52,.24,0]]){const a=y(t),ux=k?0:1,uz=k?1:0;b.auf().rohr([x-ux*w,a,z-uz*w],[x+ux*w,a,z+uz*w],.017,'stahl',6);b.auf(x,a,z).q(0,0,0,.11,.055,.11,{b:.01,f:'kante'});for(const q of[-1,1]){const X=x+q*ux*w,Z=z+q*uz*w;b.auf().dreh([X,a-.035,Z],[X,a+.035,Z],[[0,0],[.030,.25,'kante'],[.030,.75,'kante'],[0,1]],8)}}
+ // Scheibenstapel und Spitze
+ if(g)for(let i=0;i<5;i++)ring(y(.83)-i*.055,.115-i*.012,.022,i%2?'stahl':'kante');{const e=y(1);D(e-.06,e+.05,[[0,0],[.045,.3,'kante'],[.045,.7,'kante'],[.014,1,'stahl']],10)}
+ // Klemme mit Erdungsdraht
+ if(g){const a=y(.34);ring(a,.10,.07,'kante');b.auf().schlauch([[x-.08,a,z],[x-.26,a-.25,z-.06],[x-.20,a-.62,z-.04],[x-.05,a-.80,z]],.014,'schwarz')}}
+const Ri_=RO+.14;
 const TEILE={
  // Lüfterkorb: oben und unten ein kreisrunder Ring, acht schlanke runde Streben; jedes zweite Feld ist vergittert, die anderen sind offen
  ring(b){const R=RO,Ri=R+.14,N=96,kr=(r,y,d,n=5)=>{b.auf();ast(b,Array.from({length:49},(_,i)=>[S(i/48*2*PI)*r,y,K(i/48*2*PI)*r]),()=>d,{s:n,n:b.det?48:N,f:n>6?'kante':'stahl',gr:3})};
-  for(const q of[1,-1]){b.auf();fla(b,(u,v)=>{const a=u*2*PI,t=v*2*PI;return V(S(a)*(Ri+.20*K(t)),YO+q*HH+.20*S(t),K(a)*(Ri+.20*K(t)))},b.det?48:N,16,{f:'oliv',um:0,l:14});kr(Ri+.12,YO+q*(HH+.155),.026,7);for(let i=0;i<16;i++){const a=i*PI/8+PI/16;am(b,a,YO+q*HH,0,Ri+.195).reihe([0,0,0],[0,0,0],1,.045)}}
-  for(let i=0;i<8;i++){const a=i*PI/4+PI/8,x=S(a)*Ri,z=K(a)*Ri;b.auf().dreh([x,YO-HH+.10,z],[x,YO+HH-.10,z],[[.13,0,'kante'],[.13,.08,'stahl'],[.075,.13,'stahl'],[.075,.87,'stahl'],[.13,.92,'stahl'],[.13,1,'kante']],14)}
-  for(let k=0;k<4;k++){const a0=k*PI/2-PI/8,a1=a0+PI/4,rr=Ri+.02;for(let i=1;i<9;i++){const a=lerp(a0,a1,i/9);b.auf().rohr([S(a)*rr,YO-HH+.12,K(a)*rr],[S(a)*rr,YO+HH-.12,K(a)*rr],.022,'stahl',5)}for(const h of[-.36,-.12,.12,.36]){b.auf();ast(b,Array.from({length:7},(_,i)=>{const a=lerp(a0,a1,i/6);return[S(a)*(rr+.03),YO+h,K(a)*(rr+.03)]}),()=>.024,{s:5,n:12,f:'stahl',gr:1.5})}}
+  /* zwei flache, dünne Blechbänder, rund um den Korb gelegt: außen glatt, Kanten gebrochen */for(const q of[1,-1]){b.auf();b.dreh([0,YO+q*HH-.15,0],[0,YO+q*HH+.15,0],[[Ri-.005,0,'stahl'],[Ri+.030,0,'kante'],[Ri+.052,.05,'oliv'],[Ri+.052,.95,'oliv'],[Ri+.030,1,'kante'],[Ri-.005,1,'stahl'],[Ri-.005,0,'stahl']],b.det?48:N);for(let i=0;i<24;i++)am(b,i*PI/12+PI/24,YO+q*HH,0,Ri+.050).reihe([0,-.085,0],[0,.085,0],2,.026);/* Stoß mit Lasche */am(b,q>0?2.2:-.9,YO+q*HH,0,Ri+.058).q(0,0,0,.30,.24,.028,{b:.008,f:'stahl'}).reihe([-.10,-.07,.014],[.10,-.07,.014],2,.028).reihe([-.10,.07,.014],[.10,.07,.014],2,.028)}
+  /* kleine rote Leuchte vorn auf dem oberen Band */am(b,.20,YO+HH,0,Ri+.085).q(0,0,0,.20,.17,.07,{b:.02,f:'stahl'}).q(0,.095,.05,.22,.02,.13,{b:.005,f:'stahl'});b.dreh([0,0,.03],[0,0,.075],[[.070,0,'kante'],[.070,1,'kante'],[.050,1,'schwarz'],[0,.5,'schwarz']],14);
+  for(let i=0;i<8;i++){const a=i*PI/4+PI/8,x=S(a)*Ri,z=K(a)*Ri;b.auf().dreh([x-S(a)*.06,YO-HH-.10,z-K(a)*.06],[x-S(a)*.06,YO+HH+.10,z-K(a)*.06],[[0,0],[.055,0,'stahl'],[.055,1,'stahl'],[0,1]],12)}
+  for(let k=0;k<4;k++){const a0=k*PI/2-PI/8,a1=a0+PI/4,rr=Ri-.03;for(let i=1;i<9;i++){const a=lerp(a0,a1,i/9);b.auf().rohr([S(a)*rr,YO-HH+.12,K(a)*rr],[S(a)*rr,YO+HH-.12,K(a)*rr],.022,'stahl',5)}for(const h of[-.36,-.12,.12,.36]){b.auf();ast(b,Array.from({length:7},(_,i)=>{const a=lerp(a0,a1,i/6);return[S(a)*(rr+.03),YO+h,K(a)*(rr+.03)]}),()=>.024,{s:5,n:12,f:'stahl',gr:1.5})}}
   for(const q of[1,-1]){for(const d of[.42,.78,1.14,1.50])kr(d,YO+q*(HH+.06*(1-d/R)),.022);for(let i=0;i<10;i++){const a=i*PI/5+.1;b.auf().rohr([K(a)*.22,YO+q*(HH+.05),S(a)*.22],[K(a)*(R+.02),YO+q*HH,S(a)*(R+.02)],.030,'stahl',6)}}
-  b.auf().dreh([0,YO-HH-.16,0],[0,YO+HH+.34,0],[[0,0],[.26,0,'stahl'],[.32,.08,'kante'],[.32,.18,'oliv'],[.22,.22,'schwarz'],[.22,.40,'schwarz'],[.27,.42,'stahl'],[.27,.58,'stahl'],[.22,.60,'schwarz'],[.22,.76,'schwarz'],[.32,.79,'oliv'],[.32,.87,'kante'],[.24,.90,'stahl'],[.24,1,'stahl'],[0,1]],24);
+  b.auf().dreh([0,YO-HH-.16,0],[0,YO+HH+.20,0],[[0,0],[.26,0,'stahl'],[.32,.08,'kante'],[.32,.18,'oliv'],[.22,.22,'schwarz'],[.22,.40,'schwarz'],[.27,.42,'stahl'],[.27,.58,'stahl'],[.22,.60,'schwarz'],[.22,.76,'schwarz'],[.32,.79,'oliv'],[.32,.87,'kante'],[.24,.90,'stahl'],[.24,1,'stahl'],[0,1]],24);
+  // Zylinder über dem Lüfter, trägt die oberen Tafeln
+  b.auf().dreh([0,YO+HH+.16,0],[0,YO+HH+1.42,0],[[0,0],[.42,0,'stahl'],[.46,.06,'kante'],[.46,.13,'oliv'],[.34,.18,'schwarz'],[.34,.80,'stahl'],[.42,.83,'kante'],[.42,.93,'oliv'],[.30,1,'kante'],[0,1]],28);b.auf(0,YO+HH+1.42,0,-PI/2).griff(0,0,.34,.10);
   // Mast und vier Streben hinauf zum Korb
-  b.auf().dreh([0,1.68,0],[0,YO-HH-.10,0],[[.60,0,'stahl'],[.60,.08,'kante'],[.44,.20,'schwarz'],[.38,.34,'schwarz'],[.38,.76,'stahl'],[.46,.80,'kante'],[.46,.88,'stahl'],[.34,1,'stahl']],28);for(let i=0;i<4;i++){const a=i*PI/2+PI/4;b.auf();ast(b,[[S(a)*.36,2.72,K(a)*.36],[S(a)*1.05,2.74,K(a)*1.05],[S(a)*Ri,YO-HH-.10,K(a)*Ri]],t=>lerp(.10,.075,t),{s:9,n:10,f:'oliv',gr:2})}},
+  b.auf().dreh([0,1.68,0],[0,YO-HH-.10,0],[[.60,0,'stahl'],[.60,.08,'kante'],[.44,.20,'schwarz'],[.38,.34,'schwarz'],[.38,.76,'stahl'],[.46,.80,'kante'],[.46,.88,'stahl'],[.34,1,'stahl']],28);for(let i=0;i<4;i++){const a=i*PI/2+PI/4;b.auf();ast(b,[[S(a)*.36,3.10,K(a)*.36],[S(a)*1.05,3.12,K(a)*1.05],[S(a)*Ri,YO-HH-.10,K(a)*Ri]],t=>lerp(.10,.075,t),{s:9,n:10,f:'oliv',gr:2})}},
  prop(b){b.auf().dreh([0,-.10,0],[0,.14,0],[[0,0],[.30,0,'stahl'],[.30,.7,'kante'],[.16,1,'stahl'],[0,1]],16);for(let i=0;i<7;i++){const a=i*2*PI/7,c=K(a),s=S(a),f=o=>(u,v)=>{const r=lerp(.24,RO-.12,v),t=lerp(.9,.36,v),w=(u-.5)*lerp(.30,.56,S(v*PI*.65)),q=w*K(t)+.12*v*v,y=w*S(t)+o;return V(c*r-s*q,y,s*r+c*q)};b.auf();fla(b,f(.018),3,6,{f:'schwarz',um:0,l:1,mu:2,mv:3});fla(b,f(-.018),3,6,{f:'schwarz',um:1,l:1,mu:2,mv:3})}},
- // flacher Teller, dreht sich: Nabe und zwei Scheibenstücke mit Luftschlitzen oben, unten und am Rand. Sitzt unter und über dem Lüfter
- mess(b){b.auf().dreh([0,-.17,0],[0,.17,0],[[0,0],[.56,0,'stahl'],[.64,.18,'kante'],[.64,.82,'kante'],[.56,1,'stahl'],[.34,1,'schwarz'],[.34,.9,'schwarz'],[0,.9]],36);if(!b.det)for(let i=0;i<10;i++){const a=i*PI/5;for(const q of[1,-1])b.auf(S(a)*.47,q*.17,K(a)*.47,-q*PI/2).reihe([0,0,0],[0,0,0],1,.034)}
-  const A=1.20,r0=.58,r1=1.74,H=.105,rm=(r0+r1)/2,rw=(r1-r0)/2,se=(t,p)=>Math.sign(t)*Math.pow(Math.abs(t),p);for(const q of[0,PI]){const P=(a,t,k=1)=>{const x=rm+rw*k*se(K(t),.22),y=H*k*se(S(t),.35);return V(S(a)*x,y,K(a)*x)};b.auf();fla(b,(u,v)=>P(q+lerp(-A,A,u),v*2*PI),34,24,{f:'oliv',um:0,l:8});for(const e of[-1,1])for(const um of[0,1])fla(b,(u,v)=>P(q+e*A,u*2*PI,1-v),24,1,{f:'stahl',um,l:1});
-   // Luftschlitze: oben und unten strahlenförmig, mit schräger Lippe
-   for(let i=0;i<11;i++){const a=q+lerp(-A+.13,A-.13,i/10);if(i==5){for(const n of[1,-1])b.auf(S(a)*1.18,n*H,K(a)*1.18,0,a).q(0,n*.012,0,.30,.04,.66,{b:.012,f:'stahl'});continue}for(const n of[1,-1]){b.auf(S(a)*1.22,n*(H+.001),K(a)*1.22,0,a).q(0,0,0,.115,.02,.72,{b:0,f:'schwarz'});b.auf(S(a)*1.22,n*(H+.022),K(a)*1.22,0,a,n*.42).q(-.035,0,0,.10,.018,.74,{b:.004,f:i%5==1?'rost':'stahl'})}}
-   // Schlitze am Außenrand
-   for(let i=0;i<9;i++){const a=q+lerp(-A+.15,A-.15,i/8);am(b,a,0,0,r1).q(0,0,0,.20,.085,.03,{b:0,f:'schwarz'});am(b,a,.050,.012,r1).q(0,0,0,.23,.022,.05,{b:.005,f:'stahl'})}}},
+ // Drehkranz mit zwei aufrechten, dünnen, viereckigen Tafeln mit Luftschlitzen, sie stehen quer vom Mast ab wie Flügel. Sitzt unter und über dem Lüfter
+ mess(b){b.auf().dreh([0,-.22,0],[0,.22,0],[[.34,0,'schwarz'],[.50,0,'stahl'],[.56,.15,'kante'],[.56,.85,'kante'],[.50,1,'stahl'],[.34,1,'schwarz']],32);if(!b.det)for(let i=0;i<10;i++)am(b,i*PI/5+.3,0,0,.56).reihe([0,-.10,0],[0,.10,0],2,.030);
+  for(const q of[1,-1]){const A=()=>b.auf(q*1.30,0,0),W=1.40,H=.92;for(const y of[-.13,.13])b.auf(q*.60,y,0).q(0,0,0,.20,.12,.22,{b:.02,f:'stahl'}).reihe([0,0,.11],[0,0,.11],1,.03);
+   // Platte mit Rahmen
+   A().q(0,0,0,W,H,.085,{b:.025,f:'oliv'});for(const y of[-1,1])A().q(0,y*(H/2-.035),0,W+.05,.085,.13,{b:.02,f:'stahl'});for(const x of[-1,1])A().q(x*(W/2-.035),0,0,.085,H+.02,.13,{b:.02,f:'stahl'});A().q(0,0,0,.07,H-.1,.12,{b:.015,f:'stahl'});
+   // Luftschlitze in beiden Feldern, auf beiden Seiten, jeder mit schräger Lippe
+   for(const n of[1,-1])for(const x of[-.335,.335])for(let i=0;i<6;i++){const y=-.285+i*.114;A().q(x,y,n*.044,.50,.052,.008,{b:0,f:'schwarz'});A();b.M.multiply(new THREE.Matrix4().makeRotationX(0).setPosition(x,y+.036,n*.062)).multiply(new THREE.Matrix4().makeRotationX(n*.55));b.q(0,0,0,.53,.014,.062,{b:.003,f:(i*3+(x>0?2:0)+(n>0?1:0))%11==0?'rost':'stahl'})}
+   // Schrauben an den Ecken, Halter hinten, Kabel
+   for(const n of[1,-1])for(const x of[-1,1])for(const y of[-1,1])A().reihe([x*(W/2-.035),y*(H/2-.035),n*.066],[x*(W/2-.035),y*(H/2-.035),n*.066],1,.034);b.auf().schlauch([[q*.44,.10,-.30],[q*.66,.34,-.22],[q*.86,.36,-.06]],.030,q>0?'rot':'schwarz')}},
  // Körper und Unterteil
  rumpf(b){const Y0=-3.75,Y1=1.75,P=(r,y,f)=>f?[r,(y-Y0)/(Y1-Y0),f]:[r,(y-Y0)/(Y1-Y0)];b.auf().dreh([0,Y0,0],[0,Y1,0],[P(0,-3.45,'schwarz'),P(1.02,-3.45,'schwarz'),P(1.05,-3.75,'kante'),P(1.20,-3.75,'kante'),P(1.28,-3.62,'stahl'),P(1.30,-3.48,'oliv'),P(1.30,-2.22,'oliv'),P(1.24,-2.05,'kante'),P(.94,-1.55,'stahl'),P(.80,-1.48,'kante'),P(.70,-1.44,'schwarz'),P(.70,-1.36,'schwarz'),P(.78,-1.32,'stahl'),P(.78,1.06,'stahl'),P(.70,1.10,'schwarz'),P(.70,1.18,'schwarz'),P(.82,1.22,'kante'),P(.82,1.66,'stahl'),P(.72,1.75,'kante'),P(0,1.75)],44);
   // Mantelbleche, oben und unten eine Reihe
@@ -48,10 +69,11 @@ const TEILE={
   for(const[a,f,d]of[[2.55,'rot',.06],[2.85,'schwarz',.075],[3.15,'schwarz',.05],[3.45,'stahl',.055]]){b.auf();ast(b,[[S(a)*.84,1.55,K(a)*.84],[S(a)*.97,.95,K(a)*.97],[S(a)*.95,-.2,K(a)*.95],[S(a)*.97,-1.35,K(a)*.97],[S(a)*1.30,-1.95,K(a)*1.30],[S(a)*1.40,-2.45,K(a)*1.40]],()=>d,{s:7,n:22,f,gr:3})}am(b,.55,.45,.12).q(0,0,0,.40,.66,.18,{b:.035,f:'stahl'}).reihe([-.14,-.26,.09],[-.14,.26,.09],3,.028).reihe([.14,-.26,.09],[.14,.26,.09],3,.028);am(b,-1.20,-.70,.13).q(0,0,0,.44,.70,.24,{b:.04,f:'oliv'});for(let i=0;i<5;i++)b.q(0,-.24+i*.12,.125,.32,.055,.04,{b:.01,f:'schwarz'});
   // Akkukasten hinten am Unterteil
   b.auf(0,-2.82,-1.52).q(0,0,0,1.0,.84,.44,{b:.07,f:'oliv'}).q(0,.44,0,.82,.07,.34,{b:.02,f:'stahl'});b.auf(0,-2.82,-1.75,0,PI).griff(0,0,.46,.10).reihe([-.40,-.30,0],[.40,-.30,0],3,.034).reihe([-.40,.30,0],[.40,.30,0],3,.034);
-  // Gitterkranz ganz unten, steht nach unten und außen ab
-  for(let i=0;i<32;i++){const a=i*PI/16;b.auf();ast(b,[[S(a)*1.18,-3.66,K(a)*1.18],[S(a)*1.30,-3.98,K(a)*1.30],[S(a)*1.50,-4.36,K(a)*1.50]],()=>.026,{s:5,n:5,f:'stahl',gr:1})}for(const[y,R,d]of[[-3.90,1.285,.028],[-4.13,1.395,.028],[-4.38,1.51,.062]]){b.auf();ast(b,Array.from({length:49},(_,i)=>[S(i/48*2*PI)*R,y,K(i/48*2*PI)*R]),()=>d,{s:d>.05?10:5,n:72,f:d>.05?'oliv':'stahl',gr:3})}
-  // zwei Antennen nach unten
-  for(const[x,z,l]of[[.52,.10,2.1],[-.46,-.22,1.6]]){b.auf();horn(b,[[x,-3.80,z],[x*1.04,-3.9-l*.5,z],[x*1.12,-3.9-l,z*1.1]],.042,.014,{s:7,n:10,f:'schwarz',gr:2});b.auf().dreh([x,-3.66,z],[x*1.02,-4.16,z],[[0,0],[.13,0,'stahl'],[.13,.3,'kante'],[.09,.4,'stahl'],[.09,.8,'stahl'],[.05,1,'kante'],[0,1]],14)}},
+  // Reifen ganz unten, nur an vier Streben
+  for(let i=0;i<4;i++){const a=i*PI/2+PI/4;b.auf();ast(b,[[S(a)*1.16,-3.58,K(a)*1.16],[S(a)*1.34,-3.98,K(a)*1.34],[S(a)*1.54,-4.42,K(a)*1.54]],()=>.060,{s:10,n:8,f:'stahl',gr:1.5});am(b,a,-3.62,0,1.24).q(0,0,0,.26,.26,.12,{b:.03,f:'stahl'}).reihe([-.07,0,.06],[.07,0,.06],2,.030);b.auf(S(a)*1.54,-4.42,K(a)*1.54,0,a).q(0,0,0,.24,.22,.22,{b:.035,f:'kante'}).reihe([0,0,.11],[0,0,.11],1,.034)}
+  b.auf();fla(b,(u,v)=>{const a=u*2*PI,t=v*2*PI;return V(S(a)*(1.54+.085*K(t)),-4.42+.085*S(t),K(a)*(1.54+.085*K(t)))},b.det?36:80,12,{f:'oliv',um:0,l:10});
+  // zwei Antennen nach unten, die eine gut doppelt so lang wie die andere
+  sonde(b,-.50,-.20,1.45,0);sonde(b,.50,.16,3.30,1)},
  // kleiner Lüfter im Unterteil
  prop2(b){b.auf().dreh([0,-.08,0],[0,.08,0],[[0,0],[.17,0,'stahl'],[.17,1,'kante'],[0,1]],12);for(let i=0;i<6;i++){const a=i*PI/3,c=K(a),s=S(a),f=o=>(u,v)=>{const r=lerp(.14,.74,v),w=(u-.5)*.26,t=.7,q=w*K(t),y=w*S(t)+o;return V(c*r-s*q,y,s*r+c*q)};b.auf();fla(b,f(.014),2,3,{f:'stahl',um:0,l:1,mu:2,mv:2});fla(b,f(-.014),2,3,{f:'stahl',um:1,l:1,mu:2,mv:2})}},
  antenne(b){b.auf();horn(b,[[0,0,0],[.06,1.1,-.05],[.22,2.4,-.35]],.032,.008,{s:6,n:10,f:'schwarz',gr:2});b.auf().dreh([0,-.10,0],[0,.20,0],[[0,0],[.09,0,'stahl'],[.07,.8,'kante'],[.035,1,'stahl'],[0,1]],10)},
@@ -61,13 +83,13 @@ const TEILE={
 export function baue(kn=Kn,werk=G_){Kn=kn;G_=werk;if(baut)return baut;const m=FZ.typ.m_gross?.mat;if(!G_||!m||!Kn?.Klasse)return null;return baut=(async()=>{try{const L={k:'boje',farbe:[.185,.143,.090],tarn:[[.070,.054,.037],[.032,.030,.025]],chrom:[.088,.080,.068],glanz:.26,staub:.10,satt:.75,ton:[1.0,.96,.88],ritze:[.16,.14,.12]};
  MAT=ende(G_.fein(lack(m,L),{k:.75,w:.10,st:.55}),L);const g={};for(const k in TEILE){g[k]=[];for(let d=0;d<3;d++){const b=new Kn.Klasse(d);TEILE[k](b);const q=ritzen(b.geo(),{teil:d?0:.6}),a=q.attributes.aO.array;for(let i=0;i<a.length;i+=3)a[i]=Math.min(a[i],170);g[k].push(q);await new Promise(r=>setTimeout(r,6))}G_.stuecke(g[k][0])}GEO=g;BO.fertig=1}catch(e){BO.fehler=String(e.stack||e);console.error('Boje',e)}})()}
 export function koerper(){const G=new THREE.Group,alle=[],O=(p,x=0,y=0,z=0)=>{const o=new THREE.Object3D;o.rotation.order='YXZ';o.position.set(x,y,z);p.add(o);return o},N=(k,p)=>{const q=new THREE.Mesh(GEO[k][0],MAT);q.castShadow=q.receiveShadow=true;q.k=k;p.add(q);alle.push(q);return q};G.scale.setScalar(BO.M);const R=G.leib=O(G);N('rumpf',R);N('ring',R);const P=O(R,0,YO+.26,0);N('prop',P);const P3=O(R,0,YO-.30,0);P3.scale.x=-1;N('prop',P3);const P2=O(R,0,-3.50,0);P2.scale.setScalar(1.28);N('prop2',P2);const ne=new THREE.Mesh(new THREE.RingGeometry(.28,RO-.14,40).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0x0b0b0a,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide}));ne.position.y=YO+.05;R.add(ne);
- const ME=G.mess=O(R,0,2.34,0);N('mess',ME);const MO=O(R,0,YO+HH+.40,0);N('mess',MO);for(const[x,z]of[[1.41,-1.41],[-1.42,-1.40]]){const o=O(R,x,YO+HH+.14,z);o.scale.y=x<0?.45:.85;N('antenne',o)}
+ const ME=G.mess=O(R,0,2.58,0);N('mess',ME);const MO=O(R,0,YO+HH+.80,0);N('mess',MO);for(const[x,z]of[[1.41,-1.41],[-1.42,-1.40]]){const o=O(R,x,YO+HH+.02,z);o.scale.y=x<0?.45:.85;N('antenne',o)}
  {const o=O(R,.90,.10,.10);o.scale.setScalar(1.2);N('sirene',o)}G.kopf=O(R,0,.42,.78);const T=G.laf=O(R,0,-2.82,1.40),mg=G.mg=O(T);
  const sm=(c,o)=>new THREE.SpriteMaterial({map:schein(),color:new THREE.Color(...c),opacity:o,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,toneMapped:false}),sp=(p,x,y,z,g,c,o)=>{const q=new THREE.Sprite(sm(c,o));q.position.set(x,y,z);q.scale.setScalar(g);p.add(q);return q},ku=(p,x,y,z,r,c)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),new THREE.MeshBasicMaterial({color:new THREE.Color(...c),fog:false,toneMapped:false}));q.position.set(x,y,z);p.add(q);return q};
  // roter Warnpunkt an der kurzen Antenne
- G.licht=[];{const y=YO+HH+.14+2.4*.45;G.warn=sp(R,-1.20,y,-1.75,.50,[1,.05,.02],.8);G.licht.push(ku(R,-1.20,y,-1.75,.045,[2.6,.10,.05]),G.warn)}
+ G.licht=[];{const a=.20,x=S(a)*(Ri_+.17),z=K(a)*(Ri_+.17);G.rotl=sp(R,x*1.01,YO+HH,z*1.01,.55,[1,.05,.02],.8);const k=ku(R,S(a)*(Ri_+.145),YO+HH,K(a)*(Ri_+.145),.045,[3,.09,.04]);G.licht.push(k,G.rotl)}{const y=YO+HH+.02+2.4*.45;G.warn=sp(R,-1.20,y,-1.75,.50,[1,.05,.02],.8);G.licht.push(ku(R,-1.20,y,-1.75,.045,[2.6,.10,.05]),G.warn)}
  G.west=1;G.auspuff=[[.3,-3.95,.3],[-.3,-3.95,-.3]];G.mund=[0,0,0];G.alle=alle;G.stufe=i=>{if(i===G.sti)return;G.sti=i;for(const q of alle)q.geometry=GEO[q.k][i]};
- let ta=null,ph=0;G.pose=(t,a=0,d=1,zk=0,nk=0,ro=0)=>{const dt=ta==null?0:cl(t-ta,0,.1);ta=t;ph+=dt*(34+12*d);R.rotation.set(.03*S(t*.9),.05*S(t*.6),.03*S(t*1.2));P.rotation.y=ph;P3.rotation.y=-ph*1.05;P2.rotation.y=-ph*1.2;ME.rotation.y=-t*1.15;MO.rotation.y=t*1.15;G.warn.material.opacity=(t%1.6)<.14?1:.10};G.pose(0);return G}
+ let ta=null,ph=0;G.pose=(t,a=0,d=1,zk=0,nk=0,ro=0)=>{const dt=ta==null?0:cl(t-ta,0,.1);ta=t;ph+=dt*(34+12*d);R.rotation.set(.03*S(t*.9),.05*S(t*.6),.03*S(t*1.2));P.rotation.y=ph;P3.rotation.y=-ph*1.05;P2.rotation.y=-ph*1.2;ME.rotation.y=-t*1.15;MO.rotation.y=t*1.15;G.warn.material.opacity=(t%1.6)<.14?1:.10;G.rotl.material.opacity=.45+.35*S(t*2.6)};G.pose(0);return G}
 const _a=V();
 export const fertig=()=>!!GEO;
 export function klasse(Sch){return class Boje extends Sch{constructor(sc){super(sc,0,0,0,koerper);this.type='boje';this.t={h:4.0,r:1.2,k:'flug',n:'Boje'}}

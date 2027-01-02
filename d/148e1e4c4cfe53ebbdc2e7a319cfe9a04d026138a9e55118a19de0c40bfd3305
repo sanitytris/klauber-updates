@@ -48,8 +48,8 @@ function kampfboden(P){const B=P.B;
  B.grid('sd',144,30,(i,j)=>{const a=i/144*2*PI,r=.86+(KG.r+.05-.86)*Math.pow(j/30,.9),x=Math.sin(a)*r,z=Math.cos(a)*r,w=ss(9.3,11,r);return[KG.x+x,U+.004+(fbm(x*.9+7,z*.9,3,3)-.5)*.045*ss(.9,2,r)*(1-w*.4)+w*w*.16*(.5+.9*vn(x*1.3,z*1.3,2)),KG.z+z]},{...BK,wrap:1,flip:1,tv:0,uvf:(i,j,p)=>[p[0]*1.25,p[2]*1.25],cf:(i,j,p)=>{const x=p[0]-KG.x,z=p[2]-KG.z,r=Math.hypot(x,z),n=fbm(x*.55+3,z*.55,1,4),m=fbm(x*1.9,z*1.9+5,2,3);let h=(.62+.75*n)*(1-.62*ss(8.8,11.05,r));h*=1-.30*ss(.52,.72,m);const b=ss(.60,.72,fbm(x*.8+31,z*.8,9,3))*.55;return[h*1.05*(1-b*.35),h*.80*(1-b*.72),h*.60*(1-b*.78)]}});
  // versenkter Stahlring mit Schrauben, Abfluss in der Mitte
  B.lathe('kl',KG.x,U,KG.z,[[8.84,.030],[8.84,.046],[8.64,.046],[8.64,.030]].map(v=>v),96,{...BK,in:1,c:[.62,.50,.40]});for(let i=0;i<48;i++)bei(P,i*7.5,()=>niet(P,0,U+.05,8.74,.028,[.7,.58,.46],0));
- B.lathe('ro',KG.x,U,KG.z,[[1.02,.0],[1.02,.055],[.84,.055],[.84,-.5]],40,{...BK,in:1});B.cyl('pu',KG.x,U-.62,KG.z,.9,.9,.1,24,{...BK,c:[.10,.03,.02]});
- B.at(KG.x,U+.035,KG.z,.4,()=>{for(let i=-7;i<=7;i++){const x=i*.112,l=2*Math.sqrt(Math.max(0,.84**2-x*x));B.box('kl',x,0,0,.026,.045,l,{...BK,b:0,c:[.50,.42,.34]})}for(const z of[-.42,0,.42])B.box('kl',0,-.012,z,2*Math.sqrt(.84**2-z*z),.03,.03,{...BK,b:0,c:[.42,.35,.28]})})}
+ B.lathe('ro',KG.x,U,KG.z,[[1.02,-.03],[1.02,.032],[.84,.032],[.84,-.5]],40,{...BK,in:1});B.cyl('pu',KG.x,U-.62,KG.z,.9,.9,.1,24,{...BK,c:[.10,.03,.02]});
+ B.at(KG.x,U+.001,KG.z,.4,()=>{for(let i=-7;i<=7;i++){const x=i*.112,l=2*Math.sqrt(Math.max(0,.84**2-x*x));B.box('kl',x,0,0,.026,.045,l,{...BK,b:0,c:[.50,.42,.34]})}for(const z of[-.42,0,.42])B.box('kl',0,-.012,z,2*Math.sqrt(.84**2-z*z),.03,.03,{...BK,b:0,c:[.42,.35,.28]})})}
 function grubenwand(P){const B=P.B,W_=2*KG.r*Math.tan(DR/2);
  for(let i=0;i<N;i++){const t=seg(i),tor=istTor(t),f=R(i*3);bei(P,t,()=>{
   // Kesselbleche in drei Lagen, unten dunkler, jedes etwas anders verbogen
@@ -151,7 +151,7 @@ import {einrichten} from './w/grubenzeug.js';
 // ---------------------------------------------------------------- Kollision
 function sperren(){const kk=[W.cols,W.grid];W.cols=BASE.cols;W.grid=BASE.grid;const wi=(t,r,hx,hz,y0,y1,w=0)=>{const p=pol(t,r),a=KG.e+t*PI/180+w;W.addCol({x:p[0],z:p[2],c:Math.cos(a),s:Math.sin(a),hx,hz,y0,y1,rd:0,sl:0})};
  // Kampfboden, Podest, Gänge der Tore
- W.addCol({x:KG.x,z:KG.z,c:1,s:0,hx:KG.r2,hz:KG.r2,y0:U-1,y1:U,rd:0,sl:0});
+ W.addCol({x:KG.x,z:KG.z,c:1,s:0,hx:KG.r2,hz:KG.r2,y0:U-1,y1:U+.022,rd:0,sl:0});/* Füße auf die gemalte Bodenfläche, nicht darunter */
  for(let i=0;i<N;i++){const t=norm(seg(i)),tr=t>T0&&t<T1,to=istTor(t),e=tr?RT:KG.r2,hw=e*Math.tan(DR/2)+.01;wi(t,(KG.r+e)/2,hw,(e-KG.r)/2,-.34,0);if(!to)wi(t,KG.r+.12,KG.r*Math.tan(DR/2)+.02,.12,U,-.35);if(Math.abs(t)>D)wi(t,KG.r2+.15,hw+.03,.16,U,8);/* Geländer */wi(t,KG.r+.14,KG.r*Math.tan(DR/2)+.02,.06,0,1.1)}
  for(const t of[...TORE,HEIM]){for(const s of[-1,1]){const r=KG.r+(t==HEIM?.7:1.8);wi(t+Math.atan2(s*(TB+.16),r)*180/PI,Math.hypot(r,TB+.16),.15,t==HEIM?.7:1.8,U,-.35,-Math.atan2(s*(TB+.16),r))}}
  for(const s of[-1,1]){const a=KG.e;const p=pol(0,KG.r2+.15),l=1.6;W.addCol({x:p[0]+Math.cos(a)*s*l,z:p[2]-Math.sin(a)*s*l,c:Math.cos(a),s:Math.sin(a),hx:.40,hz:.17,y0:0,y1:3,rd:0,sl:0})}
