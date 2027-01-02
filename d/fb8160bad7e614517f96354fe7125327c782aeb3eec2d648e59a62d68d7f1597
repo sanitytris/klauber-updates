@@ -108,6 +108,7 @@ vec3 led(vec2 u,float sd){vec2 f=fwidth(u);float w=max(f.x/.12,f.y/.20)*2.6,lv=m
 in vec2 vL;
 #endif
 out vec4 o;
+float stufe_(vec2 x,vec2 y,float s){float f=abs(x.x*y.y-x.y*y.x)*s*s,m=max(dot(x,x),dot(y,y))*s*s;return max(max(.5*log2(max(f,1e-8)),.5*log2(max(m,1e-8))-3.),0.);}
 float an_(vec3 n){return smoothstep(.75,.35,abs(normalize(n).y));}
 vec3 pn(vec3 N,vec3 m,vec2 uv){vec3 a=dFdx(vP),b=dFdy(vP);vec2 c=dFdx(uv),d=dFdy(uv);vec3 p=cross(b,N),q=cross(N,a);vec3 T=p*c.x+q*d.x,B=p*c.y+q*d.y;float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));return normalize(T*(m.x*k)+B*(m.y*k)+N*m.z);}
 void main(){
@@ -125,14 +126,15 @@ vec3 Ng=normalize(vN);if(!gl_FrontFacing)Ng=-Ng;vec3 Vv=uCam-vP;float dist=lengt
  if(art==4){vec2 g=mat2(.7071,.7071,-.7071,.7071)*vU*19.;vec2 f=fwidth(g)*.75+1e-4;vec2 e=.5-abs(fract(g)-.5);vec2 w=smoothstep(vec2(.055)+f,vec2(.055)-f,e);float c=max(w.x,w.y);c=mix(c,.13,smoothstep(.4,1.4,f.x));if(c<mix(.5,ign(gl_FragCoord.xy)*.98+.01,smoothstep(.16,.42,f.x)))discard;}
 #endif
  t=texture(tA,vec3(uv,A.x));q=texture(tN,vec3(uv,A.x));
- if(art==1||art==2){vec2 u2=mat2(.8,.6,-.6,.8)*uv*.37+.31;vec3 t2=texture(tA,vec3(u2,A.x)).rgb;float k=texture(tNoise,uv*.11).r;t.rgb=mix(t.rgb,t2,smoothstep(.35,.7,k)*.55);}
+ if(art==1||art==2){vec2 u2=mat2(.8,.6,-.6,.8)*uv*.37+.31;vec3 t2=textureLod(tA,vec3(u2,A.x),stufe_(dFdx(u2),dFdy(u2),float(textureSize(tA,0).x))).rgb;float k=texture(tNoise,uv*.11).r;t.rgb=mix(t.rgb,t2,smoothstep(.35,.7,k)*.55);}
  mm=min(1.,(1.-t.a)*2.*step(.01,A.z)+A.z*(A.z>.95?1.:.0));rm=A.w;
  {float l=dot(t.rgb,LW);t.rgb=max(mix(vec3(l),t.rgb,B.x),0.)*B.y;}
 #endif
  vec3 alb=t.rgb*vC.rgb;float ro=clamp(q.b*rm,.05,1.);vec3 m=vec3(q.xy*2.-1.,0.);
 #ifdef KES
  float idr=art==7?vC.a:vI0,nass=0.,rost=0.;vec2 ug=vU+idr*vec2(17.3,41.7);
- {vec4 k1=texture(tA,vec3(ug*vec2(.118,.081),5.)),k2=texture(tA,vec3(ug.yx*vec2(.029,.034)+.37,5.)),k3=texture(tN,vec3(ug*vec2(.118,.081),5.));
+ {/* meterbreite Flecken: eine berechnete Schärfestufe, ein Zugriff statt bis zu acht */vec2 gx=dFdx(ug),gy=dFdy(ug);float gs=float(textureSize(tA,0).x),z1=stufe_(gx*vec2(.118,.081),gy*vec2(.118,.081),gs),z2=stufe_(gx.yx*vec2(.029,.034),gy.yx*vec2(.029,.034),gs);
+ vec4 k1=textureLod(tA,vec3(ug*vec2(.118,.081),5.),z1),k2=textureLod(tA,vec3(ug.yx*vec2(.029,.034)+.37,5.),z2),k3=textureLod(tN,vec3(ug*vec2(.118,.081),5.),z1);
 #ifdef KA1
  float a1=smoothstep(.03,.17,k1.r-k1.b),a2=smoothstep(.03,.17,k2.r-k2.b);
 #else

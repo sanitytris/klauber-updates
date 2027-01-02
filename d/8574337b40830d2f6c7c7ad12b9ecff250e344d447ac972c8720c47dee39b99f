@@ -327,7 +327,13 @@ vec3 nz=texture(tNoise,P*.0131).rgb,nf=texture(tNoise,P*.11).rgb;float slope=1.-
  for(int i=0;i<9;i++){if(W7[i]<.03)continue;float b=max(A7[i].a*.55+W7[i]-ma,0.);if(b<=0.)continue;if(i==7&&mk>.01)A7[7].rgb=mix(A7[7].rgb,vec3(.34,.32,.27),mk*smoothstep(.40,.62,A7[7].a)*.72);al+=A7[i].rgb*b;nn+=gn(i,P)*b;hs+=A7[i].a*b;sw+=b;}al/=sw;nn/=sw;hs/=sw;
  vec2 nd=(nn.xy*2.-1.)*mix(1.25,.55,smoothstep(10.,90.,vd));vec3 nO=vec3(nd.x,0.,nd.y);float rg=mix(.62,1.,nn.z),ao_=mix(1.,nn.w,.85);
  // grobe Zeichnung gegen Wiederholung
- {vec4 g=texture(gA,vec3(vWP.xz*.047,7.)),k=texture(gN,vec3(vWP.xz*.047,7.));float l=dot(g.rgb,vec3(.3,.59,.11))/.17;al*=mix(1.,l,.62);nO+=vec3(k.x*2.-1.,0.,k.y*2.-1.)*.30;/* mehr davon gab weiche Wülste, die wie falsche Risse aussahen */}
+ {
+ #ifdef RALT
+ vec4 g=texture(gA,vec3(vWP.xz*.047,7.)),k=texture(gN,vec3(vWP.xz*.047,7.));
+ #else
+ /* 21 m große, blasse Zeichnung: eine berechnete Stufe reicht, je Bild ein Zugriff statt bis zu acht */float gz_=stufe_(DX*.047,DY*.047,float(textureSize(gA,0).x));vec4 g=textureLod(gA,vec3(vWP.xz*.047,7.),gz_),k=textureLod(gN,vec3(vWP.xz*.047,7.),gz_);
+ #endif
+ float l=dot(g.rgb,vec3(.3,.59,.11))/.17;al*=mix(1.,l,.62);nO+=vec3(k.x*2.-1.,0.,k.y*2.-1.)*.30;/* mehr davon gab weiche Wülste, die wie falsche Risse aussahen */}
  // Windrippeln: gebogene Kämme quer zum Wind, zwei Größen, in der Ferne weich weg
  float ri_=0.;if(uEr<-1.5){float fe=smoothstep(60.,14.,vd),rp=smoothstep(.10,.55,dry_+(nf.b-.5)*.25)*smoothstep(.16,.07,slope)*W7[2];vec2 w1=vec2(.93,.367),w2=vec2(.85,.527);vec2 bg=textureLod(tNoise,vWP.xz*.035,4.).rg-.5;float a=dot(vWP.xz,w1)*7.2+bg.r*26.,b=dot(vWP.xz,w2)*19.+bg.g*40.+bg.r*20.;a+=.55*sin(a);
   float ka=rp*fe,kb=(.22*W7[2]+.28*rp)*smoothstep(22.,6.,vd)*smoothstep(.45,.62,nf.b+rp*.25);nO.xz-=w1*cos(a)*.60*ka+w2*cos(b)*.30*kb;ri_=sin(a)*ka;al*=1.+.26*ri_+.10*sin(b)*kb;ao_*=1.-.34*ka*smoothstep(.1,-.9,sin(a));}
