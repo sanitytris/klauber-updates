@@ -20,6 +20,11 @@ class VEbene extends THREE.Layers{constructor(o){super();this.o=o}test(q){const 
 Object.defineProperty(THREE.InstancedMesh.prototype,'layers',{configurable:true,get(){return this._eb},set(l){const e=new VEbene(this);e.mask=l.mask;this._eb=e}});
 const art=(o,g,m)=>(o.isInstancedMesh?1:0)|(o.isInstancedMesh&&o.instanceColor?2:0)|(o.isSkinnedMesh?4:0)|(m.vertexColors&&g.attributes.color?.itemSize==4?8:0);
 const wer=o=>{const N=[];for(let q=o;q&&N.length<3;q=q.parent)if(q.name)N.push(q.name);return N.join('<')||o.type};
+// Festes, das auf dem Bildschirm kleiner als gut zwei Bildpunkte wäre, gar nicht erst zeichnen (Blechstücke und Kleinkram in der Ferne). Leuchtendes und Durchsichtiges bleibt immer
+export const WINZIG={an:true,px:2.2,n:0};const _kv=new THREE.Vector3;
+const winzig=(W,g,m,o,r)=>{if(m.transparent||!m.isMeshStandardMaterial||m.emissiveIntensity>0&&(m.emissiveMap||m.emissive.r+m.emissive.g+m.emissive.b>0)||o.isInstancedMesh||o.isBatchedMesh||o.frustumCulled===false||g.isInstancedBufferGeometry)return false;const b=o.boundingSphere||g.boundingSphere;if(!b||b.radius>6)return false;
+  const e=o.matrixWorld.elements,c=W.cam.matrixWorld.elements;_kv.copy(b.center).applyMatrix4(o.matrixWorld);const q=(_kv.x-c[12])**2+(_kv.y-c[13])**2+(_kv.z-c[14])**2,s=Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]),h=(r.getRenderTarget()?.height||r.domElement.height)*W.cam.projectionMatrix.elements[5];
+  /* Durchmesser in Bildpunkten = Halbmesser * h / Entfernung */return b.radius*b.radius*s*h*h<WINZIG.px*WINZIG.px*q};
 // gibt den Wächter zurück. an: gerade wird das Spielbild gezeichnet; sz, cam: womit
 export function waechter(r){const pr=r.properties,roh=r.renderBufferDirect,D=new WeakSet,W={roh,an:false,sz:null,cam:null,S:new Set,neu:0,weg:0,L:[]};
   {const sm=r.shadowMap,f=sm.render;sm.render=function(...a){SB.an=true;try{return f.apply(this,a)}finally{SB.an=false}}}
@@ -28,6 +33,7 @@ export function waechter(r){const pr=r.properties,roh=r.renderBufferDirect,D=new
     if(!p.isReady()){W.weg++;return false}F.delete(k);return true};
   r.renderBufferDirect=function(c,s,g,m,o,gr){/* Vielfachteile ohne ein einziges sichtbares Stück: Three stellt dafür trotzdem alles um, auf der Karte waren das vier von zehn Aufrufen */if(o.isInstancedMesh?o.count===0:g.isInstancedBufferGeometry&&g.instanceCount===0)return;const z=m.transparent&&!m.forceSinglePass;let K=m._fk;if(!K||!z&&m._fv!==m.version){K=m._fk=[0,0,0];m._fv=m.version}
     const a=art(o,g,m),b=1<<a,i=s===null?0:m.side;if(!(K[i]&b)){if(W.an&&(s===null||s===W.sz||W.S.has(s))&&!bereit(s,g,m,o,a))return;K[i]|=b;roh.call(r,c,s,g,m,o,gr);m._pi=pr.get(m).currentProgram?.id||0;/* Ergebnis der Übersetzung ist hier schon bekannt, die Frage kostet nichts */if(!r.debug.checkShaderErrors){const p=pr.get(m).currentProgram,gl=r.getContext();if(p?.program&&!D.has(p)){D.add(p);if(!gl.getProgramParameter(p.program,gl.LINK_STATUS))r.debug.onShaderError(gl,p.program,p.vertexShader,p.fragmentShader)}}return}
+    if(WINZIG.an&&s!==null&&s===W.sz&&c===W.cam&&winzig(W,g,m,o,r)){WINZIG.n++;return}
     /* Dasselbe Material an Einzel- und an Vielfachteilen: Three prüft es sonst bei jedem Wechsel ganz neu. Die Vielfachteile bekommen einen Zwilling, der alles vom Original erbt, aber seinen eigenen Platz in Threes Liste hat */
     if((a&5)&&s!==null&&m.isMeshStandardMaterial&&K[i]&~b)m=(m._zw??={})[a]??=Object.create(m,{id:{value:m.id+a/16},uuid:{value:m.uuid+a},_listeners:{value:undefined,writable:true}});
     return roh.call(r,c,s,g,m,o,gr)};
@@ -38,5 +44,6 @@ export const bekannt=o=>[].concat(o.material).every(m=>m&&m._fk&&(m._fk[0]|m._fk
 export const fertig=(r,m)=>{const p=r.properties.get(m).currentProgram;return!p||!p.program||p.isReady()};
 // Reihenfolge der festen Teile: grob von vorn nach hinten (jede Stufe doppelt so weit), innerhalb einer Stufe nach Programm und Stoff.
 // So muss die Grafikkarte seltener umgestellt werden, gezeichnet wird genau dasselbe
-const stu=z=>z<1?0:32-Math.clz32(z);
+// Vier Stufen (6, 24, 96 m) statt jeder Verdopplung: ein Drittel weniger Programmwechsel, für die Grafikkarte gleich schnell (02.01.2027)
+const stu=z=>z<6?0:z<24?1:z<96?2:3;
 export const reihung=gro=>(a,b)=>{const A=a.material,B=b.material;return a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||gro(a)-gro(b)||stu(a.z)-stu(b.z)||(A._pi|0)-(B._pi|0)||A.id-B.id||(a.object.isInstancedMesh?1:0)-(b.object.isInstancedMesh?1:0)||a.z-b.z||a.id-b.id};
