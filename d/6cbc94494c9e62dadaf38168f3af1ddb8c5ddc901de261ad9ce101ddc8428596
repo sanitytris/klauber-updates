@@ -1,0 +1,18 @@
+// Formen der großen Mechs merken. Der Baukasten (Bau) rechnet bei gleichem Bauplan immer dieselbe Form aus, auch der Zufall darin hat feste Startwerte.
+// Statt sofort zu rechnen, schreibt er deshalb nur mit, was gebaut werden soll. geo() sieht nach, ob es genau diesen Plan schon gab, und nimmt dann eine Kopie.
+// Sonst wird wie früher gerechnet. Fasst jemand die Punktlisten (p, n, u) vorher selbst an, gilt ab da für dieses Stück der alte Weg.
+import * as THREE from 'three';
+export const FS={an:true,M:new Map,treffer:0,neu:0};
+const plan=a=>{let gut=true;const s=JSON.stringify(a,(k,v)=>{if(typeof v=='function'||typeof v=='number'&&!Number.isFinite(v))gut=false;return v});return gut?s:null};
+const dazu=(z,s)=>{let a=z[0],b=z[1];for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}z[0]=a;z[1]=b;z[2]+=s.length};
+const AN_=new WeakMap;let nr=0;const wer=o=>{if(!o)return 0;let i=AN_.get(o);if(!i)AN_.set(o,i=++nr);return i};
+export function merken(K){const P=K.prototype;if(P.__merkt)return K;P.__merkt=1;const geo=P.geo;
+  // Punktlisten: Wer sie liest, löst das Nachholen aus
+  for(const k of['p','n','u']){const q='_'+k+'_';Object.defineProperty(P,k,{configurable:true,get(){if(this._log)nachholen(this);return this[q]},set(v){this[q]=v}})}
+  const nachholen=b=>{const L=b._log;b._log=null;b._echt=1;const M=b.M,fl=b.fl,k=b.k;for(const[f,a,m,l,n]of L){b.M=m.clone();b.fl=l;b.k=n;f.apply(b,a)}b.M=M;b.fl=fl;b.k=k};
+  for(const n of['loft','dreh','eck']){const f=P[n];if(!f)continue;P[n]=function(...a){if(this._g)this._g=null;if(this._echt||!FS.an||this.constructor!==K)return f.apply(this,a);const s=plan(a);if(s===null){if(this._log)nachholen(this);this._echt=1;return f.apply(this,a)}
+    const z=this._z||(this._z=[1,7,0]);if(!this._log)this._log=[];const M=this.M.clone();this._log.push([f,a,M,this.fl,this.k]);dazu(z,n+this.k+(this.fl?'-':'+')+M.elements.join()+s);if(n!='eck')this.k++;return n=='eck'?undefined:this}}
+  // Steht überhaupt etwas drin? Fragt nicht nach den Punktlisten, sonst wäre das Mitschreiben umsonst
+  P.voll=function(){const g=this._g||(this._g=this.geo());return g.attributes.position.count>0};
+  P.geo=function(){if(this._g){const g=this._g;this._g=null;return g}if(!this._log)return geo.call(this);const z=this._z,X=wer(K)+'|'+wer(this.A)+'|'+this.det+'|'+z.join()+'|'+this._log.length;let F=FS.M.get(X);if(!F){const g=geo.call(this);FS.neu++;F={a:{},s:g.boundingSphere?.clone()};for(const k in g.attributes)F.a[k]=[g.attributes[k].array.slice(),g.attributes[k].itemSize];FS.M.set(X,F);return g}
+    FS.treffer++;const g=new THREE.BufferGeometry;for(const k in F.a)g.setAttribute(k,new THREE.BufferAttribute(F.a[k][0].slice(),F.a[k][1]));if(F.s)g.boundingSphere=F.s.clone();return g};return K}
