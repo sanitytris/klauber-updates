@@ -2,7 +2,7 @@
 import {ZERL} from './zerleg.js';
 import {WAF,ladeInnen} from './waffen.js';
 const V=(m,w,e)=>{const p=m.userData.p0||=m.position.clone();m.position.set(p.x+w[0]*e,p.y+w[1]*e,p.z+w[2]*e)};
-export const plan=id=>self.__browser&&/^(fn|scar|mk14)$/.test(id)?null:ZERL[id]||null;
+export const plan=id=>self.__browser&&/^(fn|scar|mk14|rsass)$/.test(id)?null:ZERL[id]||null;
 let I=null,lauf=null;
 export const innenHolen=r=>self.__browser?Promise.resolve(null):lauf||=ladeInnen(r,1).then(t=>I=t).catch(e=>{lauf=null;console.warn('Innenteile',String(e))});
 // e 0 = zusammengebaut, 1 = ganz offen

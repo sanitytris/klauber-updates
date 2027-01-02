@@ -17,6 +17,8 @@ export function ladeArme(r,half=1){return lauf||=(async()=>{const[a,nb,g,gb,ta,t
   if(g.w.m4&&!g.w.scar)g.w.scar=g.w.m4;
   // MK14: gleicher Griff; der Handschutz ist breiter und liegt tiefer (f), das Magazin ist kürzer und sitzt weiter vorn (m): Versatz der linken Hand
   if(g.w.m4&&!g.w.mk14)g.w.mk14={...g.w.m4,ver:{f:[-.006,-.020,.004],m:[0,.046,-.020]}};
+  // RSASS: Griff, Abzug und Magazin liegen auf den Punkten der M4, der Handschutz ist dicker
+  if(g.w.m4&&!g.w.rsass)g.w.rsass={...g.w.m4,ver:{f:[-.005,-.011,.004],m:[0,.010,-.004]}};
   AR.da=true})().catch(e=>{lauf=null;console.warn('Arme',e);throw e})}
 export const griffDa=id=>AR.da&&!!G.w[id];
 export const ablauf=(id,c)=>AR.da&&G.w[id]?.[c]||null;
