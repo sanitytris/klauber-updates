@@ -20,6 +20,7 @@ export const WM={
  scar:{n:'w_scar',r:[-.030,-.146],l:[.052,.170],m:[.0735,.5245],v:[.1595,-.156,.1595,.257],e:-.33},
  mk14:{n:'w_mk14',r:[-.036,-.172],l:[.034,.176],m:[.085,.609],v:[.1187,-.088,.1187,.534],e:-.232},
  rsass:{n:'w_rsass',r:[-.030,-.146],l:[.056,.190],m:[.085,.571],s:.156},
+ ntw:{n:'w_ntw',r:[-.024,-.161],l:[.008,.120],m:[.085,1.506],s:.165},
  groza:{n:'w_groza',x:[.0088,0],r:[-.036,.084],l:[.020,.196],m:[.036,.305],v:[.1412,.010,.1410,.198],e:-.215},
  schlot:{n:'w_flinte',x:[-.0128,0],r:[-.036,-.362],l:[-.020,.084],m:[.077,.395],v:[.0968,-.20,.0952,.384],e:-.60},
  aa:{n:'w_aa12',r:[-.098,-.186],l:[-.020,.168],m:[0,.482],v:[.1163,-.1824,.1163,.2821],e:-.285},
@@ -35,7 +36,7 @@ export const WM={
  rpg:{n:'w_rpg',r:[-.070,.085],l:[.010,.240],m:[.045,.300],v:[.1105,-.060,.1116,.270],e:-.22,sx:-.0313},
  m32:{n:'w_m32',r:[-.058,-.172],l:[-.080,.270],m:[.055,.390],v:[.1759,.037,.1759,.2],e:-.22,lp:1}};
 // Neue Modelle von Fab und Sketchfab nur im Programm; der Browser-Link hat dafür keinen Platz und zeigt das alte AR-15
-if(self.__browser){WM.scar=WM.mk14={...WM.m4};WM.rsass={...WM.svd};WM.fn={...WM.fn,n:'w_fn',v:[.0806,-.088,.0806,.0905]}}else{Object.assign(WM.pist,{n:'w_g17',m:[.0637,.0914],v:[.0779,-.073,.0779,.0815]})}
+if(self.__browser){WM.scar=WM.mk14={...WM.m4};WM.rsass={...WM.svd};WM.ntw={...WM.barrett};WM.fn={...WM.fn,n:'w_fn',v:[.0806,-.088,.0806,.0905]}}else{Object.assign(WM.pist,{n:'w_g17',m:[.0637,.0914],v:[.0779,-.073,.0779,.0815]})}
 // Schalldaempfer zum Aufschrauben: welche Waffen ihn tragen und wie dick er dort sitzt
 export const DAEMPF={niet:1,pist:1,fn:.96,hammer:1,m4:1.06,scar:1.12,mk14:1.1,rsass:1.15};
 export const WAF={};
@@ -54,7 +55,7 @@ export function ladeWaffe(r,id,half=1){const w=WM[id];if(!w)return Promise.rejec
 // Anbauteile für den Premium-Umbau (premium.js): ein Netz-Paket mit eigenem 4K-Bildsatz; jedes Teil im eigenen Nullpunkt
 const ladeTeile=(r,half=1)=>holeT(r,'w_teile',half).then(([H,nb,ta,tn])=>{const geo=lies(H,nb,(x,y,z,a,b,c)=>[-x,y,-z,-a,b,-c]),T=PTL.T={...waffenStoff(ta,tn),t:geo.map(g=>Object.fromEntries(g.teile.slice(1)))};for(const l of T.t)for(const n in l){const g=l[n],P=g.attributes.position.array,I=g.index.array,b=new THREE.Box3,v=new THREE.Vector3;for(const i of I)b.expandByPoint(v.set(P[i*3],P[i*3+1],P[i*3+2]));g.boundingBox=b;g.boundingSphere=b.getBoundingSphere(new THREE.Sphere)}return T}).catch(e=>{PTL.lauf=null;throw e});
 // Umbausätze: je Waffe ein eigenes Paket (premium.js: paket), erst geladen, wenn einer angebaut ist. Das erste Teil heißt im Paket immer 'koerper'
-const ERST={usc:'u50_unten',uak:'ak_mhand',um4:'m4_phand'};
+const ERST={usc:'u50_unten',uak:'ak_mhand',um4:'m4_phand',untw:'n20_lauf'};
 PTL.umbau=(r,p)=>PTL.ul[p]||=holeT(r,'w_'+p,1).then(([H,nb,ta,tn])=>{const geo=lies(H,nb,(x,y,z,a,b,c)=>[-x,y,-z,-a,b,-c]),T={...waffenStoff(ta,tn),t:geo.map(g=>Object.fromEntries(g.teile.map(([n,q],i)=>[i?n:ERST[p],q])))};for(const l of T.t)for(const n in l){const g=l[n],P=g.attributes.position.array,I=g.index.array,b=new THREE.Box3,v=new THREE.Vector3;for(const i of I)b.expandByPoint(v.set(P[i*3],P[i*3+1],P[i*3+2]));g.boundingBox=b;g.boundingSphere=b.getBoundingSphere(new THREE.Sphere)}return PTL.U[p]=T}).catch(e=>{delete PTL.ul[p];throw e});
 // Innenteile (Federn, Verschluss, Abzugsgruppe) für die zerlegte Waffe am Umbautisch: zerlegt.js
 export const ladeInnen=(r,half=1)=>holeT(r,'w_innen',half).then(([H,nb,ta,tn])=>{const[g]=lies(H,nb,(x,y,z,a,b,c)=>[-x,y,-z,-a,b,-c]),T=waffenStoff(ta,tn),t=Object.fromEntries(g.teile);return{bau:n=>{const m=mk(T,t[n]);m.name='innen '+n;return m}}});

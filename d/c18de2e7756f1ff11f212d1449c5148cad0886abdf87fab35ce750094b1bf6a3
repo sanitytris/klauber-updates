@@ -19,6 +19,8 @@ export function ladeArme(r,half=1){return lauf||=(async()=>{const[a,nb,g,gb,ta,t
   if(g.w.m4&&!g.w.mk14)g.w.mk14={...g.w.m4,ver:{f:[-.006,-.020,.004],m:[0,.046,-.020]}};
   // RSASS: Griff, Abzug und Magazin liegen auf den Punkten der M4, der Handschutz ist dicker
   if(g.w.m4&&!g.w.rsass)g.w.rsass={...g.w.m4,ver:{f:[-.005,-.011,.004],m:[0,.010,-.004]}};
+  // NTW: Bewegungen der M24. Magazin steckt links statt unten (quer: Magazin und linke Hand um die Laufachse gedreht, von Punkt p nach z), Kammerstengel liegt weiter außen und höher (rh), längerer Hub (bk)
+  if(g.w.lang&&!g.w.ntw)g.w.ntw={...g.w.lang,ba:[0,.061],hub:.13,ver:{f:[-.004,.004,-.085],m:[0,0,0]},quer:{w:-1.35,p:[0,-.035,-.160],z:[-.088,.058,-.205]},rh:{a:[.026,.014,.006],o:[.030,.034,.006]},bk:1.75};
   AR.da=true})().catch(e=>{lauf=null;console.warn('Arme',e);throw e})}
 export const griffDa=id=>AR.da&&!!G.w[id];
 export const ablauf=(id,c)=>AR.da&&G.w[id]?.[c]||null;
@@ -33,7 +35,12 @@ const q4=(C,k,i,t)=>{const r=C[k];if(!r)return null;const[p,,m]=r,n=C.n,j=Math.m
 const fi=(C,k,i,t,o)=>{const[p,c,m]=C[k],n=C.n,j=Math.min(i+1,n-1);for(let g=0;g<15;g++){const h=p+g*3*n,a=[0,1,2].map(c=>D[h+c*n+i]/m),b=[0,1,2].map(c=>D[h+c*n+j]/m);a.push(Math.sqrt(Math.max(0,1-pt(a,a))));b.push(Math.sqrt(Math.max(0,1-pt(b,b))));o[g]=sl(a,b,t)}return o};
 // Versatz der linken Hand durch einen Umbausatz (anbau.js), je Waffe
 export const VER={};
-export function haltung(id,c,t,o={}){const C=ablauf(id,c)||ablauf(id,'halt');if(!C)return null;const f=cl(t*G.fps,0,C.n-1),i=Math.min(C.n-1,Math.floor(f)),u=f-i;o.lp=lese(C,'l',i,u,o.lp||[0,0,0]);o.lq=q4(C,'lq',i,u);o.rp=lese(C,'r',i,u,o.rp||[0,0,0]);o.rq=q4(C,'rq',i,u);o.fl=fi(C,'fl',i,u,o.fl||[]);o.fr=fi(C,'fr',i,u,o.fr||[]);o.el=nn(lese(C,'el',i,u,o.el||[0,0,0]));o.er=nn(lese(C,'er',i,u,o.er||[0,0,0]));o.g=lese(C,'g',i,u,o.g||[0,0,0]);o.gq=q4(C,'gq',i,u);o.m=[0,1].map(k=>C['m'+k]?{p:lese(C,'m'+k,i,u,[0,0,0]),q:q4(C,'q'+k,i,u),an:!C.v||t>=C.v[k][0]&&t<=C.v[k][1]}:null);o.b=C.b?lese(C,'b',i,u,[0])[0]:0;o.s=C.s?lese(C,'s',i,u,[0])[0]:0;o.r=C.br?lese(C,'br',i,u,[0])[0]:0;o.d=C.d?lese(C,'d',i,u,[0])[0]:0;o.tw=C.tw?lese(C,'tw',i,u,[0])[0]:0;o.C=C;o.t=t;o.W=G.w[id];const V=VER[id]||o.W.ver;if(V){const h=lese(o.W.halt,'l',0,0,[0,0,0]),w=cl(Math.hypot(...vm(o.lp,h))/.12,0,1),k=w*w*(3-2*w);for(let j=0;j<3;j++)o.lp[j]+=V.f[j]*(1-k)+V.m[j]*k}return o}
+export function haltung(id,c,t,o={}){const C=ablauf(id,c)||ablauf(id,'halt');if(!C)return null;const f=cl(t*G.fps,0,C.n-1),i=Math.min(C.n-1,Math.floor(f)),u=f-i;o.lp=lese(C,'l',i,u,o.lp||[0,0,0]);o.lq=q4(C,'lq',i,u);o.rp=lese(C,'r',i,u,o.rp||[0,0,0]);o.rq=q4(C,'rq',i,u);o.fl=fi(C,'fl',i,u,o.fl||[]);o.fr=fi(C,'fr',i,u,o.fr||[]);o.el=nn(lese(C,'el',i,u,o.el||[0,0,0]));o.er=nn(lese(C,'er',i,u,o.er||[0,0,0]));o.g=lese(C,'g',i,u,o.g||[0,0,0]);o.gq=q4(C,'gq',i,u);o.m=[0,1].map(k=>C['m'+k]?{p:lese(C,'m'+k,i,u,[0,0,0]),q:q4(C,'q'+k,i,u),an:!C.v||t>=C.v[k][0]&&t<=C.v[k][1]}:null);o.b=C.b?lese(C,'b',i,u,[0])[0]:0;o.s=C.s?lese(C,'s',i,u,[0])[0]:0;o.r=C.br?lese(C,'br',i,u,[0])[0]:0;o.d=C.d?lese(C,'d',i,u,[0])[0]:0;o.tw=C.tw?lese(C,'tw',i,u,[0])[0]:0;o.C=C;o.t=t;o.W=G.w[id];const V=VER[id]||o.W.ver;if(V){const h=lese(o.W.halt,'l',0,0,[0,0,0]),w=cl(Math.hypot(...vm(o.lp,h))/.12,0,1),k=w*w*(3-2*w);for(let j=0;j<3;j++)o.lp[j]+=V.f[j]*(1-k)+V.m[j]*k}if(o.W.bk)fremd(o);return o}
+// Bewegungen einer anderen Waffe umsetzen: Magazin seitlich, Kammerstengel an anderer Stelle
+function fremd(o){const W=o.W,Q=W.quer,RH=W.rh,qz=w=>[0,0,Math.sin(w/2),Math.cos(w/2)];if(Q){const R=qz(Q.w),Ru=um(R),h=lese(W.halt,'l',0,0,[0,0,0]),l0=vm(o.lp,W.ver?.f||[0,0,0]),d=Math.hypot(...vm(o.lp,vp(h,W.ver?.f||[0,0,0]))),w=cl(d/.10),k=w*w*(3-2*w);
+    if(k>0){const q=vp(dr(R,vm(l0,Q.p)),Q.z);for(let j=0;j<3;j++)o.lp[j]+=(q[j]-o.lp[j])*k;o.lq=sl(o.lq,qm(R,o.lq),k)}
+    for(const m of o.m)if(m){const b=vp(dr(m.q,vm(Q.p,dr(Ru,Q.z))),m.p);m.p=vp(dr(R,vm(b,Q.p)),Q.z);m.q=qm(qm(R,m.q),Ru)}}
+  if(RH){const h=lese(W.halt,'r',0,0,[0,0,0]),w=cl(Math.hypot(...vm(o.rp,h))/.07),k=w*w*(3-2*w),u=cl(o.r/.694),b=o.b*(W.bk-1);for(let j=0;j<3;j++)o.rp[j]+=(RH.a[j]+(RH.o[j]-RH.a[j])*u)*k;o.rp[2]+=b;o.b+=b}}
 // ---- Armpaar
 const SEITE=[0,19];
 export class Arme{

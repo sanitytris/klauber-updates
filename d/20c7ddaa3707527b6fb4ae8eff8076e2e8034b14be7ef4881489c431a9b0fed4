@@ -3,8 +3,8 @@ const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,PI=Math.PI,N=8,SW=PI*2/N,F_='"Saira Conde
 export const RAD={an:false,w:0,seg:[],s:0,x:0,y:0,klick:null};
 let cv=null,cx=null,gr=0,dp=1,alt=null;const HE=new Array(N).fill(0);
 // Weiße Umrisse der Waffen (aus den Modellen gerechnet), je Feld 640 x 224
-export const SIL=['gk','m4','groza','hammer','schlot','niet','pist','adler','mg','pkm','svd','lang','aa','vektor','p90','val','saiga','barrett','rpg','m32','fn','scar','mk14','rsass'];const bogen=new Image;bogen.decoding='async';bogen.src=new URL('ic/sil.webp',import.meta.url).href;
-const REIHE=Math.ceil(SIL.length/2);export const silStil=id=>{const i=SIL.indexOf(id);return`background:url(${bogen.src}) ${i%2*100}% ${(i>>1)/(REIHE-1)*100}%/200% ${REIHE*100}% no-repeat`};
+export const SIL=['gk','m4','groza','hammer','schlot','niet','pist','adler','mg','pkm','svd','lang','aa','vektor','p90','val','saiga','barrett','rpg','m32','fn','scar','mk14','rsass','ntw'];const bogen=new Image;bogen.decoding='async';bogen.src=new URL('ic/sil.webp',import.meta.url).href;
+const REIHE=16;/* Bogen mit 32 Plätzen */export const silStil=id=>{const i=SIL.indexOf(id);return`background:url(${bogen.src}) ${i%2*100}% ${(i>>1)/(REIHE-1)*100}%/200% ${REIHE*100}% no-repeat`};
 // Umriss der Waffe in der Hand für die Munitionsanzeige, rechtsbündig (leerer Rand rechts im Feld wird abgezogen)
 const RA={};export function silHud(id,b=176){const i=SIL.indexOf(id);if(i<0||!bogen.complete||!bogen.naturalWidth)return'';if(RA[id]===undefined){const k=document.createElement('canvas');k.width=80;k.height=28;const c=k.getContext('2d',{willReadFrequently:true});c.drawImage(bogen,i%2*640,(i>>1)*224,640,224,0,0,80,28);const d=c.getImageData(0,0,80,28).data;let m=0;for(let q=0;q<2240;q++)if(d[q*4+3]>60)m=Math.max(m,q%80);RA[id]=(79-m)/80}return`<i style="width:${b}px;height:${Math.round(b*.35)}px;margin-right:${-Math.round(RA[id]*b)}px;${silStil(id)}"></i>`}
 // Zeichen für Ausrüstung: weiß, Trennlinien ausgespart

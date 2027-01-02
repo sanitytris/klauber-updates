@@ -128,6 +128,16 @@ export const MONT=/*{{*/{
  "muend":{"*":{"weg":["muend"]},"komp":{"da":[["komp",0,"ly","lz"]]},"bremse":{"da":[["bremse",0,"ly","lz"]]},"feuer":{"da":[["feuer",0,"ly","lz"]]}},
  "griff":{"vgriff":{"da":[["vgriff",0,"gy","gz"]]},"winkel":{"da":[["winkel",0,"gy","gz"]]},"stopp":{"da":[["stopp",0,"gy","gz"]]},"bein":{"da":[["bein",0,"gy","gz"]]},"lampe":{"da":[["lampe","-gs","hy","gz"]]},"laser":{"da":[["laser","gs","hy","gz"]]}},"mag":{"lang":{"mag":"mag_lang"}},
  "schaft":{"*":{"weg":["schaft"]},"tele":{"da":[["tele",0,-0.0160,-0.294]]},"praez":{"da":[["praez",0,-0.0160,-0.294]]}}},
+"ntw":{"umbau":{"n20":{"paket":"untw","sperrt":["muend","mag","mun"],"ort":[0.085,0.95],"weg":["rohr","muend","mag"],"mag":"-",
+   "da":[["n20_lauf",0,0,0],["n20_bremse",0,0,0],["n20_mag",0,0,0,"mag"]],"mass":{},"laufz":1.286,"vor":0,"hand":{"f":[-0.004,0.004,-0.085],"m":[0,0,0]}}},
+ "mass":{"gy":0.006,"gz":0.040,"gs":0.0320,"hy":0.040},"laufz":1.412,"laufy":0.085,"vor":0.154,
+ "optik":{"*":{"weg":["zf"]},"punkt":{"paket":"untw","da":[["punkt",0,0.1272,0.020],["nt_schiene",0,0,0]],"auge":[0.0338,0.175]},"holo":{"paket":"untw","da":[["holo",0,0.1272,0.020],["nt_schiene",0,0,0]],"auge":[0.0272,0.175]},"hololupe":{"paket":"untw","da":[["holo",0,0.1272,0.060],["lupe",0,0.1272,-0.030],["nt_schiene",0,0,0]],"auge":[0.0272,0.175]},"zf":{"paket":"untw","da":[["zf",0,0.1272,0.020],["nt_schiene",0,0,0]],"auge":[0.036,0.135]}},
+ "muend":{"ort":[0.085,1.44],"*":{"weg":["muend"]},"vierer":{"vor":0.154,"paket":"untw","da":[["nt_bremse3",0,0,0]]},"grossdaempf":{"vor":0.286,"paket":"untw","da":[["nt_daempfer",0,0,0]]}},
+ "griff":{"ort":[0.020,0.352],"schild":{"paket":"untw","da":[["nt_schild",0,0,0]]},"laser":{"da":[["laser","gs","hy",0.190]]},"lampe":{"da":[["lampe","gs","hy",0.190]]}},
+ "mag":{"lang":{"mag":"mag_lang"}},
+ "schaft":{"ort":[0.090,-0.345],"*":{"weg":["schaft"]},"federn":{"paket":"untw","da":[["nt_puffer",0,0,0]]}},
+ "stuetze":{"ort":[-0.030,-0.410],"*":{"weg":["buegel"]},"sporn":{"paket":"untw","da":[["nt_sporn",0,0,0]]}},
+ "mun":{"ort":[0.085,0.080],"spreng":{},"hart":{}}},
 "barrett":{"mass":{"gy":-0.0500,"gz":0.400,"gs":0.0260,"hy":-0.020},"laufz":0.9440,"laufy":0,
  "griff":{"vgriff":{"da":[["vgriff",0,"gy","gz"]]},"lampe":{"da":[["lampe","-gs","hy","gz"]]},"laser":{"da":[["laser","gs","hy","gz"]]}},"mag":{"lang":{"mag":"mag_lang"}}},
 "m32":{"mass":{"gy":0.0,"gz":0.3,"gs":0.0400,"hy":0.055},"laufz":0.3890,"laufy":0.0570,
@@ -137,4 +147,4 @@ export const GLAS={punkt:'punkt_glas',zf:'zf_glas',lupe:'lupe_glas',rmr:'rmr_gla
 // Auswahl an -> {weg:Set, da:[[Name,x,y,z,Platz]], mag, auge:[y,z], ende}: y und z noch im Waffenmodell
 export function bau(id,an,sd=0){const M=MONT[id];if(!M)return null;an={...an};const K=!globalThis.__browser&&M.umbau?.[an.umbau]||null;if(K){for(const p of K.sperrt)delete an[p];sd=0}const g=an.griff&&M.griff?.[an.griff]&&M.griff['*']?.mit;if(g&&!an[g[0]])an[g[0]]=g[1];const m={...M.mass,gs:M.mass.gs??.017,ly:M.laufy,l0:M.laufz,lz:M.laufz+(M.lauf?.[an.lauf]?.mass.lz||0),...(M.hand?.[an.hand]?.mass||{}),...(K?{...K.mass,lz:K.laufz}:{})},R={weg:new Set,da:[],mag:null,auge:null,art:{},lz:m.lz,K,pak:null},z=v=>typeof v=='string'?v[0]=='-'?-m[v.slice(1)]:m[v]:v,
   nimm=(o,pl)=>{if(!o)return;for(const w of o.weg||[])R.weg.add(w);for(const[n,x,y,t,q]of o.da||[])R.da.push([n,z(x),z(y),z(t),q||pl]);if(o.eisen)R.eisen=1;if(o.paket)R.pak=o.paket;if(o.mag)R.mag=o.mag;if(o.auge){const q=o.da[0];R.auge=[z(q[2])+o.auge[0],z(q[3]),o.auge[1]]}};
- nimm(K,'umbau');for(const pl of['optik','lauf','muend','hand','griff','hgriff','mag','schaft']){const k=an[pl],o=k&&k!='*'&&M[pl]?.[k];if(pl=='muend'&&sd){if(M.muend?.['*']?.weg)nimm(M.muend['*'],pl);continue}if(o){nimm(M[pl]['*'],pl);nimm(o,pl);R.art[pl]=k}else if(K?.ohne?.[pl]){nimm(M[pl]?.['*'],pl);nimm(K.ohne[pl],pl)}else if(!K?.sperrt.includes(pl))nimm(M.ohne?.[pl],pl)}return R}
+ nimm(K,'umbau');for(const pl of['optik','lauf','muend','hand','griff','hgriff','mag','schaft','stuetze']){const k=an[pl],o=k&&k!='*'&&M[pl]?.[k];if(pl=='muend'&&sd){if(M.muend?.['*']?.weg)nimm(M.muend['*'],pl);continue}if(o){nimm(M[pl]['*'],pl);nimm(o,pl);R.art[pl]=k}else if(K?.ohne?.[pl]){nimm(M[pl]?.['*'],pl);nimm(K.ohne[pl],pl)}else if(!K?.sperrt.includes(pl))nimm(M.ohne?.[pl],pl)}return R}
