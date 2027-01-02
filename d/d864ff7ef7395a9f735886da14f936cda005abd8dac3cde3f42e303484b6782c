@@ -1,0 +1,34 @@
+// Giftwasser: trübes Ocker, am Ufer dünn, darüber spiegeln sich Himmel und die Schatten der Stämme. Tiefe kommt aus einem Höhenbild des Geländes.
+// Schaden: knöcheltief nichts, ab Knie langsam, bis zum Hals schnell. Läuft über C.hurt, game.js bleibt unberührt
+import * as THREE from 'three';
+import {U,SKY,puff} from '../gfx.js';
+import {W} from '../world.js';
+import {C} from '../ctx.js';
+import {WASSER} from './plan.js';
+export function wasser(){const n=1024,w=1060,d=new Uint16Array(n*n),hf=THREE.DataUtils.toHalfFloat;for(let j=0;j<n;j++)for(let i=0;i<n;i++)d[j*n+i]=hf(Math.max(-4,Math.min(4,W.hAt((i+.5)/n*w-w/2,(j+.5)/n*w-w/2)-WASSER)));
+  const t=new THREE.DataTexture(d,n,n,THREE.RedFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;
+  // nur Felder, in denen Wasser steht
+  const P=[],I=[],q=26,m=Math.round(w/q);for(let j=0;j<m;j++)for(let i=0;i<m;i++){const x=i*w/m-w/2,z=j*w/m-w/2,s=w/m;let nass=0;for(let a=0;a<=8&&!nass;a++)for(let b=0;b<=8;b++)if(W.hAt(x+a*s/8,z+b*s/8)<WASSER+.05){nass=1;break}if(!nass)continue;const o=P.length/3;P.push(x,0,z,x+s,0,z,x,0,z+s,x+s,0,z+s);I.push(o,o+2,o+1,o+1,o+2,o+3)}
+  const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeBoundingSphere();
+  const mat=new THREE.ShaderMaterial({uniforms:{...U,tT:{value:t},uW:{value:w},uNa:{value:0}},transparent:true,depthWrite:true,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
+   vertexShader:'varying vec3 vP;void main(){vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
+   fragmentShader:SKY+`uniform sampler2D tT,tNoise;uniform float uW,uNa;varying vec3 vP;
+   void main(){vec3 v=vP-cameraPosition;float d=length(v);v/=d;float h=texture(tT,vP.xz/uW+.5).r,ti=-h;if(ti<-.03)discard;
+    vec2 p=vP.xz;float fe=1.-smoothstep(25.,140.,d);vec3 a=texture(tNoise,p*.19+uTime*vec2(.011,.007)).rgb-.5,b=texture(tNoise,p*.61-uTime*vec2(.013,.017)).rgb-.5,c=texture(tNoise,p*.045+uTime*.002).rgb;
+    /* träge Dünung, dazu feines Kräuseln in Flecken */float kr=smoothstep(.46,.60,c.g);vec3 N=normalize(vec3((a.r+b.g*.7*kr)*.10*(.3+.7*fe),1.,(a.g+b.r*.7*kr)*.10*(.3+.7*fe)));
+    vec3 R=reflect(v,N);R.y=abs(R.y);float F=.03+.97*pow(1.-max(dot(-v,N),0.),5.);
+    vec3 r=uHor*.95+skyGlow(normalize(vec3(R.x,R.y,R.z)));r=mix(r,uHor*3.2+uGlow*.4,smoothstep(.10,.75,R.y)*(1.-uNa)*.8);r=mix(r,uZen,smoothstep(.1,.8,R.y)*uNa);
+    /* Spiegelbild der Stämme: Schattenreihe rund 45 m hinter der Stelle */vec2 e=normalize(R.xz+1e-4);float az=atan(e.y,e.x)*9.+dot(p,vec2(-e.y,e.x))*.20,s1=texture(tNoise,vec2(az*.11,.37)).r,s2=texture(tNoise,vec2(az*.47,.71)).g,el=R.y/max(length(R.xz),.01),st=smoothstep(.55,.60,s1*.6+s2*.4+.02)*smoothstep(.75,.45,el)+smoothstep(.20,.06,el)*.6;r*=1.-.62*clamp(st,0.,1.)*smoothstep(1.5,11.,d)*(.55+.45*smoothstep(.35,.6,c.r));
+    /* Körper: dunkles Oliv, Schlieren aus Öl, am Rand heller Schaum und gelbes Flach */float oel=smoothstep(.52,.62,texture(tNoise,p*.028+a.rg*.05).b),sch=texture(tNoise,p*.33+a.br*.12).g;vec3 k=mix(vec3(.150,.083,.022),vec3(.040,.032,.013),smoothstep(.0,1.3,ti+(sch-.5)*.3));k=mix(k,vec3(.012,.012,.011),oel*.75);vec3 li=uHor*3.4+uZen*1.2;
+    vec3 f=k*li*2.3;f=mix(f,r,clamp(F*1.25+oel*.05,0.,1.));
+    /* Ölfilm schillert schwach */float fi=texture(tNoise,p*.11+a.rb*.3).r*9.;f+=oel*F*.35*li*.25*(.5+.5*cos(fi+vec3(0.,2.1,4.2)));
+    float ra=smoothstep(.10,.0,ti)*smoothstep(.42,.60,sch);f=mix(f,vec3(.34,.33,.22)*li,ra*.55);
+    gl_FragColor=vec4(f,smoothstep(-.03,.03,ti)*mix(.62,1.,smoothstep(.02,.30,ti)));}`});
+  const o=new THREE.Mesh(g,mat);o.position.y=WASSER;o.name='giftwasser';o.renderOrder=1;
+  let alt=0,tb=0,gift=0,tp=0;const R=(a,b)=>a+Math.random()*(b-a),schritt=p=>{const j=performance.now()/1000,dt=Math.min(.1,Math.max(0,j-alt));alt=j;mat.uniforms.uNa.value=U.uSun.value.x<0?1:0;if(!dt)return;
+    // Blasen steigen und platzen
+    if((tb-=dt)<0){tb=R(.05,.35);const a=R(0,6.283),r=R(4,30),x=p.x+Math.cos(a)*r,z=p.z+Math.sin(a)*r;if(W.hAt(x,z)<WASSER-.4)puff({x,y:WASSER+.02,z,vy:.05,s:R(.04,.12),gs:.25,l:R(.5,1.1),a:.5,fi:.2,c:[.20,.19,.08]})}
+    // Tiefe am Spieler
+    const me=C.p?.pos;if(!me||!C.p.alive)return;const ti=WASSER-me.y;if(ti<.42){gift=Math.max(0,gift-dt*.6);return}gift+=dt*(ti>1.25?3.2:1);if(gift>1.1){gift-=ti>1.25?.5:1;C.hurt(ti>1.25?11:3,{x:me.x,y:me.y-1,z:me.z},null)}
+    if((tp-=dt)<0){tp=.25;puff({x:me.x+R(-.4,.4),y:WASSER+.05,z:me.z+R(-.4,.4),vy:.4,s:R(.1,.3),gs:.5,l:1.2,a:.25,fi:.2,c:[.30,.30,.14]})}};
+  return{m:o,schritt}}

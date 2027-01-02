@@ -1,0 +1,30 @@
+// Eintrag des Ölsumpfs für karten.js: vergifteter Wald um eine brennende Förderstation. Maße info/32_Sumpf_Analyse.md, Plan plan.js, Gelände werkzeug/sumpf/boden_sumpf.py
+import {W} from '../world.js';
+import {LACK} from '../hof.js';
+import {atem,warte} from '../lad.js';
+import {PLAN,belegt,amWeg,amRohr,anBahn,WASSER} from './plan.js';
+const TAGE={abend:{n:'Türkisdunst',d:'Trübes Licht ohne Sonne. Die Bäume stehen wie Schatten im Dunst, nur die Feuer sind warm.',hiB:'abend',as:['graben_tag.webp',8192,2048],sun:[.42,.50,-.76],c:[.62,.86,.80],i:1.5,boden:1,hor:[.040,.088,.085],zen:[.030,.052,.052],glow:[.035,.055,.050],env:9,fog:[.0125,13,.0022,0],exp:2.5,hi:[.10,.30,0],ws:.25},
+ nacht:{n:'Ölnacht',d:'Kaum Licht, grünlicher Nebel, am Horizont brennt es. Maschinen sehen schlechter, du auch.',hiB:'abend',as:['graben_tag.webp',8192,2048],sun:[-.60,.55,-.55],c:[.50,.80,.58],i:1.9,boden:1,hor:[.0115,.0330,.0235],zen:[.0100,.0260,.0215],glow:[.006,.014,.010],env:8,fog:[.0110,13,.0023,0],exp:2.9,hi:[.10,.30,0],ws:.2}};
+const[SX,SZ]=PLAN.schacht;
+export const sumpf=()=>({n:'Ölsumpf',ohne:['mittag'],tage:TAGE,schacht:'Schacht am Südufer',gel:'sumpf',feld:1,sumpf:1,fz:[],saat:4401,hoch:340,bild:'sumpf',bilder:['sumpf'],g:4,ohneWind:1,
+  u:'Ein ausgelaufenes Ölfeld hat den Wald vergiftet. Über allem brennt der Förderturm. Bleib aus dem gelben Wasser.',
+  luft:[[-60,180,1.5708],[240,-20,-1.5708],[-250,-180,1.5708],[60,-320,1.5708],[260,330,-1.5708]],
+  POI:[{n:'Schacht am Südufer',x:SX,z:SZ,r:40},{n:'Pumpenhaus',x:PLAN.start[0],z:PLAN.start[1],r:30},{n:'Förderstation',x:PLAN.station[0],z:PLAN.station[1],r:85},{n:'Stelzenlager',x:PLAN.lager[0],z:PLAN.lager[1],r:70},{n:'Der Versunkene',x:PLAN.kopf[0],z:PLAN.kopf[1],r:58},{n:'Gekipptes Schiff',x:PLAN.schiff[0],z:PLAN.schiff[1],r:72},{n:'Klappbrücke',x:199,z:168,r:40},{n:'Entgleister Zug',x:-150,z:118,r:50},{n:'Betongerippe',x:172,z:-250,r:46}],
+  ZIELE:{'Förderstation':{t:'Oben auf dem Deck brennt noch Licht. Die Treppe liegt auf der Südseite.',b:'Glutkern, Platten',g:4,k:[['kern',1],['platte',2]]},'Stelzenlager':{t:'Wer hier wohnt, geht nie ins Wasser. Zwei Rampen führen hinauf.',b:'Munition, Verbandszeug',g:3,k:[['a_7',90],['besteck',2]]},'Gekipptes Schiff':{t:'Es lag schon schief, bevor der Sumpf kam. Durch die Löcher in der Seite kommst du hinein.',b:'Platinen, Optik',g:4,k:[['platine',3],['optik',1]]},'Der Versunkene':{t:'Nur der Kopf schaut heraus. Im Sehschlitz glimmt noch etwas.',b:'Glutkern',g:3,k:[['kern',1]]},'Entgleister Zug':{t:'Kessel und Container, quer über den Damm verstreut.',b:'Schrott, Kupferdraht',g:2,k:[['schrott',6],['draht',4]]},'Betongerippe':{t:'Drei Stockwerke ohne Wände. Gute Sicht, schlechte Deckung.',b:'Sprengkapseln',g:3,k:[['spreng',3]]}},
+  ROADS:[[[9e3,9e3],[9001,9e3]]],RAIL:[[9e3,9e3],[9001,9e3]],
+  HOT:[[-70,110],[-60,-40],[120,60],[60,150],[20,-130],[-110,40],[90,250],[130,330],[-130,-180],[300,-20],[60,-300],[-280,-200],[150,120],[-250,290]],
+  EDGE:[[[-390,-180],[-380,300],[-300,-330]],[[400,-60],[300,400],[240,-380]]],HUND:[[-230,300],[200,380],[-60,-280]],
+  riese:[[-340,-260],[-60,40],[110,110],[300,-110],[120,380]],
+  zufall(R){for(let i=0;i<60;i++){const x=(R()-.5)*780,z=(R()-.5)*780;if(!this.gesperrt(x,z,2))return[x,z]}return[-60,110]},
+  gesperrt(x,z,r=0){return belegt(x,z,r)||amRohr(x,z)<3+r||anBahn(x,z)<6+r||W.hAt(x,z)<WASSER+.12||!!this.frei&&!this.frei(x,z,1.2+r*.5)},
+  boeC:[.20,.30,.28],mauern:6,tonnenZahl:6,glut:6,klein:14,tonnen:[[SX-9,SZ-12],[SX+10,SZ-10]],
+  lager:[[SX,SZ-14,24,20,'LAG'],[-60,100,18,10,'KRIEG'],[126,60,18,10,'KRIEG'],[40,-130,18,10,'KRIEG'],[-110,30,16,8,'LAG']],
+  async bau(B,prog){await prog(.26,'Schacht am Südufer');B.headframe(SX,SZ);W.exits[0].n='Schacht am Südufer';
+    for(const[x,z,r,h,n]of[[-17,5,.1,0,'cont'],[18,7,-.2,0,'cont']])B.box20(SX+x,SZ+z,r,{n,c:LACK[(Math.abs(x*3)|0)%LACK.length]});B.bags(SX-9,SZ-26,Math.PI,6,3);B.bags(SX+10,SZ-25,Math.PI+.2,5,3);
+    const[{aufbau,beute},M,{wald},{wasser},{sumpfHimmel},{kraut}]=await warte(Promise.all([import('../gebiet/karte.js'),import('./bauten.js'),import('./wald.js'),import('./wasser.js'),import('./himmel.js'),import('./kraut.js')]));await atem();
+    const A=await aufbau({M,ort:new URL('../grabenfront/',import.meta.url),saat:1733,name:'Ölsumpf',prog});
+    for(const f of W.fires)if(f.y>W.hAt(f.x,f.z)+9){f.gr=1;f.fg=1.8}/* Fackeln: sonst holt feuer.js sie auf den Boden */const WA=await warte(wald());this.frei=WA.frei;W.group.add(WA.g);await atem();const WS=wasser(),KR=kraut(),HI=sumpfHimmel(M.FEUER);W.group.add(WS.m,KR.g,HI.m);this.sicht=p=>{A.schritt(p);WA.schritt(p);KR.schritt(p);WS.schritt(p);HI.schritt(p)};
+    await prog(.76,'Beute');const H=WASSER,[sx,sz]=PLAN.station,[lx,lz]=PLAN.lager;beute(B,[['tresor',sx-50,sz-36,0,H+32.1],['kiste',sx-40,sz-36,1,H+32.1],['spind',sx+46,sz-39,0,H+32.1],['koffer',sx+38,sz-36,2,H+32.1],['kiste',sx-44,sz+31,.4,H+32.1],['kiste',sx+20,sz+14,.3,H+2.35],['koffer',sx-20,sz-16,1,H+2.35],['kiste',sx-22,sz+15,2,H+2.35],
+      ['kiste',lx-5,lz+4,.3,H+6.75],['koffer',lx+12,lz+29,1,H+6.75],['kiste',lx-27,lz+11,2,H+6.75],['tresor',lx+2,lz-17,.5,H+10.05],['kiste',lx+26,lz-17,1,H+10.05],['kiste',-155,122,.3],['koffer',-168,104,1],['kiste',-88,196,.4],['koffer',172,-250,.3],['kiste',160,-244,1],['kiste',388,-176,.3],['koffer',-118,-200,1],['kiste',-170,-178,2],['kiste',36,-206,.2],['kiste',-166,328,.5]]);
+    for(let i=0,k=0;i<600&&k<34;i++){const[x,z]=this.zufall(B.R);if(W.nAt(x,z).y<.9||W.push({x,y:W.hAt(x,z),z},1.2,2,.1))continue;beute(B,[[['kiste','kiste','koffer','spind'][B.R()*4|0],x,z,B.R()*6]]);k++}},
+  schritt(p){this.sicht?.(p)}});
