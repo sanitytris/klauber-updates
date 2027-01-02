@@ -4,7 +4,7 @@ import {beschr,zusatz} from './lad.js';
 import {roh,bildDaten,bildAuf,waffenStoff} from './figur.js';
 import {nw,fin,hand,mFig,mUnit} from './models.js';
 import {Arme,griffDa,AR} from './arme.js';
-import {rueste,lackAn,PT as PTL} from './anbau.js';
+import {rueste,lackAn,satz,PT as PTL} from './anbau.js';
 import {MONT} from './premium.js';
 const B0=new URL('fz/',import.meta.url),auf=u=>new URL(u,B0).href;
 // Punkte im Modell (Hoehe y, nach vorn z): x Mittelebene [bei z = 0, Schraege je m], r Griff rechts, l Griff links, m Muendung
@@ -15,7 +15,7 @@ export const WM={
  fn:{n:'w_fn57',r:[-.006,-.062],m:[.0586,.1015],v:[.0766,-.091,.0771,.088],e:-.50,pi:1},
  adler:{n:'w_deagle',r:[-.020,-.078],m:[.0526,.136],v:[.0776,-.083,.0776,.124],e:-.53,pi:1},
  hammer:{n:'w_mp5',x:[-.0005,0],r:[-.0525,-.065],l:[.0265,.205],m:[.0496,.345],v:[.1376,.05,.1376,.3],e:-.155,lp:1},
- gk:{n:'w_ak',x:[.0129,0],r:[-.018,-.196],l:[.058,.135],m:[.078,.440],v:[.1264,.055,.1246,.415],e:-.315},
+ gk:{n:'w_ak',x:[.0129,0],r:[-.018,-.196],l:[.058,.135],m:[.078,.440],v:[.1300,.027,.1250,.417],e:-.315},
  m4:{n:'w_ar15',r:[-.030,-.146],l:[.060,.185],m:[.0868,.4934],v:[.1506,-.100,.1506,.398],e:-.275},
  scar:{n:'w_scar',r:[-.030,-.146],l:[.052,.170],m:[.0735,.5245],v:[.1595,-.156,.1595,.257],e:-.33},
  mk14:{n:'w_mk14',r:[-.036,-.172],l:[.034,.176],m:[.085,.609],v:[.1187,-.088,.1187,.534],e:-.232},
@@ -48,15 +48,18 @@ function lies(H,nb,f,g=H.g.teil){const b=nb.buffer.slice(nb.byteOffset,nb.byteOf
 export function ladeWaffe(r,id,half=1){const w=WM[id];if(!w)return Promise.reject(Error('Waffe '+id));if(WAF[id])return Promise.resolve(WAF[id]);return lauft[id]||=(async()=>{const[H,nb,ta,tn]=await holeT(r,w.n,half);
   // Modell zeigt nach +z, im Spiel zeigt der Lauf nach -z; Nullpunkt knapp ueber und vor der Hand. Visierlinie waagrecht, Lauf in der Mittelebene
   const v=w.v,kn=v?Math.atan2(v[0]-v[2],v[3]-v[1]):0,xs=w.x||[0,0],gi=Math.atan(xs[1]),cg=Math.cos(gi),sg=Math.sin(gi),cn=Math.cos(kn),sn=Math.sin(kn),x0=xs[0]+xs[1]*w.r[1],um=(y,z,x=0)=>{y-=w.r[0];z-=w.r[1];return[x,y*cn+z*sn-.048,-(z*cn-y*sn)+.034]};
-  const nf=(X,Y,Z,a,b,c)=>{X-=x0;Y-=w.r[0];Z-=w.r[1];const x=X*cg-Z*sg,z=Z*cg+X*sg,n=a*cg-c*sg,m=c*cg+a*sg;return[-x,Y*cn+z*sn-.048,-(z*cn-Y*sn)+.034,-n,b*cn+m*sn,-(m*cn-b*sn)]},geo=lies(H,nb,nf),zus=H.zus?lies(H,nb,nf,H.zus):null;if(MONT[id]){PTL.holen||=()=>PTL.lauf||=ladeTeile(r,half);if(!self.__browser&&(MONT[id].ohne||PTL.nutzt(id)))await PTL.holen().catch(()=>{})}
-  return WAF[id]=lackAn({id,geo,zus,um,...waffenStoff(ta,tn),griff:um(w.r[0],w.r[1]),links:w.l?um(w.l[0],w.l[1],-.004):null,pi:w.pi||0,lp:w.lp||0,mz:um(w.m[0],w.m[1]),sight:v?um(v[0],v[1])[1]:w.s-w.r[0]-.048,ae:w.e!=null?um(0,w.e)[2]:null,sx:w.sx||0})})().catch(e=>{delete lauft[id];throw e})}
+  const nf=(X,Y,Z,a,b,c)=>{X-=x0;Y-=w.r[0];Z-=w.r[1];const x=X*cg-Z*sg,z=Z*cg+X*sg,n=a*cg-c*sg,m=c*cg+a*sg;return[-x,Y*cn+z*sn-.048,-(z*cn-Y*sn)+.034,-n,b*cn+m*sn,-(m*cn-b*sn)]},geo=lies(H,nb,nf),zus=H.zus?lies(H,nb,nf,H.zus):null;if(MONT[id]){PTL.holen||=()=>PTL.lauf||=ladeTeile(r,half);PTL.r=r;if(!self.__browser&&(MONT[id].ohne||PTL.nutzt(id)))await PTL.holen().catch(()=>{})}
+  return WAF[id]=lackAn({id,geo,zus,um,...waffenStoff(ta,tn),griff:um(w.r[0],w.r[1]),links:w.l?um(w.l[0],w.l[1],-.004):null,pi:w.pi||0,lp:w.lp||0,kn,mz:um(w.m[0],w.m[1]),sight:v?um(v[0],v[1])[1]:w.s-w.r[0]-.048,ae:w.e!=null?um(0,w.e)[2]:null,sx:w.sx||0})})().catch(e=>{delete lauft[id];throw e})}
 // Anbauteile für den Premium-Umbau (premium.js): ein Netz-Paket mit eigenem 4K-Bildsatz; jedes Teil im eigenen Nullpunkt
 const ladeTeile=(r,half=1)=>holeT(r,'w_teile',half).then(([H,nb,ta,tn])=>{const geo=lies(H,nb,(x,y,z,a,b,c)=>[-x,y,-z,-a,b,-c]),T=PTL.T={...waffenStoff(ta,tn),t:geo.map(g=>Object.fromEntries(g.teile.slice(1)))};for(const l of T.t)for(const n in l){const g=l[n],P=g.attributes.position.array,I=g.index.array,b=new THREE.Box3,v=new THREE.Vector3;for(const i of I)b.expandByPoint(v.set(P[i*3],P[i*3+1],P[i*3+2]));g.boundingBox=b;g.boundingSphere=b.getBoundingSphere(new THREE.Sphere)}return T}).catch(e=>{PTL.lauf=null;throw e});
+// Umbausätze: je Waffe ein eigenes Paket (premium.js: paket), erst geladen, wenn einer angebaut ist. Das erste Teil heißt im Paket immer 'koerper'
+const ERST={usc:'u50_unten',uak:'ak_mhand',um4:'m4_phand'};
+PTL.umbau=(r,p)=>PTL.ul[p]||=holeT(r,'w_'+p,1).then(([H,nb,ta,tn])=>{const geo=lies(H,nb,(x,y,z,a,b,c)=>[-x,y,-z,-a,b,-c]),T={...waffenStoff(ta,tn),t:geo.map(g=>Object.fromEntries(g.teile.map(([n,q],i)=>[i?n:ERST[p],q])))};for(const l of T.t)for(const n in l){const g=l[n],P=g.attributes.position.array,I=g.index.array,b=new THREE.Box3,v=new THREE.Vector3;for(const i of I)b.expandByPoint(v.set(P[i*3],P[i*3+1],P[i*3+2]));g.boundingBox=b;g.boundingSphere=b.getBoundingSphere(new THREE.Sphere)}return PTL.U[p]=T}).catch(e=>{delete PTL.ul[p];throw e});
 // Innenteile (Federn, Verschluss, Abzugsgruppe) für die zerlegte Waffe am Umbautisch: zerlegt.js
 export const ladeInnen=(r,half=1)=>holeT(r,'w_innen',half).then(([H,nb,ta,tn])=>{const[g]=lies(H,nb,(x,y,z,a,b,c)=>[-x,y,-z,-a,b,-c]),T=waffenStoff(ta,tn),t=Object.fromEntries(g.teile);return{bau:n=>{const m=mk(T,t[n]);m.name='innen '+n;return m}}});
 // Schalldaempfer: ein Teil fuer alle, sitzt vor der Muendung
 let DT=null,dl=null;export const ladeDaempfer=(r,half=1)=>dl||=holeT(r,'w_sd',half).then(([H,nb,ta,tn])=>DT={geo:lies(H,nb,(x,y,z,a,b,c)=>[-x,y,-z,-a,b,-c]),...waffenStoff(ta,tn)}).catch(e=>{dl=null;throw e});
-export function daempfer(G,id,an){const T=WAF[id];if(!G||!T)return;an=an&&DT&&DAEMPF[id];if(an&&!G.sd){const m=G.sd=netz(DT),k=DAEMPF[id];m.scale.set(k,k,1);m.position.set(0,T.mz[1],T.mz[2]-.071);G.g.add(m)}if(G.sd)G.sd.visible=!!an;G.mz=an?[T.mz[0],T.mz[1],T.mz[2]-.150]:T.mz;rueste(G,id,T,!!an)}
+export function daempfer(G,id,an){const T=WAF[id];if(!G||!T)return;an=an&&DT&&DAEMPF[id]&&!satz(id);if(an&&!G.sd){const m=G.sd=netz(DT),k=DAEMPF[id];m.scale.set(k,k,1);m.position.set(0,T.mz[1],T.mz[2]-.071);G.g.add(m)}if(G.sd)G.sd.visible=!!an;G.mz=an?[T.mz[0],T.mz[1],T.mz[2]-.150]:T.mz;rueste(G,id,T,!!an)}
 export const daempferDa=()=>!!DT;
 // Schrotpatrone und 40-mm-Granate (Achse z, Boden hinten) in den Spielfarben der Hülsen, je Ecke Farbe und Werkstoff
 const PT={};

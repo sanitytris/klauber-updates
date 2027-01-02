@@ -45,21 +45,28 @@ function schale(b,s0,s1,a0,a1,o={}){const r0=o.r||1.06,ab=o.ab??.13,D=o.d||.075,
  const nu=o.nu||34,nv=o.nv||8,l=3;b.auf();fla(b,F(0),nu,nv,{um:1,f:o.f||'oliv',l,mu:8});fla(b,F(D),nu,nv,{f:'schwarz',l,mu:8});const r=(g,um)=>fla(b,g,nu,1,{um,f:'kante',l:1,mu:8,mv:1});const A=F(0),B=F(D);r((u,v)=>A(u,1).lerp(B(u,1),v),1);r((u,v)=>A(u,0).lerp(B(u,0),v),0);for(const q of[0,1])fla(b,(u,v)=>A(q,v).lerp(B(q,v),u),1,nv,{um:q?1:0,f:'kante',l:1,mu:1});
  // Schrauben am Rand
  if(!b.det)for(const q of[.10,.24,.40,.60,.76,.90]){const a=lerp(a0,a1,q);if(Math.abs(a)<.2)continue;aufS(b,lerp(s0,s1,.80),a,r0,ab*.64+.03).reihe([0,0,0],[0,0,0],1,.042)}return b}
+// dichter Innenkörper: liegt überall knapp unter den Schalen, im offenen Rücken und unter dem Bauch tiefer. Vorn und hinten mit Schott zu, man kann nirgends hineinsehen
+const kernR=(s,a)=>{const q=Math.abs(Math.atan2(S(a),K(a))),o=ss(.25,.29,s)*ss(.68,.64,s)*ss(1.02,.84,q),u=ss(1.45,1.68,q)*ss(.56,.48,s),h=ss(1.45,1.68,q)*ss(.44,.50,s);return lerp(lerp(lerp(.965,.79,o),.785,u),.885,h*(1-u))};
+function kern(b){b.auf();fla(b,(u,v)=>{const s=lerp(.045,.985,v),a=u*2*PI;return ob(s,a,kernR(s,a))},52,60,{f:'schwarz',um:1,l:14});
+  // Schott hinter dem Kopf: gewölbte Stahlwand mit Ringen, Rippen und Schrauben
+  const T=rahm(.045).t.clone().negate(),w=(q,v)=>{const p=ob(.045,q,lerp(1.03,.20,v));return p.addScaledVector(T,.34*ss(0,1,v))};for(const um of[0,1])fla(b,(u,v)=>w(u*2*PI,v),40,8,{f:'stahl',um,l:3});for(const[v,d]of[[.06,.085],[.42,.055],[.74,.07]]){b.auf();ast(b,Array.from({length:25},(_,i)=>w(i/24*2*PI,v).addScaledVector(T,.03).toArray()),()=>d,{s:7,n:48,f:v<.1?'kante':'stahl',gr:4})}for(let i=0;i<12;i++){const a=(i+.5)*PI/6;b.auf();ast(b,[.10,.40,.72].map(v=>w(a,v).addScaledVector(T,.03).toArray()),()=>.045,{s:6,n:5,f:'oliv',gr:1})}
+  // Schott am Ende
+  const E_=rahm(.985).t;for(const um of[0,1])fla(b,(u,v)=>ob(.985,u*2*PI,1.0*(1-v)+.02).addScaledVector(E_,.22*ss(0,1,v)),20,4,{f:'stahl',um,l:1})}
 const SEG=[[.03,.235,1.75],[.20,.325,1.72],[.30,.425,1.72],[.40,.525,1.70],[.50,.625,1.66],[.60,.72,1.62],[.695,.81,1.58],[.785,.895,1.50],[.87,.985,1.45]],OFFEN=[2,3,4];
 const TEILE={
- rumpf(b){SEG.forEach(([s0,s1,A],i)=>{if(OFFEN.includes(i)){for(const q of[-1,1]){const a=[.62*q,A*q].sort((x,y)=>x-y);schale(b,s0,s1,a[0],a[1],{kiel:0,nu:16,f:i==3&&q>0?'stahl':'oliv',ab:.17})}}else schale(b,s0,s1,-A,A,{f:i%3==1?'stahl':'oliv',ab:i?.14:.20,kiel:i?.07:.13,nv:i?8:12})});
+ rumpf(b){kern(b);SEG.forEach(([s0,s1,A],i)=>{if(OFFEN.includes(i)){for(const q of[-1,1]){const a=[.62*q,A*q].sort((x,y)=>x-y);schale(b,s0,s1,a[0],a[1],{kiel:0,nu:16,f:i==3&&q>0?'stahl':'oliv',ab:.17})}}else schale(b,s0,s1,-A,A,{f:i%3==1?'stahl':'oliv',ab:i?.14:.20,kiel:i?.07:.13,nv:i?8:12})});
   // Wanne im Rücken, Bügel darüber
   for(let i=0;i<5;i++){const s=.315+i*.072;for(const q of[-1,1])b.auf(),ast(b,[0,.16,.33,.50,.68].map(a=>ob(s,a*q,1.0,.16-.28*(a*1.5)).toArray()),()=>.060,{s:7,n:6,f:i%2?'stahl':'kante',gr:1});aufS(b,s,0,1,.17).q(0,0,0,.30,.20,.14,{b:.03,f:'stahl'})}
   for(const q of[-1,1])for(const a of[.30,.66]){b.auf();ast(b,[.30,.38,.46,.54,.62].map(s=>ob(s,a*q,1.0,a>.5?.05:.02).toArray()),()=>a>.5?.085:.045,{s:8,n:10,f:a>.5?'stahl':'schwarz',gr:2})}
   // Platten, Griffe, Lüfter auf den Schalen
   for(const q of[-1,1]){aufS(b,.115,.78*q,1.06,.11).q(0,0,0,.72,.85,.10,{b:.03,f:'oliv'}).reihe([-.28,-.34,.05],[.28,-.34,.05],3).reihe([-.28,.34,.05],[.28,.34,.05],3).griff(0,0,.34,.10);aufS(b,.13,1.35*q,1.06,.11).q(0,0,0,.62,.95,.12,{b:.03,f:'stahl'});for(let i=0;i<5;i++)b.q(0,-.34+i*.17,.07,.48,.07,.05,{b:.012,f:'schwarz',rx:.5});for(let i=0;i<4;i++){const s=.66+i*.088;aufS(b,s,.85*q,1.06,.10).q(0,0,0,.34-.05*i,.30,.09,{b:.02,f:i%2?'rost':'stahl'})}}
   // im offenen Rücken: Wirbelsäule aus Stahl, Zylinder und Leitungen in einer schwarzen Wanne
-  b.auf();fla(b,(u,v)=>ob(lerp(.285,.655,v),(u-.5)*1.9,.80,-.02),16,20,{f:'schwarz',um:1,l:5});for(let i=0;i<13;i++){const s=.300+i*.0275;aufS(b,s,0,.80,.10).q(0,0,0,.44-.05*(i%2),.27,.34,{b:.05,f:i%2?'stahl':'oliv'});b.q(0,0,.20,.15,.22,.18,{b:.03,f:'kante'});for(const q of[-1,1])b.q(q*.30,.02,.0,.22,.13,.12,{b:.03,f:'stahl'})}
+  for(let i=0;i<13;i++){const s=.300+i*.0275;aufS(b,s,0,.80,.10).q(0,0,0,.44-.05*(i%2),.27,.34,{b:.05,f:i%2?'stahl':'oliv'});b.q(0,0,.20,.15,.22,.18,{b:.03,f:'kante'});for(const q of[-1,1])b.q(q*.30,.02,.0,.22,.13,.12,{b:.03,f:'stahl'})}
   for(const q of[-1,1]){b.auf();ast(b,[.29,.36,.43,.50,.57,.65].map((s,i)=>ob(s,q*(.34+.03*(i%2)),.84,.02).toArray()),()=>.075,{s:8,n:16,f:'rot',gr:3});ast(b,[.29,.36,.43,.50,.57,.65].map((s,i)=>ob(s,q*(.47-.03*(i%2)),.86,.0).toArray()),()=>.055,{s:7,n:16,f:'schwarz',gr:3});for(let i=0;i<4;i++){const A=ob(.315+i*.082,q*.58,.84,.05),B=ob(.375+i*.082,q*.58,.84,.05);b.auf().kolben(A.toArray(),B.toArray(),.085)}}
   // Hinterleib von unten: überlappende Stahlschalen, zwischen ihnen schwarze Spalten, seitlich Dämpfer
-  b.auf();fla(b,(u,v)=>ob(lerp(.48,.97,v),PI+(u-.5)*3.6,.86),22,22,{f:'schwarz',um:1,l:6});for(let i=0;i<7;i++){const s=.475+i*.071;schale(b,s,s+.088,PI-1.52+.04*i,PI+1.52-.04*i,{r:.95,kiel:0,ab:.12,nu:24,nv:6,f:i%3==1?'stahl':'oliv',bogen:.10});aufS(b,s+.045,PI,.95,.10).q(0,0,0,.42-.035*i,.34-.02*i,.10,{b:.03,f:i%2?'rost':'stahl'});for(const q of[-1,1]){const A=ob(s+.02,PI-q*1.62,.98,.03),B=ob(s+.075,PI-q*1.62,.98,.05);b.auf().kolben(A.toArray(),B.toArray(),.065-.005*i)}}
+  for(let i=0;i<7;i++){const s=.475+i*.071;schale(b,s,s+.088,PI-1.52+.04*i,PI+1.52-.04*i,{r:.95,kiel:0,ab:.12,nu:24,nv:6,f:i%3==1?'stahl':'oliv',bogen:.10});aufS(b,s+.045,PI,.95,.10).q(0,0,0,.42-.035*i,.34-.02*i,.10,{b:.03,f:i%2?'rost':'stahl'});for(const q of[-1,1]){const A=ob(s+.02,PI-q*1.62,.98,.03),B=ob(s+.075,PI-q*1.62,.98,.05);b.auf().kolben(A.toArray(),B.toArray(),.065-.005*i)}}
   // Unterseite: dunkler Kern, Spanten, Leitungen
-  b.auf();fla(b,(u,v)=>ob(lerp(.02,.60,v),PI+(u-.5)*3.0,.80,.05*S(v*52)),18,22,{f:'schwarz',um:1,l:8});
+  
   for(let i=0;i<6;i++){const s=.07+i*.085;b.auf();ast(b,[1.5,1.9,2.4,PI,2*PI-2.4,2*PI-1.9,2*PI-1.5].map(a=>ob(s,a,.90,0).toArray()),()=>.075,{s:7,n:16,f:i%2?'stahl':'kante',gr:3,q:[1.5,.9]})}
   for(const q of[-1,1])for(const[a,r,f]of[[1.95,.07,'schwarz'],[2.15,.05,'rot'],[2.35,.085,'stahl'],[2.6,.05,'schwarz']]){b.auf();ast(b,[.04,.12,.20,.28,.36,.44,.52].map((s,i)=>ob(s,a*q+.05*S(i*2.3+a*5),.92,.05+.05*S(i*1.7+a)).toArray()),()=>r,{s:7,n:20,f,gr:4})}
   b.auf(0,-.72,2.55,.18).q(0,0,0,1.5,.62,1.5,{b:.07,f:'oliv',tx:.8}).reihe([-.5,.32,.3],[.5,.32,.3],3);b.auf(0,-.72,.2).q(0,0,0,1.35,.55,1.7,{b:.07,f:'stahl'});for(const q of[-1,1]){b.auf(q*.95,-.55,.3,0,0,q*.5).q(0,0,0,.42,.70,1.35,{b:.05,f:'rost'});b.auf().dreh([q*.62,-.95,-.9],[q*.62,-.95,-1.9],[[0,0],[.24,0,'kante'],[.27,.06,'oliv'],[.27,.9,'oliv'],[.15,1,'stahl'],[0,1]],14)}
@@ -70,7 +77,7 @@ const TEILE={
    // Tragarme der Rotoren
    }},
  // Hüftturm: schlanker Drehturm unter dem Bauch, unten ein runder Kopf mit vier kurzen Schwenkarmen, daran hängen alle vier hinteren Glieder
- huefte(b){const Y=-2.62,Z=-1.15;
+ huefte(b){const Y=-1.98,Z=.42;
   // Platte am Bauch, Hals aus Ringen, Drehkranz
   b.auf().dreh([0,-.62,Z],[0,Y+.30,Z],[[0,0],[1.02,0,'stahl'],[1.02,.09,'kante'],[.86,.12,'oliv'],[.62,.26,'oliv'],[.50,.30,'kante'],[.44,.33,'schwarz'],[.44,.42,'schwarz'],[.52,.43,'stahl'],[.52,.50,'stahl'],[.44,.51,'schwarz'],[.44,.60,'schwarz'],[.52,.61,'stahl'],[.52,.68,'stahl'],[.46,.69,'schwarz'],[.46,.78,'schwarz'],[.74,.80,'kante'],[.74,.93,'stahl'],[.62,1,'schwarz'],[0,1]],26);if(!b.det)for(let i=0;i<10;i++){const a=i*PI/5;b.auf(K(a)*.755,Y+.50,Z+S(a)*.755,0,PI/2-a).reihe([0,0,0],[0,0,0],1,.04);b.auf(K(a)*.93,-.80,Z+S(a)*.93,0,PI/2-a).reihe([0,0,0],[0,0,0],1,.05)}
   for(let i=0;i<4;i++){const a=i*PI/2+PI/4;b.auf().kolben([K(a)*.86,-.80,Z+S(a)*.86],[K(a)*.66,Y+.42,Z+S(a)*.66],.065)}
@@ -137,9 +144,9 @@ const TEILE={
   b.auf().dreh([0,-.55,-.1],[0,.22,-.1],[[.34,0,'stahl'],[.34,.35,'kante'],[.24,.42,'schwarz'],[.24,.75,'schwarz'],[.36,.82,'kante'],[.36,1,'stahl'],[0,1]],18);for(const q of[-1,1])b.auf().bolzen(q*.44,.66,-.05,.18,.14);b.auf().schlauch([[.2,.35,-.95],[.3,.15,-1.35],[-.1,-.15,-1.5]],.06,'rot').schlauch([[-.2,.4,-.95],[-.3,.2,-1.4],[-.5,-.1,-1.5]],.05,'schwarz');b.auf(0,1.545,-.05,-PI/2).reihe([-.20,-.4,0],[-.20,.4,0],4).reihe([.20,-.4,0],[.20,.4,0],4)},
  // Flanke: Rückenpanzer und Triebwerk sind ein Stück. Die Schale wächst oben flach aus dem Rücken, schließt sich um das Triebwerk und geht unten wieder in den Bauch über.
  // Vorn ein schräg nach außen gerichteter Einlass, hinten sitzt die Düse bündig im Blech. x zeigt nach außen
- fluegel(b){const ZV=3.05,ZH=-1.95,anR=(z,a,d)=>{let q=.02,e=.95;for(let i=0;i<18;i++){const m=(q+e)/2;ob(m,a,1.06,d).z>z?q=m:e=m}return ob(q,a,1.06,d)},N=16,S_=Array.from({length:N+1},(_,i)=>{const v=i/N,z=lerp(ZV,ZH,v),h=ss(0,.42,v),k=ss(.45,1,v),A=anR(z,lerp(1.02,.60,h)+.22*k,.13),B=anR(z,1.92,.02),xo=lerp(3.42,3.16,h)-1.28*Math.pow(k,1.2),yo=lerp(1.34,2.12,h)-.72*k,yu=lerp(.30,.12,h)+.30*k;
+ fluegel(b){const ZV=3.05,ZH=-1.95,anR=(z,a,d)=>{let q=.02,e=.95;for(let i=0;i<18;i++){const m=(q+e)/2;ob(m,a,1.06,d).z>z?q=m:e=m}return ob(q,a,1.06,d)},N=16,S_=Array.from({length:N+1},(_,i)=>{const v=i/N,z=lerp(ZV,ZH,v),h=ss(0,.42,v),k=ss(.45,1,v),A=anR(z,lerp(1.02,.76,h)+.16*k,.045),B=anR(z,lerp(1.95,1.80,k),lerp(-.42,-.16,k)),xo=lerp(3.42,3.16,h)-.55*k,yo=lerp(1.34,2.12,h)-.72*k,yu=lerp(.30,.12,h)+.30*k;
    return new THREE.CatmullRomCurve3([A,V(lerp(A.x,xo,.42),lerp(A.y,yo,.62)+.10,z),V(xo-.34,yo-.22,z),V(xo,lerp(yo,yu,.50),z),V(xo-.30,yu+.14,z),V(lerp(B.x,xo,.45),yu-.02,z),B],false,'centripetal')}),
-  sweep=p=>{p.z-=1.05*Math.pow(cl((p.x-1.5)/2.3),1.25)*cl((p.z-.2)/2.8);return p},f=(u,v)=>{const k=v*N,i=Math.min(N-1,k|0);return sweep(S_[i].getPoint(u).lerp(S_[i+1].getPoint(u),k-i))};
+  H_=Array.from({length:N+1},(_,i)=>{const z=lerp(ZV,ZH,i/N);return Array.from({length:13},(_,j)=>{const a=lerp(.90,1.84,j/12);return anR(z,a,lerp(.20,.20,j/12)-.20*Math.pow(Math.abs(j/6-1),6)-(j>10?.16:0))})}),sweep=p=>{p.z-=1.05*Math.pow(cl((p.x-1.5)/2.3),1.25)*cl((p.z-.2)/2.8);return p},f=(u,v)=>{const k=v*N,i=Math.min(N-1,k|0);const p=S_[i].getPoint(u).lerp(S_[i+1].getPoint(u),k-i),w=ss(.48,1,v);if(w>0){/* hinten legt sich das Blech auf den Körper */const j=Math.min(11,u*12|0),e=u*12-j,A=H_[i][j].clone().lerp(H_[i][j+1],e),B=H_[i+1][j].clone().lerp(H_[i+1][j+1],e);p.lerp(A.lerp(B,k-i),w)}return sweep(p)};
   b.auf();fla(b,f,44,26,{um:0,f:'oliv',l:5});
   // geschlossener Umriss eines Querschnitts: Schale, dann zurück am Körper entlang
   const C0=V(2.66,.84,0),ri=(u,v)=>u<.8?f(u/.8,v):f(1,v).lerp(f(0,v),(u-.8)/.2),zu=(u,v,k,dz)=>{const p=ri(u,v);C0.set(v?1.85:2.48,v?.95:.82,p.z);return p.lerp(C0,k).add(V(0,0,dz))};
@@ -147,7 +154,7 @@ const TEILE={
   fla(b,(u,v)=>{const a=v*PI;return zu(u,0,.085*(1-K(a)),.13*S(a))},44,5,{um:1,f:'kante',l:3});fla(b,(u,v)=>zu(u,0,.17+.06*v,-.95*v),36,3,{um:1,f:'schwarz',l:2});fla(b,(u,v)=>zu(u,0,.23+.77*v,-.95),30,2,{um:1,f:'schwarz',l:1});
   for(let i=0;i<5;i++)b.auf(2.50,.44+i*.19,2.46,.30,.42).q(0,0,0,1.42-.12*Math.abs(i-2),.045,.42,{b:.01,f:'stahl'});for(const x of[2.15,2.80])b.auf(x,.82,2.54-(x-2.15)*.45,0,.42).q(0,0,0,.05,.84,.36,{b:.01,f:'stahl'});
   // Heck: Blech zieht sich bis an die Düse, die Düse schaut nur ein Stück heraus
-  b.auf();fla(b,(u,v)=>zu(u,1,1-Math.pow(1-v,1.6),-.30*Math.sqrt(1-(1-v)*(1-v))),36,9,{um:0,f:'stahl',l:2});
+  b.auf();
   // Fugen, Schrauben, Deckel, Lamellen liegen auf der Schale
   const auf=(u,v,D=0)=>{const p=f(u,v),t=f(u,v+.01).sub(f(u,v-.01)).normalize(),q=f(u+.01,v).sub(f(u-.01,v)).normalize(),n=V().crossVectors(t,q).normalize();if(n.dot(p.clone().sub(V(2.3,.9,p.z)))<0)n.negate();const x=V().crossVectors(t,n);b.auf();b.M.makeBasis(x,t,n).setPosition(p.addScaledVector(n,D));b.fl=b.M.determinant()<0;return b},naht=(v,r,F)=>{b.auf();ast(b,Array.from({length:13},(_,i)=>f(.02+i/12*.96,v).toArray()),()=>r,{s:6,n:40,f:F,gr:3,q:[1,.6]})};
   naht(.30,.040,'kante');naht(.66,.040,'kante');if(!b.det)for(const v of[.05,.34,.70,.95])for(let i=0;i<9;i++)auf(.08+i*.105,v).reihe([0,0,0],[0,0,0],1,.042);
@@ -176,7 +183,7 @@ export function baue(kn=Kn,werk=G_){Kn=kn;G_=werk;if(baut)return baut;const m=FZ
 let BI=null;const schein=()=>BI||(BI=(()=>{const n=64,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),d=g.createImageData(n,n);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const r=Math.hypot((x+.5)/n*2-1,(y+.5)/n*2-1),k=255*Math.pow(cl(1-r),2.2)*(.25+.9*Math.exp(-r*r*22)),i=(y*n+x)*4;d.data[i]=d.data[i+1]=d.data[i+2]=Math.min(255,k);d.data[i+3]=255}g.putImageData(d,0,0);return new THREE.CanvasTexture(c)})());
 const _a=V(),_b=V();
 // Gelenke
-const HU=[1.32,-2.60,-2.05],MI=[1.28,-2.58,-.30],AR=[1.12,-.86,4.30],AK=.80,KM=1.95,KH=2.45;/* Größe der Greifarme */
+const HU=[1.32,-1.96,-.48],MI=[1.28,-1.94,1.22],AR=[1.12,-.86,4.30],AK=.80,KM=1.95,KH=2.45;/* Größe der Greifarme */
 export function koerper(){const G=new THREE.Group,alle=[],O=(p,x=0,y=0,z=0)=>{const o=new THREE.Object3D;o.rotation.order='YXZ';o.position.set(x,y,z);p.add(o);return o},N=(k,p,m=MAT)=>{const q=new THREE.Mesh(GEO[k][0],m);q.castShadow=q.receiveShadow=true;q.k=k;p.add(q);alle.push(q);return q};
  G.scale.setScalar(HE.M);const Ru=G.leib=O(G);N('rumpf',Ru);N('huefte',Ru);for(const s of[1,-1]){const o=O(Ru);o.scale.x=s;N('fluegel',o);if(s<0){const w=O(Ru,-1.66,1.62,2.72);w.scale.x=-1;w.rotation.set(-.14,-.05,0);N('werfer',w)}}
  const H=G.kopf=O(Ru,0,-.02,4.86);H.scale.setScalar(.67);N('kopf',H);N('maske',H,MAS);G.tas=[[.42,-1.42],[-.42,-1.42],[.20,-1.62],[-.20,-1.62]].map(([x,y],i)=>{const o=O(H,x,y,.45);N('taster',o);if(i>1)o.scale.setScalar(.72);return{o,s:Math.sign(x),p:i*1.9}});
@@ -184,7 +191,7 @@ export function koerper(){const G=new THREE.Group,alle=[],O=(p,x=0,y=0,z=0)=>{co
  for(const A of G.arme){A.h=O(A.v,0,-3.85,0);N('hand',A.h);A.h.scale.setScalar(.88);A.f=[0,1,2,3].map(i=>{const w=i*PI/2+PI/4,o=O(A.h,K(w)*.52,-.22,S(w)*.52),d=O(o);o.rotation.y=-w;N('haken',d);d.scale.setScalar(i%2?.86:1);return d})}
 G.duesen=[];for(const[x,y,z]of[[2.48,.10,.95],[2.32,.18,-.75]])for(const q of[1,-1]){const o=O(Ru,q*x,y,z);o.scale.setScalar(.82);N('schwenk',o);G.duesen.push(o)}
  G.mess=[1,-1].map(s=>{const o=O(Ru,s*1.44,.34,5.0);o.scale.set(s*.88,1.06,1.06);N('messer',o);const q=O(o,.10,.52,-.52);N('peiler',q);return o});G.sta=O(Ru,0,-3.72,-5.86);N('stachel',G.sta);
- const La=G.laf=O(Ru,0,-1.42,1.5);N('lafette',La);const mg=G.mg=O(La,0,-.62,0);N('mg',mg);G.lz=mg;
+ /* MG am Bauch: auf Wunsch vorerst weg (2.1.2027), Form bleibt in TEILE. Geschossen wird solange aus dem Raketenwerfer */const La=G.laf=O(Ru,-1.66,2.48,2.72),mg=G.mg=O(La);
  // Lichter
  const sm=(c,o)=>new THREE.SpriteMaterial({map:schein(),color:new THREE.Color(...c),opacity:o,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,toneMapped:false}),sp=(p,x,y,z,g,c,o)=>{const q=new THREE.Sprite(sm(c,o));q.position.set(x,y,z);q.scale.setScalar(g);p.add(q);return q},ku=(p,x,y,z,r,c)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),new THREE.MeshBasicMaterial({color:new THREE.Color(...c),fog:false,toneMapped:false}));q.position.set(x,y,z);p.add(q);return q};
  G.licht=[];const li=O(H,.50,.42,.62);li.rotation.set(-.10,.30,0);G.aug=LIN.map(([x,y,r],i)=>{const k=ku(li,x,y,.35,r*.72,[.42,.010,.004]);k.scale.z=.40;G.licht.push(ku(li,x,y,.35+r*.27,r*.25,[3.2,.16,.05]));const q=sp(li,x,y,.58,r*(i?3.9:4.6),[1,.04,.012],.75);G.licht.push(k,q);return q});/* hinter dem rechten Lid glimmt es nur schwach */G.lid=sp(H,-.42,.03,.98,.62,[1,.045,.012],.42);G.licht.push(G.lid);G.licht.push(ku(H,-.95,-1.30,.78,.27,[2.6,2.0,1.35]),sp(H,-.95,-1.28,1.10,1.9,[1,.78,.52],.8));
@@ -197,8 +204,8 @@ G.duesen=[];for(const[x,y,z]of[[2.48,.10,.95],[2.32,.18,-.75]])for(const q of[1,
  let ta=null,N_=0,R_=0;G.pose=(t,a=0,d=1,zk=.35,nk=0,ro=0)=>{const dt=ta==null?1:cl(t-ta,0,.1),e=q=>ta==null?1:1-Math.exp(-dt*q);ta=t;N_+=(nk-N_)*e(2.2);R_+=(ro-R_)*e(2.0);/* Glieder hängen dem Körper nach */
   Ru.rotation.set(.05*S(t*.9),0,.03*S(t*1.3));H.rotation.set(-nk*.75+.07*S(t*.7)-.05-a*.15,.16*S(t*.43)*(1-a),.10*S(t*.31)+(S(t*.37)>.93?.25*S(t*41):0));
   for(const q of G.tas)q.o.rotation.set(-.25+.35*S(t*6.3+q.p)*S(t*1.1+q.p)-a*.5,0,q.s*(.16+.14*S(t*4.1+q.p)+a*.4));
-  for(const A of G.hin){const s=A.s;_a.set(s*(2.65+.2*S(t*.8+s)+R_*1.2*s),-4.85+.25*S(t*1.15+s*1.3)-a*1.4,-2.5-N_*3.5+a*1.3);A.z.lerp(_a,e(5));Kn.knick(A.a,A.v,A.S,A.z,A.l1,A.l2,_b.set(s*.42,.80,-.62),1,1);A.k.rotation.x=KH*(1-a)+.15*a+.05*S(t*1.1+s*2)}
-  for(const A of G.mit){const s=A.s;_a.set(s*(3.05+.10*S(t*1.3+s)-a*.5),-2.95+.14*S(t*1.6+s*2)-a*1.7,.55-N_*1.4+a*1.6);A.z.lerp(_a,e(6));Kn.knick(A.a,A.v,A.S,A.z,A.l1,A.l2,_b.set(s*.35,1,.12),1,1);A.k.rotation.x=KM*(1-a)+.1*a+.05*S(t*1.3+s)}
+  for(const A of G.hin){const s=A.s;_a.set(s*(2.65+.2*S(t*.8+s)+R_*1.2*s),-4.20+.25*S(t*1.15+s*1.3)-a*1.4,-.95-N_*3.5+a*1.3);A.z.lerp(_a,e(5));Kn.knick(A.a,A.v,A.S,A.z,A.l1,A.l2,_b.set(s*.42,.80,-.62),1,1);A.k.rotation.x=KH*(1-a)+.15*a+.05*S(t*1.1+s*2)}
+  for(const A of G.mit){const s=A.s;_a.set(s*(3.05+.10*S(t*1.3+s)-a*.5),-2.32+.14*S(t*1.6+s*2)-a*1.7,1.75-N_*1.4+a*1.6);A.z.lerp(_a,e(6));Kn.knick(A.a,A.v,A.S,A.z,A.l1,A.l2,_b.set(s*.35,1,.12),1,1);A.k.rotation.x=KM*(1-a)+.1*a+.05*S(t*1.3+s)}
   for(const A of G.arme){const s=A.s,o=a;_a.set(s*lerp(1.42+.10*S(t*.9+s),1.6,o),lerp(-2.15+.22*S(t*1.25+s*1.4),-3.1,o)+(1-o)*Math.max(0,S(t*.53+s*1.5))*.3,lerp(5.35-N_*1.0+.2*S(t*.7+s),7.6,o));A.z.lerp(_a,e(a>.3?16:6));Kn.knick(A.a,A.v,A.S,A.z,A.l1*AK,(A.l2+.45)*AK,_b.set(s*lerp(.22,1,o),lerp(-.35,.5,o),lerp(-1,-.2,o)),1,1);A.h.rotation.set(.12*S(t*1.1+s)-.22*(1-o),.25*S(t*.6+s*2)*(1-o),0);const g=zk*.85-.10-.17*(1-o);A.f.forEach((f,i)=>{f.rotation.z=g+.06*S(t*3.1+i*1.7+s)})}
   G.duesen.forEach((D,i)=>D.rotation.set(N_*1.6+.05*S(t*1.7+i),0,ro*.5));G.glut.forEach((q,i)=>{q.material.opacity=.62*(.82+.18*S(t*37+i*2.1)*S(t*11+i))});G.sta.rotation.set(-.10+N_*.8-a*1.15+.08*S(t*1.4),0,.06*S(t*1.1));G.mess.forEach((o,i)=>{o.rotation.y=(i?-1:1)*(.05+.10*S(t*.9+i*2));o.rotation.x=.06*S(t*.7+i)})
   const fl=S(t*23)*S(t*7.1)>.72?.5:1;G.aug.forEach((q,i)=>q.material.opacity=(.75+.2*S(t*2.1+i))*fl);G.lid.material.opacity=.30+.18*S(t*1.3)+a*.4};
@@ -207,8 +214,10 @@ G.duesen=[];for(const[x,y,z]of[[2.48,.10,.95],[2.32,.18,-.75]])for(const q of[1,
 export const fertig=()=>!!GEO;
 export function klasse(Sch){return class Heimchen extends Sch{
  constructor(sc){super(sc,0,0,0,koerper);this.type='heimchen';this.t={h:4.5,r:3.2,k:'flug',n:'Heimchen'};this.ruf=3+Math.random()*6}
- muendung(s,o=V()){return this.k.mg.localToWorld(o.set(0,0,3.5))}
+ muendung(s,o=V()){return this.k.mg.localToWorld(o.set(0,0,1.0))}
  // MG richtet sich selbst auf das Ziel, soweit Dreh- und Höhengelenk reichen
- update(dt){super.update(dt);const k=this.k,z=this.ziel,e=1-Math.exp(-dt*9);let y=0,x=.06;if(z&&!this.hieb_){_a.set(z.x,z.y??1,z.z);k.leib.updateWorldMatrix(true,false);k.leib.worldToLocal(_a);_a.sub(k.laf.position);_a.y+=.62;y=Math.max(-1.2,Math.min(1.2,Math.atan2(_a.x,_a.z)));x=Math.max(-.35,Math.min(1.15,Math.atan2(-_a.y,Math.hypot(_a.x,_a.z))))}k.laf.rotation.y+=(y-k.laf.rotation.y)*e;k.mg.rotation.x+=(x-k.mg.rotation.x)*e;k.mg.position.z=-this.rec*.10;
+ update(dt){super.update(dt);const k=this.k,z=this.ziel,e=1-Math.exp(-dt*9);let y=0,x=.06;if(z&&!this.hieb_){_a.set(z.x,z.y??1,z.z);k.leib.updateWorldMatrix(true,false);k.leib.worldToLocal(_a);_a.sub(k.laf.position);y=Math.max(-1.2,Math.min(1.2,Math.atan2(_a.x,_a.z)));x=Math.max(-.35,Math.min(1.15,Math.atan2(-_a.y,Math.hypot(_a.x,_a.z))))}k.laf.rotation.y+=(y-k.laf.rotation.y)*e;k.mg.rotation.x+=(x-k.mg.rotation.x)*e;
   /* Schrei: hoch und kurz, im Sturz immer */if(this.hieb_&&!this.sch_||(this.ruf-=dt)<0){this.ruf=9+Math.random()*12;const p=this.g.position;snd.ort1?.('x_gschrei'+(1+Math.random()*5|0),[p.x,p.y,p.z],240,.9,1.45+Math.random()*.25)}this.sch_=!!this.hieb_}
 }}
+// Formwerkzeug für andere Modelle (russische Drohne)
+export const WERK={fla,ast,horn,kant,mulde,buckel,schein};

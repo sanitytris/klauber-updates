@@ -3,17 +3,26 @@
 import * as THREE from 'three';
 import {nw,fin,mUnit} from './models.js';
 import {MONT,GLAS,bau} from './premium.js';
+import {VER} from './arme.js';
 const PI=Math.PI,RX={rx:PI/2},cl=(x,a,b)=>x<a?a:x>b?b:x;
-export const UM={S:null,probe:null};let GEF=null,GR=null;const gef=()=>GEF?Promise.resolve():import('./schuss.js').then(m=>{GEF=m.GEF;GR={};for(const k in GEF)GR[k]={r:[...GEF[k].r],z:GEF[k].z,n:GEF[k].n,f:[...GEF[k].f]}}).catch(()=>{});
+export const UM={S:null,probe:null};let GEF=null,GR=null;const gef=()=>GEF?Promise.resolve():import('./schuss.js').then(m=>{GEF=m.GEF;GR={};for(const k in GEF)GR[k]={r:[...GEF[k].r],z:GEF[k].z,n:GEF[k].n,f:[...GEF[k].f],g:{h:GEF[k].h,t:GEF[k].t,k:GEF[k].k,bm:GEF[k].bm,b:GEF[k].b}}}).catch(()=>{});
 // Lackierungen sind fertig, auf Wunsch von Tristan aber vorerst abgeschaltet: LACK_AN auf true bringt sie zurück
 export const LACK_AN=false;
-export const PLAETZE=[['optik','Visier'],['muend','Mündung'],['lauf','Lauf'],['hand','Handschutz'],['griff','Vorderschaft'],['hgriff','Griff'],['mag','Magazin'],['schaft','Schaft'],['lack','Lackierung']];
+export const PLAETZE=[['umbau','Umbausatz'],['optik','Visier'],['muend','Mündung'],['lauf','Lauf'],['hand','Handschutz'],['griff','Vorderschaft'],['hgriff','Griff'],['mag','Magazin'],['schaft','Schaft'],['lack','Lackierung']];
 // r Rückstoß, sp Streuung, hip Streuung aus der Hüfte (rad weniger), zoom Bildwinkel, mag Schuss, laut Hörweite, f Mündungsfeuer
 export const TEILE={
+ // Umbausätze: dmg Schaden, rof Zeit je Schuss, rel Nachladezeit, am andere Munition, kl anderer Klang, g Werte für schuss.js (Hülse, Leuchtspur, Wucht)
+ umbau:{u50:{n:'.50 BMG Vollautomat',d:'Dicker Lauf, riesiges Magazin. Reißt Mechs auf und tritt wie ein Pferd.',w:{r:2.5,sp:1.15,hip:-.016,dmg:4.3,rof:1.68,rel:1.45,laut:1.7,f:1.5,am:'a_20',kl:'u50',g:{h:[.099,.0102,0],t:2,k:1.5,bm:.030,b:.0034}},p:{mark:3200,rohr:14,platte:16,schrott:30}},
+  mg:{n:'Sturm-MG',d:'Schwerer Rippenlauf, Trommel, Zweibein. Aus der AK wird ein leichtes MG.',w:{r:.72,sp:.80,hip:-.006,dmg:1.12,rof:.94,mag:2.5,rel:1.35,laut:1.1,g:{t:3}},p:{mark:1400,rohr:9,platte:8,schrott:18}},
+  r54:{n:'7,62 × 54R',d:'Die Patrone aus Mosin-Nagant und russischem MG. Schlägt viel härter ein.',w:{r:1.75,sp:.78,hip:-.008,dmg:1.95,rof:1.32,mag:.8334,rel:1.12,laut:1.3,f:1.25,am:'a_54',kl:'r54',g:{h:[.0537,.0062,1],t:4,k:.95}},p:{mark:1900,rohr:9,platte:10,schrott:16}},
+  kurz:{n:'Kurzstutzen',d:'Ganz kurzer Lauf, Schienen rundum. Schnell und giftig aus der Nähe.',w:{r:1.14,sp:1.45,hip:.009,rof:.82,rel:.82,laut:1.15,f:1.7},p:{mark:900,rohr:4,platte:5,schrott:12}},
+  praez:{n:'Präzision',d:'Langer Lauf, großes Zielfernrohr gleich dabei. Trifft auch weit weg.',w:{r:.78,sp:.42,hip:-.010,dmg:1.55,rof:1.55,zoom:.42,rel:1.05,scope:true},p:{mark:1800,rohr:8,platte:8,optik:4}},
+  leise:{n:'Flüsterlauf',d:'Dicker Dämpfer im Handschutz, schwere Kugel. Kaum zu hören.',w:{r:.90,sp:1.12,dmg:1.15,rof:1.10,laut:.20,f:.04,kl:'daempf'},p:{mark:1600,rohr:10,platte:6,stoff:4}}},
  optik:{punkt:{n:'Leuchtpunktvisier',d:'Freier Blick, roter Punkt. Ersetzt Kimme und Korn.',w:{sp:.90,zoom:.92},p:{mark:180,optik:1,platine:1}},
   holo:{n:'Holovisier',d:'Großes Fenster, das Ziel ist blitzschnell drin.',w:{sp:.88,zoom:.90},p:{mark:260,optik:2,platine:1}},
   hololupe:{n:'Holovisier mit Vergrößerer',d:'Vorn das Holovisier, dahinter der klappbare Vergrößerer.',w:{sp:.84,zoom:.58},p:{mark:480,optik:4,platine:1}},
   zf:{n:'Kampfoptik',d:'Holt Ziele deutlich näher heran.',w:{sp:.80,zoom:.56},p:{mark:420,optik:3,platine:1}},
+  gross:{n:'Großes Zielfernrohr',d:'Langes Rohr mit Verstelltürmen. Für Ziele weit draußen.',w:{sp:.70,zoom:.42,hip:-.004,scope:true},p:{mark:780,optik:5,platine:1}},
   mini:{n:'Mini-Reflexvisier',d:'Sitzt auf dem Verschluss und läuft beim Schießen mit.',w:{sp:.84,zoom:.94},p:{mark:140,optik:1}},
   lupe:{n:'Vergrößerer',d:'Sitzt hinter dem Leuchtpunktvisier, das schon auf der Waffe ist.',w:{sp:.88,zoom:.58},p:{mark:320,optik:2}}},
  muend:{komp:{n:'Kompensator',d:'Drückt den Lauf nach unten.',w:{r:.80,laut:1.08},p:{mark:120,rohr:1,schrott:3}},
@@ -31,7 +40,12 @@ export const TEILE={
  lauf:{gewinde:{n:'Gewindelauf',d:'Der Lauf schaut vorn heraus, mit Gewinde für den Schalldämpfer.',w:{sp:.90},p:{mark:130,rohr:1}},lang:{n:'Langer Lauf',d:'Neun Zentimeter mehr Lauf. Genauer, aber sperriger.',w:{sp:.82,r:.95,hip:-.002},p:{mark:280,rohr:4,platte:1}}},
  hand:{quad:{n:'Vierschienen-Handschutz',d:'Schienen auf allen Seiten, liegt ruhiger in der Hand.',w:{sp:.94,r:.97},p:{mark:180,platte:2,schrott:4}},schiene:{n:'Schienen-Handschutz',d:'Ersetzt das Holz. Daran halten Griff, Laser und Zweibein.',w:{sp:.94,r:.97},p:{mark:180,platte:2,schrott:4}}},
  hgriff:{gummi:{n:'Gummigriff',d:'Fingermulden und Gummi. Nichts rutscht mehr.',w:{r:.95,sp:.95},p:{mark:90,stoff:1,schrott:3}}},
- schaft:{tele:{n:'Teleskopschaft',d:'Verstellbar und leicht, du bist schneller im Anschlag.',w:{r:.92,hip:.002},p:{mark:210,rohr:2,platte:1}},
+ schaft:{offen:{n:'Offener Präzisionsschaft',d:'Aus Alu gefräst, Wange und Länge verstellbar, mit Stützfuß.',w:{r:.84,sp:.78,hip:-.003},p:{mark:420,platte:4,rohr:1}},
+  stangen:{n:'Kurzschaft auf Stangen',d:'Zwei Stahlstangen und ein kleines Polster. So kurz, wie es geht.',w:{r:1.04,hip:.005},p:{mark:260,rohr:2,schrott:3}},
+  daempf:{n:'Dämpferschaft',d:'Zwei Kolben mit dicken Federn schlucken den Stoß. Wie gemacht für die .50 BMG.',w:{r:.62,hip:-.002},p:{mark:640,rohr:4,platte:3,stoff:2}},
+  klapp:{n:'Klappschaft',d:'Ein Dreieck aus Stahlrohr. Leicht und schnell.',w:{r:1.02,hip:.004},p:{mark:180,rohr:2}},
+  schwer:{n:'Schwerer MG-Schaft',d:'Massiv, mit Wangenauflage. Zieht die Waffe fest in die Schulter.',w:{r:.78,sp:.90,hip:-.003},p:{mark:380,platte:3,stoff:2}},
+  tele:{n:'Teleskopschaft',d:'Verstellbar und leicht, du bist schneller im Anschlag.',w:{r:.92,hip:.002},p:{mark:210,rohr:2,platte:1}},
   praez:{n:'Präzisionsschaft',d:'Mit Wangenauflage und dickem Gummi. Liegt wie festgeschraubt.',w:{r:.82,sp:.84,hip:-.002},p:{mark:360,platte:3,stoff:2}},
   polster:{n:'Schulterpolster',d:'Dickes Gummi, das den Stoß schluckt.',w:{r:.88},p:{mark:90,stoff:3}},
   backe:{n:'Wangenauflage',d:'Das Auge liegt immer an derselben Stelle.',w:{sp:.80,r:.96},p:{mark:110,stoff:2,platte:1}}}};
@@ -52,12 +66,14 @@ export const PASST={
 // Waffen mit Premium-Umbau: Auswahl kommt aus premium.js
 for(const id in MONT)PASST[id]=Object.fromEntries(PLAETZE.map(([p])=>[p,Object.keys(MONT[id][p]||{}).filter(k=>k!='*')]).filter(a=>a[1].length));
 // PT: Teilesatz (T) und Holen, gefüllt von waffen.js
-export const PT={T:null,lauf:null,holen:null,nutzt:id=>{const a=UM.S?.()?.umbau?.[id]?.an;return!!a&&Object.keys(a).some(k=>PASST[id]?.[k]?.includes(a[k]))}};
-export const moeglich=(id,pl)=>pl=='lack'?LACK_AN?Object.keys(LACK):[]:PASST[id]?.[pl]||[];
+export const PT={T:null,lauf:null,holen:null,U:{},ul:{},umbau:null,r:null,nutzt:id=>{const a=UM.S?.()?.umbau?.[id]?.an;return!!a&&Object.keys(a).some(k=>PASST[id]?.[k]?.includes(a[k]))}};
+// Umbausatz, der gerade dran ist; seine eigenen Plätze sind dann gesperrt
+export const satz=(id,c=cfg(id))=>!self.__browser&&MONT[id]?.umbau?.[c.an?.umbau]||null;
+export const moeglich=(id,pl,c)=>pl=='lack'?LACK_AN?Object.keys(LACK):[]:pl=='umbau'&&self.__browser||satz(id,c)?.sperrt.includes(pl)?[]:PASST[id]?.[pl]||[];
 export const cfg=id=>UM.probe?.id==id?UM.probe.c:UM.S?.()?.umbau?.[id]||{};
 export const cfgNeu=id=>{const S=UM.S();S.umbau||={};return S.umbau[id]||={an:{},hat:[],lack:'ohne'}};
 // Alle Wirkungen zusammen
-export function wirkung(id,c=cfg(id)){const w={r:1,sp:1,hip:0,zoom:1,mag:1,laut:1,f:1};for(const[pl]of PLAETZE){const t=TEILE[pl]?.[c.an?.[pl]];if(!t||!PASST[id]?.[pl]?.includes(c.an[pl]))continue;for(const k in t.w)k=='hip'?w.hip+=t.w.hip:w[k]*=t.w[k]}return w}
+export function wirkung(id,c=cfg(id)){const w={r:1,sp:1,hip:0,zoom:1,mag:1,laut:1,f:1,dmg:1,rof:1,rel:1},K=satz(id,c);for(const[pl]of PLAETZE){const t=TEILE[pl]?.[c.an?.[pl]];if(!t||!moeglich(id,pl,c).includes(c.an[pl]))continue;for(const k in t.w)k=='hip'?w.hip+=t.w.hip:typeof t.w[k]!='number'?w[k]=t.w[k]:k=='zoom'&&K&&w.zoom<.6?0:k=='mag'&&w.mag>2?0:w[k]*=t.w[k]}if(K?.ohne?.optik&&!K.ohne.optik.eisen&&c.an.optik&&TEILE.optik[c.an.optik]){const q=TEILE.optik[c.an.optik].w;w.zoom=q.zoom||1;w.scope=q.scope}return w}
 // ---------- Maße aus dem Modell
 const MS={};function mass(id,T){if(MS[id])return MS[id];const P0=T.geo[0].attributes.position.array,J=[...new Set(T.geo[0].index.array)],P=new Float32Array(J.length*3);/* nur Ecken, die auch gezeichnet werden */J.forEach((j,i)=>{for(let k=0;k<3;k++)P[i*3+k]=P0[j*3+k]});const Q=PASST[id]||{},m=MS[id]={},H=(z,r,b=.013)=>{let o=-9,u=9,s=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i+2]-z)<r){if(Math.abs(P[i])<b){o=Math.max(o,P[i+1]);u=Math.min(u,P[i+1])}s=Math.max(s,-P[i])}return o<-8&&b<.09?H(z,r*1.6,b*2):{o,u,s}};
   // nur feste Teile zählen für die Unterkante des Vorderschafts
@@ -96,19 +112,19 @@ const LEER=new THREE.BufferGeometry;LEER.setAttribute('position',new THREE.Buffe
 const VOR={komp:.0625,bremse:.066,feuer:.061,choke:.044},versch=new Map;
 function verschiebe(g,x,y,z){const k=g.uuid+x+y+z;let q=versch.get(k);if(q)return q;q=new THREE.BufferGeometry;const P=g.attributes.position.array.slice();for(let i=0;i<P.length;i+=3){P[i]+=x;P[i+1]+=y;P[i+2]+=z}q.setAttribute('position',new THREE.BufferAttribute(P,3));q.setAttribute('normal',g.attributes.normal);q.setAttribute('uv',g.attributes.uv);q.setIndex(g.index);q.boundingBox=g.boundingBox.clone().translate(new THREE.Vector3(x,y,z));q.boundingSphere=q.boundingBox.getBoundingSphere(new THREE.Sphere);versch.set(k,q);return q}
 const stoffAn=(m,S)=>{m.material=S.mw;m.userData.mw=S.mw;m.userData.mb=S.mb};
-function premium(G,id,T,an,sd,key){const B=bau(id,an,sd),tl=G.nz?.userData.teile,st=Math.min(2,G.nz?.userData.st||0),TS=PT.T;if(!tl)return;
-  if(!TS&&B.da.length)PT.holen?.().then(()=>{G.anKey=null;rueste(G,id,T,sd);PT.fertig?.()}).catch(()=>{});
-  if(G.anKey!==key||!G.anFertig&&TS){G.anKey=key;G.anFertig=!!TS;for(const o of G.anL||[])o.removeFromParent();G.anL=[];
+function premium(G,id,T,an,sd,key){const B=bau(id,an,sd),tl=G.nz?.userData.teile,st=Math.min(2,G.nz?.userData.st||0),TS=PT.T&&(!B.pak||PT.U[B.pak])?PT.T:null;if(!tl)return;const K=B.K,TU=B.pak?PT.U[B.pak]:null;if(B.pak&&!TU&&PT.umbau&&PT.r&&!self.__browser)PT.umbau(PT.r,B.pak).then(()=>{G.anKey=null;rueste(G,id,T,sd);PT.fertig?.()}).catch(e=>console.warn('Umbausatz',String(e)));if(K)VER[id]=K.hand;else delete VER[id];
+  if(!PT.T&&B.da.length)PT.holen?.().then(()=>{G.anKey=null;rueste(G,id,T,sd);PT.fertig?.()}).catch(()=>{});
+  if(G.anKey!==key||!G.anFertig&&TS){G.anKey=key;G.anFertig=!!TS;G.magTeil=null;for(const o of G.anL||[])o.removeFromParent();G.anL=[];
     // ohne Teilesatz bleibt das Original dran, damit nie ein Loch in der Waffe ist
     const w=TS?B.weg:new Set;for(const n in tl)if(tl[n]?.isObject3D&&!/^(mag2?|gurt|boden|deckel|bolt)$/.test(n))tl[n].visible=!w.has(n.split('.')[0])&&!(B.mag&&n.startsWith('mag.'));/* langer Lauf ohne neue Mündung: die alte wandert mit nach vorn */for(const k of['muend','muend.mutter'])if(tl[k]){tl[k].userData.p0=null;tl[k].position.set(0,0,TS?MONT[id].laufz-B.lz:0)}
     const g0=(G.nz.userData.fein?T.geo[st].fein:T.geo[st].teile).find(t=>t[0]=='mag')?.[1],lg=B.mag&&B.mag!='-'&&T.zus?.[st].teile.find(t=>t[0]==B.mag)?.[1];for(const q of[tl.mag,tl.mag2])if(q&&g0){q.geometry=lg||g0;stoffAn(q,T)}
-    if(TS)for(const[n,x,y,z,pl]of B.da){const[yy,zz]=T.um(y,z).slice(1);if(pl=='mag'){const g=verschiebe(TS.t[st][n],-x,yy,zz);for(const q of[tl.mag,tl.mag2])if(q){q.geometry=g;stoffAn(q,TS)}continue}
-      for(const t of[n,GLAS[n]]){/* durch das eigene Glas soll man in der Ich-Sicht hindurchsehen */if(!t||t!=n&&G.sight!=null)continue;const m=new THREE.Mesh(TS.t[st][t]);stoffAn(m,TS);m.userData.platz=pl;m.userData.teil=t;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.position.set(-x,yy,zz);(pl=='optik'&&(MONT[id].deckel&&tl.deckel||MONT[id].schlitten&&tl.bolt)||G.nz).add(m);G.anL.push(m)}}}
-  const M=MONT[id],[,ly,lz]=T.um(M.laufy,B.lz),eigen=B.art.muend||B.art.lauf||M.muend?.['*'];
+    if(TS)for(const[n,x,y,z,pl]of B.da){const[yy,zz]=T.um(y,z).slice(1);const S_=TU?.t[st][n]?TU:TS;if(pl=='mag'){G.magTeil=n;const g=verschiebe(S_.t[st][n],-x,yy,zz);for(const q of[tl.mag,tl.mag2])if(q){q.geometry=g;stoffAn(q,S_)}continue}
+      for(const t of[n,GLAS[n]]){/* durch das eigene Glas soll man in der Ich-Sicht hindurchsehen */if(!t||t!=n&&G.sight!=null)continue;const m=new THREE.Mesh(S_.t[st][t]);stoffAn(m,S_);if(S_==TU&&!y&&!z)m.rotation.x=T.kn||0;m.userData.platz=pl;m.userData.teil=t;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.position.set(-x,yy,zz);(pl=='optik'&&(MONT[id].deckel&&tl.deckel||MONT[id].schlitten&&tl.bolt)||G.nz).add(m);G.anL.push(m)}}}
+  const M=MONT[id],[,ly,lz]=T.um(M.laufy,B.lz),eigen=B.art.muend||B.art.lauf||M.muend?.['*'];if(K)sd=false;
   if(sd){if(G.sd&&M.muend?.['*'])G.sd.position.set(0,ly,lz-.071);if(M.muend?.['*'])G.mz=[T.mz[0],ly,lz-.150]}
-  else{const ur=T.um(M.laufy,M.laufz)[2];G.mz=B.art.muend?[T.mz[0],ly,lz-(M.vor||VOR[B.art.muend])]:B.art.lauf?[T.mz[0],ly,T.mz[2]+lz-ur]:T.mz}
-  if(G.sight!=null&&B.auge&&TS){const[,y,z]=T.um(B.auge[0],B.auge[1]);G.sight=y;G.ae=z+B.auge[2];G.lp=1}}
-function ortePremium(id,T){const M=MONT[id],o={},B={...M.mass,ly:M.laufy,lz:M.laufz,l0:M.laufz};for(const[p]of PLAETZE){if(!M[p])continue;const q=Object.entries(M[p]).find(([k,v])=>k!='*'&&v.da)?.[1].da[0];if(!q)continue;const z=v=>typeof v=='string'?B[v]??0:v;o[p]=T.um(z(q[2]),z(q[3]))}if(o.optik)o.optik[1]+=.03;if(o.hgriff){o.hgriff[1]-=.06;o.hgriff[2]+=.03}if(o.schaft){o.schaft[1]-=.03;o.schaft[2]+=.16}if(o.hand)o.hand[2]-=.03;if(o.lauf){o.lauf[2]+=.07}const g=T.geo[0].teile?.find(t=>t[0]=='mag');if(M.mag&&g){const P=g[1].attributes.position.array,b=new THREE.Box3,v=new THREE.Vector3;for(const i of g[1].index.array)b.expandByPoint(v.set(P[i*3],P[i*3+1],P[i*3+2]));o.mag=[0,b.min.y+.02,(b.min.z+b.max.z)/2]}return o}
+  else if(K)G.mz=[T.mz[0],ly,lz];else{const ur=T.um(M.laufy,M.laufz)[2];G.mz=B.art.muend?[T.mz[0],ly,lz-(M.vor||VOR[B.art.muend])]:B.art.lauf?[T.mz[0],ly,T.mz[2]+lz-ur]:T.mz}
+  if(G.sight!=null&&B.auge&&TS){const[,y,z]=T.um(B.auge[0],B.auge[1]);G.sight=y;G.ae=z+B.auge[2];G.lp=B.eisen?0:1}}
+function ortePremium(id,T){const M=MONT[id],o={},B={...M.mass,ly:M.laufy,lz:M.laufz,l0:M.laufz};for(const[p]of PLAETZE){if(!M[p])continue;if(p=='umbau'){o.umbau=T.um(...Object.values(M.umbau)[0].ort);continue}const q=Object.entries(M[p]).find(([k,v])=>k!='*'&&v.da)?.[1].da[0];if(!q)continue;const z=v=>typeof v=='string'?B[v]??0:v;o[p]=T.um(z(q[2]),z(q[3]))}if(o.optik)o.optik[1]+=.03;if(o.hgriff){o.hgriff[1]-=.06;o.hgriff[2]+=.03}if(o.schaft){o.schaft[1]-=.03;o.schaft[2]+=.16}if(o.hand)o.hand[2]-=.03;if(o.lauf){o.lauf[2]+=.07}const g=T.geo[0].teile?.find(t=>t[0]=='mag');if(M.mag&&g){const P=g[1].attributes.position.array,b=new THREE.Box3,v=new THREE.Vector3;for(const i of g[1].index.array)b.expandByPoint(v.set(P[i*3],P[i*3+1],P[i*3+2]));o.mag=[0,b.min.y+.02,(b.min.z+b.max.z)/2]}return o}
 // ---------- An die Waffe setzen. G: Gruppe aus waffen.js (g, nz, mz, bei der Ich-Sicht auch sight, ae, lp, d)
 export function rueste(G,id,T,sd=false){if(!G?.g||!T||!PASST[id])return;gef().then(()=>stoss(id));const c=cfg(id),an=c.an||{},key=JSON.stringify(an)+(sd?1:0);lackiere(T,c.lack);
   if(G.sight!=null){G.ur||={sight:G.sight,ae:G.ae,lp:G.lp,sx:G.sx};G.sight=G.ur.sight;G.ae=G.ur.ae;G.lp=G.ur.lp}
@@ -123,9 +139,9 @@ export function rueste(G,id,T,sd=false){if(!G?.g||!T||!PASST[id])return;gef().th
   if(an.muend&&!sd&&Q.muend?.includes(an.muend))G.mz=[T.mz[0],T.mz[1],T.mz[2]-(an.muend=='choke'?.043:.055)];
   if(G.sight!=null&&an.optik&&Q.optik?.includes(an.optik)){const o=an.optik;if(o=='lupe')G.ae=Q.oz+.115;else{G.sight=o=='mini'?m.oben+.017:sichtY(id,T,m);G.ae=o=='mini'?T.ae:Q.oz+(o=='zf'?.135:.175);G.lp=1}}}
   // Werte der Waffe: Kopie mit den Wirkungen; Streuung aus der Hüfte hängt am Anschlag, der steckt in der Lage der Waffe
-  if(G.d){const d=G.d.ur||G.d,w=wirkung(id,c);if(!Object.keys(an).length){G.d=d;return}const n=G.d={...d,ur:d,mag:Math.max(1,Math.round(d.mag*w.mag)),zoom:d.zoom*w.zoom,noise:d.noise*w.laut},x0=d.hip[0],x1=-(G.sx||0);Object.defineProperty(n,'sp',{enumerable:true,get(){const s=d.sp*w.sp;if(!w.hip)return s;const a=cl((G.g.position.x-x0)/((x1-x0)||1),0,1);return s-(1-a)*w.hip/(d.pel?1:.35)}})}}
+  if(G.d){const d=G.d.ur||G.d,w=wirkung(id,c);if(!Object.keys(an).length){G.d=d;return}const n=G.d={...d,ur:d,mag:Math.max(1,Math.round(d.mag*w.mag)),zoom:d.zoom*w.zoom,noise:d.noise*w.laut,dmg:d.dmg*w.dmg,rof:d.rof*w.rof,rel:d.rel*w.rel,am:w.am||d.am,kl:w.kl,scope:w.scope||d.scope},x0=d.hip[0],x1=-(G.sx||0);Object.defineProperty(n,'sp',{enumerable:true,get(){const s=d.sp*w.sp;if(!w.hip)return s;const a=cl((G.g.position.x-x0)/((x1-x0)||1),0,1);return s-(1-a)*w.hip/(d.pel?1:.35)}})}}
 // Rückstoß und Mündungsfeuer
-function stoss(id){if(!GEF?.[id])return;const w=wirkung(id),o=GR[id],g=GEF[id];g.r=o.r.map((v,i)=>i<2||i==3?v*w.r:v);g.z=o.z*(1+w.r)/2;g.n=o.n*(1+w.r)/2;g.f=[o.f[0]*Math.sqrt(w.f),o.f[1]*w.f]}
+function stoss(id){if(!GEF?.[id])return;const w=wirkung(id),o=GR[id],g=GEF[id];Object.assign(g,o.g,w.g);g.r=o.r.map((v,i)=>i<2||i==3?v*w.r:v);g.z=o.z*(1+w.r)/2;g.n=o.n*(1+w.r)/2;g.f=[o.f[0]*Math.sqrt(w.f),o.f[1]*w.f]}
 // ---------- Lack: im Schaufenster der Waffe eingeblendet, Kratzer und blanke Kanten bleiben stehen
 const LG=`uniform float lkM;uniform vec3 lkA,lkB,lkC;uniform vec2 lkO;
 float lkh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
