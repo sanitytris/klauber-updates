@@ -71,7 +71,7 @@ import * as SZ from './stand.js';
 import {TY,LU,squad,Unit,startWar,clearWar,stepWar,stepArt,Riese,placeWrecks,setFront,fire,boom,flash,hitUnits,spark,WAR,ART,BEAM,beamMat,brandfleck} from './units.js';
 // Plätze am Mann: w1 Gewehr und Flinte, w2 Pistole, w3 Spezial (Maschinengewehr, Scharfschützengewehr)
 const SCHWER=['mg','pkm','svd','rsass','lang','barrett','ntw','mini','rpg','m32'],platz=id=>WM[id]?.pi?'w2':SCHWER.includes(id)?'w3':'w1',WP=['w1','w2','w3'],ersteW=()=>WP.find(k=>k=='w1'&&S.eq.w1)||(S.eq.w3?'w3':S.eq.w2?'w2':'w1');
-const $=i=>document.getElementById(i),P=C.p,cv=$('c'),R=Math.random,rnd=(a,b)=>a+R()*(b-a),f0=x=>Math.round(x).toLocaleString('de-DE');
+const $=i=>document.getElementById(i),P=C.p,cv=$('c'),R=Math.random,rnd=(a,b)=>a+R()*(b-a),f0=/* Tausenderpunkte von Hand: toLocaleString kostet in jedem Bild Zeit und hielt es nach einer Speicherreinigung bis zu 48 ms an */x=>{x=Math.round(x);return x<1000&&x>-1000?''+x:(''+x).replace(/\B(?=(\d{3})+$)/g,'.')};
 let gfx,cam,world,mode='lade',S,riese,raid=null,K={},yaw=0,pitch=0,vy=0,air=0,eyeH=1.66,stepO=0,bob=0,stT=0,sta=100,dead=0,extra=[],lamp,shadowMan,pl=[],worldCols,panel=null,locked=false,free=false,mdx=0,mdy=0,sway=[0,0],rec=[0,0,0],recP=0,recY=0,menuT=0,noteT={},tt=0,ride=null;
 // ---- Spielstand
 const KEY='klauber1';

@@ -1,7 +1,7 @@
 // Tafel hinter der Tab-Taste: Rahmen mit den Reitern Karte, Inventar, Fähigkeiten, dazu Fähigkeitenbaum, Erfahrung und die Kleidung der Figur.
 // Eigener Entwurf. Die Regeln und die Kamera vor der Figur stehen in game.js, die Listen in gepaeck.js
 import {IT,ICON} from './inv.js';
-const f0=x=>Math.round(x).toLocaleString('de-DE'),svg=p=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const f0=/* Tausenderpunkte von Hand: toLocaleString kostet in jedem Bild Zeit und hielt es nach einer Speicherreinigung bis zu 48 ms an */x=>{x=Math.round(x);return x<1000&&x>-1000?''+x:(''+x).replace(/\B(?=(\d{3})+$)/g,'.')},svg=p=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 // ---------- Rahmen
 export const REITER=[['karte','Karte'],['lager','Inventar'],['skills','Fähigkeiten']];
 export function tafel(t,S,inhalt,o={}){const k=S.sk||{st:1,xp:0,p:0},b=brauch(k.st);

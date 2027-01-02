@@ -10,14 +10,18 @@ const KN=new THREE.Bone;
 // Netze zusammenlegen. L: [Netz, erster Knochen, Anzahl, gespiegelt]
 // Läuft in Häppchen (yield), denn ein großer Mech hat über 100.000 Eckpunkte: am Stück stand das Bild dafür bis zu 200 ms
 const teiler=b=>b.normalized?{Int8Array:127,Uint8Array:255,Uint8ClampedArray:255,Int16Array:32767,Uint16Array:65535}[b.array.constructor.name]||1:1;
+// Die eigentlichen Schleifen stehen in gewöhnlichen Funktionen: Innerhalb von function* rechnet der Browser sie lange unübersetzt, ein Häppchen dauerte dann bis zu 30 ms
+const zahl=(E,R,d,i,e)=>{for(;i<e;i++){const w=R[i]*d;E[i]=w<-1&&d!==1?-1:w}},halbe=(E,R,i,e)=>{const f=THREE.DataUtils.fromHalfFloat;for(;i<e;i++)E[i]=f(R[i])},
+  knochen=(K,S,w,i,e)=>{for(;i<e;i+=4){K[i]=w;S[i]=255}},ecken=(I,X,q,v,j,e)=>{if(X)for(;j<e;j++)I[q++]=X[j]+v;else for(;j<e;j++)I[q++]=j+v},wenden=(I,j,e)=>{for(;j<e;j+=3){const t=I[j];I[j]=I[j+2];I[j+2]=t}};
 function*lege(L){const A=Object.keys(L[0][0].attributes).filter(k=>L.every(q=>q[0].attributes[k]&&q[0].attributes[k].itemSize==L[0][0].attributes[k].itemSize&&!q[0].attributes[k].isInterleavedBufferAttribute));let nv=0,ni=0;for(const[g,,n]of L){const v=g.attributes.position.count;nv+=v*n;ni+=(g.index?g.index.count:v)*n}
   const G=new THREE.BufferGeometry,I=nv>65535?new Uint32Array(ni):new Uint16Array(ni);yield;const K=new Uint16Array(nv*4),S=new Uint8Array(nv*4);yield;
   for(const k of A){const a=L[0][0].attributes[k],gl=L.every(q=>{const b=q[0].attributes[k];return b.array.constructor==a.array.constructor&&b.normalized==a.normalized&&b.gpuType==a.gpuType}),T=gl?a.array.constructor:Float32Array,D=new T(nv*a.itemSize);yield;let v=0;
-    for(const[g,,n]of L){const b=g.attributes[k],c=b.count,s=b.itemSize;let E;if(gl)E=b.array.subarray(0,c*s);else{E=new Float32Array(c*s);const R=b.array,halb=b.isFloat16BufferAttribute,d=1/teiler(b),m=c*s;for(let i=0;i<m;){const e=Math.min(m,i+24e3);if(halb)for(;i<e;i++)E[i]=THREE.DataUtils.fromHalfFloat(R[i]);else for(;i<e;i++){const w=R[i]*d;E[i]=w<-1&&d!==1?-1:w}yield}}
-      for(let i=0;i<n;i++){D.set(E,v*s);v+=c;yield}}const B=new THREE.BufferAttribute(D,a.itemSize,gl&&a.normalized);if(gl&&a.gpuType)B.gpuType=a.gpuType;G.setAttribute(k,B)}
-  let v=0,q=0;for(const[g,b0,n,um]of L){const c=g.attributes.position.count,x=g.index,X=x?.array;const q0=q;for(let i=0;i<n;i++){const w=b0+i;for(let j=0;j<c;){const e=Math.min(c,j+12e3);for(;j<e;j++){K[(v+j)*4]=w;S[(v+j)*4]=255}yield}
-      const z=x?x.count:c;for(let j=0;j<z;){const e=Math.min(z,j+24e3);if(X)for(;j<e;j++)I[q++]=X[j]+v;else for(;j<e;j++)I[q++]=j+v;yield}v+=c}if(um)for(let j=q0;j<q;j+=3){const t=I[j];I[j]=I[j+2];I[j+2]=t}}
+    for(const[g,,n]of L){const b=g.attributes[k],c=b.count,s=b.itemSize,m=c*s;let E;if(gl)E=b.array;else{E=new Float32Array(m);const R=b.array,halb=b.isFloat16BufferAttribute,d=1/teiler(b);for(let i=0;i<m;i+=6e3){const e=Math.min(m,i+6e3);if(halb)halbe(E,R,i,e);else zahl(E,R,d,i,e);yield}}
+      for(let i=0;i<n;i++){for(let j=0;j<m;j+=96e3){D.set(E.subarray(j,Math.min(m,j+96e3)),v*s+j);yield}v+=c}}const B=new THREE.BufferAttribute(D,a.itemSize,gl&&a.normalized);if(gl&&a.gpuType)B.gpuType=a.gpuType;G.setAttribute(k,B)}
+  let v=0,q=0;for(const[g,b0,n,um]of L){const c=g.attributes.position.count,x=g.index,X=x?.array;const q0=q;for(let i=0;i<n;i++){const w=b0+i;for(let j=0;j<c;j+=6e3){knochen(K,S,w,(v+j)*4,(v+Math.min(c,j+6e3))*4);yield}
+      const z=x?x.count:c;for(let j=0;j<z;j+=6e3){const e=Math.min(z,j+6e3);ecken(I,X,q+j,v,j,e);yield}q+=z;v+=c}if(um)for(let j=q0;j<q;j+=6e3){wenden(I,j,Math.min(q,j+6e3));yield}}
   G.setAttribute('skinIndex',new THREE.BufferAttribute(K,4));G.setAttribute('skinWeight',new THREE.BufferAttribute(S,4,true));G.setIndex(new THREE.BufferAttribute(I,1));return G}
+GST.lege=lege;
 // Aufträge nacheinander abarbeiten, höchstens ms Millisekunden je Bild
 const AUF=new Map,WART=new Map;function*form(X,b,N){const A=[];for(const[m,sch,L,v]of N.values()){const g=yield*lege(L);A.push([m,g,sch,v.receiveShadow,v.renderOrder])}FORM.set(X,{b,N:A,X,z:0});GST.bau++}
 export function gestellTakt(ms=1.2){if(!AUF.size)return;const z=performance.now()+ms;for(const[X,g]of AUF){try{while(!g.next().done)if(performance.now()>z)return;}catch(e){console.warn('Gestell',String(e));FORM.set(X,null)}AUF.delete(X);/* wer darauf gewartet hat, schaltet jetzt um */for(const[g,k]of[...WART])if(g.wa?.[1]===X)g.setz(true,k)}}
