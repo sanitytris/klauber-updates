@@ -117,7 +117,7 @@ const LU={ke:{value:new THREE.Vector4},kr:{value:new THREE.Vector4}};
 NKF.licht=uf=>{const s=Math.sin(Z.yaw),c=Math.cos(Z.yaw),x=KA.x,y=Z.P.pos.y,z=KA.z;LU.ke.value.set(x+s*2.6-c*2.2,y+4.6,z+c*2.6+s*2.2,15);LU.kr.value.set(x-s*3.2+c*2.4,y+3.6,z-c*3.2-s*2.4,7);uf.uKe.value.copy(LU.ke.value);uf.uKr.value.copy(LU.kr.value)};
 // ---------- Zustand
 const Z={};const _a=new V3,_b=new V3,KA=new V3;
-function neu(){Object.assign(Z,{hp:100,zahl:0,zahlT:0,wut:0,wutT:0,zu:'frei',t:0,k:'',ziel:null,puf:null,pufT:0,getr:0,unv:0,lang:-1,fall:0,blitz:0,linse:0,zeit:1,zeitT:0,nah:0,messer:3,fin:null,fy:0,fw:0,kx:0,kr:0,ks:0,kt:9,welle:0,pause:1.4,naechst:1.2,gw:0,mw:0,sk:0})}
+function neu(){Object.assign(Z,{hp:100,zahl:0,zahlT:0,wut:0,wutT:0,zu:'frei',t:0,k:'',ziel:null,puf:null,pufT:0,getr:0,unv:0,lang:-1,fall:0,blitz:0,linse:0,zeit:1,zeitT:0,nah:0,messer:3,fin:null,fy:0,fyz:0,fw:0,kx:0,kr:0,ks:0,kt:9,welle:0,pause:1.4,naechst:1.2,gw:0,mw:0,sk:0})}
 const abst=e=>Math.hypot(e.x-Z.P.pos.x,e.z-Z.P.pos.z),lebt=e=>e.da&&e.zu!='tot'&&e.hp>0;
 const ton=(f,v=1,r=1,del=0)=>snd.auf1(f,v,r,0,20000,del,.3);
 /** Kampfklang (kl/kampf.mp3); fehlt er noch, kommt der Ersatz. e: Gegner, damit es aus seiner Richtung klingt */
@@ -170,7 +170,7 @@ function finisher(k,e){const C=NK.C['fs_'+k];Z.ziel=e;if(abst(e)>C.D+.5){Z.fina=
   /* an der Wand wird aus einem gewöhnlichen Finisher meistens einer an der Wand */if(FREI.includes(k)){const a=wand(e);if(a!=null&&Math.random()<.85)return starte(Z.wl=Z.wl=='wandkopf'?'wandknie':'wandkopf',e,a)}starte(k,e)}
 function starte(k,e,gyz){const F=FIN[k],C=NK.C['fs_'+k];Z.ziel=e;
   Z.fina=null;Z.unv=.5;Z.zu='finish';Z.t=0;Z.k='fs_'+k;Z.fin={k,e,F,C,n:0,tod:F.tot||!F.s||Z.wutT>0||e.zu=='benommen'||e.hp<=F.s*(k=='dreifach'?3:k=='boden'?2:1)*(Z.wutT>0?2:1),x:Z.P.pos.x,z:Z.P.pos.z};Z.kon=0;Z.puf=null;Z.lang=-1;e.zu='finish';e.ben=0;e.t=0;e.par=0;e.vx=e.vz=0;e.ba=null;Z.gyz=gyz??Math.atan2(e.x-Z.P.pos.x,e.z-Z.P.pos.z);if(F.wand){const R=WR-.58;Z.fin.zx=MITTE.x+Math.sin(Z.gyz)*R;Z.fin.zz=MITTE.z+Math.cos(Z.gyz)*R;e.wand=1}const b=k=='hebel'?.20:.26;Z.kf.spiel('fs_'+k,{blende:b});e.kf.spiel('fg_'+k,{blende:b});Z.zahlT=3;
-  for(const o of NKF.G)if(o!=e&&lebt(o)&&(o.zu=='angriff'||o.zu=='kommt')){o.zu='frei';o.par=0;o.kf.spiel(o.i%2?'lauer1':'lauer2',{blende:.3})}Z.naechst=Math.max(Z.naechst,1);if(/^messer/.test(k))Z.messer--;if(F.kurz)return aktion(F.n);
+  for(const o of NKF.G)if(o!=e&&lebt(o)&&(o.zu=='angriff'||o.zu=='kommt')){o.zu='frei';o.par=0;o.kf.spiel(o.i%2?'lauer1':'lauer2',{blende:.3})}Z.naechst=Math.max(Z.naechst,1);if(/^messer/.test(k))Z.messer--;if(F.kurz){/* Kamera bleibt, wo sie ist */Z.fyz=wrap(Z.fy||0);return aktion(F.n)}
   /* Kamera fährt tief an die Seite; an der Wand steht sie zur Mitte hin */const yz=F.wand?[.80,-.80].map(a=>Z.gyz+PI+a).sort((a,b)=>Math.abs(wrap(a-Z.yaw-Z.fy))-Math.abs(wrap(b-Z.yaw-Z.fy)))[0]:k=='hebel'?Z.gyz-PI/2+.42:k=='messer'?Z.gyz-PI/2-.28:[PI/2-.3,-PI/2+.3].map(a=>Z.gyz+PI+a).sort((a,b)=>Math.abs(wrap(a-Z.yaw-Z.fy))-Math.abs(wrap(b-Z.yaw-Z.fy)))[0];Z.fyz=wrap(yz-Z.yaw);aktion(F.n)}
 // Was in welcher Sekunde passiert
 const ABLAUF={
