@@ -1,15 +1,15 @@
 // „Boje“: neue Drohne der europäischen Seite, eigener Entwurf. Oben ein kreisrunder Lüfterkorb, an der Seite abwechselnd Gitter und offen, darin zwei gegenläufige Rotoren.
 // Unter und über dem Korb drehen sich je zwei aufrechte, dünne, viereckige Tafeln mit Luftschlitzen um den Mast. Dann ein runder Körper, unten wieder dicker, ganz unten ein Reifen an vier Streben und zwei verschieden lange Antennen nach unten.
 // Keine sichtbare Waffe, kein Scheinwerfer: geschossen wird aus einer flachen Klappe vorn am Unterteil. Farbe: Sandtarn wie die anderen Europa-Modelle.
-// Maße: 1 Einheit = .45 m, vorn ist +z, s = +1 ist links. Ursprung: Mitte des Körpers. Flug und Zielen von Sch (richter.js), Formwerkzeug aus heimchen.js.
+// Maße: 1 Einheit = .42 m, vorn ist +z, s = +1 ist links. Ursprung: Mitte des Körpers. Flug und Zielen von Sch (richter.js), Formwerkzeug aus heimchen.js.
 import * as THREE from 'three';
 import {lack,ende,ritzen} from './lackstahl.js';
 import {FZ} from './fahrzeug.js';
 import {WERK} from './heimchen.js';
 const {fla,ast,horn,mulde,schein}=WERK,PI=Math.PI,S=Math.sin,K=Math.cos,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
-export const BO={fertig:0,fehler:null,M:.45};
+export const BO={fertig:0,fehler:null,M:.42};
 let G_=null,Kn=null,baut=null,GEO=null,MAT=null;
-const R0=.78,RO=1.86,YO=4.14,HH=.74; // Halbmesser des Körpers, Halbmesser, Mitte und halbe Höhe des Lüfterkorbs
+const R0=.78,RO=1.86,YO=4.78,HH=.74; // Halbmesser des Körpers, Halbmesser, Mitte und halbe Höhe des Lüfterkorbs
 // Rahmen auf dem Mantel: Winkel a (0 = vorn, + = links), Höhe y, Abstand d; +z nach außen, +y nach oben
 const am=(b,a,y,d=0,r=R0)=>b.auf(S(a)*(r+d),y,K(a)*(r+d),0,a);
 // gebogenes Blech: Winkel a0..a1, Höhe y0..y1, außen bei r, Dicke D, mit weich gebrochenen Rändern
@@ -40,17 +40,17 @@ const TEILE={
   for(const q of[1,-1]){for(const d of[.42,.78,1.14,1.50])kr(d,YO+q*(HH+.06*(1-d/R)),.022);for(let i=0;i<10;i++){const a=i*PI/5+.1;b.auf().rohr([K(a)*.22,YO+q*(HH+.05),S(a)*.22],[K(a)*(R+.02),YO+q*HH,S(a)*(R+.02)],.030,'stahl',6)}}
   b.auf().dreh([0,YO-HH-.16,0],[0,YO+HH+.20,0],[[0,0],[.26,0,'stahl'],[.32,.08,'kante'],[.32,.18,'oliv'],[.22,.22,'schwarz'],[.22,.40,'schwarz'],[.27,.42,'stahl'],[.27,.58,'stahl'],[.22,.60,'schwarz'],[.22,.76,'schwarz'],[.32,.79,'oliv'],[.32,.87,'kante'],[.24,.90,'stahl'],[.24,1,'stahl'],[0,1]],24);
   // Zylinder über dem Lüfter, trägt die oberen Tafeln
-  b.auf().dreh([0,YO+HH+.16,0],[0,YO+HH+1.42,0],[[0,0],[.42,0,'stahl'],[.46,.06,'kante'],[.46,.13,'oliv'],[.34,.18,'schwarz'],[.34,.80,'stahl'],[.42,.83,'kante'],[.42,.93,'oliv'],[.30,1,'kante'],[0,1]],28);b.auf(0,YO+HH+1.42,0,-PI/2).griff(0,0,.34,.10);
+  b.auf().dreh([0,YO+HH+.16,0],[0,YO+HH+1.92,0],[[0,0],[.42,0,'stahl'],[.46,.06,'kante'],[.46,.13,'oliv'],[.34,.18,'schwarz'],[.34,.80,'stahl'],[.42,.83,'kante'],[.42,.93,'oliv'],[.30,1,'kante'],[0,1]],28);b.auf(0,YO+HH+1.92,0,-PI/2).griff(0,0,.34,.10);
   // Mast und vier Streben hinauf zum Korb
-  b.auf().dreh([0,1.68,0],[0,YO-HH-.10,0],[[.60,0,'stahl'],[.60,.08,'kante'],[.44,.20,'schwarz'],[.38,.34,'schwarz'],[.38,.76,'stahl'],[.46,.80,'kante'],[.46,.88,'stahl'],[.34,1,'stahl']],28);for(let i=0;i<4;i++){const a=i*PI/2+PI/4;b.auf();ast(b,[[S(a)*.36,3.10,K(a)*.36],[S(a)*1.05,3.12,K(a)*1.05],[S(a)*Ri,YO-HH-.10,K(a)*Ri]],t=>lerp(.10,.075,t),{s:9,n:10,f:'oliv',gr:2})}},
+  b.auf().dreh([0,1.68,0],[0,YO-HH-.10,0],[[.60,0,'stahl'],[.60,.08,'kante'],[.44,.20,'schwarz'],[.38,.34,'schwarz'],[.38,.76,'stahl'],[.46,.80,'kante'],[.46,.88,'stahl'],[.34,1,'stahl']],28);for(let i=0;i<4;i++){const a=i*PI/2+PI/4;b.auf();ast(b,[[S(a)*.36,3.66,K(a)*.36],[S(a)*1.05,3.68,K(a)*1.05],[S(a)*Ri,YO-HH-.10,K(a)*Ri]],t=>lerp(.10,.075,t),{s:9,n:10,f:'oliv',gr:2})}},
  prop(b){b.auf().dreh([0,-.10,0],[0,.14,0],[[0,0],[.30,0,'stahl'],[.30,.7,'kante'],[.16,1,'stahl'],[0,1]],16);for(let i=0;i<7;i++){const a=i*2*PI/7,c=K(a),s=S(a),f=o=>(u,v)=>{const r=lerp(.24,RO-.12,v),t=lerp(.9,.36,v),w=(u-.5)*lerp(.30,.56,S(v*PI*.65)),q=w*K(t)+.12*v*v,y=w*S(t)+o;return V(c*r-s*q,y,s*r+c*q)};b.auf();fla(b,f(.018),3,6,{f:'schwarz',um:0,l:1,mu:2,mv:3});fla(b,f(-.018),3,6,{f:'schwarz',um:1,l:1,mu:2,mv:3})}},
  // Drehkranz mit zwei aufrechten, dünnen, viereckigen Tafeln mit Luftschlitzen, sie stehen quer vom Mast ab wie Flügel. Sitzt unter und über dem Lüfter
  mess(b){b.auf().dreh([0,-.22,0],[0,.22,0],[[.34,0,'schwarz'],[.50,0,'stahl'],[.56,.15,'kante'],[.56,.85,'kante'],[.50,1,'stahl'],[.34,1,'schwarz']],32);if(!b.det)for(let i=0;i<10;i++)am(b,i*PI/5+.3,0,0,.56).reihe([0,-.10,0],[0,.10,0],2,.030);
-  for(const q of[1,-1]){const A=()=>b.auf(q*1.30,0,0),W=1.40,H=.92;for(const y of[-.13,.13])b.auf(q*.60,y,0).q(0,0,0,.20,.12,.22,{b:.02,f:'stahl'}).reihe([0,0,.11],[0,0,.11],1,.03);
+  for(const q of[1,-1]){const A=()=>b.auf(q*1.30,0,0),W=1.44,H=1.40;for(const y of[-.15,.15])b.auf(q*.60,y,0).q(0,0,0,.20,.12,.22,{b:.02,f:'stahl'}).reihe([0,0,.11],[0,0,.11],1,.03);
    // Platte mit Rahmen
    A().q(0,0,0,W,H,.085,{b:.025,f:'oliv'});for(const y of[-1,1])A().q(0,y*(H/2-.035),0,W+.05,.085,.13,{b:.02,f:'stahl'});for(const x of[-1,1])A().q(x*(W/2-.035),0,0,.085,H+.02,.13,{b:.02,f:'stahl'});A().q(0,0,0,.07,H-.1,.12,{b:.015,f:'stahl'});
    // Luftschlitze in beiden Feldern, auf beiden Seiten, jeder mit schräger Lippe
-   for(const n of[1,-1])for(const x of[-.335,.335])for(let i=0;i<6;i++){const y=-.285+i*.114;A().q(x,y,n*.044,.50,.052,.008,{b:0,f:'schwarz'});A();b.M.multiply(new THREE.Matrix4().makeRotationX(0).setPosition(x,y+.036,n*.062)).multiply(new THREE.Matrix4().makeRotationX(n*.55));b.q(0,0,0,.53,.014,.062,{b:.003,f:(i*3+(x>0?2:0)+(n>0?1:0))%11==0?'rost':'stahl'})}
+   for(const n of[1,-1])for(const x of[-.335,.335])for(let i=0;i<10;i++){const y=-.513+i*.114;A().q(x,y,n*.044,.50,.052,.008,{b:0,f:'schwarz'});A();b.M.multiply(new THREE.Matrix4().makeRotationX(0).setPosition(x,y+.036,n*.062)).multiply(new THREE.Matrix4().makeRotationX(n*.55));b.q(0,0,0,.53,.014,.062,{b:.003,f:(i*3+(x>0?2:0)+(n>0?1:0))%11==0?'rost':'stahl'})}
    // Schrauben an den Ecken, Halter hinten, Kabel
    for(const n of[1,-1])for(const x of[-1,1])for(const y of[-1,1])A().reihe([x*(W/2-.035),y*(H/2-.035),n*.066],[x*(W/2-.035),y*(H/2-.035),n*.066],1,.034);b.auf().schlauch([[q*.44,.10,-.30],[q*.66,.34,-.22],[q*.86,.36,-.06]],.030,q>0?'rot':'schwarz')}},
  // Körper und Unterteil
@@ -83,7 +83,7 @@ const TEILE={
 export function baue(kn=Kn,werk=G_){Kn=kn;G_=werk;if(baut)return baut;const m=FZ.typ.m_gross?.mat;if(!G_||!m||!Kn?.Klasse)return null;return baut=(async()=>{try{const L={k:'boje',farbe:[.185,.143,.090],tarn:[[.070,.054,.037],[.032,.030,.025]],chrom:[.088,.080,.068],glanz:.26,staub:.10,satt:.75,ton:[1.0,.96,.88],ritze:[.16,.14,.12]};
  MAT=ende(G_.fein(lack(m,L),{k:.75,w:.10,st:.55}),L);const g={};for(const k in TEILE){g[k]=[];for(let d=0;d<3;d++){const b=new Kn.Klasse(d);TEILE[k](b);const q=ritzen(b.geo(),{teil:d?0:.6}),a=q.attributes.aO.array;for(let i=0;i<a.length;i+=3)a[i]=Math.min(a[i],170);g[k].push(q);await new Promise(r=>setTimeout(r,6))}G_.stuecke(g[k][0])}GEO=g;BO.fertig=1}catch(e){BO.fehler=String(e.stack||e);console.error('Boje',e)}})()}
 export function koerper(){const G=new THREE.Group,alle=[],O=(p,x=0,y=0,z=0)=>{const o=new THREE.Object3D;o.rotation.order='YXZ';o.position.set(x,y,z);p.add(o);return o},N=(k,p)=>{const q=new THREE.Mesh(GEO[k][0],MAT);q.castShadow=q.receiveShadow=true;q.k=k;p.add(q);alle.push(q);return q};G.scale.setScalar(BO.M);const R=G.leib=O(G);N('rumpf',R);N('ring',R);const P=O(R,0,YO+.26,0);N('prop',P);const P3=O(R,0,YO-.30,0);P3.scale.x=-1;N('prop',P3);const P2=O(R,0,-3.50,0);P2.scale.setScalar(1.28);N('prop2',P2);const ne=new THREE.Mesh(new THREE.RingGeometry(.28,RO-.14,40).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:0x0b0b0a,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide}));ne.position.y=YO+.05;R.add(ne);
- const ME=G.mess=O(R,0,2.58,0);N('mess',ME);const MO=O(R,0,YO+HH+.80,0);N('mess',MO);for(const[x,z]of[[1.41,-1.41],[-1.42,-1.40]]){const o=O(R,x,YO+HH+.02,z);o.scale.y=x<0?.45:.85;N('antenne',o)}
+ const ME=G.mess=O(R,0,2.72,0);N('mess',ME);const MO=O(R,0,YO+HH+1.08,0);N('mess',MO);for(const[x,z]of[[1.41,-1.41],[-1.42,-1.40]]){const o=O(R,x,YO+HH+.02,z);o.scale.y=x<0?.45:.85;N('antenne',o)}
  {const o=O(R,.90,.10,.10);o.scale.setScalar(1.2);N('sirene',o)}G.kopf=O(R,0,.42,.78);const T=G.laf=O(R,0,-2.82,1.40),mg=G.mg=O(T);
  const sm=(c,o)=>new THREE.SpriteMaterial({map:schein(),color:new THREE.Color(...c),opacity:o,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,toneMapped:false}),sp=(p,x,y,z,g,c,o)=>{const q=new THREE.Sprite(sm(c,o));q.position.set(x,y,z);q.scale.setScalar(g);p.add(q);return q},ku=(p,x,y,z,r,c)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),new THREE.MeshBasicMaterial({color:new THREE.Color(...c),fog:false,toneMapped:false}));q.position.set(x,y,z);p.add(q);return q};
  // roter Warnpunkt an der kurzen Antenne
@@ -92,6 +92,6 @@ export function koerper(){const G=new THREE.Group,alle=[],O=(p,x=0,y=0,z=0)=>{co
  let ta=null,ph=0;G.pose=(t,a=0,d=1,zk=0,nk=0,ro=0)=>{const dt=ta==null?0:cl(t-ta,0,.1);ta=t;ph+=dt*(34+12*d);R.rotation.set(.03*S(t*.9),.05*S(t*.6),.03*S(t*1.2));P.rotation.y=ph;P3.rotation.y=-ph*1.05;P2.rotation.y=-ph*1.2;ME.rotation.y=-t*1.15;MO.rotation.y=t*1.15;G.warn.material.opacity=(t%1.6)<.14?1:.10;G.rotl.material.opacity=.45+.35*S(t*2.6)};G.pose(0);return G}
 const _a=V();
 export const fertig=()=>!!GEO;
-export function klasse(Sch){return class Boje extends Sch{constructor(sc){super(sc,0,0,0,koerper);this.type='boje';this.t={h:4.0,r:1.2,k:'flug',n:'Boje'}}
+export function klasse(Sch){return class Boje extends Sch{constructor(sc){super(sc,0,0,0,koerper);this.type='boje';this.t={h:4.2,r:1.1,k:'flug',n:'Boje'}}
  muendung(s,o=V()){return this.k.mg.localToWorld(o.set(0,0,.15))}
  update(dt){super.update(dt);const k=this.k,z=this.ziel,e=1-Math.exp(-dt*8);let y=0,x=.05;if(z){_a.set(z.x,z.y??1,z.z);k.leib.updateWorldMatrix(true,false);k.leib.worldToLocal(_a);_a.sub(k.laf.position);y=cl(Math.atan2(_a.x,_a.z),-1.0,1.0);x=cl(Math.atan2(-_a.y,Math.hypot(_a.x,_a.z)),-.15,1.3)}k.laf.rotation.y+=(Math.atan2(S(y-k.laf.rotation.y),K(y-k.laf.rotation.y)))*e;k.mg.rotation.x+=(x-k.mg.rotation.x)*e;}}}

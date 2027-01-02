@@ -6,6 +6,7 @@ import {ladeNah} from './waffen.js';
 export const KLINGEN={
  machete:{n:'Machete',t:'koerper',laenge:.53,kg:.60,schaden:2.2,tempo:1.10,art:'schnitt',blut:1,spitze:[0,-.0156,.5305],schneide:[.07,.47],d:'Lange, schwarz beschichtete Klinge mit blankem Schliff. Große Reichweite, trennt sauber.'},
  kukri:{n:'Kukri',t:'kukri',laenge:.35,kg:.72,schaden:2.6,tempo:1.02,art:'schnitt',blut:1.2,spitze:[0,-.0529,.3506],schneide:[.09,.34],d:'Taktische Ausführung: schwarz beschichtet, Schliff blank, Kunststoffgriff. Das Gewicht sitzt vorn im Bauch, jeder Hieb geht tief.'},
+ tomahawk:{n:'Tomahawk',t:'tomahawk',laenge:.31,treff:.255,kg:.78,schaden:2.9,tempo:1.10,art:'schnitt',blut:1.1,spitze:[0,-.1102,.256],schneide:[.20,.31],d:'Aus einer Stahlplatte geschnitten, vorn Blatt, hinten Dorn. Liegt so in der Hand, dass man ihn auch werfen kann.'},
  gurkha:{n:'Kukri, klassisch',t:'gurkha',laenge:.365,kg:.70,schaden:2.6,tempo:1.02,art:'schnitt',blut:1.2,spitze:[0,-.0615,.3645],schneide:[.11,.35],d:'Handgeschmiedet, mit Holzgriff und Messing.'}};
 let K=null,l=null;
 export const ladeKlingen=(r,half=1)=>l||=ladeNah(r,half).then(k=>K=k).catch(e=>{l=null;throw e});

@@ -1,0 +1,106 @@
+// Nahkampfwaffen in der Hand: Machete, Kukri, Tomahawk. Hiebe, Konter, Wurf, Abnutzung, Zerbrechen, Reparatur.
+// Hängt sich von außen an NKF (nahkampf.js), dort ist dafür nichts geändert. Anleitung: info/34_Nahkampfwaffen.md
+import * as THREE from 'three';
+import {NKF,NK,KHaltung} from './nahkampf.js';
+import {figInfo} from './figur.js';
+import {HA} from './w/halle.js';
+import {W} from './world.js';
+import {snd} from './snd.js';
+import {puff} from './gfx.js';
+import {IT} from './inv.js';
+import {KLINGEN,ladeKlingen,baueKlinge,klingenDa} from './klingen.js';
+const V3=THREE.Vector3,PI=Math.PI,rnd=(a,b)=>a+Math.random()*(b-a),cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,weich=(d,k)=>1-Math.exp(-d*k),wrap=a=>a-Math.round(a/(2*PI))*2*PI;
+const _a=new V3,_b=new V3,_c=new V3,_x=new V3,_y=new V3,_z=new V3,_m=new THREE.Matrix4;
+/** Gegenstand im Lager <-> Modell in klingen.js */
+export const NAH={n_machete:'machete',n_kukri:'kukri',n_toma:'tomahawk',n_gurkha:'gurkha'},IDS=Object.keys(NAH);
+export const NW={id:null,it:null,X:null,liste:[],wurf:null,teile:[],fehler:null};
+// Hiebe: s Schaden, h Trefferhalt, k Kamerastoß, n Pause bis zum nächsten, ab Abnutzung
+const H={w1:{s:20,h:.10,k:.30,n:.15,ab:1,r:'t_r'},w2:{s:20,h:.10,k:.30,n:.15,ab:1,r:'t_bauch'},w3:{s:25,h:.13,k:.42,n:.22,ab:1,r:'t_schwer'},w4:{s:46,h:.20,k:.65,n:.40,ab:2,r:'t_schwer',gross:1}},FOLGE=['w1','w3','w2','w4'];
+const zust=i=>i?(i.d??IT[i.id].dur_)/IT[i.id].dur_:0;
+// ---------- Vorrat: alles, was im Lager, in den Taschen und im Rucksack liegt; je Art zuerst das am besten erhaltene Stück
+function sammeln(){const L=[],X=NW.X;if(X.test()){{NW.pr||={};for(const id of IDS){if(NW.pr[id]===undefined)NW.pr[id]={id,n:1};if(NW.pr[id])L.push(NW.pr[id])}}}else for(const id of IDS){let b=null;for(const g of X.gitter())for(const i of g.items)if(i.id==id&&(!b||zust(i)>zust(b)))b=i;if(b)L.push(b)}NW.liste=L;return L}
+function weg(i){const X=NW.X;if(X.test()){NW.pr[i.id]=null;return}for(const g of X.gitter())if(g.items.includes(i)){g.del(i);X.lager().add('schrott',2);break}X.sichern()}
+/** Einmal geschenkt, damit man in der Grube gleich etwas in der Hand hat */
+function starter(){const X=NW.X,S=X.S();if(X.test()||S.nahS)return;S.nahS=1;for(const id of['n_machete','n_kukri','n_toma'])X.lager().add(id,1,{d:IT[id].dur_});X.sichern()}
+// ---------- Anzeige
+let UI=null;
+function anzeige(){if(!UI){const s=document.createElement('style');s.textContent=`#nw{position:fixed;right:3%;bottom:17%;z-index:6;pointer-events:none;display:none;font-family:"Saira Condensed",sans-serif;color:#f1e6d2;text-shadow:0 2px 6px #000b;text-align:right}#nw.an{display:block}#nw .l{display:flex;gap:6px;justify-content:flex-end}#nw .f{position:relative;width:84px;height:52px;background:#0b0a098c;border:1px solid #f1e6d233;opacity:.62}#nw .f.an{opacity:1;border-color:#f0b43c}#nw .f img{position:absolute;inset:6px 6px 9px;width:72px;height:37px;object-fit:contain;filter:brightness(1.7)}#nw .f b{position:absolute;left:6px;top:2px;font:700 14px/1.2 "Saira Condensed";color:#f0b43c}#nw .f u{position:absolute;left:0;bottom:0;height:4px;background:#d8cbb2}#nw .f.rot u{background:#e5402a}#nw .n{font:600 17px/1.6 "Saira Condensed"}#nw .n i{font-style:normal;opacity:.7}`;document.head.append(s);UI=document.createElement('div');UI.id='nw';document.body.append(UI)}
+  const w=NW.liste;UI.innerHTML=`<div class="n">${NW.it?`${IT[NW.id].n} <i>${Math.ceil(zust(NW.it)*100)} %${NW.id=='n_toma'?' &nbsp; G werfen':''}</i>`:NW.wurf?'<i>Tomahawk liegt draußen: hingehen zum Aufheben</i>':w.length?'<i>Waffe ziehen</i>':'<i>Keine Nahkampfwaffe im Lager</i>'}</div><div class="l"><div class="f${NW.it?'':' an'}"><b>1</b><img src="${FAUST}" alt=""></div>${w.map((i,k)=>`<div class="f${i==NW.it?' an':''}${zust(i)<.25?' rot':''}"><b>${k+2}</b><img src="${NW.X.bild(i.id)}" alt=""><u style="width:${(zust(i)*100).toFixed(0)}%"></u></div>`).join('')}</div>`}
+const FAUST='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60"><path d="M30 24q0-7 6-7 5 0 6 4 1-7 7-7 6 0 7 6 2-5 7-4 6 1 6 8v4q4 1 4 6v8q0 12-13 12H45q-15 0-15-14z" fill="#e9dfcb"/><path d="M42 21v12M56 20v13M69 24v9M34 33h22q6 0 6 5t-6 5H46" fill="none" stroke="#17120a" stroke-width="2.4"/></svg>');
+const sag=(a,g)=>{const q=document.querySelector('#nk .ak'),w=document.querySelector('#nk .gw');if(q)q.textContent=a;if(g&&w){w.textContent=g;NKF.Z.gw=1.15}};
+// ---------- Modell in der Hand
+const MO={};const mesh=id=>{if(MO[id]||!klingenDa())return MO[id];const m=baueKlinge(NAH[id],0);m.frustumCulled=false;m.castShadow=true;m.visible=false;HA.scene.add(m);return MO[id]=m};
+/** Griff mitten durch die Faust: Achse von kleinem Finger zum Zeigefinger, Schneide zeigt dahin, wohin die Knöchel zeigen */
+function rahmen(o,pos){const P=(n,v)=>o(n,v);P('index_01_r',_a);P('pinky_01_r',_b);_z.subVectors(_a,_b).normalize();P('hand_r',_c);_a.add(_b).multiplyScalar(.5);_y.subVectors(_c,_a);_y.addScaledVector(_z,-_y.dot(_z)).normalize();_x.crossVectors(_y,_z);P('index_02_r',_b);pos.copy(_b);P('pinky_02_r',_b);pos.add(_b);P('middle_01_r',_b);pos.add(_b).multiplyScalar(1/3);P('middle_03_r',_b);pos.lerp(_b,.38);
+  /* leicht nach vorn gekippt, wie man einen Griff wirklich hält */_a.copy(_y);_z.addScaledVector(_a,-.20).normalize();_y.crossVectors(_z,_x).normalize();return pos}
+function inHand(m,f){rahmen((n,v)=>f.ort(n,v),m.position);m.quaternion.setFromRotationMatrix(_m.makeBasis(_x,_y,_z));m.updateMatrixWorld()}
+/** Wann die Klinge am weitesten vorn durch den Gegner zieht (t) und wie weit vor dem Körper das ist (d): an der Figur selbst gemessen */
+const MASS={};
+export function mass(k,id=NW.id){const key=k+id;if(MASS[key])return MASS[key];const f=NKF.Z.fig,J=figInfo().J[0],N=figInfo().namen,h=new KHaltung(),L=f.L.slice(),P=f.P.slice(),C=NK.C[k],c=KLINGEN[NAH[id]],l=c.treff??c.laenge*.72;let b=-9,o=null;
+  for(let t=C.tr-.07;t<=C.tr+.15;t+=.01){h.nimm(k,t);f.L.set(h.q);f.P[0]=J[0]+h.p[0];f.P[1]=J[1]+h.p[1];f.P[2]=J[2]+h.p[2];f.fk();rahmen((n,v)=>{const i=N.indexOf(n)*3;return v.set(f.P[i],f.P[i+1],f.P[i+2])},_c);_c.addScaledVector(_z,l);const s=_c.z-.7*Math.abs(_c.x)-1.2*Math.max(0,.85-_c.y)-.6*Math.max(0,_c.y-1.6);if(s>b){b=s;o={t,d:cl(_c.z+.10,.85,1.5),y:_c.y,x:_c.x}}}
+  f.L.set(L);f.P.set(P);f.fk();return MASS[key]=o}
+// ---------- Auswahl
+function zieh(k){if(NW.wurf&&NW.liste[k-2]==NW.wurf.it)return;const i=k<2?null:NW.liste[k-2];if(k>1&&!i)return;if(NW.it)MO[NW.id]&&(MO[NW.id].visible=false);NW.it=i||null;NW.id=i?i.id:null;NW.fo=0;if(i){mesh(i.id);ton('n_griff',.7,1.25);ton('n_schwung',.35,1.3)}anzeige()}
+const ton=(f,v=1,r=1,e=null,del=0)=>{r*=rnd(.95,1.05);if(e)snd.ort1(f,[e.x,NKF.Z.P.pos.y+1.3,e.z],45,v,r,del,1e9,.28);else snd.auf1(f,v,r,0,20000,del,.25)};
+const lebt=e=>e.da&&e.zu!='tot'&&e.hp>0,abst=e=>Math.hypot(e.x-NKF.Z.P.pos.x,e.z-NKF.Z.P.pos.z),trifft=e=>lebt(e)&&!/^(finish|griff)$/.test(e.zu);
+function ziel(){const Z=NKF.Z,K=Z.K||{},fz=(K.KeyW?1:0)-(K.KeyS?1:0),fx=(K.KeyD?1:0)-(K.KeyA?1:0),r=fx||fz?Math.atan2(fx*Math.cos(Z.yaw)-fz*Math.sin(Z.yaw),-fx*Math.sin(Z.yaw)-fz*Math.cos(Z.yaw)):null,a=r??(Z.ziel&&lebt(Z.ziel)?Math.atan2(Z.ziel.x-Z.P.pos.x,Z.ziel.z-Z.P.pos.z):Z.yaw+PI);let b=null,bs=1e9;for(const e of NKF.G){if(!trifft(e))continue;const d=abst(e);if(d>4.8)continue;const s=d*.55+Math.abs(wrap(Math.atan2(e.x-Z.P.pos.x,e.z-Z.P.pos.z)-a))*(r==null?1.1:2.1)+(e.zu=='gefallen'?1.2:0);if(s<bs){bs=s;b=e}}return b}
+// ---------- Hieb
+function darf(){const Z=NKF.Z;if(Z.fall||Z.am)return false;if(/^(frei|deckung|stoss)$/.test(Z.zu))return true;if(Z.zu=='waffe'&&NW.id)return Z.kf.t>mass(Z.k).t+(H[Z.k]?.n??.2);if(Z.zu=='schlag')return Z.kf.t>NK.C[Z.k].tr+.12;if(Z.zu=='rolle')return Z.t>NK.C[Z.k].T*.66;if(Z.zu=='getroffen')return Z.t>.36;return false}
+function los(gross){const Z=NKF.Z,e=ziel();NW.puf=0;Z.ziel=e;if(!(Z.zahlT>0))NW.fo=0;const k=gross||e&&(e.zu=='gefallen'||e.zu=='benommen')?'w4':FOLGE[NW.fo%4];NW.kon=0;if(e&&abst(e)>mass(k).d+1.15){NW.will=k;Z.zu='anlauf';Z.fina=null;Z.am=null;Z.k='s1';Z.t=0;return}hieb(k)}
+function hieb(k,ab=0){const Z=NKF.Z,c=KLINGEN[NAH[NW.id]],v=1/(c.tempo||1);NW.will=null;Z.zu='waffe';Z.k=k;Z.t=0;Z.traf=0;NW.sw=0;NW.bx=Z.P.pos.x;NW.bz=Z.P.pos.z;NW.ab=ab;Z.puf=null;Z.kf.spiel(k,{blende:k=='w4'?.20:.15,ab,tempo:v})}
+function vorTakt(dt){const Z=NKF.Z,p=Z.P.pos,e=Z.ziel;if(NW.lang>=0){NW.lang+=dt;/* gehalten: wird zum schweren Hieb von oben */if(NW.lang>.17&&Z.zu=='waffe'&&Z.k!='w4'&&!Z.traf&&Z.kf.t<NK.C[Z.k].tr*.8){NW.lang=-1;hieb('w4')}}
+  if(NW.puf>0&&(NW.puf-=dt)>0&&darf())los();
+  if(NW.kw&&Z.zu=='pariert'&&Z.fest)konter();if(Z.zu!='pariert')NW.kw=0;
+  if(NW.will){if(Z.zu!='anlauf'||!e||!lebt(e))NW.will=null;else if(abst(e)<mass(NW.will).d+1.15)hieb(NW.will)}
+  if(Z.zu!='waffe'||!NW.id)return;const M=mass(Z.k),t=Z.kf.t;
+  if(!NW.sw&&t>M.t-.14){NW.sw=1;ton('n_schwung',Z.k=='w4'?1.1:.9,Z.k=='w4'?.78:rnd(.92,1.05))}
+  if(e&&!Z.traf&&trifft(e)){const w=Math.atan2(e.x-p.x,e.z-p.z);Z.gy+=wrap(w-Z.gy)*weich(dt,16);const u=cl((t-NW.ab)/Math.max(.1,M.t-NW.ab)),h=u*u*(3-2*u),tx=e.x-Math.sin(w)*M.d,tz=e.z-Math.cos(w)*M.d,d=Math.max(dt,.004),vx=(NW.bx+(tx-NW.bx)*h-p.x)/d,vz=(NW.bz+(tz-NW.bz)*h-p.z)/d,l=Math.hypot(vx,vz),m=l>9?9/l:1,g=Math.exp(d*6);Z.P.vel.x=vx*m*g;Z.P.vel.z=vz*m*g}else{Z.P.vel.x*=Math.exp(-dt*5);Z.P.vel.z*=Math.exp(-dt*5)}
+  if(!Z.traf&&t>=M.t){Z.traf=1;if(NW.werf){NW.werf=0;abwurf()}else treffer(M)}}
+function treffer(M){const Z=NKF.Z,s=H[Z.k],c=KLINGEN[NAH[NW.id]];let n=0;const Zl=Z.ziel,L=NKF.G.filter(e=>trifft(e)&&abst(e)<M.d+.5&&Math.abs(wrap(Math.atan2(e.x-Z.P.pos.x,e.z-Z.P.pos.z)-Z.gy))<(Z.k=='w3'?1.15:.6)).sort((a,b)=>(b==Zl)-(a==Zl));
+  /* der breite Hieb trifft auch den Nebenmann */for(const e of L.slice(0,Z.k=='w3'?2:1)){schaden(e,s.s*c.schaden*.62*(n?.6:1)*(NW.kon?1.9:1)*(Z.wutT>0?1.8:1),s,Z.gy,n);n++}
+  if(!n){NW.fo=0;return}NW.fo=NW.kon||s.gross?0:NW.fo+1;NW.kon=0;nutz(s.ab)}
+/** Wirkung am Getroffenen: Blut, Rückstoß, Sturz, Tod */
+export function schaden(e,dmg,s,w,neben){const Z=NKF.Z,von=Math.abs(wrap(w-e.gy))<1.2,lag=e.zu=='gefallen',c=NW.id?KLINGEN[NAH[NW.id]]:KLINGEN.tomahawk;e.hp-=dmg;const tot=e.hp<=0,um=tot||s.gross||NW.kon;e.f.ort(lag?'spine_03':s.gross?'neck_01':'spine_03',_a);const x=_a.x-Math.sin(w)*.12,y=_a.y+(lag?.05:.06),z=_a.z-Math.cos(w)*.12;spritz(x,y,z,w,(tot?26:15)*c.blut,c.blut);
+  ton('n_koerper',1,rnd(.98,1.1));ton(s.gross||tot?'n_schwer':'n_faust',.75,s.gross?.95:.8);if(s.gross||tot||Math.random()<.35)ton('n_knoch',s.gross?1:.65,rnd(.94,1.04),null,.02);snd.wucht1?.('n_wucht',s.gross?.8:.5,1);ton('n_stoehn',tot?1:.8,(e.st||1)*(tot?.94:1),e,.05);
+  if(!neben){Z.zahl++;Z.zahlT=2.3;if(!(Z.wutT>0))Z.wut=Math.min(1,Z.wut+(s.gross?.10:.06));Z.kf.zaeh(s.h,.72);if(s.k>=Z.ks*.8){Z.ks=s.k;Z.kt=0;Z.kwx=Math.sin(w);Z.kwz=Math.cos(w);Z.kd=Z.k=='w2'?1:-1}Z.nah=Math.max(Z.nah,.6);if(s.gross){Z.blitz=Math.max(Z.blitz,.35);Z.linse=1}sag(NW.kon?'Waffenkonter':s.wurf?'Wurf':s.gross?'Schwerer Hieb':Z.zahl>1?'Hiebfolge':'Hieb',tot&&(s.gross||NW.kon)?'Ausgeschaltet':NW.kon?'Waffenkonter':'')}
+  e.kf.zaeh(s.h,.72);e.par=0;e.ba=null;if(!lag&&!von)e.gy=w+PI;
+  if(lag&&!tot){e.zuck=1;e.t=Math.min(e.t,NK.C[e.kf.k].T+.2)}
+  else if(lag){e.zu='tot';e.t=.6;e.staub=1;e.zuck=1}
+  else if(um){const k=von?'f_vorn':s.gross&&tot?'f_flug':'f_hinten',v=k=='f_flug'?3.6:k=='f_vorn'?.8:2;e.bo=0;e.zu=tot?'tot':'gefallen';e.t=0;e.k=k;e.kf.spiel(k,{blende:.16});e.vx=Math.sin(w)*v;e.vz=Math.cos(w)*v}
+  else{e.zu='treffer';e.t=0;e.k=s.r;e.ben=e.ben||e.hp<e.hm*.5&&Math.random()<.6?1:0;e.kf.spiel(s.r,{blende:.12});e.vx=Math.sin(w)*2.2;e.vz=Math.cos(w)*2.2}
+  if(tot){ton('n_schrei',.8,(e.st||1)*.86,e,.06);if(!NKF.G.some(lebt)){Z.zeit=.25;Z.zeitT=.7;Z.nah=1;Z.pause=3.2;sag('Letzter Hieb','Runde geschafft')}}}
+function spritz(x,y,z,w,n,g=1){const s=Math.sin(w),c=Math.cos(w);for(let i=0;i<n;i++){const v=rnd(.4,3.2),q=rnd(-1.5,1.5);puff({x,y,z,vx:s*v+c*q,vy:rnd(-.2,2.2),vz:c*v-s*q,s:rnd(.010,.034)*g,gs:.05,l:rnd(.35,.8),a:.85,g:8,d:.5,c:[.20,.014,.01]})}for(let i=0;i<4;i++)puff({x,y,z,vx:s*.6+rnd(-.3,.3),vy:rnd(0,.5),vz:c*.6+rnd(-.3,.3),s:.07,gs:.35,l:.38,a:.34,d:2,c:[.24,.03,.02]})}
+function konter(){const Z=NKF.Z;NW.kw=0;if(!Z.ziel||!lebt(Z.ziel))return;NW.kon=1;Z.ziel.zu='treffer';Z.ziel.t=0;hieb(Z.per?'w4':'w3',Z.per?.08:0);if(Z.per){Z.nah=1;Z.zeit=.55;Z.zeitT=.3}nutz(.5)}
+// ---------- Abnutzung und Bruch
+function nutz(n){const i=NW.it;if(!i)return;const vor=zust(i);i.d=Math.max(0,(i.d??IT[i.id].dur_)-n);const z=zust(i);if(i.d<=0)return bruch();if(vor>=.25&&z<.25){NW.X.log(`${IT[i.id].n} ist fast hinüber`);sag('Waffe fast kaputt')}anzeige()}
+/** Klinge bricht über dem Griff: beide Hälften aus dem echten Modell geschnitten, fliegen weg und bleiben liegen */
+function bruch(){const Z=NKF.Z,i=NW.it,m=MO[i.id],cut=i.id=='n_toma'?.17:.10;m.visible=false;if(m.geometry){const g0=m.geometry,P=g0.attributes.position,I=g0.index.array,A=[[],[]];for(let t=0;t<I.length;t+=3){const z=(P.getZ(I[t])+P.getZ(I[t+1])+P.getZ(I[t+2]))/3;A[z>cut?1:0].push(I[t],I[t+1],I[t+2])}
+    A.forEach((L,k)=>{const g=new THREE.BufferGeometry;for(const n in g0.attributes)g.setAttribute(n,g0.attributes[n]);g.setIndex(L);const q=new THREE.Mesh(g,m.material);q.frustumCulled=false;q.castShadow=true;q.position.copy(m.position);q.quaternion.copy(m.quaternion);HA.scene.add(q);const s=Math.sin(Z.gy),c=Math.cos(Z.gy);NW.teile.push({q,g,t:0,v:k?new V3(s*2.2+c*rnd(-1.5,1.5),rnd(2.4,3.4),c*2.2-s*rnd(-1.5,1.5)):new V3(rnd(-.5,.5),.6,rnd(-.5,.5)),w:new V3(rnd(-9,9),rnd(-4,4),rnd(-14,14)).multiplyScalar(k?1:.35)})})}
+  for(let k=0;k<12;k++)puff({x:m.position.x,y:m.position.y,z:m.position.z,vx:rnd(-2,2),vy:rnd(0,2.4),vz:rnd(-2,2),k:2,st:1,s:rnd(.004,.009),l:rnd(.2,.5),a:1,g:9,d:.6,fi:.01,c:[3,2.2,1.4]});ton('x_tstahl',.9,1.5);ton('stahl',.8,1.35);sag('Waffe zerbrochen','Zerbrochen');NW.X.log(`${IT[i.id].n} ist zerbrochen${NW.X.test()?'':', 2 Schrott bleiben übrig'}`);weg(i);NW.it=NW.id=null;sammeln();anzeige()}
+function teileTakt(dt){const y0=NKF.Z.P.pos.y;for(let k=NW.teile.length-1;k>=0;k--){const o=NW.teile[k];o.t+=dt;if(!o.ruht){o.v.y-=9.8*dt;o.q.position.addScaledVector(o.v,dt);const l=o.w.length();if(l>.01)o.q.quaternion.premultiply(_q.setFromAxisAngle(_a.copy(o.w).multiplyScalar(1/l),l*dt));if(o.q.position.y<y0+.02){o.q.position.y=y0+.02;if(Math.abs(o.v.y)>1){ton('x_tkugel',.5,.8);o.v.y*=-.28;o.v.x*=.5;o.v.z*=.5;o.w.multiplyScalar(.4)}else{o.ruht=1;/* liegt flach */_a.set(1,0,0).applyQuaternion(o.q.quaternion);o.q.quaternion.premultiply(_q.setFromUnitVectors(_a,_b.set(0,_a.y<0?-1:1,0)))}}o.q.updateMatrixWorld()}if(o.t>25||NW.teile.length>8&&k==0){HA.scene.remove(o.q);o.g.dispose();NW.teile.splice(k,1)}}}
+const _q=new THREE.Quaternion;
+// ---------- Tomahawk werfen
+function wirf(){const Z=NKF.Z;if(NW.id!='n_toma'||NW.wurf||!darf())return;let b=null,bs=9;for(const e of NKF.G)if(trifft(e)){const w=Math.abs(wrap(Math.atan2(e.x-Z.P.pos.x,e.z-Z.P.pos.z)-(Z.yaw+PI))),d=abst(e);if(w<.9&&d<12&&w*2+d*.12<bs){bs=w*2+d*.12;b=e}}Z.ziel=b;Z.gy=b?Math.atan2(b.x-Z.P.pos.x,b.z-Z.P.pos.z):Z.yaw+PI;hieb('w4',.08);NW.werf=1}
+function abwurf(){const Z=NKF.Z,it=NW.it,m=MO.n_toma,e=Z.ziel;const p=m.position.clone();let z;if(e&&trifft(e)){e.f.ort('spine_03',_a);z=_a.clone();z.y+=.12}else z=new V3(Z.P.pos.x+Math.sin(Z.gy)*8,Z.P.pos.y+.3,Z.P.pos.z+Math.cos(Z.gy)*8);NW.wurf={it,m,e:e&&trifft(e)?e:null,p,z,t:0,T:Math.max(.09,p.distanceTo(z)/15),w:Z.gy,st:null};NW.it=NW.id=null;ton('n_schwung',1,1.2);anzeige()}
+function wurfTakt(dt){const o=NW.wurf,Z=NKF.Z;if(!o)return;const m=o.m;m.visible=true;
+  if(!o.st){o.t+=dt;const u=Math.min(1,o.t/o.T);if(o.e&&lebt(o.e)){o.e.f.ort('spine_03',_a);o.z.copy(_a);o.z.y+=.12}m.position.lerpVectors(o.p,o.z,u);m.position.y+=Math.sin(u*PI)*.12;/* dreht sich nach vorn über, kommt mit der Schneide voran an */const n=Math.max(1,Math.round(o.T/.22)),a=(1-u)*n*2*PI;lage(m,o.w,-a);
+    if(u>=1){if(o.e&&lebt(o.e)){const q=NW.id;schaden(o.e,62*(Z.wutT>0?1.8:1),{...H.w4,wurf:1},o.w);NW.id=q;o.e.f.ort('spine_03',_a);o.st={e:o.e,y:m.position.y-_a.y,g:o.w-o.e.gy};it_(o.it,2)}else{o.st={e:null};m.position.y=Z.P.pos.y+.03;lage(m,o.w,0);m.rotateZ(PI/2);ton('x_tstahl',.7,1.3)}m.updateMatrixWorld()}return}
+  if(o.st.e){const f=o.st.e.f;if(!o.st.e.da||!f.m.visible)o.st.e=null;else{f.ort('spine_03',_a);f.ort('spine_01',_b);_b.subVectors(_a,_b).normalize();/* steckt in der Brust und geht mit */const w=o.st.g+f.m.rotation.y;_c.set(Math.sin(w),0,Math.cos(w));_c.addScaledVector(_b,-_c.dot(_b)).normalize();_y.copy(_c).negate();_z.copy(_b);_x.crossVectors(_y,_z).normalize();m.quaternion.setFromRotationMatrix(_m.makeBasis(_x,_y,_z));m.position.copy(_a).addScaledVector(_c,-.135).addScaledVector(_b,-.20);m.updateMatrixWorld()}}
+  /* hingehen und herausziehen */if(Z.zu=='frei'&&Math.hypot(m.position.x-Z.P.pos.x,m.position.z-Z.P.pos.z)<1.15&&!(o.st.e&&lebt(o.st.e)&&o.st.e.zu!='gefallen')){NW.wurf=null;m.visible=false;if((o.it.d??1)<=0){NW.it=o.it;NW.id='n_toma';m.visible=true;return bruch()}ton('n_griff',.9,1.1);NW.X.log('Tomahawk aufgehoben');if(!NW.it)zieh(NW.liste.indexOf(o.it)+2);else anzeige()}}
+const it_=(i,n)=>{i.d=Math.max(0,(i.d??IT[i.id].dur_)-n)};
+/** aufrecht, Schneide nach vorn, um a überschlagen; der Kopf sitzt am Ziel, der Stiel hängt darunter */
+function lage(m,w,a){_y.set(-Math.sin(w),0,-Math.cos(w));_z.set(0,1,0);_x.crossVectors(_y,_z);m.quaternion.setFromRotationMatrix(_m.makeBasis(_x,_y,_z));if(a)m.quaternion.multiply(_q.setFromAxisAngle(_a.set(1,0,0),a));m.updateMatrixWorld()}
+// ---------- Anschluss an nahkampf.js
+export function nahInit(X){NW.X=X;if(NKF.nwAn)return;NKF.nwAn=1;const o={maus:NKF.maus,taste:NKF.taste,takt:NKF.takt,spieler:NKF.spieler};let war=false;const Z=NKF.Z;
+  const sicher=f=>{try{f()}catch(e){if(!NW.fehler){NW.fehler=String(e.stack||e);console.error('Nahkampfwaffe',e)}NW.it=NW.id=NW.will=NW.wurf=null;for(const k in MO)MO[k].visible=false;if(Z.zu=='waffe')Z.zu='frei'}};
+  NKF.maus=(b,an)=>{if(!NKF.an||!NW.it||b!=0||Z.fall||Z.zu=='griff')return o.maus(b,an);if(!an){NW.lang=-1;return}if(Z.zu=='pariert'){if(Z.fest)sicher(konter);else NW.kw=1;return}NW.lang=0;if(darf())sicher(()=>los());else NW.puf=.42};
+  NKF.taste=k=>{if(NKF.an){const z=/^Digit([1-6])$/.exec(k);if(z){if(!/^(finish|griff)$/.test(Z.zu))sicher(()=>zieh(+z[1]));return}if(k=='KeyG'){sicher(wirf);return}}return o.taste(k)};
+  NKF.takt=(dt,yaw,pitch,K,an)=>{if(!war){war=true;sicher(beginn)}const d=Math.min(dt,.04)*(Z.zn??1);if(an)Z.K=K;if(NW.it||NW.will)sicher(()=>vorTakt(d));const r=o.takt(dt,yaw,pitch,K,an);return r};
+  NKF.spieler=(dt,z)=>{const r=o.spieler(dt,z);const d=Z.dt??dt;sicher(()=>{const m=NW.it&&mesh(NW.id);if(m){const an=!/^(finish|griff|tot)$/.test(Z.zu);m.visible=an;if(an)inHand(m,Z.fig)}wurfTakt(d);teileTakt(d)});return r};
+  /* Ende der Übung: alles wegräumen */NW.ende=()=>{if(!war||NKF.an)return;war=false;for(const k in MO)MO[k].visible=false;NW.wurf=NW.will=NW.it=NW.id=null;for(const t of NW.teile)HA.scene.remove(t.q);NW.teile.length=0;UI?.classList.remove('an');NW.X.sichern()}}
+function beginn(){NW.pr=null;starter();sammeln();NW.it=NW.id=NW.wurf=NW.will=null;NW.fo=0;NW.lang=-1;NW.puf=0;NW.kw=0;NW.werf=0;anzeige();UI.classList.add('an');ladeKlingen(NW.X.r()).then(()=>{if(NKF.an)for(const i of NW.liste)mesh(i.id)}).catch(e=>NW.fehler=String(e))}
+// ---------- Werkbank: reparieren statt neu bauen
+const RK={n_machete:{schrott:3},n_kukri:{schrott:3},n_toma:{schrott:3,platte:1},n_gurkha:{pschrott:1}};
+export const reparatur=()=>{const L=[];for(const g of NW.X.gitter())for(const i of g.items)if(NAH[i.id]&&zust(i)<.995)L.push({i,c:RK[i.id],z:zust(i)});return L};
+/** Jede Reparatur bringt 60 % zurück, höchstens bis voll */
+export const repariere=i=>{i.d=Math.min(IT[i.id].dur_,(i.d??IT[i.id].dur_)+IT[i.id].dur_*.6)};
